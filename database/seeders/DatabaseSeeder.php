@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -15,11 +16,29 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // 1. Ensure Admin users exist with permanent developer credentials
+        User::firstOrCreate(
+            ['email' => 'shubhamthakurst0007@gmail.com'],
+            [
+                'name' => 'Shubham Thakur',
+                'password' => Hash::make('developer'),
+                'is_admin' => true,
+                'email_verified_at' => now(),
+            ]
+        );
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        User::firstOrCreate(
+            ['email' => 'shubhamthakurst07@gmail.com'],
+            [
+                'name' => 'Shubham Thakur',
+                'password' => Hash::make('developer'),
+                'is_admin' => true,
+                'email_verified_at' => now(),
+            ]
+        );
+
+        // 2. Seed starter articles
+        $this->call(TrendingArticlesSeeder::class);
     }
 }
+

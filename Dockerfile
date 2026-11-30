@@ -17,9 +17,9 @@ COPY --from=node-builder /app/public/build ./public/build
 RUN cp conf/nginx/nginx-site.conf /etc/nginx/sites-available/default.conf && \
     cp conf/nginx/nginx-site.conf /etc/nginx/sites-enabled/default.conf
 
-# Install Python & Cricbuzz Engine dependencies
-RUN apk add --no-cache python3 py3-pip py3-lxml py3-beautifulsoup4 py3-requests py3-pydantic && \
-    pip install --no-cache-dir --break-system-packages fastapi uvicorn httpx
+# Install Python, FFmpeg, Edge TTS, gTTS & Cricbuzz Engine dependencies & Postgres drivers
+RUN apk add --no-cache bash ffmpeg python3 py3-pip py3-lxml py3-beautifulsoup4 py3-requests py3-pydantic php82-pdo_pgsql php82-pgsql && \
+    pip install --no-cache-dir --break-system-packages --upgrade fastapi uvicorn httpx python-multipart edge-tts gTTS deep-translator
 
 # Install MediaMTX WebRTC & HLS Live Streaming Server
 RUN curl -L -o /tmp/mediamtx.tar.gz https://github.com/bluenviron/mediamtx/releases/download/v1.21.4/mediamtx_v1.21.4_linux_amd64.tar.gz && \
@@ -37,10 +37,34 @@ ENV REAL_IP_HEADER 1
 ENV PHP_CATCHALL true
 
 # Laravel production flags
+ENV APP_NAME "CricApp.in"
+ENV APP_URL "https://www.cricapp.in"
 ENV APP_ENV production
 ENV APP_DEBUG false
 ENV LOG_CHANNEL stderr
+ENV SESSION_DRIVER file
+ENV CACHE_STORE file
 ENV COMPOSER_ALLOW_SUPERUSER 1
+ENV DB_CONNECTION pgsql
+ENV DATABASE_URL postgresql://neondb_owner:npg_CkRzSU1qGZ4m@ep-orange-night-bexqhg2o.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require
+
+# Enable tuned PHP OPcache and upload limits for Reel Studio MP4 conversion
+RUN for d in /etc/php82/conf.d /etc/php83/conf.d /usr/local/etc/php/conf.d; do \
+      if [ -d "$d" ]; then \
+        { \
+          echo 'opcache.enable=1'; \
+          echo 'opcache.memory_consumption=192'; \
+          echo 'opcache.interned_strings_buffer=16'; \
+          echo 'opcache.max_accelerated_files=20000'; \
+          echo 'opcache.validate_timestamps=0'; \
+          echo 'opcache.save_comments=1'; \
+          echo 'upload_max_filesize=100M'; \
+          echo 'post_max_size=100M'; \
+          echo 'max_execution_time=120'; \
+          echo 'memory_limit=256M'; \
+        } > "$d/99-opcache-prod.ini"; \
+      fi; \
+    done
 
 # Install composer packages at build time
 RUN composer install --no-dev --optimize-autoloader

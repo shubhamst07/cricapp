@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import AdSlot from './AdSlot';
+import CricketLoader from './CricketLoader';
 import {
     ArrowLeft,
     RefreshCw,
@@ -325,7 +326,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         }
     };
 
-    // Live Ball-by-Ball Commentary Polling (Every 8 seconds)
+    // Live Ball-by-Ball Commentary Polling (Every 12 seconds)
     useEffect(() => {
         if (matchId && (!realCommentary || realCommentary.length === 0)) {
             fetchCommentary();
@@ -338,7 +339,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
             if (isMatchLive || activeTab === 'commentary') {
                 fetchMatchScore();
             }
-        }, 8000);
+        }, 12000);
 
         return () => clearInterval(pollTimer);
     }, [matchId, match?.status, match?.status_text, activeTab]);
@@ -542,13 +543,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     const currentBowling = scData.bowling || [];
     const pom = match.player_of_the_match || scData.player_of_the_match;
 
-    // Resolved innings: merges scorecard innings or synthesizes from match.score
+    // Resolved innings: merges scorecard innings or synthesizes from match.score, ordered with current/latest inning FIRST
     const displayInnings = useMemo(() => {
+        let base = [];
         if (innings && innings.length > 0) {
-            return innings;
-        }
-        if (Array.isArray(match.score) && match.score.length > 0) {
-            return match.score.map((s, idx) => {
+            base = innings;
+        } else if (Array.isArray(match.score) && match.score.length > 0) {
+            base = match.score.map((s, idx) => {
                 const rawName = s.batting_team || s.inning || `Innings ${idx + 1}`;
                 let cleanTeam = rawName;
                 if (cleanTeam.includes(',')) {
@@ -580,8 +581,22 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 };
             });
         }
-        return [];
-    }, [innings, match.score, match.teams]);
+
+        if (base.length <= 1) {
+            return base;
+        }
+
+        const reversed = [...base].reverse();
+        const activeId = miniscore?.inningsId || scorecard?.data?.miniscore?.inningsId;
+        const liveIdx = reversed.findIndex((inn) =>
+            Boolean(inn.is_batting) || (activeId && inn.id !== undefined && String(inn.id) === String(activeId))
+        );
+        if (liveIdx > 0) {
+            const [liveInn] = reversed.splice(liveIdx, 1);
+            reversed.unshift(liveInn);
+        }
+        return reversed;
+    }, [innings, match.score, match.teams, miniscore?.inningsId, scorecard?.data?.miniscore?.inningsId]);
 
     // Current selected inning data (for Scorecard tab)
     const activeInning = displayInnings[selectedInningIdx] || (displayInnings.length > 0 ? displayInnings[0] : null);
@@ -715,19 +730,30 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         return list;
     }, [realCommentary, fanCommentaryList, match]);
 
-    // 2.5 Inning Detection: Identify separate innings for multi-day, test & limited-overs matches
+    // 2.5 Inning Detection: Identify separate innings with current/live inning FIRST
     const availableCommentaryInnings = useMemo(() => {
+        const orderCurrentFirst = (items) => {
+            if (items.length <= 1) return items;
+            const reversed = [...items].reverse();
+            const liveIdx = reversed.findIndex((i) => i.isLive);
+            if (liveIdx > 0) {
+                const [liveItem] = reversed.splice(liveIdx, 1);
+                reversed.unshift(liveItem);
+            }
+            return reversed;
+        };
+
         // Source 1: Scorecard innings
         const scInns = scorecard?.data?.innings || scorecard?.innings || [];
         if (scInns.length > 0) {
-            return scInns.map((inn, idx) => ({
+            return orderCurrentFirst(scInns.map((inn, idx) => ({
                 id: inn.id ? String(inn.id) : String(idx + 1),
                 num: idx + 1,
                 label: `${inn.short_name || inn.team || `Innings ${idx + 1}`} (${inn.score || ''})`,
                 team: inn.short_name || inn.team || `Team ${idx + 1}`,
                 score: inn.score,
                 isLive: miniscore?.inningsId ? String(inn.id) === String(miniscore.inningsId) : idx === scInns.length - 1
-            }));
+            })));
         }
 
         // Source 2: Distinct innings from commentary deliveries
@@ -738,7 +764,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         });
 
         if (innSet.size > 1) {
-            return Array.from(innSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).map(id => {
+            return orderCurrentFirst(Array.from(innSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).map(id => {
                 const isSecond = id === '2';
                 const teamName = isSecond ? (match?.team2_name || match?.teams?.[1] || '2nd Innings') : (match?.team1_name || match?.teams?.[0] || '1st Innings');
                 const scoreStr = isSecond ? (match?.team2_score || '') : (match?.team1_score || '');
@@ -750,7 +776,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     score: scoreStr,
                     isLive: miniscore?.inningsId ? String(miniscore.inningsId) === String(id) : isSecond
                 };
-            });
+            }));
         }
 
         // Source 3: Fallback from match scores / teams
@@ -762,20 +788,20 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         if (t2Score || (miniscore?.inningsId && String(miniscore.inningsId) === '2')) {
             return [
                 {
-                    id: '1',
-                    num: 1,
-                    label: t1Score ? `${t1Name} (${t1Score})` : `${t1Name} (1st Innings)`,
-                    team: t1Name,
-                    score: t1Score,
-                    isLive: false
-                },
-                {
                     id: '2',
                     num: 2,
                     label: t2Score ? `${t2Name} (${t2Score})` : `${t2Name} (2nd Innings)`,
                     team: t2Name,
                     score: t2Score,
                     isLive: true
+                },
+                {
+                    id: '1',
+                    num: 1,
+                    label: t1Score ? `${t1Name} (${t1Score})` : `${t1Name} (1st Innings)`,
+                    team: t1Name,
+                    score: t1Score,
+                    isLive: false
                 }
             ];
         }
@@ -800,7 +826,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     const activeCommentaryInningId = useMemo(() => {
         if (!availableCommentaryInnings || availableCommentaryInnings.length <= 1) return null;
         if (selectedCommInning !== 'live') return String(selectedCommInning);
-        const liveInn = availableCommentaryInnings.find(i => i.isLive) || availableCommentaryInnings[availableCommentaryInnings.length - 1];
+        const liveInn = availableCommentaryInnings.find(i => i.isLive) || availableCommentaryInnings[0];
         return liveInn ? String(liveInn.id) : null;
     }, [availableCommentaryInnings, selectedCommInning]);
 
@@ -1309,70 +1335,149 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         return '';
     })();
 
-    // Dynamic Browser Tab Title with Live Score (Cricbuzz Style: e.g. "PAK 434/9 & 207/5 (66 ov) - PAK vs SL | LiveCricket")
+    // Dynamic Browser Tab Title with Live Score (Current Active Innings Score ALWAYS FIRST so it fits in the browser tab)
     useEffect(() => {
         try {
-            const scoreParts = [];
+            const getShortTeam = (raw) => {
+                if (!raw) return '';
+                let clean = (raw.includes(',') ? raw.split(',')[0] : raw).replace(/\s*inning\s*\d*/gi, '').trim();
+                return clean.length > 5 ? clean.split(' ').map(w => w[0]).join('').toUpperCase() : clean;
+            };
 
-            // 1. Current innings from scorecard
+            const inningsItems = [];
+
+            // 1. Collect innings from scorecard
             const scInns = scorecard?.data?.innings || scorecard?.innings || [];
-            if (scInns && scInns.length > 0) {
-                scInns.forEach(inn => {
-                    const t = inn.short_name || (inn.team ? (inn.team.length > 5 ? inn.team.split(' ').map(w => w[0]).join('').toUpperCase() : inn.team) : '');
-                    const sc = normalizeScoreString(inn.score);
+            if (Array.isArray(scInns) && scInns.length > 0) {
+                scInns.forEach((inn, idx) => {
+                    const t = inn.short_name || getShortTeam(inn.team);
+                    let sc = normalizeScoreString(inn.score);
+                    let ov = formatCricketOvers(inn.overs);
+
+                    const isCurrent = Boolean(
+                        inn.is_batting ||
+                        (liveCreaseBatTeam && (
+                            (inn.short_name && inn.short_name.toLowerCase() === liveCreaseBatTeam.toLowerCase()) ||
+                            (inn.team && inn.team.toLowerCase().includes(liveCreaseBatTeam.toLowerCase()))
+                        )) ||
+                        (idx === scInns.length - 1 && effectiveStatus === 'live')
+                    );
+
+                    // If this is the active batting inning and miniscore has real-time crease score, update with freshest live score!
+                    if (isCurrent && liveCreaseScore) {
+                        sc = normalizeScoreString(liveCreaseScore);
+                        if (miniscore?.overs) {
+                            ov = formatCricketOvers(miniscore.overs);
+                        }
+                    }
+
                     if (sc && sc !== '0/0') {
-                        const rawOv = formatCricketOvers(inn.overs);
-                        const ov = rawOv ? ` (${rawOv} ov)` : '';
-                        scoreParts.push(`${t ? `${t} ` : ''}${sc}${ov}`.trim());
+                        const ovStr = ov ? ` (${ov} ov)` : '';
+                        inningsItems.push({
+                            text: `${t ? `${t} ` : ''}${sc}${ovStr}`.trim(),
+                            isCurrent,
+                            team: t
+                        });
                     }
                 });
             }
 
             // 2. Fallback to match.score array
-            if (scoreParts.length === 0 && match?.score && Array.isArray(match.score)) {
-                match.score.forEach(s => {
-                    const t = s.batting_team || s.inning || '';
-                    const shortT = t ? (t.length > 5 ? t.split(' ').map(w => w[0]).join('').toUpperCase() : t) : '';
+            if (inningsItems.length === 0 && Array.isArray(match?.score) && match.score.length > 0) {
+                match.score.forEach((s, idx) => {
+                    const t = getShortTeam(s.batting_team || s.inning || '');
                     const runs = s.r ?? s.runs ?? 0;
                     const wkts = s.w ?? s.wickets ?? 0;
-                    const sc = normalizeScoreString(s.display_score || `${runs}/${wkts}`);
+                    let sc = normalizeScoreString(s.display_score || `${runs}/${wkts}`);
+                    let ov = formatCricketOvers(s.overs || s.o);
+
+                    const isCurrent = Boolean(
+                        (liveCreaseBatTeam && (
+                            (s.batting_team && s.batting_team.toLowerCase().includes(liveCreaseBatTeam.toLowerCase())) ||
+                            (s.inning && s.inning.toLowerCase().includes(liveCreaseBatTeam.toLowerCase()))
+                        )) ||
+                        (idx === match.score.length - 1 && effectiveStatus === 'live')
+                    );
+
+                    if (isCurrent && liveCreaseScore) {
+                        sc = normalizeScoreString(liveCreaseScore);
+                        if (miniscore?.overs) {
+                            ov = formatCricketOvers(miniscore.overs);
+                        }
+                    }
+
                     if (sc && sc !== '0/0') {
-                        const rawOv = formatCricketOvers(s.overs || s.o);
-                        const ov = rawOv ? ` (${rawOv} ov)` : '';
-                        scoreParts.push(`${shortT ? `${shortT} ` : ''}${sc}${ov}`.trim());
+                        const ovStr = ov ? ` (${ov} ov)` : '';
+                        inningsItems.push({
+                            text: `${t ? `${t} ` : ''}${sc}${ovStr}`.trim(),
+                            isCurrent,
+                            team: t
+                        });
                     }
                 });
             }
 
             // 3. Fallback to miniscore live crease
-            if (scoreParts.length === 0 && liveCreaseScore) {
-                const liveTeam = liveCreaseBatTeam ? (liveCreaseBatTeam.length > 5 ? liveCreaseBatTeam.split(' ').map(w => w[0]).join('').toUpperCase() : liveCreaseBatTeam) : '';
+            if (inningsItems.length === 0 && liveCreaseScore) {
+                const liveTeam = getShortTeam(liveCreaseBatTeam);
                 const rawOv = formatCricketOvers(miniscore?.overs);
-                const ov = rawOv ? ` (${rawOv} ov)` : '';
-                scoreParts.push(`${liveTeam ? `${liveTeam} ` : ''}${normalizeScoreString(liveCreaseScore)}${ov}`.trim());
+                const ovStr = rawOv ? ` (${rawOv} ov)` : '';
+                inningsItems.push({
+                    text: `${liveTeam ? `${liveTeam} ` : ''}${normalizeScoreString(liveCreaseScore)}${ovStr}`.trim(),
+                    isCurrent: true,
+                    team: liveTeam
+                });
+            }
+
+            // Arrange so CURRENT / LIVE INNINGS is ALWAYS FIRST!
+            let scoreParts = [];
+            if (inningsItems.length > 0) {
+                let currentIdx = inningsItems.findIndex(i => i.isCurrent);
+                if (currentIdx === -1) {
+                    currentIdx = inningsItems.length - 1; // latest innings
+                }
+
+                const currentItem = inningsItems[currentIdx];
+                const otherItems = inningsItems.filter((_, idx) => idx !== currentIdx);
+
+                // Current inning score FIRST, followed by previous innings
+                scoreParts = [currentItem.text, ...otherItems.map(i => i.text)];
             }
 
             const matchName = match?.name || (match?.team1_name && match?.team2_name ? `${match.team1_name} vs ${match.team2_name}` : '');
 
             if (scoreParts.length > 0) {
                 const scoreText = scoreParts.join(' & ');
-                document.title = matchName ? `${scoreText} - ${matchName} | LiveCricket` : `${scoreText} | LiveCricket`;
+                document.title = matchName ? `${scoreText} - ${matchName} | CricApp` : `${scoreText} | CricApp`;
             } else if (matchName) {
-                document.title = `${matchName} Live Score | LiveCricket`;
+                document.title = `${matchName} Live Score | CricApp`;
             } else {
-                document.title = 'LiveCricket';
+                document.title = 'CricApp';
             }
         } catch {
-            document.title = 'LiveCricket';
+            document.title = 'CricApp';
         }
 
         return () => {
-            document.title = 'LiveCricket';
+            document.title = 'CricApp';
         };
-    }, [match, scorecard, miniscore, liveCreaseScore, liveCreaseBatTeam]);
+    }, [match, scorecard, miniscore, liveCreaseScore, liveCreaseBatTeam, effectiveStatus]);
 
     return (
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-4 sm:space-y-6 relative">
+            {/* Top Glowing Refresh Progress Bar */}
+            {isRefreshing && (
+                <div className="fixed top-0 left-0 right-0 h-1 z-50 bg-gradient-to-r from-amber-400 via-indigo-500 to-rose-500 animate-pulse shadow-lg shadow-indigo-500/50 pointer-events-none" />
+            )}
+
+            {/* Floating Refresh Status Indicator Pill */}
+            {isRefreshing && (
+                <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2.5 px-4 py-2 bg-slate-900/95 dark:bg-slate-900/95 text-white text-xs font-bold rounded-full shadow-2xl border border-indigo-500/40 backdrop-blur-md animate-bounce">
+                    <RefreshCw className="w-3.5 h-3.5 text-amber-400 animate-spin" />
+                    <span>Refreshing live scorecard & commentary...</span>
+                </div>
+            )}
+
             {/* Top Navigation & Actions */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <a
@@ -1404,39 +1509,45 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
             </div>
 
             {/* Match Header Hero Card */}
-            <div className="bg-[#131b2e] rounded-2xl sm:rounded-3xl shadow-2xl border border-white/10 p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4">
+            <div className="bg-white dark:bg-[#131b2e] rounded-2xl sm:rounded-3xl shadow-sm dark:shadow-2xl border border-slate-200 dark:border-white/10 p-4 sm:p-6 md:p-8 space-y-3 sm:space-y-4">
                 <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <span className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider bg-white/5 border border-white/10 text-slate-300">
+                    <span className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300">
                         {match.matchType || 'Match'}
                     </span>
                     {match.season && (
-                        <span className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium bg-white/5 text-slate-400">
+                        <span className="px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-medium bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400">
                             Season {match.season}
                         </span>
                     )}
                     {effectiveStatus && (
                         <span className={`px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black uppercase tracking-wider ${
                             effectiveStatus === 'live'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse'
-                                : (effectiveStatus === 'completed' ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-blue-500/20 text-blue-300 border border-blue-500/40')
+                                ? 'bg-rose-500/15 dark:bg-rose-500/20 text-rose-600 dark:text-rose-300 border border-rose-500/40 animate-pulse'
+                                : (effectiveStatus === 'completed' ? 'bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40' : 'bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/40')
                         }`}>
                             {effectiveStatus}
                         </span>
                     )}
+                    {isRefreshing && (
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-black bg-indigo-50 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40 animate-pulse">
+                            <RefreshCw className="w-3 h-3 text-amber-500 dark:text-amber-400 animate-spin" />
+                            <span>Updating...</span>
+                        </span>
+                    )}
                 </div>
 
-                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-white leading-tight">
+                <h1 className="text-xl sm:text-2xl md:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                     {match.name || match.title || 'Match Details'}
                 </h1>
 
-                <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-400">
+                <div className="flex flex-wrap items-center gap-3 sm:gap-4 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                     <span className="flex items-center">
-                        <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 text-slate-500" />
+                        <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 text-slate-400 dark:text-slate-500" />
                         {match.venue || 'Venue TBA'}
                     </span>
                     {match.dateTimeGMT && (
                         <span className="flex items-center">
-                            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 text-slate-500" />
+                            <Calendar className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 text-slate-400 dark:text-slate-500" />
                             {match.dateTimeGMT} GMT
                         </span>
                     )}
@@ -1446,11 +1557,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 {effectiveStatusText && (
                     <div className={`p-2.5 sm:p-3.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold flex items-center gap-2 border ${
                         effectiveStatus === 'live'
-                            ? 'bg-rose-500/15 border-rose-500/30 text-rose-300'
-                            : (effectiveStatus === 'completed' ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' : 'bg-amber-500/15 border-amber-500/30 text-amber-300')
+                            ? 'bg-rose-500/10 dark:bg-rose-500/15 border-rose-500/25 dark:border-rose-500/30 text-rose-700 dark:text-rose-300'
+                            : (effectiveStatus === 'completed' ? 'bg-emerald-500/10 dark:bg-emerald-500/15 border-emerald-500/25 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/10 dark:bg-amber-500/15 border-amber-500/25 dark:border-amber-500/30 text-amber-800 dark:text-amber-300')
                     }`}>
                         <Shield className={`w-4 h-4 shrink-0 ${
-                            effectiveStatus === 'live' ? 'text-rose-400' : (effectiveStatus === 'completed' ? 'text-emerald-400' : 'text-amber-400')
+                            effectiveStatus === 'live' ? 'text-rose-500 dark:text-rose-400' : (effectiveStatus === 'completed' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400')
                         }`} />
                         <span>{effectiveStatusText}</span>
                     </div>
@@ -1460,7 +1571,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 {displayInnings.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         {displayInnings.map((inn, idx) => {
-                            const isCurrentlyBatting = inn.is_batting || (idx === displayInnings.length - 1 && effectiveStatus === 'live');
+                            const activeId = miniscore?.inningsId || scorecard?.data?.miniscore?.inningsId;
+                            const isCurrentlyBatting = effectiveStatus === 'live' && Boolean(
+                                inn.is_batting || (activeId && inn.id !== undefined ? String(inn.id) === String(activeId) : idx === 0)
+                            );
                             const isSelected = selectedInningIdx === idx && activeTab === 'scorecard';
                             const rawTeam = inn.team || `Innings ${idx + 1}`;
                             const cleanTeam = (rawTeam.includes(',') ? rawTeam.split(',')[0] : rawTeam).replace(/\s*inning\s*\d*/gi, '').trim() || rawTeam;
@@ -1475,29 +1589,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         const el = document.getElementById('scorecard-section');
                                         if (el) el.scrollIntoView({ behavior: 'smooth' });
                                     }}
-                                    className={`p-4 rounded-2xl border flex items-center justify-between shadow-lg text-left transition-all duration-200 cursor-pointer ${
+                                    className={`p-4 rounded-2xl border flex items-center justify-between shadow-sm dark:shadow-lg text-left transition-all duration-200 cursor-pointer ${
                                         isSelected
-                                            ? 'bg-gradient-to-r from-indigo-950/80 via-slate-900 to-indigo-950/80 border-indigo-500 shadow-indigo-500/20 ring-2 ring-indigo-500/50'
-                                            : 'bg-[#0b101e]/90 border-white/10 hover:border-indigo-500/50 hover:bg-[#11182c]'
+                                            ? 'bg-gradient-to-r from-indigo-50 via-white to-blue-50 dark:from-indigo-950/80 dark:via-slate-900 dark:to-indigo-950/80 border-indigo-400 dark:border-indigo-500 shadow-indigo-500/10 dark:shadow-indigo-500/20 ring-2 ring-indigo-400 dark:ring-indigo-500/50'
+                                            : 'bg-slate-50 dark:bg-[#0b101e]/90 border-slate-200 dark:border-white/10 hover:border-indigo-400 dark:hover:border-indigo-500/50 hover:bg-slate-100 dark:hover:bg-[#11182c]'
                                     }`}
                                     title={`Click to view ${cleanTeam} scorecard`}
                                 >
                                     <div className="flex items-center gap-3 min-w-0">
-                                        <div className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center shadow-md shrink-0 ${
-                                            isSelected ? 'bg-gradient-to-tr from-indigo-500 to-blue-500 text-white' : 'bg-slate-800 text-slate-300'
+                                        <div className={`w-10 h-10 rounded-xl font-black text-sm flex items-center justify-center shadow-xs shrink-0 ${
+                                            isSelected ? 'bg-gradient-to-tr from-indigo-600 to-blue-600 text-white' : 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
                                         }`}>
                                             {cleanTeam.substring(0, 2).toUpperCase()}
                                         </div>
                                         <div className="min-w-0">
-                                            <h3 className="font-black text-white text-base truncate flex items-center gap-2">
+                                            <h3 className="font-black text-slate-900 dark:text-white text-base truncate flex items-center gap-2">
                                                 <span>{cleanTeam}</span>
                                                 {isCurrentlyBatting && (
-                                                    <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" title="Batting Now"></span>
+                                                    <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" title="Batting Now"></span>
                                                 )}
                                             </h3>
-                                            <p className="text-xs text-slate-400 font-mono mt-0.5">
+                                            <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
                                                 {inn.run_rate && inn.run_rate !== 'N/A' ? (
-                                                    <span>RR: <span className="text-slate-300 font-bold">{inn.run_rate}</span></span>
+                                                    <span>RR: <span className="text-slate-800 dark:text-slate-300 font-bold">{inn.run_rate}</span></span>
                                                 ) : null}
                                                 {formatCricketOvers(inn.overs) ? ` • ${formatCricketOvers(inn.overs)} Overs` : ''}
                                                 <span className="ml-2 text-[10px] text-indigo-400 font-semibold">View Scorecard ›</span>
@@ -1570,15 +1684,15 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
             <AdSlot type="leaderboard" slotId="match-detail-leaderboard" />
 
             {/* Cricbuzz Style Navigation Tabs */}
-            <div className="border-b border-white/10 bg-[#111827]/90 rounded-2xl px-2.5 sm:px-6 pt-1.5 sm:pt-3 shadow-xl overflow-x-auto scrollbar-none">
+            <div className="border-b border-slate-200 dark:border-white/10 bg-white/90 dark:bg-[#111827]/90 rounded-2xl px-2.5 sm:px-6 pt-1.5 sm:pt-3 shadow-sm dark:shadow-xl overflow-x-auto scrollbar-none">
                 <nav className="flex items-center space-x-2 sm:space-x-8 min-w-max pb-0.5 sm:pb-0" aria-label="Tabs">
                     <button
                         type="button"
                         onClick={() => setActiveTab('scorecard')}
                         className={`inline-flex items-center py-2.5 sm:py-4 px-2.5 sm:px-1 border-b-2 font-black text-xs sm:text-sm transition shrink-0 ${
                             activeTab === 'scorecard'
-                                ? 'border-indigo-500 text-indigo-400'
-                                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-500'
+                                ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500'
                         }`}
                     >
                         <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
@@ -1589,13 +1703,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         onClick={() => setActiveTab('commentary')}
                         className={`inline-flex items-center py-2.5 sm:py-4 px-2.5 sm:px-1 border-b-2 font-black text-xs sm:text-sm transition shrink-0 ${
                             activeTab === 'commentary'
-                                ? 'border-amber-500 text-amber-400'
-                                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-500'
+                                ? 'border-amber-500 text-amber-600 dark:text-amber-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500'
                         }`}
                     >
-                        <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 text-amber-400 animate-pulse" />
+                        <Radio className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2 text-amber-500 dark:text-amber-400 animate-pulse" />
                         Live Commentary
-                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <span className="ml-1.5 px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/15 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                             {allCommentaryList.length}
                         </span>
                     </button>
@@ -1604,8 +1718,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         onClick={() => setActiveTab('live')}
                         className={`inline-flex items-center py-2.5 sm:py-4 px-2.5 sm:px-1 border-b-2 font-black text-xs sm:text-sm transition shrink-0 ${
                             activeTab === 'live'
-                                ? 'border-indigo-500 text-indigo-400'
-                                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-500'
+                                ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500'
                         }`}
                     >
                         <Activity className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
@@ -1616,11 +1730,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         onClick={() => setActiveTab('buzz')}
                         className={`inline-flex items-center py-2.5 sm:py-4 px-2.5 sm:px-1 border-b-2 font-black text-xs sm:text-sm transition relative shrink-0 ${
                             activeTab === 'buzz'
-                                ? 'border-rose-500 text-rose-400'
-                                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-500'
+                                ? 'border-rose-500 text-rose-600 dark:text-rose-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500'
                         }`}
                     >
-                        <Flame className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 ${activeTab === 'buzz' ? 'text-rose-500 fill-rose-500' : 'text-rose-400'}`} />
+                        <Flame className={`w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1 sm:mr-1.5 ${activeTab === 'buzz' ? 'text-rose-500 fill-rose-500' : 'text-rose-500 dark:text-rose-400'}`} />
                         Fan Buzz & Reels
                         {posts.length > 0 && (
                             <span className="ml-1.5 px-1.5 py-0.2 rounded-full text-[10px] font-black bg-rose-500 text-white">
@@ -1633,8 +1747,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         onClick={() => setActiveTab('info')}
                         className={`inline-flex items-center py-2.5 sm:py-4 px-2.5 sm:px-1 border-b-2 font-black text-xs sm:text-sm transition shrink-0 ${
                             activeTab === 'info'
-                                ? 'border-indigo-500 text-indigo-400'
-                                : 'border-transparent text-slate-400 hover:text-white hover:border-slate-500'
+                                ? 'border-indigo-600 dark:border-indigo-500 text-indigo-600 dark:text-indigo-400'
+                                : 'border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white hover:border-slate-300 dark:hover:border-slate-500'
                         }`}
                     >
                         <Info className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5 sm:mr-2" />
@@ -1660,12 +1774,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             className={`px-3 sm:px-4 py-2 sm:py-2.5 rounded-xl font-black text-xs transition flex items-center gap-2 border shrink-0 ${
                                                 selectedInningIdx === idx
                                                     ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-transparent shadow-lg shadow-indigo-600/30'
-                                                    : 'bg-[#131b2e] text-slate-300 hover:bg-white/10 hover:text-white border-white/10'
+                                                    : 'bg-slate-100 dark:bg-[#131b2e] text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-white/10'
                                             }`}
                                         >
                                             <span>{innTeam}</span>
                                             <span className={`px-2 py-0.5 rounded-md text-[10px] sm:text-[11px] font-black ${
-                                                selectedInningIdx === idx ? 'bg-black/30 text-white' : 'bg-white/10 text-slate-300'
+                                                selectedInningIdx === idx ? 'bg-black/30 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'
                                             }`}>
                                                 {normalizeScoreString(inn.score)} {formatCricketOvers(inn.overs) ? `(${formatCricketOvers(inn.overs)} ov)` : ''}
                                             </span>
@@ -1680,18 +1794,18 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     {activeInning.batting && activeInning.batting.length > 0 ? (
                                         <>
                                             {/* Batting Table */}
-                                            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                                                <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50/70 flex flex-wrap justify-between items-center gap-2">
-                                                    <h2 className="text-sm sm:text-base font-bold text-gray-900">
+                                            <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
+                                                <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex flex-wrap justify-between items-center gap-2">
+                                                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
                                                         {(activeInning.team || '').replace(/\s*inning\s*\d*/gi, '').trim() || activeInning.team} Batting
                                                     </h2>
-                                                    <span className="text-xs sm:text-sm font-black text-indigo-900 bg-indigo-50 px-2.5 sm:px-3 py-1 rounded-lg">
+                                                    <span className="text-xs sm:text-sm font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/20 px-2.5 sm:px-3 py-1 rounded-lg border border-indigo-200 dark:border-indigo-500/30">
                                                         {normalizeScoreString(activeInning.score)} ({formatCricketOvers(activeInning.overs)} Ov, RR: {activeInning.run_rate || 'N/A'})
                                                     </span>
                                                 </div>
                                                 <div className="overflow-x-auto scrollbar-none">
-                                                    <table className="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
-                                                        <thead className="bg-gray-50 font-semibold text-gray-600 text-[11px] sm:text-xs uppercase tracking-wider">
+                                                    <table className="min-w-full divide-y divide-slate-200 dark:divide-white/10 text-xs sm:text-sm">
+                                                        <thead className="bg-slate-50 dark:bg-white/5 font-semibold text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs uppercase tracking-wider">
                                                             <tr>
                                                                 <th className="px-3 sm:px-6 py-2.5 sm:py-3.5 text-left">Batter</th>
                                                                 <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">R</th>
@@ -1701,14 +1815,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                                 <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">SR</th>
                                                             </tr>
                                                         </thead>
-                                                        <tbody className="divide-y divide-gray-100 bg-white">
+                                                        <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
                                                             {activeInning.batting.map((player, idx) => (
-                                                                <tr key={idx} className="hover:bg-gray-50/80 transition">
+                                                                <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition">
                                                                     <td className="px-3 sm:px-6 py-2 sm:py-3.5">
                                                                         <button
                                                                             type="button"
                                                                             onClick={() => handlePlayerClick(player.id, player.name)}
-                                                                            className="font-bold text-gray-900 hover:text-indigo-600 transition text-left flex items-center gap-1.5 group cursor-pointer"
+                                                                            className="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 transition text-left flex items-center gap-1.5 group cursor-pointer"
                                                                             title="Click to view career record"
                                                                         >
                                                                             <span className="group-hover:underline underline-offset-2">{player.name}</span>
@@ -1718,27 +1832,27 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                                         </button>
                                                                         <div className={`text-[10px] sm:text-xs mt-0.5 ${
                                                                             player.out === 'batting' || player.out === 'not out'
-                                                                                ? 'text-emerald-600 font-semibold'
-                                                                                : 'text-gray-400'
+                                                                                ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
+                                                                                : 'text-slate-400 dark:text-slate-500'
                                                                         }`}>
                                                                             {player.out}
                                                                         </div>
                                                                     </td>
-                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right font-black text-gray-900 text-sm sm:text-base">{player.runs ?? 0}</td>
-                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-500 font-medium text-xs sm:text-sm">{player.balls ?? 0}</td>
-                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-500 text-xs sm:text-sm">{player.fours ?? 0}</td>
-                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-500 text-xs sm:text-sm">{player.sixes ?? 0}</td>
-                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-700 font-semibold text-xs sm:text-sm">{player.strikeRate ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right font-black text-slate-900 dark:text-white text-sm sm:text-base">{player.runs ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-500 dark:text-slate-400 font-medium text-xs sm:text-sm">{player.balls ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-500 dark:text-slate-400 text-xs sm:text-sm">{player.fours ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-500 dark:text-slate-400 text-xs sm:text-sm">{player.sixes ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-700 dark:text-slate-300 font-semibold text-xs sm:text-sm">{player.strikeRate ?? 0}</td>
                                                                 </tr>
                                                             ))}
 
                                                             {/* Extras Row */}
                                                             {activeInning.extras && (
-                                                                <tr className="bg-gray-50/50 text-[11px] sm:text-xs text-gray-600 font-medium">
-                                                                    <td className="px-3 sm:px-6 py-2.5 sm:py-3 font-semibold text-gray-700">Extras</td>
+                                                                <tr className="bg-slate-50/50 dark:bg-white/[0.02] text-[11px] sm:text-xs text-slate-600 dark:text-slate-400 font-medium">
+                                                                    <td className="px-3 sm:px-6 py-2.5 sm:py-3 font-semibold text-slate-700 dark:text-slate-300">Extras</td>
                                                                     <td colSpan={5} className="px-2 sm:px-4 py-2.5 sm:py-3 text-right">
-                                                                        <span className="font-bold text-gray-900 mr-2">{activeInning.extras.total ?? 0}</span>
-                                                                        <span className="text-gray-500 text-[10px] sm:text-xs">
+                                                                        <span className="font-bold text-slate-900 dark:text-white mr-2">{activeInning.extras.total ?? 0}</span>
+                                                                        <span className="text-slate-500 dark:text-slate-400 text-[10px] sm:text-xs">
                                                                             (b {activeInning.extras.byes ?? 0}, lb {activeInning.extras.legByes ?? 0}, w {activeInning.extras.wides ?? 0}, nb {activeInning.extras.noBalls ?? 0}, p {activeInning.extras.penalty ?? 0})
                                                                         </span>
                                                                     </td>
@@ -1746,11 +1860,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                             )}
 
                                                             {/* Total Row */}
-                                                            <tr className="bg-indigo-50/40 text-xs sm:text-sm font-bold text-gray-900 border-t border-gray-200">
+                                                            <tr className="bg-indigo-50/40 dark:bg-indigo-950/30 text-xs sm:text-sm font-bold text-slate-900 dark:text-white border-t border-slate-200 dark:border-white/10">
                                                                 <td className="px-3 sm:px-6 py-2.5 sm:py-3.5">Total</td>
                                                                 <td colSpan={5} className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">
-                                                                    <span className="text-sm sm:text-base font-black text-indigo-900">{normalizeScoreString(activeInning.score)}</span>
-                                                                    <span className="text-[10px] sm:text-xs text-gray-500 ml-1.5 font-normal">({formatCricketOvers(activeInning.overs)} Overs, RR: {activeInning.run_rate || 'N/A'})</span>
+                                                                    <span className="text-sm sm:text-base font-black text-indigo-700 dark:text-indigo-400">{normalizeScoreString(activeInning.score)}</span>
+                                                                    <span className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 ml-1.5 font-normal">({formatCricketOvers(activeInning.overs)} Overs, RR: {activeInning.run_rate || 'N/A'})</span>
                                                                 </td>
                                                             </tr>
                                                         </tbody>
@@ -1759,8 +1873,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                                 {/* Did Not Bat */}
                                                 {activeInning.did_not_bat && activeInning.did_not_bat.length > 0 && (
-                                                    <div className="px-4 sm:px-6 py-3 border-t border-gray-100 bg-gray-50/30 flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
-                                                        <span className="font-bold text-gray-700">Yet to Bat:</span>
+                                                    <div className="px-4 sm:px-6 py-3 border-t border-slate-200 dark:border-white/10 bg-slate-50/50 dark:bg-white/[0.02] flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs">
+                                                        <span className="font-bold text-slate-700 dark:text-slate-300">Yet to Bat:</span>
                                                         {activeInning.did_not_bat.map((p, i) => {
                                                             const pName = typeof p === 'string' ? p : (p.name || 'Player');
                                                             const pId = typeof p === 'string' ? null : p.id;
@@ -1769,7 +1883,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                                     key={i}
                                                                     type="button"
                                                                     onClick={() => handlePlayerClick(pId, pName)}
-                                                                    className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white border border-gray-200 hover:border-indigo-400 hover:text-indigo-600 rounded-lg text-gray-700 font-medium shadow-xs transition cursor-pointer text-xs"
+                                                                    className="px-2 py-0.5 sm:px-2.5 sm:py-1 bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 hover:border-indigo-400 hover:text-indigo-600 dark:hover:text-indigo-400 rounded-lg text-slate-700 dark:text-slate-300 font-medium shadow-xs transition cursor-pointer text-xs"
                                                                     title="Click to view career record"
                                                                 >
                                                                     {pName}
@@ -1782,13 +1896,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                             {/* Fall of Wickets */}
                                             {activeInning.fall_of_wickets && activeInning.fall_of_wickets.length > 0 && (
-                                                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 sm:p-5">
-                                                    <h3 className="text-xs font-bold text-gray-600 uppercase tracking-wider mb-2.5 sm:mb-3">Fall of Wickets</h3>
+                                                <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 p-4 sm:p-5">
+                                                    <h3 className="text-xs font-bold text-slate-600 dark:text-slate-400 uppercase tracking-wider mb-2.5 sm:mb-3">Fall of Wickets</h3>
                                                     <div className="flex flex-wrap gap-1.5 sm:gap-2 text-xs">
                                                         {activeInning.fall_of_wickets.map((f, idx) => (
-                                                            <div key={idx} className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-1.5 text-[11px] sm:text-xs">
-                                                                <span className="font-black text-rose-600">{f.score}-{f.wkt_nbr}</span>
-                                                                <span className="text-gray-700 font-semibold">({f.batsman}, {formatCricketOvers(f.over)} ov)</span>
+                                                            <div key={idx} className="px-2.5 py-1 sm:px-3 sm:py-1.5 bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 rounded-xl flex items-center gap-1.5 text-[11px] sm:text-xs">
+                                                                <span className="font-black text-rose-600 dark:text-rose-400">{f.score}-{f.wkt_nbr}</span>
+                                                                <span className="text-slate-700 dark:text-slate-300 font-semibold">({f.batsman}, {formatCricketOvers(f.over)} ov)</span>
                                                             </div>
                                                         ))}
                                                     </div>
@@ -1796,48 +1910,46 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             )}
 
                                             {/* Bowling Table */}
-                                            {activeInning.bowling && activeInning.bowling.length > 0 && (
-                                                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                                                    <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-gray-100 bg-gray-50/70">
-                                                        <h2 className="text-sm sm:text-base font-bold text-gray-900">Bowling</h2>
-                                                    </div>
-                                                    <div className="overflow-x-auto scrollbar-none">
-                                                        <table className="min-w-full divide-y divide-gray-200 text-xs sm:text-sm">
-                                                            <thead className="bg-gray-50 font-semibold text-gray-600 text-[11px] sm:text-xs uppercase tracking-wider">
-                                                                <tr>
-                                                                    <th className="px-3 sm:px-6 py-2.5 sm:py-3.5 text-left">Bowler</th>
-                                                                    <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">O</th>
-                                                                    <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">M</th>
-                                                                    <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">R</th>
-                                                                    <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">W</th>
-                                                                    <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">Econ</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody className="divide-y divide-gray-100 bg-white">
-                                                                {activeInning.bowling.map((bowler, idx) => (
-                                                                    <tr key={idx} className="hover:bg-gray-50/80 transition">
-                                                                        <td className="px-3 sm:px-6 py-2 sm:py-3.5">
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => handlePlayerClick(bowler.id, bowler.name || bowler.bowler)}
-                                                                                className="font-bold text-gray-900 hover:text-indigo-600 hover:underline underline-offset-2 transition text-left cursor-pointer"
-                                                                                title="Click to view career record"
-                                                                            >
-                                                                                {bowler.name || bowler.bowler}
-                                                                            </button>
-                                                                        </td>
-                                                                        <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-700 font-medium">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
-                                                                        <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-500">{bowler.maidens ?? 0}</td>
-                                                                        <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-700 font-medium">{bowler.runs ?? 0}</td>
-                                                                        <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right font-black text-indigo-700 text-sm sm:text-base">{bowler.wickets ?? 0}</td>
-                                                                        <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-gray-600 font-semibold text-xs sm:text-sm">{bowler.economy ?? 0}</td>
-                                                                    </tr>
-                                                                ))}
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
+                                            <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
+                                                <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
+                                                    <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Bowling</h2>
                                                 </div>
-                                            )}
+                                                <div className="overflow-x-auto scrollbar-none">
+                                                    <table className="min-w-full divide-y divide-slate-200 dark:divide-white/10 text-xs sm:text-sm">
+                                                        <thead className="bg-slate-50 dark:bg-white/5 font-semibold text-slate-600 dark:text-slate-400 text-[11px] sm:text-xs uppercase tracking-wider">
+                                                            <tr>
+                                                                <th className="px-3 sm:px-6 py-2.5 sm:py-3.5 text-left">Bowler</th>
+                                                                <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">O</th>
+                                                                <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">M</th>
+                                                                <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">R</th>
+                                                                <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">W</th>
+                                                                <th className="px-2 sm:px-4 py-2.5 sm:py-3.5 text-right">Econ</th>
+                                                            </tr>
+                                                        </thead>
+                                                        <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
+                                                            {activeInning.bowling.map((bowler, idx) => (
+                                                                <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition">
+                                                                    <td className="px-3 sm:px-6 py-2 sm:py-3.5">
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => handlePlayerClick(bowler.id, bowler.name || bowler.bowler)}
+                                                                            className="font-bold text-slate-900 dark:text-white hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline underline-offset-2 transition text-left cursor-pointer"
+                                                                            title="Click to view career record"
+                                                                        >
+                                                                            {bowler.name || bowler.bowler}
+                                                                        </button>
+                                                                    </td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-700 dark:text-slate-300 font-medium">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-500 dark:text-slate-400">{bowler.maidens ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-700 dark:text-slate-300 font-medium">{bowler.runs ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right font-black text-indigo-700 dark:text-indigo-400 text-sm sm:text-base">{bowler.wickets ?? 0}</td>
+                                                                    <td className="px-2 sm:px-4 py-2 sm:py-3.5 text-right text-slate-600 dark:text-slate-300 font-semibold text-xs sm:text-sm">{bowler.economy ?? 0}</td>
+                                                                </tr>
+                                                            ))}
+                                                        </tbody>
+                                                    </table>
+                                                </div>
+                                            </div>
                                         </>
                                     ) : (
                                         /* Inning Summary Card when player rows are pending/syncing */
@@ -1991,10 +2103,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             )}
                             {currentBatting.length === 0 && currentBowling.length === 0 && (
                                 isScorecardLoading ? (
-                                    <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-gray-100 space-y-4">
-                                        <Loader2 className="w-8 h-8 mx-auto text-indigo-600 animate-spin" />
-                                        <p className="text-base font-bold text-gray-800">Loading full scorecard...</p>
-                                        <p className="text-xs text-gray-500">Fetching player innings and bowling statistics...</p>
+                                    <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center shadow-sm border border-gray-100 dark:border-slate-800">
+                                        <CricketLoader
+                                            label="Loading full scorecard..."
+                                            sublabel="Fetching player innings and bowling statistics..."
+                                        />
                                     </div>
                                 ) : (
                                     <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-gray-100 space-y-2">
@@ -2426,11 +2539,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         {/* List: Either Over-Grouped Accordions or Flat List */}
                         <div className="space-y-4">
                             {isCommentaryLoading && filteredCommentaryList.length === 0 ? (
-                                <div className="py-12 text-center text-slate-400 space-y-4">
-                                    <Loader2 className="w-8 h-8 mx-auto text-amber-400 animate-spin" />
-                                    <p className="text-sm font-bold text-white">Loading live ball-by-ball commentary...</p>
-                                    <p className="text-xs text-slate-400">Fetching real-time updates from match engine...</p>
-                                </div>
+                                <CricketLoader
+                                    dark
+                                    compact
+                                    label="Loading live ball-by-ball commentary..."
+                                    sublabel="Fetching real-time updates from match engine..."
+                                />
                             ) : filteredCommentaryList.length === 0 ? (
                                 <div className="py-12 text-center text-slate-500 space-y-2">
                                     <Radio className="w-8 h-8 mx-auto text-slate-600 animate-pulse" />
@@ -2972,9 +3086,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                     {/* Feed List */}
                     {postsLoading && (
-                        <div className="py-16 text-center space-y-3">
-                            <Loader2 className="w-8 h-8 text-rose-600 animate-spin mx-auto" />
-                            <p className="text-xs font-bold text-gray-500">Loading live fan banter & reels...</p>
+                        <div className="py-8">
+                            <CricketLoader compact label="Loading live fan banter & reels..." />
                         </div>
                     )}
 
@@ -3252,10 +3365,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         {/* Modal Content */}
                         <div className="overflow-y-auto p-5 sm:p-6 space-y-6">
                             {playerLoading && (
-                                <div className="py-16 text-center space-y-3">
-                                    <Loader2 className="w-9 h-9 text-indigo-600 animate-spin mx-auto" />
-                                    <p className="text-sm font-semibold text-gray-800">Fetching official career records for {selectedPlayer.name}...</p>
-                                    <p className="text-xs text-gray-400">Loading Test, ODI, T20 & IPL statistics</p>
+                                <div className="py-10">
+                                    <CricketLoader
+                                        label={`Fetching official career records for ${selectedPlayer.name}...`}
+                                        sublabel="Loading Test, ODI, T20 & IPL statistics"
+                                    />
                                 </div>
                             )}
 

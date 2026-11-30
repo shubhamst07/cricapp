@@ -1,6 +1,8 @@
 *.log
 *.sqlite
-*.sqlite-journal
+!database/database.sqlite
+*.sqlite
+!database/database.sqlite-journal
 .DS_Store
 .env
 .env.backup
@@ -22,6 +24,7 @@
 /public/storage
 /storage/*.key
 /storage/pail
+/storage/framework/*.flag
 /vendor
 _ide_helper.php
 Homestead.json
@@ -36,6 +39,5 @@ venv/
 score-engine/venv/
 score-engine/__pycache__/
 
-# MediaMTX Binary & Bin Directory
+# Binaries
 bin/
-

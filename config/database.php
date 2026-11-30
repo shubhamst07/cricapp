@@ -17,7 +17,29 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', 'sqlite'),
+    'default' => (function() {
+        $dbUrl = env('DATABASE_URL', env('DB_URL'));
+        if (!empty($dbUrl)) {
+            if (str_starts_with($dbUrl, 'postgres://') || str_starts_with($dbUrl, 'postgresql://')) {
+                return 'pgsql';
+            }
+            if (str_starts_with($dbUrl, 'mysql://')) {
+                return 'mysql';
+            }
+        }
+
+        // On production (Render), default to Neon PostgreSQL
+        if (env('APP_ENV') === 'production') {
+            return 'pgsql';
+        }
+
+        $conn = env('DB_CONNECTION');
+        if (!empty($conn) && in_array($conn, ['sqlite', 'mysql', 'pgsql', 'mariadb'])) {
+            return $conn;
+        }
+
+        return 'sqlite';
+    })(),
 
     /*
     |--------------------------------------------------------------------------
@@ -39,15 +61,15 @@ return [
             'database' => database_path('database.sqlite'),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
             'synchronous' => null,
             'transaction_mode' => 'DEFERRED',
         ],
 
         'mysql' => [
             'driver' => 'mysql',
-            'url' => env('DB_URL'),
+            'url' => env('DATABASE_URL', env('DB_URL')),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '3306'),
             'database' => env('DB_DATABASE', env('CRICKET_DB_DATABASE', 'livecricket')),
@@ -61,7 +83,8 @@ return [
             'strict' => false,
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
-                PDO::ATTR_PERSISTENT => true,
+                PDO::ATTR_PERSISTENT => false,
+                PDO::ATTR_TIMEOUT => 2,
                 PDO::ATTR_EMULATE_PREPARES => true,
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', (
                     env('DB_SSL', false) || (!in_array(env('DB_HOST', '127.0.0.1'), ['127.0.0.1', 'localhost', '']) && env('DB_HOST') !== null)
@@ -92,7 +115,11 @@ return [
 
         'pgsql' => [
             'driver' => 'pgsql',
-            'url' => env('DB_URL'),
+            'url' => (function () {
+                $u = env('DATABASE_URL', env('DB_URL', 'postgresql://neondb_owner:npg_CkRzSU1qGZ4m@ep-orange-night-bexqhg2o.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require'));
+                // Always use Neon direct endpoint so migrations and native prepared statements work reliably
+                return str_replace('-pooler.', '.', (string) $u);
+            })(),
             'host' => env('DB_HOST', '127.0.0.1'),
             'port' => env('DB_PORT', '5432'),
             'database' => env('DB_DATABASE', 'laravel'),
@@ -102,7 +129,10 @@ return [
             'prefix' => '',
             'prefix_indexes' => true,
             'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
+            'sslmode' => env('DB_SSLMODE', 'require'),
+            'options' => extension_loaded('pdo_pgsql') ? [
+                PDO::ATTR_TIMEOUT => 5,
+            ] : [],
         ],
 
         'sqlsrv' => [

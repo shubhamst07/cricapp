@@ -1,5 +1,9 @@
 @extends('layouts.app')
 
+@section('title', 'Book Certified Cricket Umpires & Match Officials | CricApp.in')
+@section('meta_description', 'Hire verified state, district, and club-certified cricket umpires for local tournaments, corporate matches, and weekend games on CricApp.in.')
+@section('canonical', route('umpires.index'))
+
 @section('header')
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
@@ -25,7 +29,7 @@
 @endsection
 
 @section('content')
-<div class="py-6 sm:py-8 bg-slate-900 min-h-screen text-slate-100 font-sans" x-data="{
+<div class="py-6 sm:py-8 bg-slate-50 dark:bg-transparent min-h-screen text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200" x-data="{
     bookingModal: false,
     selectedUmpire: null,
     tournamentName: 'Weekend Cricket Cup',

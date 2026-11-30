@@ -7,8 +7,8 @@
     );
 
     $scoreSnippet = '';
+    $scoreParts = [];
     if (!empty($match['score']) && is_array($match['score'])) {
-        $parts = [];
         foreach ($match['score'] as $s) {
             $t = $s['batting_team'] ?? $s['inning'] ?? '';
             $shortT = !empty($t) ? (strlen($t) > 5 ? preg_replace('/(\b\w)\w*\s*/', '$1', $t) : $t) : '';
@@ -17,43 +17,76 @@
             if ($sc && $sc !== '0/0') {
                 $rawOv = \App\Services\CricketDataService::normalizeCricketOvers($s['overs'] ?? $s['o'] ?? null);
                 $ov = !empty($rawOv) ? ' (' . $rawOv . ' ov)' : '';
-                $parts[] = trim(($shortT ? "$shortT " : "") . $sc . $ov);
+                $scoreParts[] = trim(($shortT ? "$shortT " : "") . $sc . $ov);
             }
-        }
-        if (!empty($parts)) {
-            $scoreSnippet = implode(' & ', $parts);
         }
     }
 
-    if (empty($scoreSnippet) && !empty($scorecard['data']['innings'])) {
-        $parts = [];
+    if (empty($scoreParts) && !empty($scorecard['data']['innings'])) {
         foreach ($scorecard['data']['innings'] as $inn) {
             $t = $inn['short_name'] ?? $inn['team'] ?? '';
             $sc = \App\Services\CricketDataService::normalizeScoreString($inn['score'] ?? '');
             if ($sc && $sc !== '0/0') {
                 $rawOv = \App\Services\CricketDataService::normalizeCricketOvers($inn['overs'] ?? null);
                 $ov = !empty($rawOv) ? ' (' . $rawOv . ' ov)' : '';
-                $parts[] = trim(($t ? "$t " : "") . $sc . $ov);
+                $scoreParts[] = trim(($t ? "$t " : "") . $sc . $ov);
             }
         }
-        if (!empty($parts)) {
-            $scoreSnippet = implode(' & ', $parts);
-        }
+    }
+
+    // Place current / latest innings score FIRST so it is immediately visible in the browser tab
+    if (count($scoreParts) > 1) {
+        $currentInning = array_pop($scoreParts);
+        array_unshift($scoreParts, $currentInning);
+    }
+
+    if (!empty($scoreParts)) {
+        $scoreSnippet = implode(' & ', $scoreParts);
     }
 
     $teamsName = $match['name'] ?? trim(($match['team1_name'] ?? '') . ' vs ' . ($match['team2_name'] ?? ''));
     if ($scoreSnippet) {
-        $pageTitle = "{$scoreSnippet} - {$teamsName} | LiveCricket";
+        $pageTitle = "{$scoreSnippet} - {$teamsName} | CricApp.in";
     } elseif ($teamsName) {
-        $pageTitle = "{$teamsName} Live Score | LiveCricket";
+        $pageTitle = "{$teamsName} Live Score & Scorecard | CricApp.in";
     } else {
-        $pageTitle = "Live Cricket Score | LiveCricket";
+        $pageTitle = "Live Cricket Match Scorecard | CricApp.in";
     }
+
+    $pageDesc = trim(
+        ($teamsName ?: 'Cricket Match') . ' live score' .
+        ($scoreSnippet ? " ({$scoreSnippet})" : '') .
+        (!empty($match['status_text']) ? ' - ' . $match['status_text'] . '.' : '.') .
+        ' Full scorecard, ball-by-ball commentary, squad stats, and match updates on CricApp.in.'
+    );
 @endphp
 
 @extends('layouts.app')
 
 @section('title', $pageTitle)
+@section('meta_description', \Illuminate\Support\Str::limit($pageDesc, 160))
+@section('canonical', route('live-scores.show', $match['id'] ?? ''))
+@section('schema')
+    @php
+        $schemaService = app(\App\Services\StructuredDataService::class);
+        $matchUrl = route('live-scores.show', $match['id'] ?? '');
+        $eventNode = $schemaService->buildSportsEventForLiveMatch(
+            $match,
+            $teamsName ?: 'Live Cricket Match',
+            $pageDesc,
+            $matchUrl
+        );
+        $matchBreadcrumb = $schemaService->buildBreadcrumbList([
+            ['name' => 'Home', 'url' => url('/')],
+            ['name' => 'Live Cricket Scores', 'url' => route('live-scores.index')],
+            ['name' => $teamsName ?: 'Match Scorecard', 'url' => $matchUrl],
+        ]);
+    @endphp
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@graph' => [$eventNode, $matchBreadcrumb],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
+@endsection
 
 @section('content')
     <div id="match-detail-root"
@@ -62,12 +95,9 @@
          data-commentary='@json($commentary ?? [])'
          data-match-id='{{ $match["id"] ?? "" }}'
          data-is-admin='{{ $isAdmin ? "true" : "false" }}'>
-        {{-- Loading Skeleton while React mounts --}}
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
-            <div class="h-8 w-40 bg-gray-200 rounded-lg"></div>
-            <div class="h-44 bg-gray-200 rounded-2xl"></div>
-            <div class="h-32 bg-gray-200 rounded-2xl"></div>
-            <div class="h-64 bg-gray-200 rounded-2xl"></div>
+        {{-- Animated Bat & Ball Loader while React mounts --}}
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <x-cricket-loader inline="true" label="Loading live match scorecard & ball-by-ball commentary..." />
         </div>
     </div>
 @endsection
