@@ -1595,6 +1595,281 @@ IND vs NZ 2nd Test ke har session aur scorecard ke liye dekhein [CricApp Live Sc
                 'reading_time' => 5,
                 'published_at' => Carbon::create(2026, 11, 28, 4, 45, 0, 'UTC'),
             ],
+            [
+                'title' => 'Jasprit Bumrah Run-Up Length: Exact Steps, Distance in Meters & How He Generates 145+ km/h',
+                'title_hi' => 'जसप्रीत बुमराह का रन-अप कितना लंबा है? जानें सटीक कदम, दूरी और 145+ km/h रफ़्तार का पूरा साइंस',
+                'title_hinglish' => 'Jasprit Bumrah Run-Up Length: Exact Steps, Meters aur 145+ km/h Pace Ka Science',
+                'slug' => 'jasprit-bumrah-run-up-length-steps-meters-speed-explained',
+                'category' => 'Cricket Tips',
+                'category_hi' => 'क्रिकेट टिप्स व तकनीक',
+                'category_hinglish' => 'Cricket Tips & Drills',
+                'excerpt' => 'How long is Jasprit Bumrah\'s run-up in steps and meters? A biomechanical breakdown of his 14–15 step, ~10–12 meter approach, braced front knee, hyperextension whip, and why batters have less time to react.',
+                'excerpt_hi' => 'जसप्रीत बुमराह का रन-अप कितने कदम और कितने मीटर का होता है? जानें उनके 14–15 कदम (लगभग 10–12 मीटर) के छोटे रन-अप, ब्रेस्ड फ्रंट नी और हाइपरएक्सटेंशन से 145+ km/h रफ़्तार निकालने का पूरा साइंस।',
+                'excerpt_hinglish' => 'Jasprit Bumrah ka run-up kitne steps aur kitne meters ka hota hai? Janiye unke 14–15 steps (~10–12 meters) ke short approach, braced front knee aur hyperextension se 145+ km/h pace nikalne ka poora biomechanics breakdown.',
+                'content' => 'For over a century, cricket coaching manuals taught one golden rule for express pace: build maximum runway speed over 20 to 25 meters, then explode through the crease. **Jasprit Bumrah** tears up that textbook on every single ball. His run-up is roughly **14 to 15 total steps** covering only **10 to 12 meters (about 11 to 13 yards)**—yet the speed gun routinely flashes **142 to 148 km/h**, and batters often hurry their shots as if the ball arrived at **150+ km/h**.
+
+If you want to understand [Jasprit Bumrah\'s bowling action biomechanics](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown), the secret starts with how little ground he covers before he even jumps into his delivery stride.
+
+### Exact Jasprit Bumrah Run-Up Measurements: Steps, Meters & Comparison
+
+When you break down Bumrah\'s approach from his marker to the popping crease frame by frame, the numbers highlight just how compact and unconventional his engine is:
+
+- **Total Run-Up Length in Meters:** Approximately **10 to 12 meters** (roughly **11 to 13 yards**), depending slightly on format, slope, and wind conditions.
+- **Total Steps Taken:** Around **14 to 15 steps** overall—beginning with **7 to 8 measured walking/jogging steps** before accelerating into **6 to 7 active bounding strides** over the final 5–6 meters.
+- **Classical Express Pacer Comparison:** Traditional speedsters like Brett Lee, Shoaib Akhtar, or Mitchell Starc run in from **20 to 26 meters** (24 to 30+ steps) to stockpile linear momentum before front-foot impact.
+- **Tactical Pace vs. Effort Ratio:** Bumrah relies far less on sprinting speed into the crease and far more on last-second rotational acceleration, hip drive, and arm-whip speed.
+
+### Phase-by-Phase Breakdown of Bumrah\'s Approach
+
+Even though the runway is short, every inch of Bumrah\'s approach serves a very specific mechanical job:
+
+- **1. Calm Walk-In & Late Sighting (Steps 1–8):** Bumrah starts almost casually from behind the umpire, keeping the ball tucked close to his chest and midsection. Batters cannot read the seam grip early because his hands stay low and compact until the very last second.
+- **2. The Rhythm Trigger & Micro-Stutter (Steps 9–12):** Roughly halfway through his approach, Bumrah introduces a subtle stutter-shuffle step. Rather than bleeding energy, this quick rhythm check syncs his shoulders, hips, and eyes onto the target before the gather.
+- **3. Explosive Final Bounding & Gather (Final 2–3 Strides):** Only over the last four to five meters does he snap into peak acceleration. His chest stays relatively front-on, loading his core tightly right before front-foot contact.
+
+### How He Bowls 145+ km/h Without a Long Run-Up
+
+Since Bumrah does not build huge sprint velocity down a 25-meter runway, where does his ferocious pace come from? Biomechanists point to three rare kinetic multipliers working together inside a fraction of a second:
+
+- **A Cast-Iron Braced Front Knee:** At delivery, Bumrah\'s front leg lands nearly straight and acts like a rigid pole-vault stick. That sudden braking force stops his lower body dead and catapults all forward and rotational energy straight up his torso into the bowling shoulder.
+- **15–20 Degree Elbow Hyperextension Whip:** Thanks to congenital [elbow hyperextension](/articles/jasprit-bumrah-hyperextension-explained-extra-speed-bounce)—100% legal under ICC laws—his straight bowling arm arcs backward slightly past 180 degrees before whipping forward like a catapult, adding serious velocity right at release.
+- **Release ~2.1 Meters Ahead of the Stumps:** Because of his deep front-foot reach and hyperextended arm angle, Bumrah releases the ball roughly **2.1 meters (almost 7 feet) in front of the popping crease**—roughly **30 to 40 centimetres closer** to the batter than most fellow right-arm quicks. That chops around **0.05 seconds** off the batter\'s reaction window, making a **142 km/h** [hard length delivery](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) feel noticeably quicker than an average pacer\'s 145 km/h.
+
+### Hard Length Deception + Late Swing
+
+Combine that cramped release point with subtle late movement and you get the hardest over in world cricket. On Indian surfaces, he pairs his short approach with [reverse swing tactics with the SG ball](/articles/lost-art-reverse-swing-sg-ball-indian-pitches), while in T20s his short-runup [hard-length plan](/articles/what-is-the-hard-length-in-t20-cricket-explained) denies batters room to free their arms even when they expect a full yorker.
+
+### Should Club & Academy Bowlers Copy Bumrah\'s Short Run-Up?
+
+Short answer: **not blindly.** When a bowler cuts out linear run-up momentum, the spine, hip flexors, and shoulder have to manufacture speed from almost a standstill. Without Bumrah\'s exceptional core stability, ankle stiffness, and thoracic mobility, slashing your run-up to 10 meters can actually cost you 8–10 km/h and overload your lower back.
+
+- **Use the 80/20 Rhythm Rule:** Film yourself side-on before shortening your mark. Most club pacers bowl their fastest with a smooth, athletic **16 to 20 meter** rhythmic build-up where speed peaks at the back-foot bind—not at the start of the run.
+- **Train the Braced Front Leg First:** Before tightening your approach, build single-leg decel strength (split squats, drop jumps, med-ball rotational slams) so your front knee actually locks cleanly at impact instead of collapsing.
+- **Check Match Intensity on Live Trackers:** Watch how Bumrah tweaks his tempo from T20 spells to five-day Tests while following international and domestic action on [CricApp Live Scores](/live-scores).
+
+### FAQ: Jasprit Bumrah Run-Up Length
+
+- **How many steps is Jasprit Bumrah\'s run-up?** Bumrah takes approximately **14 to 15 total steps**, split into an unhurried initial walk/jog followed by 6 to 7 quick pacing strides before release.
+- **How long is Jasprit Bumrah\'s run-up in meters and yards?** His complete mark measures roughly **10 to 12 meters** (around **11 to 13 yards**), nearly half the distance used by classic long-run-up fast bowlers.
+- **Why does Bumrah not increase his run-up length?** Longer sprinting approaches increase lower-body joint fatigue across long Test spells without adding much pace to his unique front-knee block and hyperextended slingshot lever; a compact approach preserves accuracy, seam position, and late release timing.',
+                'content_hi' => 'लगभग एक सदी तक क्रिकेट कोचिंग में तेज़ गेंदबाज़ों को एक ही नियम सिखाया गया: 20 से 25 मीटर के लंबे रन-अप से दौड़कर आओ, रफ़्तार बनाओ और क्रीज़ पर पूरी ताक़त झोंक दो। **जसप्रीत बुमराह** हर गेंद पर उस पुरानी किताब को बदल देते हैं। उनका पूरा रन-अप सिर्फ़ **14 से 15 कदम** और लगभग **10 से 12 मीटर (11 से 13 गज़)** का है—फिर भी स्पीड गन पर गेंद **142 से 148 km/h** निकलती है और बल्लेबाज़ों को 150 km/h जैसा महसूस होता है।
+
+अगर आप [जसप्रीत बुमराह के बॉलिंग एक्शन बायोमैकेनिक्स](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown) को समझना चाहते हैं, तो इसकी शुरुआत उनके छोटे लेकिन बेहद सटीक रन-अप से होती है।
+
+### जसप्रीत बुमराह के रन-अप का सटीक माप: कदम, मीटर और तुलना
+
+फ्रेम-दर-फ्रेम विश्लेषण में बुमराह के रन-अप के आंकड़े किसी भी कोच को चौंका सकते हैं:
+
+- **कुल लंबाई (मीटर में):** लगभग **10 से 12 मीटर** (लगभग **11 से 13 गज़**), जो पिच, हवा और फ़ॉर्मेट के हिसाब से हल्का बदल सकता है।
+- **कुल कदम (Steps):** कुल **14 से 15 कदम**—शुरुआती **7 से 8 कदम** धीमी वॉक या हल्की जॉगिंग के होते हैं, और आखिरी 5–6 मीटर में **6 से 7 तेज़ रिदम वाले कदम** आते हैं।
+- **पारंपरिक तेज़ गेंदबाज़ों से तुलना:** ब्रेट ली, शोएब अख़्तर या मिचेल स्टार्क जैसे पारंपरिक पेसर्स **20 से 26 मीटर** (24 से 30+ कदम) का रन-अप लेते हैं ताकि दौड़ने की सीधी ऊर्जा (Linear Momentum) इकट्ठी कर सकें।
+
+### बुमराह के रन-अप के तीन मुख्य चरण
+
+भले ही उनका रन-अप छोटा हो, लेकिन उसका हर हिस्सा एक ख़ास काम करता है:
+
+- **1. शांत शुरुआत और ग्रिप छिपाना (कदम 1–8):** बुमराह अंपायर के पीछे से बेहद आराम से चलना शुरू करते हैं और गेंद को सीने व कमर के पास छिपाकर रखते हैं। बल्लेबाज़ आखिरी पल तक सीम की पोजीशन नहीं पढ़ पाते।
+- **2. स्टटर स्टेप और रिदम लॉक (कदम 9–12):** बीच रास्ते में उनका हल्का-सा शफल या स्टटर स्टेप कंधों, हिप्स और आँखों को टारगेट पर लॉक कर देता है।
+- **3. तेज़ आख़िरी छलांग और लोडिंग (आख़िरी 2–3 कदम):** आख़िरी 4–5 मीटर में वे अचानक एक्सप्लोसिव रफ़्तार पकड़ते हैं और फ्रंट-ऑन चेस्ट पोज़िशन में पूरे कोर को टाइट लोड कर लेते हैं।
+
+### छोटे रन-अप के बावजूद 145+ km/h रफ़्तार कैसे आती है?
+
+लंबे दौड़ने की रफ़्तार के बिना भी बुमराह की गेंद इतनी तेज़ क्यों जाती है? इसके पीछे तीन अनोखे बायोमैकेनिकल कारण हैं:
+
+- **मज़बूत ब्रेस्ड फ्रंट नी (Braced Front Knee):** गेंद छोड़ते समय बुमराह का अगला पैर बिल्कुल सीधा और सख्त पोल की तरह ज़मीन पर लगता है। यह ब्रेक पूरी निचली ऊर्जा को रोककर तुरंत ऊपरी शरीर और कंधे में ट्रांसफ़र कर देता है।
+- **15–20 डिग्री एल्बो हाइपरएक्सटेंशन:** जन्मजात [एल्बो हाइपरएक्सटेंशन](/articles/jasprit-bumrah-hyperextension-explained-extra-speed-bounce) (जो ICC नियमों के तहत 100% वैध है) के कारण उनका सीधा हाथ 180 डिग्री से थोड़ा पीछे मुड़कर स्लिंगशॉट या गुलेल की तरह आगे झटकता है।
+- **क्रीज़ के काफ़ी आगे से रिलीज़ पॉइंट:** बुमराह क्रीज़ के सामने लगभग **2.1 मीटर (करीब 7 फ़ीट)** आगे से गेंद छोड़ते हैं—यानी सामान्य पेसर्स से 30–40 सेंटीमीटर ज़्यादा करीब। इससे बल्लेबाज़ का रिएक्शन टाइम करीब **0.05 सेकंड** कम हो जाता है और **142 km/h** की [हार्ड लेंथ गेंद](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) भी गोली जैसी तेज़ लगती है।
+
+### क्या युवा गेंदबाज़ों को बुमराह का रन-अप कॉपी करना चाहिए?
+
+सीधा जवाब है: **बिना तैयारी के बिल्कुल नहीं।** जब रन-अप छोटा होता है, तो रफ़्तार पैदा करने का पूरा दबाव कमर (Lumbar Spine), हिप्स और कंधों पर आ जाता है। बुमराह जैसी कोर स्ट्रेंथ और फ्लेक्सिबिलिटी के बिना 10 मीटर का रन-अप अपनाने से पेस घट सकती है और पीठ में चोट का ख़तरा बढ़ता है।
+
+- **अपना नेचुरल रिदम चुनें:** ज़्यादातर क्लब और अकादमी पेसर्स **16 से 20 मीटर** के स्मूद रिदमिक रन-अप से अपनी सबसे तेज़ गेंद फेंकते हैं।
+- **पहले फ्रंट लेग स्ट्रेंथ बनाएं:** सिंगल-लेग स्क्वाट्स, स्प्लिट जंप्स और कोर रोटेशन ड्रिल्स पर काम करें ताकि क्रीज़ पर अगला घुटना मुड़े नहीं।
+- **मैच टेम्पो देखें:** बुमराह अलग-अलग फ़ॉर्मेट में अपनी लेंथ कैसे बदलते हैं—टी20 में [हार्ड लेंथ प्लान](/articles/what-is-the-hard-length-in-t20-cricket-explained) और भारत में [SG बॉल से रिवर्स स्विंग](/articles/lost-art-reverse-swing-sg-ball-indian-pitches)—इसे [CricApp लाइव स्कोर्स](/live-scores) के साथ नियमित ट्रैक करें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **जसप्रीत बुमराह का रन-अप कितने कदम का है?** बुमराह कुल लगभग **14 से 15 कदम** लेते हैं, जिसमें शुरुआत के धीमे कदम और अंत के 6–7 तेज़ रिदम कदम शामिल हैं।
+- **बुमराह का रन-अप कितने मीटर लंबा होता है?** उनका पूरा रन-अप लगभग **10 से 12 मीटर** (करीब 11–13 गज़) लंबा होता है।
+- **बुमराह अपना रन-अप लंबा क्यों नहीं करते?** लंबा स्प्रिंट लेने से टेस्ट मैचों में जोड़ों पर थकान बढ़ती है और उनके ब्रेस्ड फ्रंट नी व हाइपरएक्सटेंशन स्लिंगशॉट एक्शन के लिए छोटा, कंट्रोल्ड अप्रोच ही सबसे सटीक और घातक साबित होता है।',
+                'content_hinglish' => 'Cricket coaching mein hamesha yahi sikhaya gaya ki express pace nikalne ke liye **20 se 25 meters** ka lamba run-up lena zaroori hai. Lekin **Jasprit Bumrah** har ball par is purane rule ko galat sabit karte hain. Unka poora run-up sirf **14 se 15 total steps** aur lagbhag **10 se 12 meters (11–13 yards)** ka hai—phir bhi speed gun par ball **142 se 148 km/h** nikalti hai aur batters ko **150+ km/h** jaisi quick feel hoti hai.
+
+Agar aap [Jasprit Bumrah bowling action biomechanics](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown) ko detail mein samajhna chahte hain, toh sabse pehle unke compact approach ke numbers dekhna zaroori hai.
+
+### Jasprit Bumrah Run-Up Exact Numbers: Steps, Meters aur Comparison
+
+- **Total Run-Up Distance:** Lagbhag **10 se 12 meters** (kareeb **11 se 13 yards**), match conditions aur format ke hisaab se thoda adjust hota hai.
+- **Total Steps:** Kareeb **14 se 15 steps**—shuru ke **7–8 steps** relaxed walk ya light jog hote hain, uske baad aakhiri 5–6 meters mein **6–7 explosive pacing strides** aate hain.
+- **Classic Fast Bowlers Comparison:** Brett Lee, Shoaib Akhtar ya Mitchell Starc jaise traditional pacers **20 se 26 meters** (24–30+ steps) se daudte hain taaki horizontal running speed crease tak le ja sakein.
+
+### Bumrah Ke Run-Up Ke 3 Key Phases
+
+- **1. Calm Walk-In & Ball Hide (Steps 1–8):** Bumrah umpire ke peeche se aaram se chalte hue aate hain aur ball ko midsection ke paas chhipakar rakhte hain, jisse batter ko grip aur seam angle jaldi nahi dikhta.
+- **2. Micro-Stutter Rhythm Trigger (Steps 9–12):** Approach ke beech mein unka halka shuffle step shoulders, hips aur focus ko target line par lock kar deta hai.
+- **3. Final Explosive Stride (Aakhiri 2–3 Steps):** Sirf last 4–5 meters mein pace badhti hai aur front-on chest stance mein poori energy load hoti hai.
+
+### Chhote Run-Up Se 145+ km/h Pace Kaise Nikalti Hai?
+
+- **Braced Front Knee Block:** Delivery par unka front leg bilkul stiff pole ki tarah lock hota hai. Isse forward momentum ruk kar upar shoulder aur bowling arm ko whip speed de deta hai.
+- **15–20 Degree Hyperextension Slingshot:** Unka congenital [elbow hyperextension](/articles/jasprit-bumrah-hyperextension-explained-extra-speed-bounce) (ICC rules ke under 100% legal) straight arm ko 180 degrees se halka peeche le jakar catapult jaisa snap deta hai.
+- **2.1 Meter Aage Se Release Point:** Bumrah popping crease ke lagbhag **2.1 meters aage** se ball chhodte hain—yaani aam fast bowlers se 30–40 cm batter ke kareeb. Isse reaction time **~0.05 seconds** kam ho jata hai aur unki **142 km/h** [hard length delivery](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) aur [T20 hard-length variation](/articles/what-is-the-hard-length-in-t20-cricket-explained) batters ko bahut tez padti hai.
+
+### Kya Young Bowlers Ko Bumrah Ka Run-Up Copy Karna Chahiye?
+
+Bilkul bina soche nahi! Jab aap sprinting momentum kam karte hain toh poori pace load lower back aur hip flexors par aati hai. Club bowlers ko **16 se 20 meters** ka smooth rhythmic run-up rakhna chahiye aur pehle single-leg deceleration + front-knee stability train karni chahiye. Indian conditions mein wo isi control ke saath [SG ball reverse swing](/articles/lost-art-reverse-swing-sg-ball-indian-pitches) bhi extract karte hain—aap match updates [CricApp Live Scores](/live-scores) par live follow kar sakte hain.
+
+### FAQ: Jasprit Bumrah Run-Up Length
+
+- **Bumrah ka run-up kitne steps ka hai?** Lagbhag **14 se 15 steps** ka, jisme shuruati walk ke baad 6–7 active strides hote hain.
+- **Bumrah ka run-up kitne meters lamba hai?** Kareeb **10 se 12 meters** (11–13 yards), jo traditional speedsters se lagbhag aadha hai.
+- **Unka short run-up kyun effective hai?** Kyunki wo distance ki jagah braced front knee, explosive hip rotation aur kafi aage ke release point se pace aur deception banate hain.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/bumrah_runup_cover_final_1796011948557_No4aY1CzJ.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Jasprit Bumrah, Bumrah Run Up Length, Fast Bowling Biomechanics, Bumrah Hyperextension, Hard Length, Pace Bowling Tips, Indian Cricket',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 11, 30, 4, 15, 0, 'UTC'),
+            ],
+            [
+                'title' => 'Why Are Ishant Sharma & Nitish Rana Registered as Uncapped Players for IPL 2027 Auction? BCCI Rule Explained',
+                'title_hi' => 'आईपीएल 2027 ऑक्शन में ईशांत शर्मा और नीतीश राणा अनकैप्ड खिलाड़ी क्यों बने? बीसीसीआई का 5 साल वाला नियम समझें',
+                'title_hinglish' => 'Ishant Sharma & Nitish Rana IPL 2027 Auction Mein Uncapped Kyun Hain? BCCI Ka 5-Year Rule Explained',
+                'slug' => 'ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'Indian veterans Ishant Sharma, Nitish Rana, and five other former internationals appear in the IPL 2027 mini-auction pool as uncapped players. Here is the BCCI five-year rule behind this move before the December 16 auction in Goa.',
+                'excerpt_hi' => 'ईशांत शर्मा, नीतीश राणा और पांच अन्य पूर्व भारतीय अंतर्राष्ट्रीय खिलाड़ी आईपीएल 2027 मिनी-ऑक्शन लिस्ट में अनकैप्ड प्लेयर के रूप में रजिस्टर हुए हैं। जानिए बीसीसीआई का 5-साल वाला नियम और 16 दिसंबर गोवा ऑक्शन पर इसका असर।',
+                'excerpt_hinglish' => 'Ishant Sharma, Nitish Rana aur paanch aur capped Indian players IPL 2027 mini-auction mein uncapped list mein kyun aaye? Janiye BCCI ka exact 5-year rule aur December 16 Goa auction par iska poora impact.',
+                'content' => 'When the official player register dropped ahead of the **IPL 2027 mini-auction**—scheduled for **December 16, 2026 at ITC Grand, Goa**, with **1,220 registered players** chasing just **66 open slots** across **₹297.95 crore** in combined franchise purses—one detail stunned Indian cricket fans immediately.
+
+Familiar India internationals **Ishant Sharma** and **Nitish Rana**, along with five other capped veterans, are listed in the **uncapped Indian category**. No, their international caps have not been erased from the record books. They crossed the eligibility threshold of a specific BCCI regulation that turns long-absent internationals back into uncapped IPL assets.
+
+### The BCCI Five-Year Uncapped Player Rule Explained
+
+Originally part of the IPL\'s early rulebook before being scrapped in 2021, the uncapped conversion clause was reinstated by the BCCI ahead of the 2025 mega-cycle—most famously enabling Chennai Super Kings to retain MS Dhoni under the uncapped bracket.
+
+Under the active BCCI regulation, a previously capped Indian player legally reverts to **uncapped player status for an IPL season** if they meet both of these criteria:
+
+- **Five Calendar Years Away From India\'s Playing XI:** The player has **not featured in the starting XI of any international match (Test, ODI, or T20I)** across the preceding **five calendar years** before the relevant IPL season.
+- **No Active BCCI Central Contract:** The player must **not hold a BCCI central retainer contract** at the time of registration or retention.
+
+For **IPL 2027**, that five-year calendar window spans **2022, 2023, 2024, 2025, and 2026**. Any Indian cricketer whose final international appearance came on or before December 31, 2021 crosses the five-year mark cleanly and qualifies as uncapped in Goa.
+
+### All 7 Capped Indian Veterans Listed as Uncapped for IPL 2027
+
+Ishant and Rana are far from alone on this year\'s auction sheet. Seven Indian players who previously represented the senior national team enter the **IPL 2027 mini-auction** under the uncapped banner:
+
+- **Ishant Sharma:** A veteran of over 100 Test matches for India whose last international appearance came in the **November 2021 Kanpur Test against New Zealand**.
+- **Nitish Rana:** The aggressive left-hand batter last played for India during the **July 2021 white-ball tour of Sri Lanka** (one ODI and two T20Is).
+- **Navdeep Saini:** The express right-arm pacer also made his most recent international appearance on that **July 2021 Sri Lanka tour**.
+- **Chetan Sakariya:** Left-arm seamer who earned his India ODI and T20I caps in **July 2021 in Sri Lanka**.
+- **Sandeep Warrier:** Right-arm swing bowler who last turned out for India in a T20I during the same **July 2021 Sri Lanka tour**.
+- **Mayank Markande:** Leg-spinner whose lone T20I for India came back in **2019 against Australia**.
+- **Mandeep Singh:** Top-order domestic stalwart whose final India appearances came on the **2016 Zimbabwe tour**.
+
+### Why Franchises Target "Experienced Uncapped" Indians in Mini-Auctions
+
+With only **66 slots available** after 184 player retentions across the ten franchises, purse discipline in Goa will be unforgiving. Getting seasoned IPL campaigners classified as uncapped gives auction tables three clear advantages:
+
+- **Lower Entry Base Price:** Instead of sitting in higher capped reserve tiers, players like Nitish Rana or Ishant Sharma can attract value bids right at the uncapped floor, letting franchises stretch tight purses across backup roles.
+- **Plug-and-Play Indian Experience Without Overseas Spots:** An uncapped veteran still gives you a tactical left-hand middle-order anchor (Rana) or new-ball/death seam depth (Sharma/Sakariya) without using one of four precious overseas slots.
+- **Long-Term Retention Advantage:** If an uncapped signee dominates IPL 2027, their franchise gains extra flexibility heading into future retention windows—complementing the [IPL uncapped Indian scouting blueprint](/articles/ipl-mega-auction-uncapped-indian-players-scouting-blueprint).
+
+### How IPL 2027 Auction Rules Keep Shaping Franchise Strategy
+
+Rulebook details have driven headlines throughout this auction cycle—from how the BCCI\'s registration clause affected overseas stars in our breakdown of [Ben Stokes entering the IPL 2027 auction despite the BCCI ban rule](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained), to major trade and leadership chatter in our look at [Mumbai Indians\' IPL 2027 captaincy and trade dynamics](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade).
+
+On **December 16 in Goa**, expect shrewd franchises to use this uncapped veteran pool aggressively once the marquee fast bowlers and all-rounders inflate bidding wars. You can track live match action and upcoming schedules anytime on [CricApp Live Scores](/live-scores) or browse more tactical breakdowns on [CricApp News & Articles](/articles).
+
+### FAQ: IPL 2027 Uncapped Player Rule
+
+- **Why is Ishant Sharma an uncapped player in IPL 2027?** Ishant has not played an international match for India since November 2021 and holds no BCCI central contract, fulfilling the five-calendar-year criteria (2022–2026) under BCCI rules.
+- **Why is Nitish Rana in the uncapped list for IPL 2027?** Rana\'s last international appearances came in July 2021 against Sri Lanka, completing five full calendar years without a senior India XI cap ahead of IPL 2027.
+- **Does becoming uncapped in the IPL erase a player\'s international caps?** No. It is strictly an IPL auction and retention classification rule and has zero impact on a cricketer\'s official BCCI or ICC career record.',
+                'content_hi' => '**16 दिसंबर 2026 को गोवा के ITC Grand में होने वाले IPL 2027 मिनी-ऑक्शन** की आधिकारिक खिलाड़ियों की सूची सामने आते ही भारतीय क्रिकेट फ़ैंस हैरान रह गए। कुल **1,220 रजिस्टर्ड खिलाड़ियों** में से 10 फ्रेंचाइज़ियां **₹297.95 करोड़** के कुल बचे हुए पर्स के साथ सिर्फ़ **66 खाली स्लॉट** भरने उतरेंगी—लेकिन सबसे बड़ी सुर्खी **ईशांत शर्मा** और **नीतीश राणा** के नाम के आगे लिखा **\'अनकैप्ड\' (Uncapped)** टैग रहा।
+
+आख़िर भारत के लिए अंतर्राष्ट्रीय क्रिकेट खेल चुके ये अनुभवी खिलाड़ी अनकैप्ड श्रेणी में कैसे आ गए? इसका पूरा जवाब **बीसीसीआई के 5 साल वाले अनकैप्ड नियम** में छिपा है।
+
+### बीसीसीआई का 5-साल वाला अनकैप्ड नियम क्या है?
+
+बीसीसीआई ने आईपीएल 2025 साइकिल से पहले यह पुराना नियम फिर से लागू किया था—जिसके ज़रिए चेन्नई सुपर किंग्स ने एमएस धोनी को अनकैप्ड खिलाड़ी के रूप में रिटेन किया था। इस नियम के अनुसार किसी भी पूर्व भारतीय अंतर्राष्ट्रीय खिलाड़ी को आईपीएल में फिर से **अनकैप्ड** माना जाता है यदि वह दो शर्तें पूरी करे:
+
+- **पिछले 5 कैलेंडर वर्षों से अंतर्राष्ट्रीय XI से बाहर:** संबंधित आईपीएल सीज़न से पहले के **लगातार 5 कैलेंडर वर्षों** में खिलाड़ी ने भारत की किसी भी अंतर्राष्ट्रीय टीम (टेस्ट, वनडे या टी20) की प्लेइंग इलेवन में कोई मैच न खेला हो।
+- **BCCI सेंट्रल कॉन्ट्रैक्ट न हो:** खिलाड़ी के पास मौजूदा बीसीसीआई सेंट्रल कॉन्ट्रैक्ट नहीं होना चाहिए।
+
+**IPL 2027** के लिए यह 5 साल की समय-सीमा **2022, 2023, 2024, 2025 और 2026** है। यानी जिन भारतीय खिलाड़ियों ने 31 दिसंबर 2021 या उससे पहले अपना आखिरी इंटरनेशनल मैच खेला था, वे अब अनकैप्ड कैटेगरी के लिए योग्य हो चुके हैं।
+
+### IPL 2027 में अनकैप्ड के तौर पर रजिस्टर हुए सभी 7 भारतीय खिलाड़ी
+
+ईशांत और राणा के अलावा पांच अन्य पूर्व अंतर्राष्ट्रीय भारतीय खिलाड़ी इस साल अनकैप्ड लिस्ट में शामिल हैं:
+
+- **ईशांत शर्मा:** भारत के लिए 100 से ज़्यादा टेस्ट खेलने वाले ईशांत ने आखिरी अंतर्राष्ट्रीय मैच **नवंबर 2021 में कानपुर टेस्ट (बनाम न्यूज़ीलैंड)** खेला था।
+- **नीतीश राणा:** बाएँ हाथ के आक्रामक बल्लेबाज़ राणा आखिरी बार **जुलाई 2021 के श्रीलंका दौरे** पर भारतीय टीम की ओर से खेले थे।
+- **नवदीप सैनी:** तेज़ गेंदबाज़ सैनी ने भी अपना अंतिम इंटरनेशनल मैच **जुलाई 2021 के श्रीलंका दौरे** पर खेला था।
+- **चेतन सकारिया:** बाएँ हाथ के पेसर सकारिया आखिरी बार **जुलाई 2021 में श्रीलंका** के ख़िलाफ़ भारत की ओर से उतरे थे।
+- **संदीप वॉरियर:** स्विंग गेंदबाज़ संदीप वॉरियर ने भी **जुलाई 2021 के श्रीलंका टी20 दौरे** पर भारत का प्रतिनिधित्व किया था।
+- **मयंक मारकंडे:** लेग स्पिनर मारकंडे ने अपना एकमात्र टी20 इंटरनेशनल **2019 में ऑस्ट्रेलिया** के ख़िलाफ़ खेला था।
+- **मनदीप सिंह:** अनुभवी घरेलू बल्लेबाज़ मनदीप सिंह आखिरी बार **2016 के ज़िम्बाब्वे दौरे** पर भारत के लिए खेले थे।
+
+### मिनी-ऑक्शन में फ्रेंचाइज़ियों को इसका क्या फ़ायदा होगा?
+
+184 खिलाड़ियों के रिटेंशन के बाद सिर्फ़ **66 स्लॉट** बचे हैं, इसलिए गोवा ऑक्शन में हर करोड़ की क़ीमत होगी:
+
+- **कम बेस प्राइस और बजट बचत:** अनकैप्ड श्रेणी में होने से टीमें कम शुरुआती बोली पर मैच जिताने वाला अनुभव हासिल कर सकती हैं।
+- **ओवरसीज़ स्लॉट की बचत:** नीतीश राणा जैसा मिडिल-ऑर्डर बल्लेबाज़ या ईशांत-सकारिया जैसे तेज़ गेंदबाज़ बिना विदेशी स्लॉट ख़र्च किए प्लेइंग इलेवन को संतुलन देते हैं।
+- **भविष्य की रिटेंशन रणनीति:** [अनकैप्ड भारतीय खिलाड़ियों की स्काउटिंग रणनीति](/articles/ipl-mega-auction-uncapped-indian-players-scouting-blueprint) के साथ-साथ ऐसी अनुभवी अनकैप्ड साइनिंग आगे के रिटेंशन स्लैब में भी बड़ा फ़ायदा देती है।
+
+इसी ऑक्शन से जुड़े अन्य नियम और अपडेट्स पढ़ने के लिए [BCCI बैन नियम के बावजूद बेन स्टोक्स की IPL 2027 एंट्री](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained) और [मुंबई इंडियंस IPL 2027 ट्रेड व कप्तानी विश्लेषण](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade) देखें, और ताज़ा मुक़ाबलों के लिए [CricApp लाइव स्कोर्स](/live-scores) विज़िट करें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **ईशांत शर्मा IPL 2027 में अनकैप्ड खिलाड़ी क्यों हैं?** ईशांत ने नवंबर 2021 के बाद भारत के लिए कोई अंतर्राष्ट्रीय मैच नहीं खेला है और न ही उनके पास BCCI सेंट्रल कॉन्ट्रैक्ट है, इसलिए 2022–2026 के 5 कैलेंडर वर्षों के नियम के तहत वे अनकैप्ड माने जाएंगे।
+- **नीतीश राणा अनकैप्ड कैटेगरी में कैसे आए?** राणा ने अपना आखिरी अंतर्राष्ट्रीय मैच जुलाई 2021 में श्रीलंका के खिलाफ खेला था, जिससे 5 पूरे कैलेंडर वर्षों का नियम पूरा हो गया।
+- **क्या इससे उनके इंटरनेशनल रिकॉर्ड पर कोई असर पड़ता है?** बिल्कुल नहीं—यह सिर्फ़ IPL ऑक्शन और रिटेंशन वर्गीकरण का नियम है।',
+                'content_hinglish' => '**IPL 2027 mini-auction** ki final list aate hi fans ko ek bada surprise mila—**16 December 2026 ko ITC Grand, Goa** mein hone wale auction (jahan **1,220 players** sirf **66 slots** aur **₹297.95 crore** combined purse ke liye register hue hain) mein **Ishant Sharma** aur **Nitish Rana** jaise India internationals **uncapped Indian category** mein listed hain.
+
+Iska reason BCCI ka wahi famous **5-year uncapped player rule** hai jo pichle cycle mein MS Dhoni ke CSK retention ke waqt sabse zyada charcha mein raha tha.
+
+### BCCI Ka 5-Year Uncapped Player Rule Kya Hai?
+
+BCCI ke rule ke mutabiq, ek capped Indian player IPL mein wapas **uncapped category** mein aa jata hai agar wo yeh do conditions poori kare:
+
+- **5 Calendar Years Without India XI:** Player ne IPL season se pehle ke **lagatar 5 calendar years** mein India ke liye koi bhi international match (Test, ODI ya T20I playing XI) na khela ho.
+- **No Central Contract:** Player ke paas current BCCI central contract na ho.
+
+**IPL 2027** ke liye yeh 5-year window **2022 se 2026** tak count hoti hai. Jin players ne 31 December 2021 ya usse pehle apna last international match khela tha, wo sab ab uncapped qualify kar gaye hain.
+
+### IPL 2027 Auction Mein Uncapped List Hue Sabhi 7 Capped Indian Players
+
+- **Ishant Sharma:** 100+ Tests khel chuke Ishant ka last India match **November 2021 Kanpur Test vs New Zealand** tha.
+- **Nitish Rana:** Last India appearances **July 2021 Sri Lanka white-ball tour** par aayi thi.
+- **Navdeep Saini:** Last international match **July 2021 Sri Lanka tour**.
+- **Chetan Sakariya:** Left-arm pacer, last India cap **July 2021 Sri Lanka tour**.
+- **Sandeep Warrier:** Last T20I cap **July 2021 Sri Lanka tour**.
+- **Mayank Markande:** Lone India T20I **2019 vs Australia**.
+- **Mandeep Singh:** Last India tour **2016 vs Zimbabwe**.
+
+### Franchises Ko Is Rule Se Kya Fayda Milta Hai?
+
+- **Value Bidding with Tight Purses:** 184 retentions ke baad sirf 66 slots khali hain, toh lower uncapped base price par Ishant ya Nitish Rana jaisa match-winner budget bachata hai.
+- **Proven Indian Core:** Bina overseas slot kharch kiye experienced middle-order batter ya pacer mil jata hai—jo [uncapped Indian scouting strategy](/articles/ipl-mega-auction-uncapped-indian-players-scouting-blueprint) ko aur strong banata hai.
+- **Auction & Trade Context:** Rules aur team dynamics samajhne ke liye [Ben Stokes IPL 2027 BCCI ban rule](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained) aur [Mumbai Indians IPL 2027 trade analysis](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade) bhi padhein, aur matches [CricApp Live Scores](/live-scores) par track karein.
+
+### FAQ: IPL 2027 Uncapped Rule
+
+- **Ishant Sharma aur Nitish Rana uncapped kyun hain?** Kyunki dono ne 2022–2026 ke beech koi international match nahi khela aur BCCI central contract mein nahi hain.
+- **Kya uncapped banne se unke India caps cancel hote hain?** Nahi, yeh rule sirf IPL auction aur retention bracket ke liye apply hota hai.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/uncapped_auction_cover_v2_1796011929612_BywW5wOpt.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027, IPL Auction, Ishant Sharma, Nitish Rana, Uncapped Player Rule, BCCI Rule, Indian Cricket',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 11, 30, 4, 30, 0, 'UTC'),
+            ],
         ];
     }
 }

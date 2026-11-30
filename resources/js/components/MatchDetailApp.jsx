@@ -543,13 +543,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     const currentBowling = scData.bowling || [];
     const pom = match.player_of_the_match || scData.player_of_the_match;
 
-    // Resolved innings: merges scorecard innings or synthesizes from match.score
+    // Resolved innings: merges scorecard innings or synthesizes from match.score, ordered with current/latest inning FIRST
     const displayInnings = useMemo(() => {
+        let base = [];
         if (innings && innings.length > 0) {
-            return innings;
-        }
-        if (Array.isArray(match.score) && match.score.length > 0) {
-            return match.score.map((s, idx) => {
+            base = innings;
+        } else if (Array.isArray(match.score) && match.score.length > 0) {
+            base = match.score.map((s, idx) => {
                 const rawName = s.batting_team || s.inning || `Innings ${idx + 1}`;
                 let cleanTeam = rawName;
                 if (cleanTeam.includes(',')) {
@@ -581,8 +581,22 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 };
             });
         }
-        return [];
-    }, [innings, match.score, match.teams]);
+
+        if (base.length <= 1) {
+            return base;
+        }
+
+        const reversed = [...base].reverse();
+        const activeId = miniscore?.inningsId || scorecard?.data?.miniscore?.inningsId;
+        const liveIdx = reversed.findIndex((inn) =>
+            Boolean(inn.is_batting) || (activeId && inn.id !== undefined && String(inn.id) === String(activeId))
+        );
+        if (liveIdx > 0) {
+            const [liveInn] = reversed.splice(liveIdx, 1);
+            reversed.unshift(liveInn);
+        }
+        return reversed;
+    }, [innings, match.score, match.teams, miniscore?.inningsId, scorecard?.data?.miniscore?.inningsId]);
 
     // Current selected inning data (for Scorecard tab)
     const activeInning = displayInnings[selectedInningIdx] || (displayInnings.length > 0 ? displayInnings[0] : null);
@@ -716,19 +730,30 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         return list;
     }, [realCommentary, fanCommentaryList, match]);
 
-    // 2.5 Inning Detection: Identify separate innings for multi-day, test & limited-overs matches
+    // 2.5 Inning Detection: Identify separate innings with current/live inning FIRST
     const availableCommentaryInnings = useMemo(() => {
+        const orderCurrentFirst = (items) => {
+            if (items.length <= 1) return items;
+            const reversed = [...items].reverse();
+            const liveIdx = reversed.findIndex((i) => i.isLive);
+            if (liveIdx > 0) {
+                const [liveItem] = reversed.splice(liveIdx, 1);
+                reversed.unshift(liveItem);
+            }
+            return reversed;
+        };
+
         // Source 1: Scorecard innings
         const scInns = scorecard?.data?.innings || scorecard?.innings || [];
         if (scInns.length > 0) {
-            return scInns.map((inn, idx) => ({
+            return orderCurrentFirst(scInns.map((inn, idx) => ({
                 id: inn.id ? String(inn.id) : String(idx + 1),
                 num: idx + 1,
                 label: `${inn.short_name || inn.team || `Innings ${idx + 1}`} (${inn.score || ''})`,
                 team: inn.short_name || inn.team || `Team ${idx + 1}`,
                 score: inn.score,
                 isLive: miniscore?.inningsId ? String(inn.id) === String(miniscore.inningsId) : idx === scInns.length - 1
-            }));
+            })));
         }
 
         // Source 2: Distinct innings from commentary deliveries
@@ -739,7 +764,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         });
 
         if (innSet.size > 1) {
-            return Array.from(innSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).map(id => {
+            return orderCurrentFirst(Array.from(innSet).sort((a, b) => parseInt(a, 10) - parseInt(b, 10)).map(id => {
                 const isSecond = id === '2';
                 const teamName = isSecond ? (match?.team2_name || match?.teams?.[1] || '2nd Innings') : (match?.team1_name || match?.teams?.[0] || '1st Innings');
                 const scoreStr = isSecond ? (match?.team2_score || '') : (match?.team1_score || '');
@@ -751,7 +776,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     score: scoreStr,
                     isLive: miniscore?.inningsId ? String(miniscore.inningsId) === String(id) : isSecond
                 };
-            });
+            }));
         }
 
         // Source 3: Fallback from match scores / teams
@@ -763,20 +788,20 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         if (t2Score || (miniscore?.inningsId && String(miniscore.inningsId) === '2')) {
             return [
                 {
-                    id: '1',
-                    num: 1,
-                    label: t1Score ? `${t1Name} (${t1Score})` : `${t1Name} (1st Innings)`,
-                    team: t1Name,
-                    score: t1Score,
-                    isLive: false
-                },
-                {
                     id: '2',
                     num: 2,
                     label: t2Score ? `${t2Name} (${t2Score})` : `${t2Name} (2nd Innings)`,
                     team: t2Name,
                     score: t2Score,
                     isLive: true
+                },
+                {
+                    id: '1',
+                    num: 1,
+                    label: t1Score ? `${t1Name} (${t1Score})` : `${t1Name} (1st Innings)`,
+                    team: t1Name,
+                    score: t1Score,
+                    isLive: false
                 }
             ];
         }
@@ -801,7 +826,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     const activeCommentaryInningId = useMemo(() => {
         if (!availableCommentaryInnings || availableCommentaryInnings.length <= 1) return null;
         if (selectedCommInning !== 'live') return String(selectedCommInning);
-        const liveInn = availableCommentaryInnings.find(i => i.isLive) || availableCommentaryInnings[availableCommentaryInnings.length - 1];
+        const liveInn = availableCommentaryInnings.find(i => i.isLive) || availableCommentaryInnings[0];
         return liveInn ? String(liveInn.id) : null;
     }, [availableCommentaryInnings, selectedCommInning]);
 
@@ -1546,7 +1571,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 {displayInnings.length > 0 && (
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                         {displayInnings.map((inn, idx) => {
-                            const isCurrentlyBatting = inn.is_batting || (idx === displayInnings.length - 1 && effectiveStatus === 'live');
+                            const activeId = miniscore?.inningsId || scorecard?.data?.miniscore?.inningsId;
+                            const isCurrentlyBatting = effectiveStatus === 'live' && Boolean(
+                                inn.is_batting || (activeId && inn.id !== undefined ? String(inn.id) === String(activeId) : idx === 0)
+                            );
                             const isSelected = selectedInningIdx === idx && activeTab === 'scorecard';
                             const rawTeam = inn.team || `Innings ${idx + 1}`;
                             const cleanTeam = (rawTeam.includes(',') ? rawTeam.split(',')[0] : rawTeam).replace(/\s*inning\s*\d*/gi, '').trim() || rawTeam;

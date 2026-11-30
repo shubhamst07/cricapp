@@ -33,17 +33,21 @@ class AiCommentaryService
 
             $type = $item['type'] ?? 'ball';
 
-            if ($type === 'ball') {
-                $item = $this->transformBall($item);
-            } elseif ($type === 'over-separator') {
-                $item = $this->transformOverSeparator($item);
-            } elseif ($type === 'interview' || ($item['over'] ?? '') === 'QUOTE') {
-                $item = $this->transformInterview($item);
-            } elseif ($type === 'match_wrap' || ($item['over'] ?? '') === 'FINAL') {
-                $item = $this->transformMatchWrap($item);
-            } else {
-                // Tactical notes, updates, and announcements
-                $item = $this->transformNote($item);
+            try {
+                if ($type === 'ball') {
+                    $item = $this->transformBall($item);
+                } elseif ($type === 'over-separator') {
+                    $item = $this->transformOverSeparator($item);
+                } elseif ($type === 'interview' || ($item['over'] ?? '') === 'QUOTE') {
+                    $item = $this->transformInterview($item);
+                } elseif ($type === 'match_wrap' || ($item['over'] ?? '') === 'FINAL') {
+                    $item = $this->transformMatchWrap($item);
+                } else {
+                    // Tactical notes, updates, and announcements
+                    $item = $this->transformNote($item);
+                }
+            } catch (\Throwable $e) {
+                $item['is_ai'] = true;
             }
 
             $transformed[] = $item;
@@ -246,6 +250,90 @@ class AiCommentaryService
         $item['is_ai'] = true;
 
         return $item;
+    }
+
+    /**
+     * Transform a player/coach quote or presentation interview item cleanly across EN/HI/Hinglish.
+     */
+    protected function transformInterview(array $item): array
+    {
+        $raw = trim(strip_tags((string) ($item['desc'] ?? $item['rawText'] ?? '')));
+        $origTitle = trim((string) ($item['title'] ?? 'Player Quote'));
+        $speaker = trim(preg_replace('/\s*\(Post-Match Take\)\s*$/i', '', $origTitle) ?? $origTitle);
+        if ($speaker === '') {
+            $speaker = 'Match Desk';
+        }
+
+        $aiEng = $raw !== '' ? $this->paraphraseEnglish($raw) : "{$speaker} shared thoughts after the session.";
+        $aiHin = $raw !== ''
+            ? $speaker . ': ' . $this->translateToHindi($aiEng ?: $raw)
+            : "{$speaker}: मैच के बाद की खास प्रतिक्रिया।";
+        $aiHn = $raw !== ''
+            ? "{$speaker} ka bayan: " . $this->rewriteInterviewHinglish($raw, $speaker)
+            : "{$speaker} ne match ke baad apni baat rakhi.";
+
+        $item['desc'] = $aiEng;
+        $item['rawText'] = $aiEng;
+        $item['ai_hindi'] = $aiHin;
+        $item['ai_hinglish'] = $aiHn;
+        $item['title'] = "{$speaker} (Post-Match Take)";
+        $item['title_hi'] = "{$speaker} (प्रतिक्रिया)";
+        $item['title_hinglish'] = "{$speaker} (Post-Match Take)";
+        $item['tag'] = 'Player Quote 🎙️';
+        $item['tag_hi'] = 'खिलाड़ी का बयान 🎙️';
+        $item['tag_hinglish'] = 'Player Quote 🎙️';
+        $item['is_ai'] = true;
+        $item['ai_flair'] = 'Live Presentation';
+
+        return $item;
+    }
+
+    /**
+     * Transform a match result / final wrap-up item across EN/HI/Hinglish.
+     */
+    protected function transformMatchWrap(array $item): array
+    {
+        $raw = trim(strip_tags((string) ($item['desc'] ?? $item['rawText'] ?? '')));
+        $aiEng = $raw !== '' ? $this->paraphraseEnglish($raw) : 'Final match summary & result wrap-up.';
+        $aiHin = $raw !== ''
+            ? 'मैच सारांश: ' . $this->translateToHindi($aiEng ?: $raw)
+            : 'मैच समाप्त: पूरा परिणाम और मुख्य आकर्षण।';
+        $aiHn = $raw !== ''
+            ? 'Match Result Summary: ' . $raw
+            : 'Match khatam: Final result aur match wrap-up.';
+
+        $item['desc'] = $aiEng;
+        $item['rawText'] = $aiEng;
+        $item['ai_hindi'] = $aiHin;
+        $item['ai_hinglish'] = $aiHn;
+        $item['title'] = 'Match Summary & Wrap-up';
+        $item['title_hi'] = 'मैच सारांश व परिणाम';
+        $item['title_hinglish'] = 'Match Summary & Wrap-up';
+        $item['tag'] = 'Match Result 🏆';
+        $item['tag_hi'] = 'मैच परिणाम 🏆';
+        $item['tag_hinglish'] = 'Match Result 🏆';
+        $item['is_ai'] = true;
+        $item['ai_flair'] = 'Match Wrap';
+
+        return $item;
+    }
+
+    /**
+     * Craft conversational Hinglish line for player/session interview quotes.
+     */
+    protected function rewriteInterviewHinglish(string $raw, string $speaker): string
+    {
+        $lower = strtolower($raw);
+        if (str_contains($lower, 'pitch') || str_contains($lower, 'surface') || str_contains($lower, 'wicket')) {
+            return "Pitch aur match conditions ko dekhte hue team apni planning par focus kar rahi hai.";
+        }
+        if (str_contains($lower, 'bowl') || str_contains($lower, 'pace') || str_contains($lower, 'spin')) {
+            return "Bowling unit ke execution aur line-length par khaas dhyan diya ja raha hai.";
+        }
+        if (str_contains($lower, 'bat') || str_contains($lower, 'runs') || str_contains($lower, 'chase')) {
+            return "Batting me partnership build karne aur scoreboard par control rakhne ki strategy hai.";
+        }
+        return $raw;
     }
 
     /**
