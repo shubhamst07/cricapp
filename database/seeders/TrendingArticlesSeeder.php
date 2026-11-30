@@ -1870,6 +1870,121 @@ BCCI ke rule ke mutabiq, ek capped Indian player IPL mein wapas **uncapped categ
                 'reading_time' => 5,
                 'published_at' => Carbon::create(2026, 11, 30, 4, 30, 0, 'UTC'),
             ],
+            [
+                'title' => 'Who Was the World\'s First Cricket Player? The 1598 John Derrick Story & Cricket\'s Earliest Pioneers',
+                'title_hi' => 'दुनिया का पहला क्रिकेट खिलाड़ी कौन था? जानें 1598 की जॉन डेरिक कहानी और क्रिकेट का सबसे पहला सबूत',
+                'title_hinglish' => 'Duniya Ka Pehla Cricket Player Kaun Tha? John Derrick 1598 Story aur Cricket Ki Shuruat',
+                'slug' => 'who-was-the-worlds-first-cricket-player-john-derrick-1598-history',
+                'category' => 'Opinion & Analysis',
+                'category_hi' => 'विशेषज्ञ राय व विश्लेषण',
+                'category_hinglish' => 'Opinion & Tactical Analysis',
+                'excerpt' => 'Who was the world\'s first named cricket player? Discover the 1598 Guildford court deposition where coroner John Derrick recalled playing "creckett" around 1550, plus the first Test player Charles Bannerman.',
+                'excerpt_hi' => 'दुनिया का पहला नामित क्रिकेट खिलाड़ी कौन था? जानिए 1598 के गिल्डफोर्ड कोर्ट रिकॉर्ड की कहानी जब जॉन डेरिक ने 1550 के आसपास "क्रेकेट" खेलने की गवाही दी—और पहले टेस्ट खिलाड़ी चार्ल्स बैनरमैन के बारे में।',
+                'excerpt_hinglish' => 'Duniya ka pehla named cricket player kaun tha? Janiye 1598 ke Guildford court record mein John Derrick ki gawahi (jab unhone ~1550 mein "creckett" khela) aur pehle Test cricketer Charles Bannerman ki poori kahani.',
+                'content' => 'Ask ten cricket fans **"Who is the world\'s first cricket player?"** and many will guess W.G. Grace, Ranjitsinhji, or an 18th-century English nobleman. Yet the actual answer comes from a dusty Tudor-era land dispute—and a man named **John Derrick**.
+
+While cricket evolved organically in rural south-east England and has no single named inventor, **John Derrick** is universally recognized by cricket historians as the **first cricket player ever named in recorded history**.
+
+### The 1598 Court Case: Cricket\'s Birth Certificate
+
+On **January 17, 1597** (Old Style calendar, corresponding to **January 27, 1598** in the modern calendar), a legal hearing took place in **Guildford, Surrey**, over the ownership and enclosure of a piece of common land.
+
+A 59-year-old coroner named **John Derrick** appeared as a witness and testified that roughly fifty years earlier—around **1550**, when he was a schoolboy at the Free School of Guildford (now the Royal Grammar School)—he and his schoolmates:
+
+- **Played "Creckett" on That Exact Field:** Derrick swore in court that he and his friends *"did runne and play there at Creckett and other Plaies."*
+- **Proved Cricket Existed in 1550:** His testimony is the earliest indisputable written reference to the sport anywhere in the world, proving cricket was already active in mid-16th-century England.
+- **Preserved the Earliest Spelling:** The Guildford Court Book spelled the game **"creckett,"** giving historians a critical linguistic bridge between early stick-and-ball folk games and modern cricket.
+
+### How Did 16th-Century "Creckett" Look?
+
+Forget straight bats, 145+ km/h yorkers, and stadium floodlights. In John Derrick\'s schoolboy days across the Weald region of Surrey, Kent, and Sussex:
+
+- **Hockey-Stick Bats:** Bats were carved out of curved wood shaped much like a modern field hockey stick—built to swipe a ball bowled along the ground (underarm) rather than lofted through the air.
+- **Two Stumps, One Bail:** Early wickets consisted of just two upright wooden sticks topped by a single crosspiece bail, guarded in front of a rough meadow pitch.
+- **A Children\'s Game First:** Because Derrick played as a scholar, historians agree cricket began as a boys\' pastime before wealthy patrons turned it into a fiercely competitive adult sport in the 1600s and 1700s.
+
+### Other "First" Cricket Players People Often Confuse
+
+Depending on whether someone means *recorded history*, *Test cricket*, or *the modern era*, three other pioneers belong in the conversation:
+
+- **Charles Bannerman (First Test Cricket Player & Centurion):** On **March 15, 1877**, at the Melbourne Cricket Ground, Australian opener Charles Bannerman faced the **very first delivery in Test cricket history** (bowled by England\'s Alfred Shaw), scored the first run, and hit the first-ever Test century (**165 retired hurt**).
+- **W.G. Grace ("Father of Cricket"):** Born in 1848, Dr. W.G. Grace was not the first player, but he revolutionized batting technique and transformed cricket into a mass spectator sport in the late 19th century.
+- **Modern Evolution:** Compare Derrick\'s underarm rural meadow game with today\'s athletic science—from [Jasprit Bumrah\'s modern fast-bowling biomechanics](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown) to fierce five-day battles in [World Test Championship cricket](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test).
+
+### Follow Live Cricket Today
+
+From 16th-century Surrey meadows to high-octane international clashes, cricket has come a remarkably long way. Follow today\'s action ball by ball on [CricApp Live Scores](/live-scores) or explore more deep-dive stories on [CricApp Articles](/articles).
+
+### FAQ: World\'s First Cricket Player
+
+- **Who is the world\'s first cricket player in history?** **John Derrick** is the earliest cricket player named in any historical document, recorded in a 1598 Guildford court deposition recalling playing "creckett" around 1550.
+- **Who faced the first ball in Test cricket?** **Charles Bannerman** of Australia faced the first Test delivery from England\'s Alfred Shaw on March 15, 1877, at the MCG.
+- **Who invented cricket?** Nobody knows a single inventor—cricket grew out of 16th-century rural children\'s stick-and-ball games in south-east England (Surrey, Kent, and Sussex).',
+                'content_hi' => 'अगर आप क्रिकेट फ़ैंस से पूछें कि **"दुनिया का पहला क्रिकेट खिलाड़ी कौन था?"**, तो ज़्यादातर लोग डब्ल्यू.जी. ग्रेस या किसी पुराने अंग्रेज़ खिलाड़ी का नाम लेंगे। लेकिन इतिहास के पन्नों में दर्ज सबसे पहला नाम **जॉन डेरिक (John Derrick)** का है।
+
+क्रिकेट का आविष्कार किसी एक व्यक्ति ने नहीं किया, बल्कि यह ग्रामीण इंग्लैंड में धीरे-धीरे विकसित हुआ—लेकिन **जॉन डेरिक** लिखित इतिहास में दर्ज दुनिया के **पहले नामित क्रिकेट खिलाड़ी** माने जाते हैं।
+
+### 1598 का कोर्ट केस: क्रिकेट का "जन्म प्रमाणपत्र"
+
+**17 जनवरी 1597** (आधुनिक कैलेंडर के अनुसार **27 जनवरी 1598**) को इंग्लैंड के सरे (Surrey) काउंटी के **गिल्डफोर्ड (Guildford)** में ज़मीन के एक टुकड़े के मालिकाना हक़ को लेकर मुकदमा चल रहा था।
+
+उस सुनवाई में 59 वर्षीय कोरोनर **जॉन डेरिक** ने गवाही देते हुए बताया कि लगभग 50 साल पहले—यानी करीब **1550** में, जब वे गिल्डफोर्ड के फ़्री स्कूल में पढ़ते थे—वे और उनके दोस्त उसी मैदान पर खेला करते थे:
+
+- **"क्रेकेट" (Creckett) खेलने की गवाही:** जॉन डेरिक ने अदालत में कहा कि वे और उनके स्कूल के साथी वहां *"Creckett और अन्य खेल"* दौड़कर खेला करते थे।
+- **1550 का सबसे पुराना प्रमाण:** यह पूरी दुनिया में क्रिकेट का सबसे पहला लिखित और क़ानूनी सबूत है, जिससे साबित होता है कि 16वीं सदी के मध्य में भी क्रिकेट खेला जाता था।
+- **खेल का शुरुआती नाम:** अदालत के दस्तावेज़ में इस खेल की स्पेलिंग **"creckett"** लिखी गई थी।
+
+### 1550 के दशक में क्रिकेट कैसा दिखता था?
+
+उस दौर में न तो सीधे बल्ले थे, न 145+ km/h की गेंदें और न ही स्टेडियम की फ्लडलाइट्स:
+
+- **हॉकी स्टिक जैसा बल्ला:** शुरुआती बल्ले मुड़ी हुई लकड़ी के होते थे—लगभग हॉकी स्टिक की तरह, क्योंकि तब गेंद अंडरआर्म (ज़मीन से लगकर) फेंकी जाती थी।
+- **दो स्टंप और एक बेल:** तब विकेट में सिर्फ़ दो खड़ी लकड़ियां और ऊपर एक बेल होती थी।
+- **बच्चों के खेल से शुरुआत:** चूंकि डेरिक ने यह खेल स्कूल के दिनों में खेला था, इतिहासकार मानते हैं कि क्रिकेट दक्षिण-पूर्वी इंग्लैंड (सरे, केंट, ससेक्स) में बच्चों के खेल के रूप में शुरू हुआ और 17वीं सदी में वयस्कों का पेशेवर खेल बना।
+
+### अन्य "पहले" खिलाड़ी जिनसे लोग कन्फ़्यूज़ होते हैं
+
+- **चार्ल्स बैनरमैन (पहले टेस्ट खिलाड़ी):** **15 मार्च 1877** को मेलबर्न क्रिकेट ग्राउंड (MCG) पर ऑस्ट्रेलिया के चार्ल्स बैनरमैन ने टेस्ट क्रिकेट इतिहास की **पहली गेंद** का सामना किया (इंग्लैंड के अल्फ्रेड शॉ के सामने) और टेस्ट इतिहास का पहला शतक (**165 रिटायर्ड हर्ट**) भी जड़ा।
+- **डब्ल्यू.जी. ग्रेस (आधुनिक क्रिकेट के जनक):** 1848 में जन्मे ग्रेस पहले खिलाड़ी नहीं थे, लेकिन उन्होंने बल्लेबाज़ी और आधुनिक क्रिकेट को लोकप्रिय बनाने में सबसे बड़ी भूमिका निभाई।
+- **आज का आधुनिक क्रिकेट:** 1550 के उस साधारण खेल से लेकर आज [जसप्रीत बुमराह की तेज़ गेंदबाज़ी बायोमैकेनिक्स](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown) और [वर्ल्ड टेस्ट चैंपियनशिप के रोमांच](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) तक क्रिकेट ने लंबा सफ़र तय किया है।
+
+ताज़ा मुक़ाबलों के लिए [CricApp लाइव स्कोर्स](/live-scores) देखें या [CricApp आर्टिकल्स](/articles) पर और कहानियाँ पढ़ें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **इतिहास में पहला क्रिकेट खिलाड़ी कौन था?** **जॉन डेरिक** लिखित इतिहास में दर्ज पहले क्रिकेटर हैं, जिन्होंने 1598 की गिल्डफोर्ड कोर्ट गवाही में ~1550 में "क्रेकेट" खेलने का ज़िक्र किया था।
+- **टेस्ट क्रिकेट की पहली गेंद किसने खेली?** ऑस्ट्रेलिया के **चार्ल्स बैनरमैन** ने 15 मार्च 1877 को MCG में पहली टेस्ट गेंद खेली थी।
+- **क्रिकेट का आविष्कार किसने किया?** इसका कोई एक आविष्कारक नहीं है; यह 16वीं सदी के इंग्लैंड में बच्चों के पारंपरिक खेलों से विकसित हुआ।',
+                'content_hinglish' => 'Agar aap kisi se poochhein ki **"Duniya ka pehla cricket player kaun tha?"**, toh aksar log W.G. Grace ya kisi purane English captain ka naam lete hain. Lekin written history mein sabse pehla naam **John Derrick** ka milta hai!
+
+Cricket kisi ek insaan ne invent nahi kiya, par **John Derrick** history ke **first recorded cricket player** maane jaate hain.
+
+### 1598 Ka Guildford Court Case: Cricket Ka Pehla Saboot
+
+**January 1598** (Old Style calendar mein January 1597) mein England ke Guildford (Surrey) mein ek zameen ke case ki sunwai chal rahi thi. Wahan 59-year-old coroner **John Derrick** ne gawahi di ki lagbhag 50 saal pehle—yani kareeb **1550** mein—jab wo Guildford Free School mein padhte the, tab wo aur unke dost us maidan par **"Creckett"** khela karte the.
+
+- **1550 Ka Written Proof:** Yeh duniya mein cricket ka sabse purana legal aur written record hai.
+- **Hockey-Stick Bat & 2 Stumps:** Us zamane mein bat hockey stick jaisa muda hua hota tha kyunki ball underarm zameen par daali jaati thi, aur wicket par sirf 2 stumps aur 1 bail hoti thi.
+
+### Test Cricket & Modern Pioneers
+
+- **Charles Bannerman (First Test Batter):** **15 March 1877** ko MCG mein Australia ke **Charles Bannerman** ne Test history ki **pehli ball** kheli (England ke Alfred Shaw ke against) aur pehla Test century (**165***) bhi banaya.
+- **W.G. Grace ("Father of Cricket"):** Unhone 19th century mein modern batting aur spectator cricket ko popular banaya.
+
+1550 ke us gaon wale khel se lekar aaj ke [Jasprit Bumrah bowling biomechanics](/articles/jasprit-bumrah-bowling-action-biomechanics-breakdown) aur [WTC Test cricket](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) tak cricket ka safar kamaal raha hai. Live action ke liye [CricApp Live Scores](/live-scores) aur aur stories ke liye [CricApp Articles](/articles) zaroor dekhein!
+
+### FAQ: World\'s First Cricket Player
+
+- **Duniya ka pehla cricket player kaun tha?** **John Derrick** (1598 court record mein ~1550 ke "creckett" khelne ki gawahi).
+- **Test cricket ki pehli ball kisne kheli?** Australia ke **Charles Bannerman** ne 15 March 1877 ko.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/cricket_origins_16th_century_england_1796026481770_WemG6qNkE.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'First Cricket Player, John Derrick, Cricket History, Charles Bannerman, 1598 Guildford, W.G. Grace, Cricket Origins',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 11, 30, 8, 15, 0, 'UTC'),
+            ],
         ];
     }
 }
