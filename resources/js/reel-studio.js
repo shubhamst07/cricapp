@@ -59,6 +59,13 @@ function easeOutCubic(t) {
     return 1 - Math.pow(1 - x, 3);
 }
 
+function easeOutBack(t) {
+    const x = clamp(t, 0, 1);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
 function escapeHtml(str) {
     return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -451,24 +458,29 @@ export function initReelStudio(root) {
         const localSec = t - seg.start;
         const slideProgress = clamp(localSec / seg.duration, 0, 1);
         const enterEase = easeOutCubic(clamp(localSec / 0.38, 0, 1));
+        const badgeEase = easeOutBack(clamp(localSec / 0.34, 0, 1));
+        const headEase = easeOutCubic(clamp((localSec - 0.05) / 0.36, 0, 1));
+        const subEase = easeOutCubic(clamp((localSec - 0.14) / 0.38, 0, 1));
         const isLastSlide = seg.index === timeline.segments.length - 1;
 
         // 1. Background Fill
         ctx.fillStyle = theme.bg;
         ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-        // 2. Background Image with Ken Burns smooth zoom & pan
+        // 2. Background Image with Impact Punch + Ken Burns smooth zoom & pan
         const img = loadCanvasImage(seg.slide.image, seg.index);
         if (img && img.naturalWidth > 0) {
-            const zoom = 1.05 + slideProgress * 0.11;
+            const impactZoom = seg.index > 0 ? (1 - enterEase) * 0.06 : 0;
+            const zoom = 1.05 + slideProgress * 0.11 + impactZoom;
             const panDir = seg.index % 2 === 0 ? 1 : -1;
-            const panX = panDir * (slideProgress - 0.5) * 32;
+            const panX = panDir * (slideProgress - 0.5) * 38;
+            const panY = (slideProgress - 0.5) * -14;
 
             const scale = Math.max(CANVAS_W / img.naturalWidth, CANVAS_H / img.naturalHeight) * zoom;
             const drawW = img.naturalWidth * scale;
             const drawH = img.naturalHeight * scale;
             const dx = (CANVAS_W - drawW) / 2 + panX;
-            const dy = (CANVAS_H - drawH) / 2;
+            const dy = (CANVAS_H - drawH) / 2 + panY;
 
             ctx.save();
             ctx.globalAlpha = 0.92;
@@ -497,6 +509,32 @@ export function initReelStudio(root) {
         bottomGrad.addColorStop(1, '#020612');
         ctx.fillStyle = bottomGrad;
         ctx.fillRect(0, 420, CANVAS_W, CANVAS_H - 420);
+
+        // 3b. Floating Stadium Dust / Light Particles (deterministic ambient motion)
+        ctx.save();
+        for (let p = 0; p < 14; p++) {
+            const seed = (p + 1) * 1.618;
+            const px = ((Math.sin(seed * 19.3 + t * (0.25 + (p % 3) * 0.12)) * 0.5 + 0.5) * (CANVAS_W - 60)) + 30;
+            const pyRaw = (seed * 173 - t * (32 + (p % 4) * 14)) % (CANVAS_H - 160);
+            const py = (pyRaw < 0 ? pyRaw + (CANVAS_H - 160) : pyRaw) + 80;
+            const pr = 2 + (p % 3) * 1.4;
+            ctx.globalAlpha = 0.14 + (Math.sin(t * 2.4 + seed) * 0.5 + 0.5) * 0.22;
+            ctx.fillStyle = p % 2 === 0 ? theme.highlight : theme.accent;
+            ctx.beginPath();
+            ctx.arc(px, py, pr, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+
+        // 3c. Slide Transition Flash Wipe (subtle energetic pop on slide switch)
+        if (seg.index > 0 && localSec < 0.24) {
+            const flashAlpha = (1 - easeOutCubic(localSec / 0.24)) * 0.24;
+            ctx.save();
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = flashAlpha;
+            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            ctx.restore();
+        }
 
         // Subtle stadium grid accent lines
         ctx.save();
@@ -529,7 +567,7 @@ export function initReelStudio(root) {
             }
         }
 
-        // 5. Brand Pill & Slide Counter
+        // 5. Brand Pill, Live Broadcast Waveform & Slide Counter
         ctx.save();
         drawRoundedRect(ctx, 40, 62, 188, 38, 19);
         ctx.fillStyle = theme.brandBg;
@@ -539,6 +577,17 @@ export function initReelStudio(root) {
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('CRICAPP.IN', 134, 82);
+
+        // Live animated equalizer bars beside brand pill
+        for (let b = 0; b < 5; b++) {
+            const wave = Math.abs(Math.sin(t * (7.5 + b * 1.9) + b * 1.3));
+            const bh = 6 + wave * 16;
+            const bx = 242 + b * 8;
+            const by = 81 - bh / 2;
+            drawRoundedRect(ctx, bx, by, 4, bh, 2);
+            ctx.fillStyle = theme.highlight;
+            ctx.fill();
+        }
 
         const counterText = `${seg.index + 1} / ${timeline.segments.length}`;
         drawRoundedRect(ctx, CANVAS_W - 122, 62, 82, 38, 19);
@@ -552,20 +601,21 @@ export function initReelStudio(root) {
         ctx.fillText(counterText, CANVAS_W - 81, 82);
         ctx.restore();
 
-        // 6. Slide Content Card (Animated Entrance — stays crisp at t=0 too)
-        const slideOffsetY = (1 - enterEase) * 20;
-        ctx.save();
-        ctx.globalAlpha = 0.25 + 0.75 * enterEase;
-        ctx.translate(0, slideOffsetY);
-
+        // 6. Slide Content Card (Staggered Pop-In & Broadcast Accent Sweep)
         const contentX = 44;
         const maxTextW = CANVAS_W - 88;
-        let cursorY = isLastSlide ? 560 : 610;
+        let cursorY = isLastSlide ? 536 : 600;
 
-        // Category / Step Badge
+        // Category / Step Badge (Pop-In Scale)
         const badgeLabel = String(seg.slide.badge || 'CRICKET UPDATE').toUpperCase();
         ctx.font = '800 19px Inter, system-ui, sans-serif';
         const badgeW = Math.min(maxTextW, ctx.measureText(badgeLabel).width + 44);
+        ctx.save();
+        const badgeScale = 0.85 + 0.15 * badgeEase;
+        ctx.globalAlpha = 0.35 + 0.65 * clamp(badgeEase, 0, 1);
+        ctx.translate(contentX + badgeW / 2, cursorY + 20);
+        ctx.scale(badgeScale, badgeScale);
+        ctx.translate(-(contentX + badgeW / 2), -(cursorY + 20));
         drawRoundedRect(ctx, contentX, cursorY, badgeW, 40, 12);
         ctx.fillStyle = theme.badgeBg;
         ctx.fill();
@@ -576,10 +626,14 @@ export function initReelStudio(root) {
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeLabel, contentX + 22, cursorY + 21);
+        ctx.restore();
 
         cursorY += 66;
 
-        // Main Headline
+        // Main Headline (Slide Up + Fade)
+        ctx.save();
+        ctx.globalAlpha = 0.3 + 0.7 * headEase;
+        ctx.translate(0, (1 - headEase) * 24);
         ctx.font = '900 48px Inter, system-ui, -apple-system, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0,0,0,0.65)';
@@ -594,14 +648,19 @@ export function initReelStudio(root) {
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
 
-        // Accent bar
+        // Animated Accent Bar Sweep
         cursorY += 8;
-        drawRoundedRect(ctx, contentX, cursorY, 76, 6, 3);
+        const barSweepW = Math.max(18, 92 * headEase);
+        drawRoundedRect(ctx, contentX, cursorY, barSweepW, 6, 3);
         ctx.fillStyle = theme.highlight;
         ctx.fill();
+        ctx.restore();
         cursorY += 24;
 
-        // Subtext
+        // Subtext (Staggered Entrance)
+        ctx.save();
+        ctx.globalAlpha = 0.2 + 0.8 * subEase;
+        ctx.translate(0, (1 - subEase) * 16);
         ctx.font = '600 28px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#e2e8f0';
         const subLines = wrapLines(ctx, seg.slide.subtext || '', maxTextW, 3);
@@ -610,38 +669,83 @@ export function initReelStudio(root) {
             cursorY += 38;
         }
 
-        // Last slide CTA pill
+        // Last slide Pulsing CTA Pill + Share Prompt
         if (isLastSlide) {
-            cursorY += 22;
-            drawRoundedRect(ctx, contentX, cursorY, 360, 62, 18);
+            cursorY += 20;
+            const pulseScale = 1 + Math.sin(localSec * 5.2) * 0.025;
+            const ctaW = 380;
+            const ctaH = 62;
+            const ctaCx = contentX + ctaW / 2;
+            const ctaCy = cursorY + ctaH / 2;
+
+            ctx.save();
+            ctx.translate(ctaCx, ctaCy);
+            ctx.scale(pulseScale, pulseScale);
+            ctx.translate(-ctaCx, -ctaCy);
+            drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 18);
             ctx.fillStyle = theme.highlight;
             ctx.fill();
+
+            // Subtle sweeping glint across CTA button
+            const glintProgress = (localSec * 0.85) % 1.8;
+            if (glintProgress < 1) {
+                ctx.save();
+                drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 18);
+                ctx.clip();
+                const gx = contentX - 80 + glintProgress * (ctaW + 160);
+                const glintGrad = ctx.createLinearGradient(gx - 40, cursorY, gx + 40, cursorY + ctaH);
+                glintGrad.addColorStop(0, 'rgba(255,255,255,0)');
+                glintGrad.addColorStop(0.5, 'rgba(255,255,255,0.45)');
+                glintGrad.addColorStop(1, 'rgba(255,255,255,0)');
+                ctx.fillStyle = glintGrad;
+                ctx.fillRect(gx - 50, cursorY, 100, ctaH);
+                ctx.restore();
+            }
+
             ctx.fillStyle = '#090d16';
             ctx.font = '900 24px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('VISIT WWW.CRICAPP.IN', contentX + 180, cursorY + 32);
-        }
+            ctx.fillText('VISIT WWW.CRICAPP.IN', ctaCx, ctaCy + 1);
+            ctx.restore();
 
+            // Share trigger badge right below CTA
+            const shareY = cursorY + ctaH + 14;
+            const shareAlpha = 0.72 + Math.sin(localSec * 4.5) * 0.25;
+            ctx.save();
+            ctx.globalAlpha = shareAlpha;
+            drawRoundedRect(ctx, contentX, shareY, 380, 42, 12);
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+            ctx.fill();
+            ctx.strokeStyle = theme.badgeBorder;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.fillStyle = theme.badgeColor;
+            ctx.font = '800 18px Inter, system-ui, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('SHARE WITH A CRICKET FAN 🏏', contentX + 190, shareY + 22);
+            ctx.restore();
+        }
         ctx.restore();
 
-        // 7. Animated Karaoke Word Captions (above Instagram/Shorts safe zone)
+        // 7. Kinetic Pop Karaoke Word Captions (above Instagram/Shorts safe zone)
         if (state.showCaptions) {
             const cap = getCaptionStateAt(seg, localSec);
             if (cap && cap.words.length > 0) {
                 ctx.save();
                 ctx.font = '800 26px Inter, system-ui, sans-serif';
                 const wordWidths = cap.words.map((w) => ctx.measureText(w).width);
-                const spaceW = 11;
+                const spaceW = 14;
                 const totalW = wordWidths.reduce((a, b) => a + b, 0) + spaceW * (cap.words.length - 1);
-                const pillW = Math.min(CANVAS_W - 64, totalW + 46);
+                const pillW = Math.min(CANVAS_W - 56, totalW + 56);
                 const pillX = (CANVAS_W - pillW) / 2;
-                const pillY = 1090;
+                const pillY = 1086;
 
-                drawRoundedRect(ctx, pillX, pillY, pillW, 56, 16);
-                ctx.fillStyle = 'rgba(2, 6, 18, 0.84)';
+                drawRoundedRect(ctx, pillX, pillY, pillW, 60, 18);
+                ctx.fillStyle = 'rgba(2, 6, 18, 0.88)';
                 ctx.fill();
-                ctx.strokeStyle = 'rgba(255,255,255,0.16)';
+                ctx.strokeStyle = 'rgba(255,255,255,0.18)';
                 ctx.lineWidth = 1.5;
                 ctx.stroke();
 
@@ -649,9 +753,23 @@ export function initReelStudio(root) {
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'middle';
                 cap.words.forEach((word, idx) => {
-                    ctx.fillStyle = idx === cap.activeOffset ? theme.highlight : '#f8fafc';
-                    ctx.fillText(word, wx, pillY + 29);
-                    wx += wordWidths[idx] + spaceW;
+                    const ww = wordWidths[idx];
+                    if (idx === cap.activeOffset) {
+                        const padX = 8;
+                        const chipX = wx - padX;
+                        const chipY = pillY + 10;
+                        const chipW = ww + padX * 2;
+                        const chipH = 40;
+                        drawRoundedRect(ctx, chipX, chipY, chipW, chipH, 10);
+                        ctx.fillStyle = theme.highlight;
+                        ctx.fill();
+                        ctx.fillStyle = '#090d16';
+                        ctx.fillText(word, wx, pillY + 31);
+                    } else {
+                        ctx.fillStyle = '#f8fafc';
+                        ctx.fillText(word, wx, pillY + 31);
+                    }
+                    wx += ww + spaceW;
                 });
                 ctx.restore();
             }
