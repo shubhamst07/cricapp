@@ -452,7 +452,8 @@ class SocialPublishService
         string $title,
         string $description,
         array $tags = [],
-        ?string $privacy = null
+        ?string $privacy = null,
+        bool $isShort = true
     ): array {
         $conn = SocialConnection::activeFor('youtube');
         if (!$conn) {
@@ -469,7 +470,7 @@ class SocialPublishService
         if ($cleanTitle === '') {
             $cleanTitle = 'CricApp Live Cricket Update';
         }
-        if (!str_contains(strtolower($cleanTitle), '#shorts')) {
+        if ($isShort && !str_contains(strtolower($cleanTitle), '#shorts')) {
             $suffix = ' #Shorts';
             $cleanTitle = Str::limit($cleanTitle, 100 - strlen($suffix), '') . $suffix;
         } else {
@@ -477,13 +478,17 @@ class SocialPublishService
         }
 
         $cleanDesc = trim($description);
-        if (!str_contains(strtolower($cleanDesc), '#shorts')) {
+        if ($isShort && !str_contains(strtolower($cleanDesc), '#shorts')) {
             $cleanDesc .= ($cleanDesc !== '' ? "\n\n" : '') . '#Shorts #Cricket #CricApp';
         }
 
+        $defaultTags = $isShort
+            ? ['Cricket', 'Shorts', 'CricApp', 'CricketNews', 'IndianCricket']
+            : ['Cricket', 'CricApp', 'CricketNews', 'IndianCricket', 'CricketAnalysis'];
+
         $safeTags = array_values(array_unique(array_filter(array_map(
             static fn ($t) => trim(preg_replace('/[#<>]/', '', (string) $t)),
-            array_merge($tags, ['Cricket', 'Shorts', 'CricApp', 'CricketNews', 'IndianCricket'])
+            array_merge($tags, $defaultTags)
         ))));
         $safeTags = array_slice($safeTags, 0, 12);
 

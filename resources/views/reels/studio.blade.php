@@ -224,17 +224,31 @@
             <div class="lg:col-span-5 lg:sticky lg:top-6 space-y-4 order-1 lg:order-2">
                 <div class="rounded-3xl bg-slate-900/85 border border-white/10 p-5 space-y-4 shadow-2xl">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Visual Theme</label>
-                            <select id="reel-theme"
-                                    class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
-                                <option value="stadium">Stadium Night (Emerald)</option>
-                                <option value="crimson">Matchday Red (High Contrast)</option>
-                                <option value="pitch">Gold &amp; Turf</option>
-                            </select>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Video Format</label>
+                                <select id="reel-format"
+                                        class="px-3 py-1.5 rounded-xl bg-slate-950 border border-emerald-500/35 text-xs font-bold text-emerald-300">
+                                    <option value="9:16" selected>📱 9:16 Shorts / Reels</option>
+                                    <option value="16:9">🖥️ 16:9 YouTube Long</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Visual Theme</label>
+                                <select id="reel-theme"
+                                        class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                    <option value="stadium">Stadium Night (Emerald)</option>
+                                    <option value="crimson">Matchday Red (High Contrast)</option>
+                                    <option value="pitch">Gold &amp; Turf</option>
+                                </select>
+                            </div>
                         </div>
 
                         <div class="flex flex-col gap-1.5 text-xs font-bold text-slate-300">
+                            <label class="inline-flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="reel-cartoon-toggle" checked class="rounded text-amber-400 bg-slate-950 border-white/20">
+                                <span>2D Cartoon Story (Auto)</span>
+                            </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" id="reel-auto-voice-toggle" checked class="rounded text-emerald-500 bg-slate-950 border-white/20">
                                 <span>Auto AI Voiceover</span>
@@ -245,15 +259,15 @@
                             </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
                                 <input type="checkbox" id="reel-convert-mp4-toggle" checked class="rounded text-emerald-500 bg-slate-950 border-white/20">
-                                <span>Convert to IG MP4</span>
+                                <span>Convert to MP4</span>
                             </label>
                         </div>
                     </div>
 
-                    <!-- 9:16 Vertical Canvas -->
+                    <!-- Preview Canvas (9:16 or 16:9) -->
                     <div class="flex justify-center">
                         <canvas id="reel-canvas" width="720" height="1280"
-                                class="aspect-[9/16] w-full max-w-[330px] rounded-2xl border border-white/15 shadow-2xl bg-[#050b18]"></canvas>
+                                class="aspect-[9/16] w-full max-w-[330px] rounded-2xl border border-white/15 shadow-2xl bg-[#050b18] transition-all"></canvas>
                     </div>
 
                     <!-- Scrubber -->
@@ -320,7 +334,7 @@
                                     <input type="checkbox" id="pub-check-youtube" value="youtube"
                                            @checked($ytConnected) @disabled(!$ytConnected)
                                            class="rounded text-rose-500 bg-slate-950 border-white/20">
-                                    <span>YouTube Shorts</span>
+                                    <span id="pub-label-youtube">YouTube Shorts</span>
                                 </label>
                                 <div class="flex items-center gap-2">
                                     @if($ytConnected)

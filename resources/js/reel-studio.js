@@ -5,8 +5,15 @@
  * server Edge TTS (/admin/reels/tts) + FFmpeg MP4 (/admin/reels/convert-mp4).
  */
 
-const CANVAS_W = 720;
-const CANVAS_H = 1280;
+import {
+    CARTOON_SCENES,
+    CARTOON_CHARACTERS,
+    detectSlideVisuals,
+    drawCartoonStage,
+} from './reel-cartoon-engine.js';
+
+let CANVAS_W = 720;
+let CANVAS_H = 1280;
 
 const THEMES = {
     stadium: {
@@ -228,6 +235,8 @@ export function initReelStudio(root) {
     const refreshReelBtn = document.getElementById('btn-refresh-reel');
     const shuffleBgBtn = document.getElementById('btn-shuffle-bg');
     const addSlideBtn = document.getElementById('btn-add-slide');
+    const formatSelect = document.getElementById('reel-format');
+    const cartoonToggle = document.getElementById('reel-cartoon-toggle');
     const themeSelect = document.getElementById('reel-theme');
     const voiceSelect = document.getElementById('reel-voice');
     const voiceRateSelect = document.getElementById('reel-voice-rate');
@@ -258,6 +267,7 @@ export function initReelStudio(root) {
     const publishSocialBtn = document.getElementById('btn-publish-social');
     const pubCheckIg = document.getElementById('pub-check-instagram');
     const pubCheckYt = document.getElementById('pub-check-youtube');
+    const pubLabelYt = document.getElementById('pub-label-youtube');
     const pubYtPrivacy = document.getElementById('pub-youtube-privacy');
     const socialResultsBox = document.getElementById('reel-social-results');
 
@@ -267,6 +277,8 @@ export function initReelStudio(root) {
         variant: Number(initialProject.variant || 0),
         bgShuffleStep: 0,
         title: initialProject.title || 'CricApp Reel',
+        format: '9:16',
+        cartoonEnabled: true,
         theme: initialProject.theme || 'stadium',
         voice: initialProject.voice || 'hi-IN-MadhurNeural',
         rate: '+5%',
@@ -601,10 +613,31 @@ export function initReelStudio(root) {
         ctx.fillText(counterText, CANVAS_W - 81, 82);
         ctx.restore();
 
-        // 6. Slide Content Card (Staggered Pop-In & Broadcast Accent Sweep)
-        const contentX = 44;
-        const maxTextW = CANVAS_W - 88;
-        let cursorY = isLastSlide ? 536 : 600;
+        // 6. Cartoon Stage + Slide Content Card (9:16 Vertical OR 16:9 Widescreen)
+        const isLandscape = state.format === '16:9';
+        const visuals = detectSlideVisuals(seg.slide, seg.index, timeline.segments.length);
+        const isSpeaking = state.voiceMode !== 'off' && localSec < Math.max(0.5, seg.duration - 0.35);
+
+        if (state.cartoonEnabled) {
+            const stageBox = isLandscape
+                ? { x: 44, y: 122, w: 580, h: 428 }
+                : { x: 44, y: 120, w: CANVAS_W - 88, h: 356 };
+
+            drawCartoonStage(ctx, stageBox, {
+                ...visuals,
+                localSec,
+                duration: seg.duration,
+                timeSec: t,
+                isSpeaking,
+                theme,
+            });
+        }
+
+        const contentX = isLandscape && state.cartoonEnabled ? 656 : 44;
+        const maxTextW = isLandscape && state.cartoonEnabled ? CANVAS_W - 696 : CANVAS_W - 88;
+        let cursorY = isLandscape
+            ? 124
+            : (state.cartoonEnabled ? (isLastSlide ? 496 : 522) : (isLastSlide ? 536 : 600));
 
         // Category / Step Badge (Pop-In Scale)
         const badgeLabel = String(seg.slide.badge || 'CRICKET UPDATE').toUpperCase();
@@ -628,13 +661,15 @@ export function initReelStudio(root) {
         ctx.fillText(badgeLabel, contentX + 22, cursorY + 21);
         ctx.restore();
 
-        cursorY += 66;
+        cursorY += 58;
 
         // Main Headline (Slide Up + Fade)
+        const headFontSize = isLandscape && state.cartoonEnabled ? 40 : (state.cartoonEnabled ? 42 : 48);
+        const headLineH = headFontSize + 9;
         ctx.save();
         ctx.globalAlpha = 0.3 + 0.7 * headEase;
         ctx.translate(0, (1 - headEase) * 24);
-        ctx.font = '900 48px Inter, system-ui, -apple-system, sans-serif';
+        ctx.font = `900 ${headFontSize}px Inter, system-ui, -apple-system, sans-serif`;
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0,0,0,0.65)';
         ctx.shadowBlur = 16;
@@ -643,7 +678,7 @@ export function initReelStudio(root) {
         ctx.textBaseline = 'top';
         for (const line of headLines) {
             ctx.fillText(line, contentX, cursorY);
-            cursorY += 58;
+            cursorY += headLineH;
         }
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
@@ -655,26 +690,28 @@ export function initReelStudio(root) {
         ctx.fillStyle = theme.highlight;
         ctx.fill();
         ctx.restore();
-        cursorY += 24;
+        cursorY += 22;
 
         // Subtext (Staggered Entrance)
+        const subFontSize = state.cartoonEnabled ? 25 : 28;
+        const subLineH = subFontSize + 9;
         ctx.save();
         ctx.globalAlpha = 0.2 + 0.8 * subEase;
         ctx.translate(0, (1 - subEase) * 16);
-        ctx.font = '600 28px Inter, system-ui, sans-serif';
+        ctx.font = `600 ${subFontSize}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = '#e2e8f0';
         const subLines = wrapLines(ctx, seg.slide.subtext || '', maxTextW, 3);
         for (const line of subLines) {
             ctx.fillText(line, contentX, cursorY);
-            cursorY += 38;
+            cursorY += subLineH;
         }
 
         // Last slide Pulsing CTA Pill + Share Prompt
         if (isLastSlide) {
-            cursorY += 20;
+            cursorY += 16;
             const pulseScale = 1 + Math.sin(localSec * 5.2) * 0.025;
-            const ctaW = 380;
-            const ctaH = 62;
+            const ctaW = Math.min(380, maxTextW);
+            const ctaH = 56;
             const ctaCx = contentX + ctaW / 2;
             const ctaCy = cursorY + ctaH / 2;
 
@@ -682,7 +719,7 @@ export function initReelStudio(root) {
             ctx.translate(ctaCx, ctaCy);
             ctx.scale(pulseScale, pulseScale);
             ctx.translate(-ctaCx, -ctaCy);
-            drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 18);
+            drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 16);
             ctx.fillStyle = theme.highlight;
             ctx.fill();
 
@@ -690,7 +727,7 @@ export function initReelStudio(root) {
             const glintProgress = (localSec * 0.85) % 1.8;
             if (glintProgress < 1) {
                 ctx.save();
-                drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 18);
+                drawRoundedRect(ctx, contentX, cursorY, ctaW, ctaH, 16);
                 ctx.clip();
                 const gx = contentX - 80 + glintProgress * (ctaW + 160);
                 const glintGrad = ctx.createLinearGradient(gx - 40, cursorY, gx + 40, cursorY + ctaH);
@@ -703,28 +740,28 @@ export function initReelStudio(root) {
             }
 
             ctx.fillStyle = '#090d16';
-            ctx.font = '900 24px Inter, system-ui, sans-serif';
+            ctx.font = '900 22px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.fillText('VISIT WWW.CRICAPP.IN', ctaCx, ctaCy + 1);
             ctx.restore();
 
             // Share trigger badge right below CTA
-            const shareY = cursorY + ctaH + 14;
+            const shareY = cursorY + ctaH + 12;
             const shareAlpha = 0.72 + Math.sin(localSec * 4.5) * 0.25;
             ctx.save();
             ctx.globalAlpha = shareAlpha;
-            drawRoundedRect(ctx, contentX, shareY, 380, 42, 12);
+            drawRoundedRect(ctx, contentX, shareY, ctaW, 40, 12);
             ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
             ctx.fill();
             ctx.strokeStyle = theme.badgeBorder;
             ctx.lineWidth = 1.5;
             ctx.stroke();
             ctx.fillStyle = theme.badgeColor;
-            ctx.font = '800 18px Inter, system-ui, sans-serif';
+            ctx.font = '800 17px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('SHARE WITH A CRICKET FAN 🏏', contentX + 190, shareY + 22);
+            ctx.fillText('SHARE WITH A CRICKET FAN 🏏', contentX + ctaW / 2, shareY + 21);
             ctx.restore();
         }
         ctx.restore();
@@ -740,7 +777,7 @@ export function initReelStudio(root) {
                 const totalW = wordWidths.reduce((a, b) => a + b, 0) + spaceW * (cap.words.length - 1);
                 const pillW = Math.min(CANVAS_W - 56, totalW + 56);
                 const pillX = (CANVAS_W - pillW) / 2;
-                const pillY = 1086;
+                const pillY = isLandscape ? 580 : 1086;
 
                 drawRoundedRect(ctx, pillX, pillY, pillW, 60, 18);
                 ctx.fillStyle = 'rgba(2, 6, 18, 0.88)';
@@ -781,7 +818,7 @@ export function initReelStudio(root) {
         ctx.font = '700 17px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Live Scores  •  Ball-by-Ball  •  Cricket News @ CricApp.in', CANVAS_W / 2, 1205);
+        ctx.fillText('Live Scores  •  Ball-by-Ball  •  Cricket News @ CricApp.in', CANVAS_W / 2, isLandscape ? 680 : 1205);
         ctx.restore();
 
         // Update time UI
@@ -1398,6 +1435,7 @@ export function initReelStudio(root) {
             const headlineTitle = (state.slides[0]?.headline || state.title || 'CricApp Live Cricket').trim();
             const form = new FormData();
             form.append('video', rendered.blob, `cricapp-reel.${rendered.ext || 'mp4'}`);
+            form.append('format', state.format);
             platforms.forEach((p) => form.append('platforms[]', p));
             form.append('title', headlineTitle);
             form.append('caption', caption);
@@ -1518,6 +1556,21 @@ export function initReelStudio(root) {
                         <textarea rows="2" data-field="narration" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-200">${escapeHtml(slide.narration)}</textarea>
                     </div>
 
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Cartoon Scene</label>
+                            <select data-field="scene" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-semibold text-emerald-300">
+                                ${CARTOON_SCENES.map((sc) => `<option value="${sc.id}" ${(slide.scene || 'auto') === sc.id ? 'selected' : ''}>${escapeHtml(sc.label)}</option>`).join('')}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Cartoon Character</label>
+                            <select data-field="character" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-semibold text-amber-300">
+                                ${CARTOON_CHARACTERS.map((ch) => `<option value="${ch.id}" ${(slide.character || 'auto') === ch.id ? 'selected' : ''}>${escapeHtml(ch.label)}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="flex flex-wrap items-center gap-1.5 pt-1">
                         <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Quick Pics:</span>
                         ${curatedOptions}
@@ -1549,12 +1602,24 @@ export function initReelStudio(root) {
     });
 
     slidesListEl?.addEventListener('change', (e) => {
-        if (e.target.getAttribute('data-action') !== 'upload-slide-image') return;
-        const file = e.target.files?.[0];
-        if (!file) return;
         const card = e.target.closest('[data-slide-idx]');
         const idx = Number(card?.getAttribute('data-slide-idx'));
         if (!state.slides[idx]) return;
+
+        const field = e.target.getAttribute('data-field');
+        if (field === 'scene' || field === 'character') {
+            state.selectedSlideIndex = idx;
+            state.slides[idx][field] = e.target.value;
+            invalidateExportedVideo();
+            const timeline = getTimeline();
+            state.playhead = (timeline.segments[idx]?.start || 0) + 0.5;
+            renderAt(state.playhead);
+            return;
+        }
+
+        if (e.target.getAttribute('data-action') !== 'upload-slide-image') return;
+        const file = e.target.files?.[0];
+        if (!file) return;
 
         const blobUrl = URL.createObjectURL(file);
         state.objectUrls.push(blobUrl);
@@ -1904,6 +1969,41 @@ export function initReelStudio(root) {
 
     themeSelect?.addEventListener('change', () => {
         state.theme = themeSelect.value;
+        invalidateExportedVideo();
+        renderAt(state.playhead);
+    });
+
+    function applyCanvasFormat(fmt) {
+        state.format = fmt === '16:9' ? '16:9' : '9:16';
+        const isLandscape = state.format === '16:9';
+        CANVAS_W = isLandscape ? 1280 : 720;
+        CANVAS_H = isLandscape ? 720 : 1280;
+        canvas.width = CANVAS_W;
+        canvas.height = CANVAS_H;
+
+        if (isLandscape) {
+            canvas.classList.remove('aspect-[9/16]', 'max-w-[330px]');
+            canvas.classList.add('aspect-video');
+            if (pubLabelYt) pubLabelYt.textContent = 'YouTube Long Video (16:9)';
+            if (pubCheckIg) pubCheckIg.checked = false;
+            if (publishSocialBtn) publishSocialBtn.textContent = '🚀 1-Click Auto-Post Video';
+        } else {
+            canvas.classList.remove('aspect-video');
+            canvas.classList.add('aspect-[9/16]', 'max-w-[330px]');
+            if (pubLabelYt) pubLabelYt.textContent = 'YouTube Shorts';
+            if (publishSocialBtn) publishSocialBtn.textContent = '🚀 1-Click Auto-Post Reel';
+        }
+
+        invalidateExportedVideo();
+        renderAt(state.playhead);
+    }
+
+    formatSelect?.addEventListener('change', () => {
+        applyCanvasFormat(formatSelect.value);
+    });
+
+    cartoonToggle?.addEventListener('change', () => {
+        state.cartoonEnabled = cartoonToggle.checked;
         invalidateExportedVideo();
         renderAt(state.playhead);
     });

@@ -332,20 +332,22 @@ class ReelStudioController extends Controller
         $this->authorizeAdmin();
 
         $validated = $request->validate([
-            'video' => 'required|file|max:61440',
+            'video' => 'required|file|max:153600',
             'platforms' => 'required|array|min:1',
             'platforms.*' => 'in:instagram,youtube',
+            'format' => 'nullable|in:9:16,16:9',
             'title' => 'nullable|string|max:160',
             'caption' => 'nullable|string|max:2200',
             'privacy' => 'nullable|in:public,unlisted,private',
-            'max_duration' => 'nullable|integer|min:5|max:120',
+            'max_duration' => 'nullable|integer|min:5|max:600',
         ]);
 
         if (function_exists('set_time_limit')) {
-            @set_time_limit(180);
+            @set_time_limit(300);
         }
 
-        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 120);
+        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 600);
+        $isShort = (($validated['format'] ?? '9:16') !== '16:9');
         $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration);
 
         try {
@@ -383,7 +385,8 @@ class ReelStudioController extends Controller
                             $title,
                             $caption !== '' ? $caption : $title,
                             $tags,
-                            $privacy
+                            $privacy,
+                            $isShort
                         );
                         $results['youtube'] = array_merge(['ok' => true], $res);
                         $successCount++;
