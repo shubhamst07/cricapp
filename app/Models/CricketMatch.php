@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
+use App\Services\CricketDataService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class CricketMatch extends Model
 {
@@ -41,9 +44,10 @@ class CricketMatch extends Model
         if (str_starts_with($idStr, 'local_')) {
             return true;
         }
-        if (!is_numeric($idStr)) {
+        if (! is_numeric($idStr)) {
             return false;
         }
+
         return in_array((int) $idStr, static::localMatchIds(), true);
     }
 
@@ -83,7 +87,9 @@ class CricketMatch extends Model
      */
     public function getEmbedStreamUrlAttribute(): ?string
     {
-        if (empty($this->stream_url)) return null;
+        if (empty($this->stream_url)) {
+            return null;
+        }
         $url = trim($this->stream_url);
 
         // Direct video files should NOT be treated as embed stream links
@@ -98,12 +104,13 @@ class CricketMatch extends Model
 
         // Facebook Video:
         if (str_contains($url, 'facebook.com') || str_contains($url, 'fb.watch')) {
-            return "https://www.facebook.com/plugins/video.php?href=" . urlencode($url) . "&show_text=false&autoplay=true";
+            return 'https://www.facebook.com/plugins/video.php?href='.urlencode($url).'&show_text=false&autoplay=true';
         }
 
         // Twitch:
         if (preg_match('/twitch\.tv\/([a-zA-Z0-9_]+)/i', $url, $matches)) {
             $host = request()->getHost() ?: 'localhost';
+
             return "https://player.twitch.tv/?channel={$matches[1]}&parent={$host}";
         }
 
@@ -115,12 +122,15 @@ class CricketMatch extends Model
      */
     public function getStreamUrlAttribute($value): ?string
     {
-        if (empty($value)) return $value;
+        if (empty($value)) {
+            return $value;
+        }
         if (str_contains($value, 'imagekit.io') && preg_match('/\.(webm|mp4|mov|mkv)/i', $value)) {
-            if (!str_contains($value, 'tr=orig')) {
+            if (! str_contains($value, 'tr=orig')) {
                 return str_contains($value, '?') ? "{$value}&tr=orig" : "{$value}?tr=orig";
             }
         }
+
         return $value;
     }
 
@@ -129,8 +139,11 @@ class CricketMatch extends Model
      */
     public function getIsDirectVideoAttribute(): bool
     {
-        if (empty($this->stream_url)) return false;
+        if (empty($this->stream_url)) {
+            return false;
+        }
         $url = strtolower(trim($this->stream_url));
+
         return str_ends_with($url, '.mp4') || str_ends_with($url, '.webm') || str_ends_with($url, '.mov') || str_contains($url, 'imagekit.io') || str_contains($url, '/storage/recordings/') || str_contains($url, '/storage/');
     }
 
@@ -142,18 +155,21 @@ class CricketMatch extends Model
         $state = $this->live_state ?: [];
         $videos = $state['videos'] ?? [];
 
-        $fixUrl = function(?string $url): ?string {
-            if (!$url) return null;
+        $fixUrl = function (?string $url): ?string {
+            if (! $url) {
+                return null;
+            }
             if (str_contains($url, 'imagekit.io') && preg_match('/\.(webm|mp4|mov|mkv)/i', $url)) {
-                if (!str_contains($url, 'tr=orig')) {
+                if (! str_contains($url, 'tr=orig')) {
                     return str_contains($url, '?') ? "{$url}&tr=orig" : "{$url}?tr=orig";
                 }
             }
+
             return $url;
         };
 
         foreach ($videos as &$v) {
-            if (!empty($v['url'])) {
+            if (! empty($v['url'])) {
                 $v['url'] = $fixUrl($v['url']);
             }
         }
@@ -161,7 +177,7 @@ class CricketMatch extends Model
 
         // Ensure legacy stream_url is included if present and is direct video
         $streamUrl = $this->stream_url;
-        if (!empty($streamUrl) && $this->is_direct_video) {
+        if (! empty($streamUrl) && $this->is_direct_video) {
             $streamUrl = $fixUrl($streamUrl);
             $exists = false;
             foreach ($videos as $v) {
@@ -170,12 +186,12 @@ class CricketMatch extends Model
                     break;
                 }
             }
-            if (!$exists) {
+            if (! $exists) {
                 array_unshift($videos, [
-                    'id' => 'vid_legacy_' . $this->id,
+                    'id' => 'vid_legacy_'.$this->id,
                     'url' => $streamUrl,
                     'title' => 'Match Live Recording (Full)',
-                    'score_snapshot' => $this->team1_name . ' vs ' . $this->team2_name,
+                    'score_snapshot' => $this->team1_name.' vs '.$this->team2_name,
                     'duration' => 'Replay',
                     'file_size' => 'Stored',
                     'created_at' => $this->updated_at?->format('d M Y, h:i A') ?? now()->format('d M Y, h:i A'),
@@ -258,7 +274,7 @@ class CricketMatch extends Model
 
         // 1. Direct exact match on batting_team
         $score = $this->scores->first(function ($s) use ($cleanSearch) {
-            return strtolower(trim((string)$s->batting_team)) === $cleanSearch;
+            return strtolower(trim((string) $s->batting_team)) === $cleanSearch;
         });
         if ($score) {
             return $score;
@@ -266,8 +282,11 @@ class CricketMatch extends Model
 
         // 2. Contains match or initials/code match (e.g. "Shimla Strikers" vs "SS" or "Shimla")
         $score = $this->scores->first(function ($s) use ($cleanSearch) {
-            $bat = strtolower(trim((string)$s->batting_team));
-            if (empty($bat)) return false;
+            $bat = strtolower(trim((string) $s->batting_team));
+            if (empty($bat)) {
+                return false;
+            }
+
             return str_contains($bat, $cleanSearch) || str_contains($cleanSearch, $bat);
         });
         if ($score) {
@@ -276,8 +295,8 @@ class CricketMatch extends Model
 
         // 3. Fallback by inning_number:
         // Inning 1 corresponds to Team 1 (unless toss elected to bowl), Inning 2 to Team 2
-        $isTeam1 = ($cleanSearch === strtolower(trim((string)$this->team1_name)));
-        $isTeam2 = ($cleanSearch === strtolower(trim((string)$this->team2_name)));
+        $isTeam1 = ($cleanSearch === strtolower(trim((string) $this->team1_name)));
+        $isTeam2 = ($cleanSearch === strtolower(trim((string) $this->team2_name)));
         if ($isTeam1) {
             return $this->scores->firstWhere('inning_number', 1) ?? $this->scores->first();
         }
@@ -294,12 +313,13 @@ class CricketMatch extends Model
     public function formatTeamScore(string $teamName): string
     {
         $score = $this->getScoreForTeam($teamName);
-        if (!$score || ($score->status === 'scheduled' && $score->runs == 0 && $score->wickets == 0)) {
+        if (! $score || ($score->status === 'scheduled' && $score->runs == 0 && $score->wickets == 0)) {
             return 'Yet to bat';
         }
 
-        $normOvers = \App\Services\CricketDataService::normalizeCricketOvers($score->overs);
+        $normOvers = CricketDataService::normalizeCricketOvers($score->overs);
         $oversStr = $normOvers ? "({$normOvers} ov)" : '';
+
         return "{$score->runs}/{$score->wickets} {$oversStr}";
     }
 
@@ -322,7 +342,7 @@ class CricketMatch extends Model
             foreach ($this->players as $mp) {
                 if ($mp->user) {
                     $mp->user->recalculateCricketStats();
-                } elseif (!empty($mp->player_phone)) {
+                } elseif (! empty($mp->player_phone)) {
                     $clean = preg_replace('/[^0-9]/', '', $mp->player_phone);
                     if (strlen($clean) >= 6) {
                         $user = User::whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$clean}%"])->first();
@@ -334,7 +354,7 @@ class CricketMatch extends Model
                 }
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Error syncing officials/ground stats: ' . $e->getMessage());
+            Log::warning('Error syncing officials/ground stats: '.$e->getMessage());
         }
     }
 
@@ -353,7 +373,7 @@ class CricketMatch extends Model
                 continue;
             }
 
-            $normOvers = \App\Services\CricketDataService::normalizeCricketOvers($sc->overs);
+            $normOvers = CricketDataService::normalizeCricketOvers($sc->overs);
             $scores[] = [
                 'r' => (int) $sc->runs,
                 'w' => (int) $sc->wickets,
@@ -367,19 +387,19 @@ class CricketMatch extends Model
             ];
         }
 
-        $allPlayerNames = $this->players->pluck('player_name')->filter()->map(fn($n) => trim($n))->values()->toArray();
+        $allPlayerNames = $this->players->pluck('player_name')->filter()->map(fn ($n) => trim($n))->values()->toArray();
 
         $isNetworkMatch = false;
         if ($currentUserId) {
             $isNetworkMatch = ($this->user_id === $currentUserId)
                 || $this->players->contains(function ($p) use ($currentUserId, $currentUserPhone) {
                     return ($p->user_id && $p->user_id === $currentUserId)
-                        || ($currentUserPhone && !empty($p->player_phone) && $p->player_phone === $currentUserPhone);
+                        || ($currentUserPhone && ! empty($p->player_phone) && $p->player_phone === $currentUserPhone);
                 });
         }
 
-        $rawStatus = strtolower(trim((string)$this->status));
-        $rawResult = strtolower(trim((string)$this->match_result));
+        $rawStatus = strtolower(trim((string) $this->status));
+        $rawResult = strtolower(trim((string) $this->match_result));
         $isDismissed = $rawStatus === 'abandoned' || str_contains($rawResult, 'dismiss') || str_contains($rawStatus, 'dismiss');
 
         // Extract live current batsmen and bowler if match has live state
@@ -434,24 +454,24 @@ class CricketMatch extends Model
             $statusText = $this->match_result ?: ($isDismissed ? 'Match Dismissed' : 'Match Finished');
         } elseif ($rawStatus === 'live') {
             $status = 'live';
-            if (!empty($this->match_result)) {
+            if (! empty($this->match_result)) {
                 $statusText = $this->match_result;
             } elseif ($activeInning == 2) {
                 $inn1Score = $this->scores->firstWhere('inning_number', 1);
                 $inn2Score = $this->scores->firstWhere('inning_number', 2);
                 if ($inn1Score) {
-                    $target = (int)$inn1Score->runs + 1;
-                    $currentRuns = (int)($inn2Score ? $inn2Score->runs : 0);
+                    $target = (int) $inn1Score->runs + 1;
+                    $currentRuns = (int) ($inn2Score ? $inn2Score->runs : 0);
                     $runsNeeded = max(0, $target - $currentRuns);
-                    $totalBalls = (int)($this->total_overs ?: 20) * 6;
-                    $ovParts = explode('.', (string)($inn2Score ? $inn2Score->overs : '0.0'));
-                    $ballsBowled = ((int)($ovParts[0] ?? 0) * 6) + ((int)($ovParts[1] ?? 0));
+                    $totalBalls = (int) ($this->total_overs ?: 20) * 6;
+                    $ovParts = explode('.', (string) ($inn2Score ? $inn2Score->overs : '0.0'));
+                    $ballsBowled = ((int) ($ovParts[0] ?? 0) * 6) + ((int) ($ovParts[1] ?? 0));
                     $ballsLeft = max(0, $totalBalls - $ballsBowled);
                     $statusText = "{$this->team2_name} need {$runsNeeded} runs in {$ballsLeft} balls";
                 } else {
-                    $statusText = "2nd Innings in progress";
+                    $statusText = '2nd Innings in progress';
                 }
-            } elseif (!empty($this->toss_decision)) {
+            } elseif (! empty($this->toss_decision)) {
                 $statusText = $this->toss_decision;
             } else {
                 $statusText = '1st Innings in progress';
@@ -469,8 +489,8 @@ class CricketMatch extends Model
                 || str_contains(strtolower($this->tournament_name ?? ''), 'test');
             $maxDays = $isTest ? 5 : 1;
 
-            $matchDateCarbon = \Carbon\Carbon::parse($this->match_date)->startOfDay();
-            $today = \Carbon\Carbon::now()->startOfDay();
+            $matchDateCarbon = Carbon::parse($this->match_date)->startOfDay();
+            $today = Carbon::now()->startOfDay();
             $daysDiff = $matchDateCarbon->diffInDays($today, false);
 
             if ($daysDiff > $maxDays) {
@@ -480,18 +500,22 @@ class CricketMatch extends Model
                 try {
                     $this->newQuery()->where('id', $this->id)->update([
                         'status' => 'abandoned',
-                        'match_result' => 'Match Dismissed'
+                        'match_result' => 'Match Dismissed',
                     ]);
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
         }
 
-        $calcCode = function($name) {
-            if (!$name) return 'TBA';
+        $calcCode = function ($name) {
+            if (! $name) {
+                return 'TBA';
+            }
             $words = preg_split('/[\s-]+/', trim($name));
             if (count($words) >= 2) {
-                return strtoupper(substr($words[0], 0, 1) . substr($words[1], 0, 1));
+                return strtoupper(substr($words[0], 0, 1).substr($words[1], 0, 1));
             }
+
             return strtoupper(substr($name, 0, 3));
         };
 
@@ -499,7 +523,7 @@ class CricketMatch extends Model
         $t2Code = $calcCode($this->team2_name);
 
         return [
-            'id' => 'local_' . $this->id,
+            'id' => 'local_'.$this->id,
             'local_id' => $this->id,
             'is_local' => true,
             'is_dismissed' => $isDismissed,
@@ -518,7 +542,7 @@ class CricketMatch extends Model
             'team2' => ['name' => $this->team2_name, 'short_name' => $t2Code, 'code' => $t2Code],
             'score' => $scores,
             'dateTimeGMT' => $this->match_date ? $this->match_date->format('Y-m-d') : '',
-            'match_url' => '/matches/' . $this->id,
+            'match_url' => '/matches/'.$this->id,
             'stream_url' => $this->stream_url,
             'players' => $allPlayerNames,
             'current_batsmen' => $currentBatsmen,
@@ -531,8 +555,9 @@ class CricketMatch extends Model
      */
     public static function getAllFormattedForLiveCenter(?int $currentUserId = null, ?string $currentUserPhone = null): array
     {
-        $cacheKey = 'local_platform_matches_' . ($currentUserId ?: 'guest');
-        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($currentUserId, $currentUserPhone) {
+        $cacheKey = 'local_platform_matches_'.($currentUserId ?: 'guest');
+
+        return Cache::remember($cacheKey, 60, function () use ($currentUserId, $currentUserPhone) {
             try {
                 $matches = static::with(['scores', 'players', 'team1Players', 'team2Players', 'user'])
                     ->latest('id')
@@ -549,13 +574,15 @@ class CricketMatch extends Model
                         if ($a['is_network_match'] === $b['is_network_match']) {
                             return 0;
                         }
+
                         return $a['is_network_match'] ? -1 : 1;
                     });
                 }
 
                 return $formatted;
             } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Database connection error in getAllFormattedForLiveCenter: ' . $e->getMessage());
+                Log::warning('Database connection error in getAllFormattedForLiveCenter: '.$e->getMessage());
+
                 return [];
             }
         });

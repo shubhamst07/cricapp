@@ -40,9 +40,10 @@ class SocialConnection extends Model
     public static function activeFor(string $provider): ?self
     {
         try {
-            if (!Schema::hasTable('social_connections')) {
+            if (! Schema::hasTable('social_connections')) {
                 return null;
             }
+
             return static::where('provider', $provider)
                 ->where('is_active', true)
                 ->latest('updated_at')

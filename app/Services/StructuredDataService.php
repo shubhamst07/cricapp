@@ -45,7 +45,7 @@ class StructuredDataService
     {
         $ground = null;
         try {
-            if (!empty($match->ground_id)) {
+            if (! empty($match->ground_id)) {
                 $ground = $match->ground;
             }
         } catch (\Throwable $e) {
@@ -57,7 +57,7 @@ class StructuredDataService
             trim((string) ($ground?->name ?? '')),
             trim((string) ($ground?->city ?? '')),
         ]);
-        $rawVenue = !empty($venueParts) ? implode(', ', array_unique($venueParts)) : '';
+        $rawVenue = ! empty($venueParts) ? implode(', ', array_unique($venueParts)) : '';
 
         $images = [];
         $groundImg = trim((string) ($ground?->image_url ?? ''));
@@ -249,7 +249,7 @@ class StructuredDataService
 
     private function resolveEventStatus(string $status, string $statusText): string
     {
-        $combined = strtolower(trim($status . ' ' . $statusText));
+        $combined = strtolower(trim($status.' '.$statusText));
         if (str_contains($combined, 'abandon') || str_contains($combined, 'cancel') || str_contains($combined, 'no result')) {
             return 'https://schema.org/EventCancelled';
         }
@@ -268,7 +268,7 @@ class StructuredDataService
         $t1 = trim($team1);
         $t2 = trim($team2);
 
-        if (($t1 === '' || $t2 === '') && !empty($teamsList)) {
+        if (($t1 === '' || $t2 === '') && ! empty($teamsList)) {
             $first = $teamsList[0] ?? null;
             $second = $teamsList[1] ?? null;
             if ($t1 === '') {

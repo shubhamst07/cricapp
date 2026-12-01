@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('scores')) {
+        if (! Schema::hasTable('scores')) {
             Schema::create('scores', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('match_id')->constrained()->onDelete('cascade');

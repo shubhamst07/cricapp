@@ -2,9 +2,9 @@
 
 namespace App\Services;
 
+use App\Jobs\Render3DReelJob;
 use App\Models\Article;
 use App\Models\CricketMatch;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -13,43 +13,43 @@ class AutoReelGeneratorService
 {
     /**
      * Generate a complete reel from any cricket content source.
-     * 
-     * @param array $input [
-     *   'source_type' => 'article'|'match'|'topic'|'custom',
-     *   'source_id' => int|null,
-     *   'topic' => string|null,
-     *   'shot_type' => 'cover_drive'|'pull_shot'|'straight_drive'|'cut_shot'|'slog_sweep'|'auto',
-     *   'duration' => int (seconds, 15-60),
-     *   'style' => 'cinematic'|'educational'|'highlight'|'analysis',
-     *   'language' => 'hi'|'en'|'hinglish',
-     *   'voice' => string (TTS voice ID),
-     *   'auto_publish' => bool,
-     *   'platforms' => ['instagram', 'youtube'],
-     * ]
+     *
+     * @param  array  $input  [
+     *                        'source_type' => 'article'|'match'|'topic'|'custom',
+     *                        'source_id' => int|null,
+     *                        'topic' => string|null,
+     *                        'shot_type' => 'cover_drive'|'pull_shot'|'straight_drive'|'cut_shot'|'slog_sweep'|'auto',
+     *                        'duration' => int (seconds, 15-60),
+     *                        'style' => 'cinematic'|'educational'|'highlight'|'analysis',
+     *                        'language' => 'hi'|'en'|'hinglish',
+     *                        'voice' => string (TTS voice ID),
+     *                        'auto_publish' => bool,
+     *                        'platforms' => ['instagram', 'youtube'],
+     *                        ]
      */
     public function generateReel(array $input): array
     {
-        $jobId = 'reel_' . Str::uuid()->toString();
-        
+        $jobId = 'reel_'.Str::uuid()->toString();
+
         try {
             // 1. RESOLVE CONTENT SOURCE
             $content = $this->resolveContent($input);
-            
+
             // 2. GENERATE SCRIPT & STORYBOARD
             $script = $this->generateScript($content, $input);
-            
+
             // 3. PLAN 3D SCENES
             $scenes = $this->planScenes($script, $input);
-            
+
             // 4. GENERATE VOICEOVER
             $voiceover = $this->generateVoiceover($script, $input);
-            
+
             // 5. RENDER VIDEO (async via queue)
             $renderJob = $this->queueRender($jobId, $scenes, $voiceover, $input);
-            
+
             // 6. PREPARE SOCIAL METADATA
             $socialMeta = $this->prepareSocialMeta($script, $content, $input);
-            
+
             return [
                 'status' => 'queued',
                 'job_id' => $jobId,
@@ -61,14 +61,14 @@ class AutoReelGeneratorService
                 'social_meta' => $socialMeta,
                 'content_source' => $content,
             ];
-            
+
         } catch (\Throwable $e) {
             Log::error('AutoReelGenerator failed', [
                 'job_id' => $jobId,
                 'error' => $e->getMessage(),
                 'trace' => $e->getTraceAsString(),
             ]);
-            
+
             return [
                 'status' => 'error',
                 'job_id' => $jobId,
@@ -83,10 +83,11 @@ class AutoReelGeneratorService
     private function resolveContent(array $input): array
     {
         $sourceType = $input['source_type'] ?? 'topic';
-        
+
         switch ($sourceType) {
             case 'article':
                 $article = Article::findOrFail($input['source_id']);
+
                 return [
                     'type' => 'article',
                     'title' => $article->title,
@@ -99,22 +100,23 @@ class AutoReelGeneratorService
                     'slug' => $article->slug,
                     'match_data' => $this->extractMatchData($article),
                 ];
-                
+
             case 'match':
                 $match = CricketMatch::with(['teamA', 'teamB', 'venue', 'innings.players'])->findOrFail($input['source_id']);
+
                 return [
                     'type' => 'match',
-                    'title' => $match->teamA->name . ' vs ' . $match->teamB->name,
+                    'title' => $match->teamA->name.' vs '.$match->teamB->name,
                     'excerpt' => $match->status_text ?? 'Live match update',
                     'content' => $this->matchToNarrative($match),
                     'match_data' => $this->matchToData($match),
                     'venue' => $match->venue->name ?? '',
                     'date' => $match->match_date?->format('d M Y'),
                 ];
-                
+
             case 'topic':
                 return $this->generateTopicContent($input['topic'] ?? 'Cricket Tips');
-                
+
             case 'custom':
                 return [
                     'type' => 'custom',
@@ -123,7 +125,7 @@ class AutoReelGeneratorService
                     'content' => $input['custom_content'] ?? '',
                     'match_data' => $input['match_data'] ?? [],
                 ];
-                
+
             default:
                 throw new \InvalidArgumentException("Unknown source_type: {$sourceType}");
         }
@@ -138,26 +140,26 @@ class AutoReelGeneratorService
         $duration = $input['duration'] ?? 30;
         $language = $input['language'] ?? 'hinglish';
         $shotType = $input['shot_type'] ?? 'auto';
-        
+
         // AUTO-DETECT shot type from content if not explicitly set
         if ($shotType === 'auto') {
             $shotType = $this->detectBestShotType($content, $style);
             $input['shot_type'] = $shotType; // Store for later use
         }
-        
+
         // Calculate slides based on duration (5-6 seconds per slide)
-        $slideCount = max(3, min(8, (int)($duration / 5)));
-        
+        $slideCount = max(3, min(8, (int) ($duration / 5)));
+
         // Use AI/LLM to generate script (with fallback to template)
         $script = $this->generateScriptWithAI($content, $style, $slideCount, $language, $shotType);
-        
-        if (!$script) {
+
+        if (! $script) {
             $script = $this->generateScriptTemplate($content, $style, $slideCount, $language, $shotType);
         }
-        
+
         // Ensure detected shot type is in script
         $script['detected_shot_type'] = $shotType;
-        
+
         return $script;
     }
 
@@ -167,17 +169,17 @@ class AutoReelGeneratorService
     private function generateScriptWithAI(array $content, string $style, int $slides, string $language, string $shotType): ?array
     {
         $apiKey = config('services.ai.gemini_key') ?? config('services.ai.openai_key');
-        
-        if (!$apiKey) {
+
+        if (! $apiKey) {
             return null;
         }
-        
+
         $prompt = $this->buildScriptPrompt($content, $style, $slides, $language, $shotType);
-        
+
         try {
-            $response = Http::timeout(30)->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' . $apiKey, [
+            $response = Http::timeout(30)->post('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key='.$apiKey, [
                 'contents' => [[
-                    'parts' => [['text' => $prompt]]
+                    'parts' => [['text' => $prompt]],
                 ]],
                 'generationConfig' => [
                     'temperature' => 0.7,
@@ -185,15 +187,16 @@ class AutoReelGeneratorService
                     'responseMimeType' => 'application/json',
                 ],
             ]);
-            
+
             if ($response->successful()) {
                 $json = $response->json('candidates.0.content.parts.0.text');
+
                 return json_decode($json, true);
             }
         } catch (\Throwable $e) {
             Log::warning('AI script generation failed', ['error' => $e->getMessage()]);
         }
-        
+
         return null;
     }
 
@@ -202,29 +205,29 @@ class AutoReelGeneratorService
      */
     private function buildScriptPrompt(array $content, string $style, int $slides, string $language, string $shotType): string
     {
-        $shotGuidance = $shotType !== 'auto' 
+        $shotGuidance = $shotType !== 'auto'
             ? "Feature the **{$shotType}** shot prominently in the animation."
-            : "Choose the most dramatic shot type for each slide.";
-            
-        return <<<PROMPT
-You are a cricket content director creating a **{$duration}-second vertical Reel/Short (9:16)**.
+            : 'Choose the most dramatic shot type for each slide.';
 
-**CONTENT SOURCE:**
-- Title: {$content['title']}
-- Excerpt: {$content['excerpt']}
-- Full Content: {$content['content']}
-- Category: {$content['category'] ?? 'General'}
-- Match Data: @json($content['match_data'] ?? [])
+        $category = $content['category'] ?? 'General';
+        $matchData = json_encode($content['match_data'] ?? []);
+        $duration = $slides * 5; // Approximate duration
 
-**REQUIREMENTS:**
-- Style: {$style} (cinematic|educational|highlight|analysis)
-- Language: {$language} (hi|en|hinglish)
-- Slides: {$slides} (each 5-6 seconds)
-- {$shotGuidance}
-- Output: JSON only, no markdown
-
-**JSON STRUCTURE:**
-{
+        return "You are a cricket content director creating a **{$duration}-second vertical Reel/Short (9:16)**.\n\n".
+            "**CONTENT SOURCE:**\n".
+            "- Title: {$content['title']}\n".
+            "- Excerpt: {$content['excerpt']}\n".
+            "- Full Content: {$content['content']}\n".
+            "- Category: {$category}\n".
+            "- Match Data: {$matchData}\n\n".
+            "**REQUIREMENTS:**\n".
+            "- Style: {$style} (cinematic|educational|highlight|analysis)\n".
+            "- Language: {$language} (hi|en|hinglish)\n".
+            "- Slides: {$slides} (each 5-6 seconds)\n".
+            "- {$shotGuidance}\n".
+            "- Output: JSON only, no markdown\n\n".
+            "**JSON STRUCTURE:**\n".
+            '{
   "title": "Catchy Reel Title (max 60 chars)",
   "theme": "stadium|crimson|pitch",
   "voice": "hi-IN-MadhurNeural|hi-IN-SwaraNeural|en-IN-PrabhatNeural|en-IN-NeerjaNeural",
@@ -247,8 +250,7 @@ You are a cricket content director creating a **{$duration}-second vertical Reel
   "social_caption": "Full caption with hashtags for Instagram/YouTube",
   "hashtags": ["#Cricket", "#CricApp", "#Reels"],
   "cta": "Follow @CricApp for live scores!"
-}
-PROMPT;
+}';
     }
 
     /**
@@ -262,9 +264,9 @@ PROMPT;
             'analysis' => $this->analysisTemplate($content, $slides, $shotType),
             'cinematic' => $this->cinematicTemplate($content, $slides, $shotType),
         ];
-        
+
         $template = $templates[$style] ?? $templates['highlight'];
-        
+
         return [
             'title' => $template['title'],
             'theme' => $template['theme'],
@@ -283,14 +285,14 @@ PROMPT;
     {
         $matchData = $content['match_data'] ?? [];
         $keyMoments = $matchData['key_moments'] ?? [];
-        
+
         $slideData = [];
         $shotTypes = ['cover_drive', 'pull_shot', 'straight_drive', 'cut_shot', 'slog_sweep'];
-        
+
         for ($i = 0; $i < $slides; $i++) {
             $shot = $shotType !== 'auto' ? $shotType : $shotTypes[$i % count($shotTypes)];
             $moment = $keyMoments[$i] ?? null;
-            
+
             $slideData[] = [
                 'index' => $i,
                 'badge' => $this->getBadge($i, $slides, 'highlight'),
@@ -306,7 +308,7 @@ PROMPT;
                 'text_overlay' => $this->getTextOverlay($matchData, $i),
             ];
         }
-        
+
         return [
             'title' => $content['title'],
             'theme' => 'stadium',
@@ -323,15 +325,15 @@ PROMPT;
     private function educationalTemplate(array $content, int $slides, string $shotType): array
     {
         $tips = $this->extractTips($content);
-        
+
         $slideData = [];
         for ($i = 0; $i < $slides; $i++) {
             $tip = $tips[$i] ?? ['title' => 'Cricket Tip', 'detail' => 'Practice makes perfect'];
             $shot = $shotType !== 'auto' ? $shotType : 'cover_drive';
-            
+
             $slideData[] = [
                 'index' => $i,
-                'badge' => 'TIP ' . ($i + 1),
+                'badge' => 'TIP '.($i + 1),
                 'headline' => $tip['title'],
                 'subtext' => $tip['detail'],
                 'narration_en' => $tip['detail'],
@@ -344,7 +346,7 @@ PROMPT;
                 'text_overlay' => $tip['title'],
             ];
         }
-        
+
         return [
             'title' => $content['title'],
             'theme' => 'pitch',
@@ -361,15 +363,15 @@ PROMPT;
     private function analysisTemplate(array $content, int $slides, string $shotType): array
     {
         $analysisPoints = $this->extractAnalysisPoints($content);
-        
+
         $slideData = [];
         for ($i = 0; $i < $slides; $i++) {
             $point = $analysisPoints[$i] ?? ['title' => 'Analysis', 'detail' => 'Key tactical insight'];
             $shot = $shotType !== 'auto' ? $shotType : 'bowling';
-            
+
             $slideData[] = [
                 'index' => $i,
-                'badge' => $i === 0 ? 'ANALYSIS' : 'INSIGHT ' . $i,
+                'badge' => $i === 0 ? 'ANALYSIS' : 'INSIGHT '.$i,
                 'headline' => $point['title'],
                 'subtext' => $point['detail'],
                 'narration_en' => $point['detail'],
@@ -382,7 +384,7 @@ PROMPT;
                 'text_overlay' => $point['title'],
             ];
         }
-        
+
         return [
             'title' => $content['title'],
             'theme' => 'crimson',
@@ -399,11 +401,11 @@ PROMPT;
     private function cinematicTemplate(array $content, int $slides, string $shotType): array
     {
         $shotTypes = ['cover_drive', 'pull_shot', 'straight_drive', 'cut_shot', 'slog_sweep'];
-        
+
         $slideData = [];
         for ($i = 0; $i < $slides; $i++) {
             $shot = $shotType !== 'auto' ? $shotType : $shotTypes[$i % count($shotTypes)];
-            
+
             $slideData[] = [
                 'index' => $i,
                 'badge' => $this->getCinematicBadge($i, $slides),
@@ -419,7 +421,7 @@ PROMPT;
                 'text_overlay' => '',
             ];
         }
-        
+
         return [
             'title' => $content['title'],
             'theme' => 'stadium',
@@ -436,7 +438,7 @@ PROMPT;
     private function planScenes(array $script, array $input): array
     {
         $scenes = [];
-        
+
         foreach ($script['slides'] as $slide) {
             $scenes[] = [
                 'slide_index' => $slide['index'],
@@ -446,11 +448,11 @@ PROMPT;
                 'animation_params' => $this->getAnimationParams($slide['shot_type'], $slide['camera_angle']),
                 'visual_cues' => $slide['visual_cues'],
                 'text_overlay' => $slide['text_overlay'],
-                'narration' => $slide['narration_' . ($input['language'] ?? 'hinglish')],
+                'narration' => $slide['narration_'.($input['language'] ?? 'hinglish')],
                 'transition' => $slide['index'] === 0 ? 'fade_in' : 'cut',
             ];
         }
-        
+
         return [
             'scenes' => $scenes,
             'total_duration' => array_sum(array_column($scenes, 'duration')),
@@ -531,10 +533,10 @@ PROMPT;
                 'particles' => ['fireworks', 'confetti', 'team_huddle'],
             ],
         ];
-        
+
         $base = $params[$shotType] ?? $params['cover_drive'];
         $base['camera'] = $this->getCameraParams($cameraAngle);
-        
+
         return $base;
     }
 
@@ -559,22 +561,22 @@ PROMPT;
     {
         $voice = $input['voice'] ?? $script['voice'] ?? 'hi-IN-MadhurNeural';
         $language = $input['language'] ?? 'hinglish';
-        
+
         $fullText = '';
         foreach ($script['slides'] as $slide) {
-            $key = 'narration_' . $language;
+            $key = 'narration_'.$language;
             if (isset($slide[$key]) && $slide[$key]) {
-                $fullText .= $slide[$key] . ' ';
+                $fullText .= $slide[$key].' ';
             }
         }
-        
+
         // Call TTS service (Edge TTS / Google TTS / Score Engine)
         $audioUrl = $this->callTTS($fullText, $voice);
-        
+
         // Also generate per-slide audio for precise sync
         $slideAudios = [];
         foreach ($script['slides'] as $slide) {
-            $key = 'narration_' . $language;
+            $key = 'narration_'.$language;
             $text = $slide[$key] ?? '';
             if ($text) {
                 $slideAudios[] = [
@@ -585,7 +587,7 @@ PROMPT;
                 ];
             }
         }
-        
+
         return [
             'full_audio_url' => $audioUrl,
             'slide_audios' => $slideAudios,
@@ -602,21 +604,21 @@ PROMPT;
     {
         // Try score-engine first
         $engineUrl = rtrim(config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
-        
+
         try {
-            $response = Http::timeout(15)->post($engineUrl . '/tts', [
+            $response = Http::timeout(15)->post($engineUrl.'/tts', [
                 'text' => $text,
                 'voice' => $voice,
             ]);
-            
-            if ($response->successful() && !empty($response->json('audio_base64'))) {
+
+            if ($response->successful() && ! empty($response->json('audio_base64'))) {
                 // Save to storage and return URL
                 return $this->saveBase64Audio($response->json('audio_base64'));
             }
         } catch (\Throwable $e) {
             // Fall through to Google TTS
         }
-        
+
         // Fallback: Google Translate TTS
         return $this->googleTTS($text, $voice);
     }
@@ -628,15 +630,15 @@ PROMPT;
     {
         $isHindi = Str::startsWith($voice, 'hi-');
         $lang = $isHindi ? 'hi' : 'en-IN';
-        
+
         $chunks = $this->splitText($text, 180);
         $audioFiles = [];
-        
+
         foreach ($chunks as $chunk) {
-            $url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=' . $lang . '&q=' . urlencode($chunk);
+            $url = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl='.$lang.'&q='.urlencode($chunk);
             $audioFiles[] = $url; // In production, download and concatenate
         }
-        
+
         return $audioFiles[0] ?? '';
     }
 
@@ -646,10 +648,10 @@ PROMPT;
     private function queueRender(string $jobId, array $scenes, array $voiceover, array $input): array
     {
         // Dispatch to queue (Blender headless render)
-        \App\Jobs\Render3DReelJob::dispatch($jobId, $scenes, $voiceover, $input);
-        
+        Render3DReelJob::dispatch($jobId, $scenes, $voiceover, $input);
+
         return [
-            'id' => 'render_' . Str::uuid()->toString(),
+            'id' => 'render_'.Str::uuid()->toString(),
             'status' => 'queued',
             'estimated_seconds' => 120,
             'priority' => 'normal',
@@ -670,7 +672,7 @@ PROMPT;
             ],
             'youtube' => [
                 'title' => $script['title'],
-                'description' => $script['social_caption'] . "\n\n" . $script['cta'],
+                'description' => $script['social_caption']."\n\n".$script['cta'],
                 'tags' => $script['hashtags'],
                 'privacy' => $input['privacy'] ?? 'public',
                 'category' => 'Sports',
@@ -701,13 +703,13 @@ PROMPT;
     {
         $narrative = "Match between {$match->teamA->name} and {$match->teamB->name} ";
         $narrative .= "at {$match->venue->name} on {$match->match_date?->format('d M Y')}. ";
-        
+
         if ($match->innings) {
             foreach ($match->innings as $inn) {
                 $narrative .= "{$inn->batting_team->name} scored {$inn->runs}/{$inn->wickets} in {$inn->overs} overs. ";
             }
         }
-        
+
         return $narrative;
     }
 
@@ -750,12 +752,12 @@ PROMPT;
                 'content' => 'Successful chasing: 1) Assess required rate, 2) Target weak bowlers, 3) Rotate strike early, 4) Accelerate in last 5 overs, 5) Finish with boundaries.',
             ],
         ];
-        
+
         $data = $topics[strtolower($topic)] ?? [
             'title' => ucwords($topic),
             'content' => "Expert insights on {$topic}. Learn the techniques used by pros.",
         ];
-        
+
         return [
             'type' => 'topic',
             'title' => $data['title'],
@@ -767,7 +769,7 @@ PROMPT;
 
     private function selectVoice(string $language): string
     {
-        return match($language) {
+        return match ($language) {
             'hi' => 'hi-IN-MadhurNeural',
             'en' => 'en-IN-PrabhatNeural',
             default => 'hi-IN-MadhurNeural',
@@ -776,9 +778,14 @@ PROMPT;
 
     private function getBadge(int $index, int $total, string $style): string
     {
-        if ($index === 0) return 'CRICKET ' . strtoupper($style);
-        if ($index === $total - 1) return 'FOLLOW CRICAPP';
-        return $style === 'highlight' ? 'MOMENT ' . $index : strtoupper($style) . ' ' . $index;
+        if ($index === 0) {
+            return 'CRICKET '.strtoupper($style);
+        }
+        if ($index === $total - 1) {
+            return 'FOLLOW CRICAPP';
+        }
+
+        return $style === 'highlight' ? 'MOMENT '.$index : strtoupper($style).' '.$index;
     }
 
     private function getHeadline(array $content, int $index): string
@@ -790,6 +797,7 @@ PROMPT;
             'What Happened Next',
             'The Final Twist',
         ];
+
         return $headlines[$index % count($headlines)];
     }
 
@@ -801,6 +809,7 @@ PROMPT;
     private function buildNarration(array $content, int $index, string $lang): string
     {
         $text = $content['excerpt'] ?? $content['content'] ?? '';
+
         return $this->trimForSpeech($text, 280);
     }
 
@@ -811,19 +820,26 @@ PROMPT;
             'hi' => ['बल्ले से गेंद का मिलन', 'टाइमिंग ही सब कुछ है', 'शानदार प्रदर्शन', 'गति में कविता', 'क्रिकेट का बेहतरीन नमूना'],
             'hinglish' => ['Ball bat se perfectly mila', 'Timing hi sab kuch hai', 'Poora class dikhaya', 'Poetry in motion', 'Cricket at its best'],
         ];
+
         return $phrases[$lang][$index % count($phrases[$lang])];
     }
 
     private function getCameraAngle(string $shotType, int $index): string
     {
         $angles = ['main', 'side', 'batsman_pov', 'high', 'drone'];
+
         return $angles[$index % count($angles)];
     }
 
     private function getCinematicCamera(int $index, int $total): string
     {
-        if ($index === 0) return 'drone';
-        if ($index === $total - 1) return 'high';
+        if ($index === 0) {
+            return 'drone';
+        }
+        if ($index === $total - 1) {
+            return 'high';
+        }
+
         return ['side', 'batsman_pov', 'main'][$index % 3];
     }
 
@@ -839,6 +855,7 @@ PROMPT;
             'fielding' => ['dive_catch', 'throw', 'appeal', 'celebration'],
             'celebration' => ['team_huddle', 'fireworks', 'confetti', 'bat_raise'],
         ];
+
         return $cues[$shotType] ?? $cues['cover_drive'];
     }
 
@@ -846,18 +863,70 @@ PROMPT;
     {
         $base = $this->getVisualCues($shotType);
         $cinematic = ['slow_motion', 'dramatic_lighting', 'particle_trails', 'motion_blur'];
+
         return array_merge($base, array_slice($cinematic, 0, 2));
+    }
+
+    private function getCinematicBadge(int $index, int $total): string
+    {
+        if ($index === 0) {
+            return 'CRICKET CINEMATIC';
+        }
+        if ($index === $total - 1) {
+            return 'FEEL THE GAME';
+        }
+        $badges = ['THE SHOT', 'THE MOMENT', 'THE ART', 'PURE CLASS'];
+
+        return $badges[$index % count($badges)];
+    }
+
+    private function getCinematicHeadline(array $content, int $index): string
+    {
+        $headlines = [
+            'When Bat Meets Ball Perfectly',
+            'Timing Is Everything',
+            'Poetry In Motion',
+            'The Sound Of Sweet Contact',
+            'Cricket At Its Finest',
+        ];
+
+        return $headlines[$index % count($headlines)];
+    }
+
+    private function getCinematicSubtext(array $content, int $index): string
+    {
+        $subtexts = [
+            'Every great shot tells a story of patience and precision',
+            'The milliseconds that separate good from legendary',
+            'Where technique becomes art and power meets grace',
+            'The sound that echoes through the stadium',
+            'Moments like these define why we love this game',
+        ];
+
+        return $subtexts[$index % count($subtexts)];
+    }
+
+    private function getCinematicNarration(array $content, int $index, string $lang): string
+    {
+        $phrases = [
+            'en' => ['The ball kisses the bat', 'Timing is everything', 'Pure class on display', 'Poetry in motion', 'Cricket at its finest'],
+            'hi' => ['बल्ले से गेंद का मिलन', 'टाइमिंग ही सब कुछ है', 'शानदार प्रदर्शन', 'गति में कविता', 'क्रिकेट का बेहतरीन नमूना'],
+            'hinglish' => ['Ball bat se perfectly mila', 'Timing hi sab kuch hai', 'Poora class dikhaya', 'Poetry in motion', 'Cricket at its best'],
+        ];
+
+        return $phrases[$lang][$index % count($phrases[$lang])];
     }
 
     private function getTextOverlay(array $matchData, int $index): string
     {
         $overlays = [
-            'RUNS: ' . ($matchData['scorecard'][0]['runs'] ?? '---'),
-            'WICKETS: ' . ($matchData['scorecard'][0]['wickets'] ?? '---'),
-            'OVERS: ' . ($matchData['scorecard'][0]['overs'] ?? '---'),
-            'RR: ' . ($matchData['scorecard'][0]['run_rate'] ?? '---'),
-            'TARGET: ' . ($matchData['target'] ?? '---'),
+            'RUNS: '.($matchData['scorecard'][0]['runs'] ?? '---'),
+            'WICKETS: '.($matchData['scorecard'][0]['wickets'] ?? '---'),
+            'OVERS: '.($matchData['scorecard'][0]['overs'] ?? '---'),
+            'RR: '.($matchData['scorecard'][0]['run_rate'] ?? '---'),
+            'TARGET: '.($matchData['target'] ?? '---'),
         ];
+
         return $overlays[$index % count($overlays)];
     }
 
@@ -886,52 +955,55 @@ PROMPT;
 
     private function buildHighlightCaption(array $content): string
     {
-        return "{$content['title']} 🏏\n\n" .
-               "Relive the best moments from this epic encounter! " .
-               "From stunning boundaries to game-changing wickets.\n\n" .
-               "📊 Full scorecard & ball-by-ball: CricApp.in\n" .
-               "🔔 Follow for live match updates!";
+        return "{$content['title']} 🏏\n\n".
+               'Relive the best moments from this epic encounter! '.
+               "From stunning boundaries to game-changing wickets.\n\n".
+               "📊 Full scorecard & ball-by-ball: CricApp.in\n".
+               '🔔 Follow for live match updates!';
     }
 
     private function buildEducationalCaption(array $content): string
     {
-        return "🎓 Cricket Masterclass: {$content['title']}\n\n" .
-               "Level up your game with these pro techniques. " .
-               "Save this reel for your next net session!\n\n" .
-               "💡 More tips at CricApp.in\n" .
-               "👇 Which tip helped you most?";
+        return "🎓 Cricket Masterclass: {$content['title']}\n\n".
+               'Level up your game with these pro techniques. '.
+               "Save this reel for your next net session!\n\n".
+               "💡 More tips at CricApp.in\n".
+               '👇 Which tip helped you most?';
     }
 
     private function buildAnalysisCaption(array $content): string
     {
-        return "🧠 Tactical Breakdown: {$content['title']}\n\n" .
-               "Why the match turned. Key decisions that decided the result. " .
-               "Cricket IQ at its finest.\n\n" .
-               "📈 Full analysis on CricApp.in\n" .
-               "💬 Agree or disagree? Comment below!";
+        return "🧠 Tactical Breakdown: {$content['title']}\n\n".
+               'Why the match turned. Key decisions that decided the result. '.
+               "Cricket IQ at its finest.\n\n".
+               "📈 Full analysis on CricApp.in\n".
+               '💬 Agree or disagree? Comment below!';
     }
 
     private function buildCinematicCaption(array $content): string
     {
-        return "✨ {$content['title']}\n\n" .
-               "Cricket isn't just a game. It's poetry in motion. " .
-               "Every shot tells a story.\n\n" .
-               "🎬 More cinematic cricket at CricApp.in\n" .
-               "❤️ Feel the game. Follow us.";
+        return "✨ {$content['title']}\n\n".
+               "Cricket isn't just a game. It's poetry in motion. ".
+               "Every shot tells a story.\n\n".
+               "🎬 More cinematic cricket at CricApp.in\n".
+               '❤️ Feel the game. Follow us.';
     }
 
     private function trimForSpeech(string $text, int $maxChars): string
     {
         $text = strip_tags($text);
         $text = preg_replace('/\s+/', ' ', $text);
-        if (mb_strlen($text) <= $maxChars) return trim($text);
-        return trim(mb_substr($text, 0, $maxChars)) . '...';
+        if (mb_strlen($text) <= $maxChars) {
+            return trim($text);
+        }
+
+        return trim(mb_substr($text, 0, $maxChars)).'...';
     }
 
     private function translateToHindi(string $text): string
     {
         // Use translation service or return placeholder
-        return 'हिंदी अनुवाद: ' . $text;
+        return 'हिंदी अनुवाद: '.$text;
     }
 
     private function toHinglish(string $text): string
@@ -949,17 +1021,19 @@ PROMPT;
         $words = preg_split('/\s+/', $text);
         $chunks = [];
         $current = '';
-        
+
         foreach ($words as $word) {
-            if (mb_strlen($current . ' ' . $word) <= $maxLen) {
-                $current .= ($current ? ' ' : '') . $word;
+            if (mb_strlen($current.' '.$word) <= $maxLen) {
+                $current .= ($current ? ' ' : '').$word;
             } else {
                 $chunks[] = $current;
                 $current = $word;
             }
         }
-        if ($current) $chunks[] = $current;
-        
+        if ($current) {
+            $chunks[] = $current;
+        }
+
         return $chunks ?: [$text];
     }
 
@@ -967,18 +1041,19 @@ PROMPT;
     {
         // Rough estimate: 150 words per minute = 2.5 words/sec
         $words = str_word_count($text);
+
         return max(1.0, $words / 2.5);
     }
 
     private function saveBase64Audio(string $base64): string
     {
-        $filename = 'tts_' . Str::uuid() . '.mp3';
-        $path = storage_path('app/public/reels/audio/' . $filename);
-        
+        $filename = 'tts_'.Str::uuid().'.mp3';
+        $path = storage_path('app/public/reels/audio/'.$filename);
+
         @mkdir(dirname($path), 0755, true);
         file_put_contents($path, base64_decode($base64));
-        
-        return url('storage/reels/audio/' . $filename);
+
+        return url('storage/reels/audio/'.$filename);
     }
 
     /**
@@ -987,54 +1062,54 @@ PROMPT;
      */
     private function detectBestShotType(array $content, string $style): string
     {
-        $text = strtolower(($content['content'] ?? '') . ' ' . ($content['excerpt'] ?? '') . ' ' . ($content['title'] ?? ''));
+        $text = strtolower(($content['content'] ?? '').' '.($content['excerpt'] ?? '').' '.($content['title'] ?? ''));
         $matchData = $content['match_data'] ?? [];
-        
+
         // Keywords mapping to shot types
         $shotKeywords = [
             'cover_drive' => [
-                'cover drive', 'coverdrive', 'off drive', 'through covers', 'off side', 
+                'cover drive', 'coverdrive', 'off drive', 'through covers', 'off side',
                 'elegant drive', 'classy drive', 'textbook drive', 'front foot drive',
-                'pitch of the ball', 'leaning forward', 'high elbow', 'follow through'
+                'pitch of the ball', 'leaning forward', 'high elbow', 'follow through',
             ],
             'pull_shot' => [
                 'pull shot', 'pullshot', 'short ball', 'bouncer', 'hook shot', 'hookshot',
                 'rock back', 'back foot', 'horizontal bat', 'leg side', 'midwicket',
-                'swivel', 'pivot', 'short pitched', 'rising ball'
+                'swivel', 'pivot', 'short pitched', 'rising ball',
             ],
             'straight_drive' => [
                 'straight drive', 'straightdrive', 'past the bowler', 'down the ground',
                 'full toss', 'yorker length', 'straight bat', 'present face',
-                'bowler\'s head', 'non-striker', 'mid on', 'mid off'
+                'bowler\'s head', 'non-striker', 'mid on', 'mid off',
             ],
             'cut_shot' => [
                 'cut shot', 'cutshot', 'late cut', 'square cut', 'outside off',
                 'width', 'back foot', 'point', 'third man', 'guide', 'angle',
-                'delicate', 'placement', 'soft hands'
+                'delicate', 'placement', 'soft hands',
             ],
             'slog_sweep' => [
                 'slog sweep', 'slogsweep', 'sweep shot', 'sweep', 'spinner', 'flighted',
                 'kneel', 'down on one knee', 'over midwicket', 'over square leg',
-                'six', 'maximum', 'big hit', 'power', 'slog'
+                'six', 'maximum', 'big hit', 'power', 'slog',
             ],
             'bowling' => [
                 'bowling', 'bowler', 'delivery', 'spell', 'wicket', 'lbw', 'bowled',
                 'caught behind', 'edge', 'swing', 'seam', 'reverse swing', 'yorker',
                 'bouncer', 'slower ball', 'variation', 'line and length', 'five-for',
-                'hat-trick', 'opening spell', 'death bowling'
+                'hat-trick', 'opening spell', 'death bowling',
             ],
             'fielding' => [
                 'catch', 'fielding', 'fielder', 'run out', 'direct hit', 'diving catch',
                 'slip catch', 'boundary catch', 'reflex', 'stunner', 'one-handed',
-                'acrobatic', 'ground fielding', 'throw', 'relay', 'close in'
+                'acrobatic', 'ground fielding', 'throw', 'relay', 'close in',
             ],
             'celebration' => [
                 'celebration', 'celebrate', 'victory', 'win', 'trophy', 'champion',
                 'team huddle', 'high five', 'embrace', 'jump', 'fist pump',
-                'century celebration', 'milestone', 'record', 'achievement'
+                'century celebration', 'milestone', 'record', 'achievement',
             ],
         ];
-        
+
         // Score each shot type
         $scores = [];
         foreach ($shotKeywords as $shot => $keywords) {
@@ -1045,7 +1120,7 @@ PROMPT;
             }
             $scores[$shot] = $score;
         }
-        
+
         // Style-based boosts
         $styleBoosts = [
             'highlight' => ['cover_drive' => 2, 'pull_shot' => 2, 'straight_drive' => 1, 'slog_sweep' => 2],
@@ -1053,15 +1128,15 @@ PROMPT;
             'educational' => ['cover_drive' => 2, 'pull_shot' => 1, 'cut_shot' => 2, 'straight_drive' => 1],
             'analysis' => ['bowling' => 3, 'fielding' => 2, 'cover_drive' => 1],
         ];
-        
+
         if (isset($styleBoosts[$style])) {
             foreach ($styleBoosts[$style] as $shot => $boost) {
                 $scores[$shot] = ($scores[$shot] ?? 0) + $boost;
             }
         }
-        
+
         // Match data context boosts
-        if (!empty($matchData)) {
+        if (! empty($matchData)) {
             // If match has lots of boundaries -> batting shots
             if (($matchData['total_fours'] ?? 0) + ($matchData['total_sixes'] ?? 0) > 10) {
                 $scores['cover_drive'] = ($scores['cover_drive'] ?? 0) + 2;
@@ -1074,14 +1149,14 @@ PROMPT;
                 $scores['fielding'] = ($scores['fielding'] ?? 0) + 2;
             }
         }
-        
+
         // Find highest scored shot
         arsort($scores);
         $bestShot = array_key_first($scores);
-        
+
         // Fallback priority order
         $fallbackOrder = ['cover_drive', 'pull_shot', 'straight_drive', 'cut_shot', 'slog_sweep', 'bowling', 'fielding', 'celebration'];
-        
+
         if ($scores[$bestShot] <= 0) {
             // No keywords matched, use style default
             $styleDefaults = [
@@ -1090,9 +1165,10 @@ PROMPT;
                 'educational' => 'cover_drive',
                 'analysis' => 'bowling',
             ];
+
             return $styleDefaults[$style] ?? 'cover_drive';
         }
-        
+
         return $bestShot;
     }
 
@@ -1102,7 +1178,7 @@ PROMPT;
     public function getShotTypeReason(array $content, string $style): array
     {
         $detected = $this->detectBestShotType($content, $style);
-        
+
         $reasons = [
             'cover_drive' => 'Content mentions elegant drives, off-side play, or front-foot technique',
             'pull_shot' => 'Content references short balls, bouncers, back-foot play, or leg-side hits',
@@ -1113,7 +1189,7 @@ PROMPT;
             'fielding' => 'Content highlights catches, run-outs, or fielding brilliance',
             'celebration' => 'Content covers victories, milestones, centuries, or team celebrations',
         ];
-        
+
         return [
             'shot_type' => $detected,
             'reason' => $reasons[$detected] ?? 'Best match for content style',
@@ -1123,14 +1199,16 @@ PROMPT;
 
     private function calculateConfidence(array $content, string $style, string $shot): int
     {
-        $text = strtolower(($content['content'] ?? '') . ' ' . ($content['excerpt'] ?? ''));
+        $text = strtolower(($content['content'] ?? '').' '.($content['excerpt'] ?? ''));
         $keywords = $this->getShotKeywords($shot);
-        
+
         $matches = 0;
         foreach ($keywords as $kw) {
-            if (str_contains($text, $kw)) $matches++;
+            if (str_contains($text, $kw)) {
+                $matches++;
+            }
         }
-        
+
         return min(100, max(10, $matches * 15 + 20));
     }
 
@@ -1146,6 +1224,7 @@ PROMPT;
             'fielding' => ['catch', 'fielding', 'run out', 'diving', 'stunner', 'reflex'],
             'celebration' => ['celebration', 'victory', 'win', 'trophy', 'century', 'milestone'],
         ];
+
         return $map[$shot] ?? [];
     }
 }

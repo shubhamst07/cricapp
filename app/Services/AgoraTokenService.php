@@ -9,16 +9,11 @@ namespace App\Services;
 class AgoraTokenService
 {
     const ROLE_PUBLISHER = 1;
+
     const ROLE_SUBSCRIBER = 2;
 
     /**
      * Build an Agora RTC AccessToken2.
-     *
-     * @param string $channelName
-     * @param int|string $uid
-     * @param int $role
-     * @param int $expireSeconds
-     * @return string|null
      */
     public function buildToken(string $channelName, int|string $uid, int $role = self::ROLE_SUBSCRIBER, int $expireSeconds = 7200): ?string
     {
@@ -51,24 +46,24 @@ class AgoraTokenService
             ksort($privileges);
             $packedPrivileges = '';
             foreach ($privileges as $privId => $privExpire) {
-                $packedPrivileges .= pack('v', $privId) . pack('V', $privExpire);
+                $packedPrivileges .= pack('v', $privId).pack('V', $privExpire);
             }
-            $packedMap = pack('v', count($privileges)) . $packedPrivileges;
+            $packedMap = pack('v', count($privileges)).$packedPrivileges;
 
-            $uidStr = (string)$uid;
-            $servicePayload = pack('v', $serviceRtcType) . $packedMap
-                . pack('v', strlen($channelName)) . $channelName
-                . pack('v', strlen($uidStr)) . $uidStr;
+            $uidStr = (string) $uid;
+            $servicePayload = pack('v', $serviceRtcType).$packedMap
+                .pack('v', strlen($channelName)).$channelName
+                .pack('v', strlen($uidStr)).$uidStr;
 
             $servicesData = $servicePayload;
             $servicesCount = 1;
 
-            $data = pack('v', strlen($appId)) . $appId
-                . pack('V', $issueTs)
-                . pack('V', $expire)
-                . pack('V', $salt)
-                . pack('v', $servicesCount)
-                . $servicesData;
+            $data = pack('v', strlen($appId)).$appId
+                .pack('V', $issueTs)
+                .pack('V', $expire)
+                .pack('V', $salt)
+                .pack('v', $servicesCount)
+                .$servicesData;
 
             // Compute signing key: HMAC-SHA256(HMAC-SHA256(certificate, issueTs), salt)
             $h1 = hash_hmac('sha256', $appCertificate, pack('V', $issueTs), true);
@@ -77,12 +72,13 @@ class AgoraTokenService
             // Compute signature
             $signature = hash_hmac('sha256', $data, $signingKey, true);
 
-            $payload = pack('v', strlen($signature)) . $signature . $data;
+            $payload = pack('v', strlen($signature)).$signature.$data;
             $compressed = zlib_encode($payload, ZLIB_ENCODING_DEFLATE);
 
-            return '007' . base64_encode($compressed);
+            return '007'.base64_encode($compressed);
         } catch (\Throwable $e) {
-            \Log::error('Failed to generate Agora token: ' . $e->getMessage());
+            \Log::error('Failed to generate Agora token: '.$e->getMessage());
+
             return null;
         }
     }

@@ -17,7 +17,7 @@ class ReelStudioController extends Controller
 {
     private function authorizeAdmin(): void
     {
-        if (!Auth::check() || !(Auth::user()->is_admin ?? false)) {
+        if (! Auth::check() || ! (Auth::user()->is_admin ?? false)) {
             abort(403, 'Unauthorized. Only Admins can access Reel Studio.');
         }
     }
@@ -95,7 +95,7 @@ class ReelStudioController extends Controller
             (array) ($validated['exclude_images'] ?? [])
         ));
 
-        $article = !empty($validated['article_id'])
+        $article = ! empty($validated['article_id'])
             ? Article::find((int) $validated['article_id'])
             : null;
 
@@ -138,7 +138,7 @@ class ReelStudioController extends Controller
         $wasTranslated = false;
 
         // If user picked a Hindi voice (Madhur/Swara) with English text, auto-translate to Hindi script first
-        if ($autoHindi && Str::startsWith($voice, 'hi-') && !$scriptService->isMostlyHindi($cleanText)) {
+        if ($autoHindi && Str::startsWith($voice, 'hi-') && ! $scriptService->isMostlyHindi($cleanText)) {
             $hindiText = $scriptService->translateToHindiFast($cleanText);
             if ($scriptService->isMostlyHindi($hindiText)) {
                 $spokenText = $hindiText;
@@ -148,26 +148,27 @@ class ReelStudioController extends Controller
 
         $finalizePayload = static function (array $payload) use ($scriptService, $voice, $cleanText, $spokenText, $wasTranslated): array {
             $actualSpoken = (string) ($payload['spoken_text'] ?? $spokenText);
-            $actualTranslated = $wasTranslated || !empty($payload['translated']);
+            $actualTranslated = $wasTranslated || ! empty($payload['translated']);
             $payload['spoken_text'] = $actualSpoken;
             $payload['translated'] = $actualTranslated;
             if ($actualTranslated && Str::startsWith($voice, 'hi-') && $scriptService->isMostlyHindi($actualSpoken)) {
                 $payload['hinglish_text'] = $scriptService->hindiToHinglish($actualSpoken, $cleanText);
             }
+
             return $payload;
         };
 
         // 1. Fast path: score-engine HTTP daemon if running on port 6020
         $engineUrl = rtrim((string) config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
         try {
-            $response = Http::connectTimeout(2)->timeout(12)->post($engineUrl . '/tts', [
+            $response = Http::connectTimeout(2)->timeout(12)->post($engineUrl.'/tts', [
                 'text' => $spokenText,
                 'voice' => $voice,
                 'rate' => $rate,
                 'pitch' => $pitch,
             ]);
             $payload = $response->json();
-            if ($response->ok() && is_array($payload) && !empty($payload['audio_base64'])) {
+            if ($response->ok() && is_array($payload) && ! empty($payload['audio_base64'])) {
                 return response()->json($finalizePayload($payload));
             }
         } catch (\Throwable $e) {
@@ -231,7 +232,7 @@ class ReelStudioController extends Controller
                 $hasGenuineHi = $scriptService->isMostlyHindi($hiText);
                 $hasDistinctHinglish = $hinglishStored !== ''
                     && $hinglishStored !== $enRef
-                    && !$scriptService->isDevanagari($hinglishStored);
+                    && ! $scriptService->isDevanagari($hinglishStored);
 
                 if ($hasGenuineHi && $hasDistinctHinglish && $scriptService->isMostlyHindi($hiStored)) {
                     $hinglishText = $hinglishStored;
@@ -249,10 +250,10 @@ class ReelStudioController extends Controller
                     'narration' => $hinglishText,
                     'narration_hinglish' => $hasGenuineHi ? $hinglishText : '',
                     'narration_hi' => $hasGenuineHi ? $hiText : '',
-                    'narration_en' => $enRef !== '' ? $enRef : (!$scriptService->isDevanagari($rawText) ? $rawText : ''),
+                    'narration_en' => $enRef !== '' ? $enRef : (! $scriptService->isDevanagari($rawText) ? $rawText : ''),
                 ];
             } else {
-                if ($enRef !== '' && !$scriptService->isDevanagari($enRef)) {
+                if ($enRef !== '' && ! $scriptService->isDevanagari($enRef)) {
                     $enText = $enRef;
                 } elseif ($scriptService->isDevanagari($rawText)) {
                     $enText = $scriptService->translateToEnglishFast($rawText);
@@ -262,7 +263,7 @@ class ReelStudioController extends Controller
                     $enText = $rawText;
                 }
 
-                if (!$scriptService->isDevanagari($enText) && $enText !== '') {
+                if (! $scriptService->isDevanagari($enText) && $enText !== '') {
                     $translatedCount++;
                 }
 
@@ -304,7 +305,7 @@ class ReelStudioController extends Controller
         $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration);
 
         try {
-            if (!empty($mp4['error'])) {
+            if (! empty($mp4['error'])) {
                 return response()->json([
                     'status' => 'error',
                     'message' => $mp4['error'],
@@ -312,13 +313,14 @@ class ReelStudioController extends Controller
             }
 
             $mp4Bytes = file_get_contents($mp4['path']);
+
             return response($mp4Bytes, 200, [
                 'Content-Type' => 'video/mp4',
-                'Content-Disposition' => 'attachment; filename="cricapp-reel-' . now()->format('Ymd-His') . '.mp4"',
+                'Content-Disposition' => 'attachment; filename="cricapp-reel-'.now()->format('Ymd-His').'.mp4"',
                 'Cache-Control' => 'no-store',
             ]);
         } finally {
-            if (!empty($mp4['cleanup']) && !empty($mp4['path']) && is_file($mp4['path'])) {
+            if (! empty($mp4['cleanup']) && ! empty($mp4['path']) && is_file($mp4['path'])) {
                 @unlink($mp4['path']);
             }
         }
@@ -351,7 +353,7 @@ class ReelStudioController extends Controller
         $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration);
 
         try {
-            if (!empty($mp4['error'])) {
+            if (! empty($mp4['error'])) {
                 return response()->json([
                     'status' => 'error',
                     'message' => $mp4['error'],
@@ -404,7 +406,7 @@ class ReelStudioController extends Controller
                 'results' => $results,
             ], $successCount > 0 ? 200 : 422);
         } finally {
-            if (!empty($mp4['cleanup']) && !empty($mp4['path']) && is_file($mp4['path'])) {
+            if (! empty($mp4['cleanup']) && ! empty($mp4['path']) && is_file($mp4['path'])) {
                 @unlink($mp4['path']);
             }
         }
@@ -416,16 +418,16 @@ class ReelStudioController extends Controller
     protected function ensureMp4Path(UploadedFile $file, int $maxDuration = 90): array
     {
         $realPath = $file->getRealPath();
-        if (!$realPath || !is_file($realPath)) {
+        if (! $realPath || ! is_file($realPath)) {
             return ['path' => '', 'cleanup' => false, 'error' => 'Uploaded video could not be read.', 'status' => 422];
         }
 
         $origExt = strtolower((string) ($file->getClientOriginalExtension() ?: pathinfo((string) $file->getClientOriginalName(), PATHINFO_EXTENSION)));
-        $finder = new ExecutableFinder();
+        $finder = new ExecutableFinder;
         $ffmpegBin = $finder->find('ffmpeg', null, ['/usr/bin', '/usr/local/bin']);
 
         if ($ffmpegBin) {
-            $outputPath = sys_get_temp_dir() . '/cricapp-reel-' . uniqid('', true) . '.mp4';
+            $outputPath = sys_get_temp_dir().'/cricapp-reel-'.uniqid('', true).'.mp4';
 
             // Fast path: browser already recorded native MP4 -> copy H.264 video stream & ensure AAC + faststart in <1s
             if ($origExt === 'mp4') {
@@ -480,7 +482,7 @@ class ReelStudioController extends Controller
             return [
                 'path' => '',
                 'cleanup' => false,
-                'error' => 'FFmpeg could not convert video: ' . Str::limit($process->getErrorOutput(), 160),
+                'error' => 'FFmpeg could not convert video: '.Str::limit($process->getErrorOutput(), 160),
                 'status' => 500,
             ];
         }
@@ -492,12 +494,13 @@ class ReelStudioController extends Controller
             try {
                 $response = Http::connectTimeout(2)
                     ->timeout(90)
-                    ->attach('video', $stream, 'cricapp-reel.' . ($origExt ?: 'webm'))
-                    ->post($engineUrl . '/convert-mp4', ['max_duration' => $maxDuration]);
+                    ->attach('video', $stream, 'cricapp-reel.'.($origExt ?: 'webm'))
+                    ->post($engineUrl.'/convert-mp4', ['max_duration' => $maxDuration]);
 
                 if ($response->ok() && str_contains(strtolower((string) $response->header('Content-Type')), 'video/mp4')) {
-                    $outputPath = sys_get_temp_dir() . '/cricapp-reel-' . uniqid('', true) . '.mp4';
+                    $outputPath = sys_get_temp_dir().'/cricapp-reel-'.uniqid('', true).'.mp4';
                     file_put_contents($outputPath, $response->body());
+
                     return ['path' => $outputPath, 'cleanup' => true, 'error' => null, 'status' => 200];
                 }
             } catch (\Throwable $e) {
@@ -535,7 +538,7 @@ class ReelStudioController extends Controller
         $targetUrl = trim($validated['url']);
 
         for ($hop = 0; $hop < 2; $hop++) {
-            if (!$this->isSafeExternalUrl($targetUrl)) {
+            if (! $this->isSafeExternalUrl($targetUrl)) {
                 return response()->json(['message' => 'Image URL host is not allowed.'], 422);
             }
 
@@ -550,15 +553,16 @@ class ReelStudioController extends Controller
 
                 if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
                     $location = $response->header('Location');
-                    if (!$location) {
+                    if (! $location) {
                         return response()->json(['message' => 'Invalid image redirect.'], 422);
                     }
                     if (Str::startsWith($location, '/')) {
                         $parts = parse_url($targetUrl);
-                        $targetUrl = ($parts['scheme'] ?? 'https') . '://' . ($parts['host'] ?? '') . $location;
+                        $targetUrl = ($parts['scheme'] ?? 'https').'://'.($parts['host'] ?? '').$location;
                     } else {
                         $targetUrl = $location;
                     }
+
                     continue;
                 }
 
@@ -569,7 +573,7 @@ class ReelStudioController extends Controller
                 $contentType = strtolower((string) $response->header('Content-Type'));
                 $mime = trim(explode(';', $contentType)[0]);
                 $allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
-                if (!in_array($mime, $allowedMimes, true)) {
+                if (! in_array($mime, $allowedMimes, true)) {
                     return response()->json(['message' => 'URL did not return a supported image format.'], 422);
                 }
 
@@ -594,13 +598,13 @@ class ReelStudioController extends Controller
     private function runPythonTtsCli(string $text, string $voice, string $rate, string $pitch): ?array
     {
         $scriptPath = base_path('score-engine/tts_cli.py');
-        if (!is_file($scriptPath)) {
+        if (! is_file($scriptPath)) {
             return null;
         }
 
-        $finder = new ExecutableFinder();
+        $finder = new ExecutableFinder;
         $pythonBin = $finder->find('python3', null, ['/usr/bin', '/usr/local/bin']);
-        if (!$pythonBin) {
+        if (! $pythonBin) {
             return null;
         }
 
@@ -615,12 +619,12 @@ class ReelStudioController extends Controller
             $process->setTimeout(22);
             $process->run();
 
-            if (!$process->isSuccessful()) {
+            if (! $process->isSuccessful()) {
                 return null;
             }
 
             $data = json_decode($process->getOutput(), true);
-            if (is_array($data) && ($data['status'] ?? '') === 'success' && !empty($data['audio_base64'])) {
+            if (is_array($data) && ($data['status'] ?? '') === 'success' && ! empty($data['audio_base64'])) {
                 return $data;
             }
         } catch (\Throwable $e) {
@@ -688,7 +692,7 @@ class ReelStudioController extends Controller
         $current = '';
 
         foreach ($words as $word) {
-            $candidate = $current === '' ? $word : $current . ' ' . $word;
+            $candidate = $current === '' ? $word : $current.' '.$word;
             if (mb_strlen($candidate) <= $maxLen) {
                 $current = $candidate;
             } else {
@@ -708,13 +712,13 @@ class ReelStudioController extends Controller
     private function isSafeExternalUrl(string $url): bool
     {
         $parts = parse_url($url);
-        if (!is_array($parts)) {
+        if (! is_array($parts)) {
             return false;
         }
 
         $scheme = strtolower($parts['scheme'] ?? '');
         $host = strtolower(trim($parts['host'] ?? '', '[]'));
-        if (!in_array($scheme, ['http', 'https'], true) || $host === '') {
+        if (! in_array($scheme, ['http', 'https'], true) || $host === '') {
             return false;
         }
 
@@ -727,24 +731,26 @@ class ReelStudioController extends Controller
         }
 
         $ipv4s = @gethostbynamel($host);
-        if (is_array($ipv4s) && !empty($ipv4s)) {
+        if (is_array($ipv4s) && ! empty($ipv4s)) {
             foreach ($ipv4s as $ip) {
                 if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
                     return false;
                 }
             }
+
             return true;
         }
 
         if (function_exists('dns_get_record')) {
             $aaaa = @dns_get_record($host, DNS_AAAA);
-            if (is_array($aaaa) && !empty($aaaa)) {
+            if (is_array($aaaa) && ! empty($aaaa)) {
                 foreach ($aaaa as $rec) {
                     $ip = $rec['ipv6'] ?? '';
                     if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
                         return false;
                     }
                 }
+
                 return true;
             }
         }

@@ -11,7 +11,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (Schema::hasTable('match_meetups') && !Schema::hasColumn('match_meetups', 'google_maps_url')) {
+        if (Schema::hasTable('match_meetups') && ! Schema::hasColumn('match_meetups', 'google_maps_url')) {
             Schema::table('match_meetups', function (Blueprint $table) {
                 $table->string('google_maps_url', 500)->nullable()->after('location_address');
             });

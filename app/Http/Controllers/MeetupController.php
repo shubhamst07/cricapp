@@ -12,7 +12,9 @@ use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class MeetupController extends Controller
@@ -33,8 +35,8 @@ class MeetupController extends Controller
             ->orderBy('match_time', 'asc');
 
         // Filter by City
-        if (!empty($city) && strtolower($city) !== 'all') {
-            $query->where('city', 'LIKE', '%' . trim($city) . '%');
+        if (! empty($city) && strtolower($city) !== 'all') {
+            $query->where('city', 'LIKE', '%'.trim($city).'%');
         }
 
         // Filter by Timing
@@ -53,37 +55,37 @@ class MeetupController extends Controller
         }
 
         // Filter by Ball Type
-        if (!empty($ballType) && $ballType !== 'all') {
+        if (! empty($ballType) && $ballType !== 'all') {
             $query->where('ball_type', $ballType);
         }
 
         // Search query
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('title', 'LIKE', "%{$search}%")
-                  ->orWhere('city', 'LIKE', "%{$search}%")
-                  ->orWhere('location_name', 'LIKE', "%{$search}%");
+                    ->orWhere('city', 'LIKE', "%{$search}%")
+                    ->orWhere('location_name', 'LIKE', "%{$search}%");
             });
         }
 
         $page = max(1, (int) $request->input('page', 1));
-        $isDefaultGuest = (empty($city) || strtolower($city) === 'all') && ($when === 'all') && (empty($ballType) || $ballType === 'all') && empty($search) && !Auth::check();
+        $isDefaultGuest = (empty($city) || strtolower($city) === 'all') && ($when === 'all') && (empty($ballType) || $ballType === 'all') && empty($search) && ! Auth::check();
 
         try {
             if ($isDefaultGuest) {
-                $meetups = \Illuminate\Support\Facades\Cache::remember("meetups_index_page_{$page}", 60, function () use ($query) {
+                $meetups = Cache::remember("meetups_index_page_{$page}", 60, function () use ($query) {
                     return $query->paginate(12)->withQueryString();
                 });
             } else {
                 $meetups = $query->paginate(12)->withQueryString();
             }
         } catch (\Throwable $e) {
-            $meetups = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 12);
+            $meetups = new LengthAwarePaginator([], 0, 12);
         }
 
         // Popular / Active Cities for Quick Filter Pills
         try {
-            $popularCities = \Illuminate\Support\Facades\Cache::remember('meetups_popular_cities', 300, function () {
+            $popularCities = Cache::remember('meetups_popular_cities', 300, function () {
                 return MatchMeetup::where('match_date', '>=', Carbon::today())
                     ->select('city')
                     ->distinct()
@@ -104,8 +106,8 @@ class MeetupController extends Controller
         try {
             $circlesQuery = CricketCircle::withCount('members')
                 ->where('is_active', true);
-            if (!empty($city) && strtolower($city) !== 'all') {
-                $circlesQuery->where('city', 'LIKE', '%' . trim($city) . '%');
+            if (! empty($city) && strtolower($city) !== 'all') {
+                $circlesQuery->where('city', 'LIKE', '%'.trim($city).'%');
             }
             $circles = $circlesQuery->take(6)->get();
         } catch (\Throwable $e) {
@@ -123,7 +125,7 @@ class MeetupController extends Controller
         try {
             $grounds = Ground::where(function ($q) {
                 $q->whereNull('status')
-                  ->orWhere('status', '!=', 'inactive');
+                    ->orWhere('status', '!=', 'inactive');
             })->orderBy('name')->get();
             if ($grounds->isEmpty()) {
                 $grounds = Ground::orderBy('name')->get();
@@ -278,7 +280,7 @@ class MeetupController extends Controller
     public function removeParticipant(MatchMeetup $meetup, MeetupParticipant $participant): RedirectResponse
     {
         $user = Auth::user();
-        if ($user->id !== $meetup->user_id && !($user->is_admin ?? false)) {
+        if ($user->id !== $meetup->user_id && ! ($user->is_admin ?? false)) {
             abort(403);
         }
 
@@ -301,7 +303,7 @@ class MeetupController extends Controller
     public function destroy(MatchMeetup $meetup): RedirectResponse
     {
         $user = Auth::user();
-        if ($user->id !== $meetup->user_id && !($user->is_admin ?? false)) {
+        if ($user->id !== $meetup->user_id && ! ($user->is_admin ?? false)) {
             abort(403);
         }
 
@@ -340,7 +342,7 @@ class MeetupController extends Controller
     public function joinCircle(CricketCircle $circle): RedirectResponse
     {
         $user = Auth::user();
-        if (!$circle->isUserMember($user->id)) {
+        if (! $circle->isUserMember($user->id)) {
             $circle->members()->attach($user->id, ['role' => 'member']);
         }
 
@@ -364,16 +366,16 @@ class MeetupController extends Controller
     public function participantCareer(MatchMeetup $meetup, MeetupParticipant $participant): JsonResponse
     {
         $user = $participant->user;
-        if (!$user && $participant->user_id) {
+        if (! $user && $participant->user_id) {
             $user = User::find($participant->user_id);
         }
-        if (!$user && !empty($participant->contact_phone)) {
+        if (! $user && ! empty($participant->contact_phone)) {
             $cleanPhone = preg_replace('/[^0-9]/', '', $participant->contact_phone);
             if (strlen($cleanPhone) >= 4) {
                 $user = User::whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$cleanPhone}%"])->first();
             }
         }
-        if (!$user) {
+        if (! $user) {
             $user = User::whereRaw('LOWER(name) = ?', [strtolower(trim($participant->player_name))])->first();
         }
 
@@ -413,15 +415,15 @@ class MeetupController extends Controller
         if ($user) {
             $perfQuery->where(function ($q) use ($user, $cleanName, $playerPhone) {
                 $q->where('user_id', $user->id)
-                  ->orWhereRaw('LOWER(player_name) = ?', [$cleanName]);
-                if (!empty($playerPhone)) {
+                    ->orWhereRaw('LOWER(player_name) = ?', [$cleanName]);
+                if (! empty($playerPhone)) {
                     $q->orWhere('player_phone', $playerPhone);
                 }
             });
         } else {
             $perfQuery->where(function ($q) use ($cleanName, $playerPhone) {
                 $q->whereRaw('LOWER(player_name) = ?', [$cleanName]);
-                if (!empty($playerPhone)) {
+                if (! empty($playerPhone)) {
                     $q->orWhere('player_phone', $playerPhone);
                 }
             });
@@ -432,14 +434,14 @@ class MeetupController extends Controller
         if ($performances->isNotEmpty()) {
             $matchesCount = $performances->pluck('match_id')->unique()->count();
             $inningsBatted = $performances->filter(function ($p) {
-                return $p->balls_faced > 0 || $p->runs_scored > 0 || ($p->dismissal && !in_array(strtolower(trim($p->dismissal)), ['yet to bat', 'dnb', '']));
+                return $p->balls_faced > 0 || $p->runs_scored > 0 || ($p->dismissal && ! in_array(strtolower(trim($p->dismissal)), ['yet to bat', 'dnb', '']));
             })->count();
             $totalRuns = (int) $performances->sum('runs_scored');
             $totalBalls = (int) $performances->sum('balls_faced');
             $totalFours = (int) $performances->sum('fours');
             $totalSixes = (int) $performances->sum('sixes');
-            $fifties = $performances->filter(fn($p) => $p->runs_scored >= 50 && $p->runs_scored < 100)->count();
-            $hundreds = $performances->filter(fn($p) => $p->runs_scored >= 100)->count();
+            $fifties = $performances->filter(fn ($p) => $p->runs_scored >= 50 && $p->runs_scored < 100)->count();
+            $hundreds = $performances->filter(fn ($p) => $p->runs_scored >= 100)->count();
             $highestScore = (int) ($performances->max('runs_scored') ?? 0);
             $highestPerf = $performances->where('runs_scored', $highestScore)->first();
             $highestStr = (string) $highestScore;
@@ -447,7 +449,7 @@ class MeetupController extends Controller
                 $highestStr .= '*';
             }
             $timesOut = $performances->filter(function ($p) {
-                return $p->balls_faced > 0 && !in_array(strtolower(trim($p->dismissal ?? '')), ['not out', 'dnb', 'yet to bat', '']);
+                return $p->balls_faced > 0 && ! in_array(strtolower(trim($p->dismissal ?? '')), ['not out', 'dnb', 'yet to bat', '']);
             })->count();
             $battingAvg = $timesOut > 0 ? round($totalRuns / $timesOut, 2) : ($inningsBatted > 0 ? $totalRuns : 0.0);
             $strikeRate = $totalBalls > 0 ? round(($totalRuns / $totalBalls) * 100, 2) : 0.0;
@@ -456,21 +458,21 @@ class MeetupController extends Controller
             })->count();
 
             $inningsBowled = $performances->filter(function ($p) {
-                return !empty($p->overs_bowled) && $p->overs_bowled !== '0.0' && $p->overs_bowled !== '0';
+                return ! empty($p->overs_bowled) && $p->overs_bowled !== '0.0' && $p->overs_bowled !== '0';
             })->count();
             $totalWickets = (int) $performances->sum('wickets_taken');
             $totalRunsConceded = (int) $performances->sum('runs_conceded');
             $totalMaidens = (int) $performances->sum('maidens');
             $totalLegalBalls = 0;
             foreach ($performances as $perf) {
-                if (!empty($perf->overs_bowled)) {
+                if (! empty($perf->overs_bowled)) {
                     $parts = explode('.', (string) $perf->overs_bowled);
                     $ov = (int) ($parts[0] ?? 0);
                     $bl = (int) ($parts[1] ?? 0);
                     $totalLegalBalls += ($ov * 6) + $bl;
                 }
             }
-            $totalOversFormatted = floor($totalLegalBalls / 6) . '.' . ($totalLegalBalls % 6);
+            $totalOversFormatted = floor($totalLegalBalls / 6).'.'.($totalLegalBalls % 6);
             $economyRate = $totalLegalBalls > 0 ? round(($totalRunsConceded / $totalLegalBalls) * 6, 2) : 0.0;
             $bowlingAvg = $totalWickets > 0 ? round($totalRunsConceded / $totalWickets, 2) : 0.0;
             $bestBowlingPerf = $performances->sortByDesc('wickets_taken')->sortBy('runs_conceded')->first();
@@ -480,9 +482,10 @@ class MeetupController extends Controller
 
             $recentMatches = $performances->sortByDesc('created_at')->take(5)->map(function ($p) {
                 $m = $p->match;
+
                 return [
                     'match_id' => $p->match_id,
-                    'title' => $m ? ($m->team1_name . ' vs ' . $m->team2_name) : 'Match #' . $p->match_id,
+                    'title' => $m ? ($m->team1_name.' vs '.$m->team2_name) : 'Match #'.$p->match_id,
                     'team' => $p->team_name,
                     'runs' => $p->runs_scored,
                     'balls' => $p->balls_faced,
@@ -490,7 +493,7 @@ class MeetupController extends Controller
                     'overs' => $p->formatted_overs,
                     'wickets' => $p->wickets_taken,
                     'runs_conceded' => $p->runs_conceded,
-                    'date' => $m && $m->match_date ? \Carbon\Carbon::parse($m->match_date)->format('d M Y') : ($p->created_at ? $p->created_at->format('d M Y') : 'Recent'),
+                    'date' => $m && $m->match_date ? Carbon::parse($m->match_date)->format('d M Y') : ($p->created_at ? $p->created_at->format('d M Y') : 'Recent'),
                 ];
             })->values();
         } else {
@@ -512,7 +515,7 @@ class MeetupController extends Controller
             $totalWickets = $user ? (int) $user->wickets_taken : 0;
             $bestBowling = $user && $user->best_bowling ? (string) $user->best_bowling : '0/0';
             $economyRate = $user && $user->economy_rate ? (float) $user->economy_rate : 7.2;
-            $totalOversFormatted = ($matchesCount * 2) . '.0';
+            $totalOversFormatted = ($matchesCount * 2).'.0';
             $totalRunsConceded = round($totalWickets * 16);
             $totalMaidens = 0;
             $bowlingAvg = $totalWickets > 0 ? round($totalRunsConceded / $totalWickets, 2) : 0.0;

@@ -2,8 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\User;
 use App\Models\CricketMatch as MatchModel;
+use App\Models\User;
 
 class MatchPolicy
 {

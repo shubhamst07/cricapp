@@ -41,13 +41,14 @@ class Ground extends Model
     public function getImagesListAttribute(): array
     {
         $list = [];
-        if (!empty($this->images) && is_array($this->images)) {
+        if (! empty($this->images) && is_array($this->images)) {
             $list = array_values(array_filter($this->images));
-        } elseif (!empty($this->image_url)) {
+        } elseif (! empty($this->image_url)) {
             $list = [$this->image_url];
         }
-        return !empty($list) ? $list : [
-            'https://images.unsplash.com/photo-1531415074868-036b1c57e329?q=80&w=1200&auto=format&fit=crop'
+
+        return ! empty($list) ? $list : [
+            'https://images.unsplash.com/photo-1531415074868-036b1c57e329?q=80&w=1200&auto=format&fit=crop',
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Services\ArticleGeneratorService;
 use App\Services\ImageKitService;
 use App\Services\IndexNowService;
 use Carbon\Carbon;
+use Database\Seeders\TrendingArticlesSeeder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -37,13 +38,13 @@ class ArticleController extends Controller
 
         try {
             if ($isDefaultBrowse) {
-                $bundle = Cache::remember("articles_index_page_{$page}", 120, function () use ($indexColumns, $request) {
+                $bundle = Cache::remember("articles_index_page_{$page}", 120, function () use ($indexColumns) {
                     $feat = Article::published()
                         ->select($indexColumns)
                         ->where('is_featured', true)
                         ->latest('published_at')
                         ->first();
-                    if (!$feat) {
+                    if (! $feat) {
                         $feat = Article::published()
                             ->select($indexColumns)
                             ->latest('published_at')
@@ -68,16 +69,16 @@ class ArticleController extends Controller
             } else {
                 $query = Article::published()->select($indexColumns)->latest('published_at');
 
-                if (!empty($category) && strtolower($category) !== 'all') {
+                if (! empty($category) && strtolower($category) !== 'all') {
                     $query->where('category', $category);
                 }
 
-                if (!empty($search)) {
+                if (! empty($search)) {
                     $s = trim($search);
                     $query->where(function ($q) use ($s) {
                         $q->where('title', 'LIKE', "%{$s}%")
-                          ->orWhere('excerpt', 'LIKE', "%{$s}%")
-                          ->orWhere('tags', 'LIKE', "%{$s}%");
+                            ->orWhere('excerpt', 'LIKE', "%{$s}%")
+                            ->orWhere('tags', 'LIKE', "%{$s}%");
                     });
                 }
 
@@ -85,7 +86,7 @@ class ArticleController extends Controller
                 $articles->withPath(route('articles.index'));
             }
         } catch (\Throwable $e) {
-            Log::error('ArticleController@index error: ' . $e->getMessage());
+            Log::error('ArticleController@index error: '.$e->getMessage());
         }
 
         $categories = [
@@ -114,7 +115,7 @@ class ArticleController extends Controller
         // Skip view increments for automated crawlers / bots to avoid unnecessary DB writes
         $userAgent = (string) request()->userAgent();
         $isCrawler = $userAgent !== '' && preg_match('/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless/i', $userAgent);
-        if (!$isCrawler) {
+        if (! $isCrawler) {
             try {
                 Article::where('id', $article->id)->increment('views_count');
             } catch (\Throwable $e) {
@@ -132,7 +133,7 @@ class ArticleController extends Controller
                     ->where('id', '!=', $article->id)
                     ->where(function ($q) use ($article) {
                         $q->where('category', $article->category)
-                          ->orWhere('is_featured', true);
+                            ->orWhere('is_featured', true);
                     })
                     ->latest('published_at')
                     ->take(3)
@@ -150,7 +151,7 @@ class ArticleController extends Controller
                 return $items;
             });
         } catch (\Throwable $e) {
-            Log::warning('Related articles query error: ' . $e->getMessage());
+            Log::warning('Related articles query error: '.$e->getMessage());
         }
 
         $isAdmin = Auth::check() && (Auth::user()->is_admin ?? false);
@@ -187,6 +188,7 @@ class ArticleController extends Controller
             if ($excludeId !== null) {
                 $q->where('id', '!=', $excludeId);
             }
+
             return $q->take(25)->get();
         } catch (\Throwable $e) {
             return collect();
@@ -219,11 +221,11 @@ class ArticleController extends Controller
                 'message' => 'Humanized cricket article generated successfully!',
             ]);
         } catch (\Throwable $e) {
-            Log::error('ArticleController@generateArticle error: ' . $e->getMessage());
+            Log::error('ArticleController@generateArticle error: '.$e->getMessage());
 
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to generate article: ' . $e->getMessage(),
+                'message' => 'Failed to generate article: '.$e->getMessage(),
             ], 500);
         }
     }
@@ -399,26 +401,26 @@ class ArticleController extends Controller
         ]);
 
         $updateData = [];
-        if (!empty($validated['title_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['title_hi'])) {
+        if (! empty($validated['title_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['title_hi'])) {
             $updateData['title_hi'] = $validated['title_hi'];
         }
-        if (!empty($validated['excerpt_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['excerpt_hi'])) {
+        if (! empty($validated['excerpt_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['excerpt_hi'])) {
             $updateData['excerpt_hi'] = $validated['excerpt_hi'];
         }
-        if (!empty($validated['content_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['content_hi'])) {
+        if (! empty($validated['content_hi']) && preg_match('/[\x{0900}-\x{097F}]/u', $validated['content_hi'])) {
             $updateData['content_hi'] = $validated['content_hi'];
         }
-        if (!empty($validated['title_hinglish'])) {
+        if (! empty($validated['title_hinglish'])) {
             $updateData['title_hinglish'] = $validated['title_hinglish'];
         }
-        if (!empty($validated['excerpt_hinglish'])) {
+        if (! empty($validated['excerpt_hinglish'])) {
             $updateData['excerpt_hinglish'] = $validated['excerpt_hinglish'];
         }
-        if (!empty($validated['content_hinglish'])) {
+        if (! empty($validated['content_hinglish'])) {
             $updateData['content_hinglish'] = $validated['content_hinglish'];
         }
 
-        if (!empty($updateData)) {
+        if (! empty($updateData)) {
             $article->update($updateData);
             $this->clearArticleCache($article->slug, $article->id);
         }
@@ -453,10 +455,10 @@ class ArticleController extends Controller
             $file = $request->file('featured_image_file');
             if ($file && $file->isValid()) {
                 $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-                if (!in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'])) {
+                if (! in_array($ext, ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif'])) {
                     $ext = 'jpg';
                 }
-                $filename = 'art_' . time() . '_' . Str::random(8) . '.' . $ext;
+                $filename = 'art_'.time().'_'.Str::random(8).'.'.$ext;
                 $cloudUrl = $imageKit->upload($file, '/cricapp/articles', $filename);
                 if ($cloudUrl) {
                     return $cloudUrl;
@@ -464,26 +466,28 @@ class ArticleController extends Controller
 
                 Log::warning('ImageKit article upload failed, falling back to local storage.');
                 $destDir = public_path('uploads/articles');
-                if (!file_exists($destDir)) {
+                if (! file_exists($destDir)) {
                     @mkdir($destDir, 0777, true);
                 }
                 $file->move($destDir, $filename);
-                return '/uploads/articles/' . $filename;
+
+                return '/uploads/articles/'.$filename;
             }
         }
 
-        if (!empty($featuredImageUrl)) {
+        if (! empty($featuredImageUrl)) {
             $cleanUrl = trim($featuredImageUrl);
             if (
                 $cleanUrl !== $existingImage &&
-                !str_contains($cleanUrl, 'ik.imagekit.io') &&
-                !str_contains($cleanUrl, 'images.unsplash.com')
+                ! str_contains($cleanUrl, 'ik.imagekit.io') &&
+                ! str_contains($cleanUrl, 'images.unsplash.com')
             ) {
-                $mirrored = $imageKit->upload($cleanUrl, '/cricapp/articles', 'art_url_' . time() . '_' . Str::random(6));
+                $mirrored = $imageKit->upload($cleanUrl, '/cricapp/articles', 'art_url_'.time().'_'.Str::random(6));
                 if ($mirrored) {
                     return $mirrored;
                 }
             }
+
             return $cleanUrl;
         }
 
@@ -516,7 +520,7 @@ class ArticleController extends Controller
      */
     protected function authorizeAdmin(): void
     {
-        if (!Auth::check() || !(Auth::user()->is_admin ?? false)) {
+        if (! Auth::check() || ! (Auth::user()->is_admin ?? false)) {
             abort(403, 'Unauthorized access. Only authorized administrators can publish articles.');
         }
     }
@@ -528,13 +532,14 @@ class ArticleController extends Controller
     {
         try {
             Cache::remember('articles_db_ready', 86400, function () {
-                if (!Schema::hasTable('articles')) {
+                if (! Schema::hasTable('articles')) {
                     Artisan::call('migrate', ['--force' => true]);
                 }
+
                 return true;
             });
         } catch (\Throwable $e) {
-            Log::warning('Auto-migration in ArticleController: ' . $e->getMessage());
+            Log::warning('Auto-migration in ArticleController: '.$e->getMessage());
         }
     }
 
@@ -545,11 +550,11 @@ class ArticleController extends Controller
     {
         try {
             Cache::remember('articles_starter_seeded_v2', 86400, function () {
-                if (!Schema::hasTable('articles')) {
+                if (! Schema::hasTable('articles')) {
                     return false;
                 }
 
-                $starters = \Database\Seeders\TrendingArticlesSeeder::getTrendingArticles();
+                $starters = TrendingArticlesSeeder::getTrendingArticles();
 
                 if (Article::count() >= count($starters)) {
                     return true;
@@ -561,10 +566,11 @@ class ArticleController extends Controller
                         $s
                     );
                 }
+
                 return true;
             });
         } catch (\Throwable $e) {
-            Log::warning('ensureStarterArticles error: ' . $e->getMessage());
+            Log::warning('ensureStarterArticles error: '.$e->getMessage());
         }
     }
 }

@@ -13,7 +13,7 @@ class SocialAuthController extends Controller
 {
     private function authorizeAdmin(): void
     {
-        if (!Auth::check() || !(Auth::user()->is_admin ?? false)) {
+        if (! Auth::check() || ! (Auth::user()->is_admin ?? false)) {
             abort(403, 'Unauthorized. Only Admins can connect social channels.');
         }
     }
@@ -21,7 +21,7 @@ class SocialAuthController extends Controller
     private function rememberReturnUrl(Request $request): void
     {
         $returnTo = trim((string) $request->query('return_to', ''));
-        if ($returnTo !== '' && (Str::startsWith($returnTo, url('/')) || (Str::startsWith($returnTo, '/') && !Str::startsWith($returnTo, '//')))) {
+        if ($returnTo !== '' && (Str::startsWith($returnTo, url('/')) || (Str::startsWith($returnTo, '/') && ! Str::startsWith($returnTo, '//')))) {
             session(['social_oauth_return_to' => $returnTo]);
         }
     }
@@ -33,6 +33,7 @@ class SocialAuthController extends Controller
         if ($statusType && $message) {
             $redirect->with($statusType, $message);
         }
+
         return $redirect;
     }
 
@@ -41,7 +42,7 @@ class SocialAuthController extends Controller
         $this->authorizeAdmin();
         $this->rememberReturnUrl($request);
 
-        if (!$social->metaConfigured()) {
+        if (! $social->metaConfigured()) {
             return $this->redirectToStudio('social_error', 'META_APP_ID and META_APP_SECRET are not set in Render Environment yet.');
         }
 
@@ -49,6 +50,7 @@ class SocialAuthController extends Controller
         session(['meta_oauth_state' => $state]);
 
         $redirectUri = config('services.meta.redirect_uri') ?: route('social.instagram.callback');
+
         return redirect()->away($social->getInstagramAuthUrl($state, $redirectUri));
     }
 
@@ -58,12 +60,13 @@ class SocialAuthController extends Controller
 
         if ($request->filled('error')) {
             $msg = (string) ($request->query('error_description') ?: $request->query('error_reason') ?: 'Instagram connection cancelled.');
+
             return $this->redirectToStudio('social_error', $msg);
         }
 
         $expectedState = (string) session()->pull('meta_oauth_state', '');
         $actualState = (string) $request->query('state', '');
-        if ($expectedState === '' || !hash_equals($expectedState, $actualState)) {
+        if ($expectedState === '' || ! hash_equals($expectedState, $actualState)) {
             return $this->redirectToStudio('social_error', 'Invalid Meta OAuth state. Please click Connect Instagram again.');
         }
 
@@ -75,9 +78,10 @@ class SocialAuthController extends Controller
         try {
             $redirectUri = config('services.meta.redirect_uri') ?: route('social.instagram.callback');
             $conn = $social->handleInstagramCallback($code, $redirectUri, Auth::id());
+
             return $this->redirectToStudio(
                 'social_success',
-                "Instagram connected: {$conn->account_name}" . ($conn->page_name ? " (via {$conn->page_name})" : '') . '!'
+                "Instagram connected: {$conn->account_name}".($conn->page_name ? " (via {$conn->page_name})" : '').'!'
             );
         } catch (\Throwable $e) {
             return $this->redirectToStudio('social_error', $e->getMessage());
@@ -95,9 +99,10 @@ class SocialAuthController extends Controller
 
         try {
             $conn = $social->saveInstagramConnectionFromUserToken(trim($validated['access_token']), 5184000, Auth::id());
+
             return $this->redirectToStudio(
                 'social_success',
-                "Instagram connected via token: {$conn->account_name}" . ($conn->page_name ? " ({$conn->page_name})" : '') . '!'
+                "Instagram connected via token: {$conn->account_name}".($conn->page_name ? " ({$conn->page_name})" : '').'!'
             );
         } catch (\Throwable $e) {
             return $this->redirectToStudio('social_error', $e->getMessage());
@@ -110,6 +115,7 @@ class SocialAuthController extends Controller
         $this->rememberReturnUrl($request);
 
         SocialConnection::where('provider', 'instagram')->delete();
+
         return $this->redirectToStudio('social_success', 'Instagram account disconnected.');
     }
 
@@ -118,7 +124,7 @@ class SocialAuthController extends Controller
         $this->authorizeAdmin();
         $this->rememberReturnUrl($request);
 
-        if (!$social->youtubeConfigured()) {
+        if (! $social->youtubeConfigured()) {
             return $this->redirectToStudio('social_error', 'YOUTUBE_CLIENT_ID and YOUTUBE_CLIENT_SECRET are not set in Render Environment yet.');
         }
 
@@ -126,6 +132,7 @@ class SocialAuthController extends Controller
         session(['youtube_oauth_state' => $state]);
 
         $redirectUri = config('services.youtube.redirect_uri') ?: route('social.youtube.callback');
+
         return redirect()->away($social->getYouTubeAuthUrl($state, $redirectUri));
     }
 
@@ -134,12 +141,12 @@ class SocialAuthController extends Controller
         $this->authorizeAdmin();
 
         if ($request->filled('error')) {
-            return $this->redirectToStudio('social_error', 'YouTube connection cancelled: ' . (string) $request->query('error'));
+            return $this->redirectToStudio('social_error', 'YouTube connection cancelled: '.(string) $request->query('error'));
         }
 
         $expectedState = (string) session()->pull('youtube_oauth_state', '');
         $actualState = (string) $request->query('state', '');
-        if ($expectedState === '' || !hash_equals($expectedState, $actualState)) {
+        if ($expectedState === '' || ! hash_equals($expectedState, $actualState)) {
             return $this->redirectToStudio('social_error', 'Invalid Google OAuth state. Please click Connect YouTube again.');
         }
 
@@ -151,6 +158,7 @@ class SocialAuthController extends Controller
         try {
             $redirectUri = config('services.youtube.redirect_uri') ?: route('social.youtube.callback');
             $conn = $social->handleYouTubeCallback($code, $redirectUri, Auth::id());
+
             return $this->redirectToStudio('social_success', "YouTube Channel connected: {$conn->account_name}!");
         } catch (\Throwable $e) {
             return $this->redirectToStudio('social_error', $e->getMessage());
@@ -163,6 +171,7 @@ class SocialAuthController extends Controller
         $this->rememberReturnUrl($request);
 
         SocialConnection::where('provider', 'youtube')->delete();
+
         return $this->redirectToStudio('social_success', 'YouTube channel disconnected.');
     }
 }

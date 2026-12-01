@@ -13,4 +13,3 @@ Schedule::command('cricket:sync-live')
     ->everyMinute()
     ->withoutOverlapping(10)
     ->runInBackground();
-

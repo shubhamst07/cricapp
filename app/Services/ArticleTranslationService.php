@@ -127,7 +127,7 @@ class ArticleTranslationService
         'ा' => 'a', 'ि' => 'i', 'ी' => 'i', 'ु' => 'u', 'ू' => 'oo',
         'े' => 'e', 'ै' => 'ai', 'ो' => 'o', 'ौ' => 'au', 'ृ' => 'ri',
         'ं' => 'n', 'ँ' => 'n', 'ः' => 'h', '्' => '', '़' => '',
-        '।' => '.', '॥' => '.'
+        '।' => '.', '॥' => '.',
     ];
 
     /**
@@ -135,7 +135,7 @@ class ArticleTranslationService
      */
     public function isDevanagari(?string $text): bool
     {
-        return !empty($text) && (bool) preg_match('/[\x{0900}-\x{097F}]/u', (string) $text);
+        return ! empty($text) && (bool) preg_match('/[\x{0900}-\x{097F}]/u', (string) $text);
     }
 
     /**
@@ -154,8 +154,8 @@ class ArticleTranslationService
 
         // Check if Hindi & Hinglish are already cached or in the database with actual Devanagari
         $hasHi = $this->isDevanagari($article->title_hi) && $this->isDevanagari($article->content_hi);
-        $hasHinglish = !empty($article->title_hinglish) 
-            && !empty($article->content_hinglish)
+        $hasHinglish = ! empty($article->title_hinglish)
+            && ! empty($article->content_hinglish)
             && ($article->title_hinglish !== $article->title);
 
         if ($hasHi && $hasHinglish) {
@@ -181,30 +181,30 @@ class ArticleTranslationService
         $categoryHinglish = $this->categoryMap[$article->category]['hinglish'] ?? $article->category;
 
         // Title translations (Ensure real Devanagari, never fall back to English)
-        $titleHi = $this->isDevanagari($article->title_hi) 
-            ? $article->title_hi 
+        $titleHi = $this->isDevanagari($article->title_hi)
+            ? $article->title_hi
             : $this->translateToHindi($article->title);
 
-        $titleHinglish = (!empty($article->title_hinglish) && $article->title_hinglish !== $article->title)
-            ? $article->title_hinglish 
+        $titleHinglish = (! empty($article->title_hinglish) && $article->title_hinglish !== $article->title)
+            ? $article->title_hinglish
             : $this->devanagariToHinglish($titleHi);
 
         // Excerpt translations
-        $excerptHi = $this->isDevanagari($article->excerpt_hi) 
-            ? $article->excerpt_hi 
-            : (!empty($article->excerpt) ? $this->translateToHindi($article->excerpt) : '');
+        $excerptHi = $this->isDevanagari($article->excerpt_hi)
+            ? $article->excerpt_hi
+            : (! empty($article->excerpt) ? $this->translateToHindi($article->excerpt) : '');
 
-        $excerptHinglish = (!empty($article->excerpt_hinglish) && $article->excerpt_hinglish !== $article->excerpt)
-            ? $article->excerpt_hinglish 
+        $excerptHinglish = (! empty($article->excerpt_hinglish) && $article->excerpt_hinglish !== $article->excerpt)
+            ? $article->excerpt_hinglish
             : $this->devanagariToHinglish($excerptHi);
 
         // Content translations (Batched markdown translation)
-        $contentHi = $this->isDevanagari($article->content_hi) 
-            ? $article->content_hi 
+        $contentHi = $this->isDevanagari($article->content_hi)
+            ? $article->content_hi
             : $this->translateMarkdownContent($article->content, 'hi');
 
-        $contentHinglish = (!empty($article->content_hinglish) && $article->content_hinglish !== $article->content)
-            ? $article->content_hinglish 
+        $contentHinglish = (! empty($article->content_hinglish) && $article->content_hinglish !== $article->content)
+            ? $article->content_hinglish
             : $this->devanagariToHinglishContent($contentHi);
 
         // Only persist to database if we have authentic Devanagari Hindi
@@ -221,7 +221,7 @@ class ArticleTranslationService
                     'content_hinglish' => $contentHinglish,
                 ]);
             } catch (\Throwable $e) {
-                Log::warning('Failed to persist article translations: ' . $e->getMessage());
+                Log::warning('Failed to persist article translations: '.$e->getMessage());
             }
         }
 
@@ -258,7 +258,7 @@ class ArticleTranslationService
                 continue;
             }
 
-            if ($batchLen + mb_strlen($trimmed) > 400 && !empty($batch)) {
+            if ($batchLen + mb_strlen($trimmed) > 400 && ! empty($batch)) {
                 $joined = implode("\n\n", $batch);
                 $translatedParagraphs[] = $this->translateToHindi($joined);
                 $batch = [$trimmed];
@@ -269,7 +269,7 @@ class ArticleTranslationService
             }
         }
 
-        if (!empty($batch)) {
+        if (! empty($batch)) {
             $joined = implode("\n\n", $batch);
             $translatedParagraphs[] = $this->translateToHindi($joined);
         }
@@ -289,23 +289,28 @@ class ArticleTranslationService
             $trimmed = trim($line);
             if (empty($trimmed)) {
                 $hinglishLines[] = '';
+
                 continue;
             }
 
             if (str_starts_with($trimmed, '### ')) {
-                $hinglishLines[] = '### ' . $this->devanagariToHinglish(substr($trimmed, 4));
+                $hinglishLines[] = '### '.$this->devanagariToHinglish(substr($trimmed, 4));
+
                 continue;
             }
             if (str_starts_with($trimmed, '## ')) {
-                $hinglishLines[] = '## ' . $this->devanagariToHinglish(substr($trimmed, 3));
+                $hinglishLines[] = '## '.$this->devanagariToHinglish(substr($trimmed, 3));
+
                 continue;
             }
             if (str_starts_with($trimmed, '# ')) {
-                $hinglishLines[] = '# ' . $this->devanagariToHinglish(substr($trimmed, 2));
+                $hinglishLines[] = '# '.$this->devanagariToHinglish(substr($trimmed, 2));
+
                 continue;
             }
             if (str_starts_with($trimmed, '- ')) {
-                $hinglishLines[] = '- ' . $this->devanagariToHinglish(substr($trimmed, 2));
+                $hinglishLines[] = '- '.$this->devanagariToHinglish(substr($trimmed, 2));
+
                 continue;
             }
 
@@ -330,14 +335,15 @@ class ArticleTranslationService
             return $text;
         }
 
-        $cacheKey = 'art_trans_hi_v5_' . md5($text);
+        $cacheKey = 'art_trans_hi_v5_'.md5($text);
 
         try {
             $cached = Cache::get($cacheKey);
-            if (!empty($cached) && $this->isDevanagari($cached)) {
+            if (! empty($cached) && $this->isDevanagari($cached)) {
                 return $cached;
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $result = '';
         if (mb_strlen($text) > 300) {
@@ -355,7 +361,8 @@ class ArticleTranslationService
         if ($this->isDevanagari($result)) {
             try {
                 Cache::put($cacheKey, $result, 86400 * 30);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         return $result;
@@ -376,7 +383,7 @@ class ArticleTranslationService
 
         // 1. Try MyMemory API (Fast, reliable from servers)
         try {
-            $url = 'https://api.mymemory.translated.net/get?q=' . urlencode($text) . '&langpair=en|hi';
+            $url = 'https://api.mymemory.translated.net/get?q='.urlencode($text).'&langpair=en|hi';
             $response = Http::timeout(5)
                 ->withHeaders([
                     'User-Agent' => 'CricAppNews/2.0 (Cricket Portal)',
@@ -387,7 +394,7 @@ class ArticleTranslationService
             if ($response->successful()) {
                 $json = $response->json();
                 $res = $json['responseData']['translatedText'] ?? null;
-                if (!empty($res)) {
+                if (! empty($res)) {
                     $clean = html_entity_decode(trim($res), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                     if (preg_match('/[\x{0900}-\x{097F}]/u', $clean)) {
                         return $clean;
@@ -395,12 +402,12 @@ class ArticleTranslationService
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('MyMemory translation error: ' . $e->getMessage());
+            Log::warning('MyMemory translation error: '.$e->getMessage());
         }
 
         // 2. Fallback to Google Translate if available
         try {
-            $url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hi&dt=t&q=' . urlencode($text);
+            $url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hi&dt=t&q='.urlencode($text);
             $response = Http::timeout(3)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -416,7 +423,7 @@ class ArticleTranslationService
                         $translated .= $part[0] ?? '';
                     }
                     $translated = trim($translated);
-                    if (!empty($translated) && preg_match('/[\x{0900}-\x{097F}]/u', $translated)) {
+                    if (! empty($translated) && preg_match('/[\x{0900}-\x{097F}]/u', $translated)) {
                         return $translated;
                     }
                 }
@@ -446,13 +453,14 @@ class ArticleTranslationService
         $words = explode(' ', $text);
         $outputWords = [];
 
-        $consonants = ['क','ख','ग','घ','ङ','च','छ','ज','झ','ञ','ट','ठ','ड','ढ','ण','त','थ','द','ध','न','प','फ','ब','भ','म','य','र','ल','व','श','ष','स','ह','क़','ख़','ग़','ज़','ड़','ढ़','फ़'];
-        $matras = ['ा','ि','ी','ु','ू','े','ै','ो','ौ','ृ','्'];
+        $consonants = ['क', 'ख', 'ग', 'घ', 'ङ', 'च', 'छ', 'ज', 'झ', 'ञ', 'ट', 'ठ', 'ड', 'ढ', 'ण', 'त', 'थ', 'द', 'ध', 'न', 'प', 'फ', 'ब', 'भ', 'म', 'य', 'र', 'ल', 'व', 'श', 'ष', 'स', 'ह', 'क़', 'ख़', 'ग़', 'ज़', 'ड़', 'ढ़', 'फ़'];
+        $matras = ['ा', 'ि', 'ी', 'ु', 'ू', 'े', 'ै', 'ो', 'ौ', 'ृ', '्'];
 
         foreach ($words as $word) {
             // If already Roman or symbols, keep intact
             if (preg_match('/^[a-zA-Z0-9_\-\.\,\:\!\?\"\'\(\)\/\#]+$/', $word)) {
                 $outputWords[] = $word;
+
                 continue;
             }
 
@@ -470,7 +478,7 @@ class ArticleTranslationService
                 if (isset($this->devanagariPhonetic[$c])) {
                     $res .= $this->devanagariPhonetic[$c];
                     // Schwa addition: consonant not followed by matra/halant and not at the end of word
-                    if ($isConsonant && !$nextIsMatra && $i < $len - 1 && !in_array($next, ['ं', 'ँ', '.', ',', '!', '?'], true)) {
+                    if ($isConsonant && ! $nextIsMatra && $i < $len - 1 && ! in_array($next, ['ं', 'ँ', '.', ',', '!', '?'], true)) {
                         $res .= 'a';
                     }
                 } else {
@@ -519,7 +527,7 @@ class ArticleTranslationService
         ];
 
         foreach ($cleanups as $k => $v) {
-            $out = preg_replace('/\b' . preg_quote($k, '/') . '\b/i', $v, $out);
+            $out = preg_replace('/\b'.preg_quote($k, '/').'\b/i', $v, $out);
         }
 
         return trim(preg_replace('/\s+/', ' ', $out));

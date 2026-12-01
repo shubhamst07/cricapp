@@ -67,13 +67,15 @@ class MigrateSqliteToPgsql extends Command
         try {
             DB::connection('pgsql')->getPdo();
         } catch (\Throwable $e) {
-            $this->warn("PostgreSQL cloud connection not reachable: " . $e->getMessage());
+            $this->warn('PostgreSQL cloud connection not reachable: '.$e->getMessage());
+
             return Command::SUCCESS;
         }
 
         $sqlitePath = database_path('database.sqlite');
-        if (!file_exists($sqlitePath) || filesize($sqlitePath) < 4096) {
+        if (! file_exists($sqlitePath) || filesize($sqlitePath) < 4096) {
             $this->warn("Local SQLite database not found or empty at {$sqlitePath}. Skipping migration.");
+
             return Command::SUCCESS;
         }
 
@@ -84,19 +86,20 @@ class MigrateSqliteToPgsql extends Command
                 $hasData = true;
             }
         } catch (\Throwable $e) {
-            $this->warn("Could not check pgsql tables: " . $e->getMessage());
+            $this->warn('Could not check pgsql tables: '.$e->getMessage());
         }
 
-        if ($hasData && !$this->option('force')) {
-            $this->info("PostgreSQL database already contains data. Skipping initial SQLite migration.");
+        if ($hasData && ! $this->option('force')) {
+            $this->info('PostgreSQL database already contains data. Skipping initial SQLite migration.');
+
             return Command::SUCCESS;
         }
 
-        $this->info("Starting data transfer from SQLite to PostgreSQL...");
+        $this->info('Starting data transfer from SQLite to PostgreSQL...');
 
         foreach ($this->tables as $table) {
             try {
-                if (!Schema::connection('sqlite')->hasTable($table) || !Schema::connection('pgsql')->hasTable($table)) {
+                if (! Schema::connection('sqlite')->hasTable($table) || ! Schema::connection('pgsql')->hasTable($table)) {
                     continue;
                 }
 
@@ -133,11 +136,12 @@ class MigrateSqliteToPgsql extends Command
                 }
 
             } catch (\Throwable $tEx) {
-                $this->warn("Error migrating table [{$table}]: " . $tEx->getMessage());
+                $this->warn("Error migrating table [{$table}]: ".$tEx->getMessage());
             }
         }
 
-        $this->info("Data migration from SQLite to PostgreSQL completed successfully!");
+        $this->info('Data migration from SQLite to PostgreSQL completed successfully!');
+
         return Command::SUCCESS;
     }
 }

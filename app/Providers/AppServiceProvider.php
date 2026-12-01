@@ -2,8 +2,13 @@
 
 namespace App\Providers;
 
+use App\Console\Commands\FixArticleTranslationsCommand;
+use App\Console\Commands\MigrateSqliteToPgsql;
+use App\Console\Commands\SyncLiveCommentaryCommand;
+use App\Models\User;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
@@ -17,9 +22,9 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->commands([
-            \App\Console\Commands\MigrateSqliteToPgsql::class,
-            \App\Console\Commands\SyncLiveCommentaryCommand::class,
-            \App\Console\Commands\FixArticleTranslationsCommand::class,
+            MigrateSqliteToPgsql::class,
+            SyncLiveCommentaryCommand::class,
+            FixArticleTranslationsCommand::class,
         ]);
     }
 
@@ -88,7 +93,7 @@ class AppServiceProvider extends ServiceProvider
                 if (empty($dbPath) || $dbPath === ':memory:') {
                     $dbPath = database_path('database.sqlite');
                 }
-                if (!file_exists($dbPath)) {
+                if (! file_exists($dbPath)) {
                     @mkdir(dirname($dbPath), 0777, true);
                     @touch($dbPath);
                     @chmod($dbPath, 0777);
@@ -107,12 +112,12 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning('AppServiceProvider boot DB initialization: ' . $e->getMessage());
+            Log::warning('AppServiceProvider boot DB initialization: '.$e->getMessage());
         }
 
         // 4. Resilient session fallback: only needed if using database driver
         try {
-            if (config('session.driver') === 'database' && !Schema::hasTable('sessions')) {
+            if (config('session.driver') === 'database' && ! Schema::hasTable('sessions')) {
                 config(['session.driver' => 'file']);
             }
         } catch (\Throwable $e) {
@@ -121,7 +126,7 @@ class AppServiceProvider extends ServiceProvider
 
         // 5. Resilient cache fallback: only needed if using database driver
         try {
-            if (config('cache.default') === 'database' && !Schema::hasTable('cache')) {
+            if (config('cache.default') === 'database' && ! Schema::hasTable('cache')) {
                 config(['cache.default' => 'file']);
             }
         } catch (\Throwable $e) {
@@ -141,22 +146,22 @@ class AppServiceProvider extends ServiceProvider
                 ];
 
                 foreach ($adminAccounts as $aEmail => $aName) {
-                    $admin = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower($aEmail)])->first();
-                    if (!$admin) {
-                        \App\Models\User::create([
+                    $admin = User::whereRaw('LOWER(email) = ?', [strtolower($aEmail)])->first();
+                    if (! $admin) {
+                        User::create([
                             'name' => $aName,
                             'email' => $aEmail,
-                            'password' => \Illuminate\Support\Facades\Hash::make('developer'),
+                            'password' => Hash::make('developer'),
                             'is_admin' => true,
                         ]);
                     } else {
                         $needsSave = false;
-                        if (!$admin->is_admin) {
+                        if (! $admin->is_admin) {
                             $admin->is_admin = true;
                             $needsSave = true;
                         }
-                        if (!\Illuminate\Support\Facades\Hash::check('developer', $admin->password)) {
-                            $admin->password = \Illuminate\Support\Facades\Hash::make('developer');
+                        if (! Hash::check('developer', $admin->password)) {
+                            $admin->password = Hash::make('developer');
                             $needsSave = true;
                         }
                         if ($needsSave) {
@@ -171,7 +176,7 @@ class AppServiceProvider extends ServiceProvider
                 @touch($bootVerifiedFlag);
             }
         } catch (\Throwable $e) {
-            Log::warning('Admin auto-provision in AppServiceProvider: ' . $e->getMessage());
+            Log::warning('Admin auto-provision in AppServiceProvider: '.$e->getMessage());
         }
     }
 }

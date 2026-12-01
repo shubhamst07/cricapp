@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
 use App\Models\User;
+use App\Services\ImageKitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class ProfileController extends Controller
         $viewer = Auth::user();
 
         if ($id === null) {
-            if (!$viewer) {
+            if (! $viewer) {
                 return redirect()->guest(route('login'));
             }
             $user = $viewer;
@@ -44,11 +45,11 @@ class ProfileController extends Controller
             ->get();
 
         $isOwner = $viewer && ($viewer->id === $user->id);
-        $isFollowing = $viewer && !$isOwner ? $viewer->isFollowing($user->id) : false;
+        $isFollowing = $viewer && ! $isOwner ? $viewer->isFollowing($user->id) : false;
 
         // Suggested cricket creators/fans to follow
         $suggestedUsers = User::where('id', '!=', $user->id)
-            ->when($viewer, fn($q) => $q->where('id', '!=', $viewer->id))
+            ->when($viewer, fn ($q) => $q->where('id', '!=', $viewer->id))
             ->withCount(['followers', 'posts'])
             ->take(5)
             ->get();
@@ -82,10 +83,10 @@ class ProfileController extends Controller
     /**
      * Update the user's profile information.
      */
-    public function update(ProfileUpdateRequest $request, \App\Services\ImageKitService $imageKit): RedirectResponse|JsonResponse
+    public function update(ProfileUpdateRequest $request, ImageKitService $imageKit): RedirectResponse|JsonResponse
     {
         $user = $request->user() ?: Auth::user();
-        if (!$user) {
+        if (! $user) {
             abort(401);
         }
 
@@ -93,7 +94,7 @@ class ProfileController extends Controller
 
         if ($request->filled('cropped_avatar')) {
             $b64 = $request->input('cropped_avatar');
-            $cloudUrl = $imageKit->upload($b64, '/cricapp/avatars', 'avatar_' . $user->id . '_' . time() . '.png');
+            $cloudUrl = $imageKit->upload($b64, '/cricapp/avatars', 'avatar_'.$user->id.'_'.time().'.png');
             $validated['avatar'] = $cloudUrl ?: $b64;
         } elseif ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
@@ -102,12 +103,12 @@ class ProfileController extends Controller
                 $validated['avatar'] = $cloudUrl;
             } else {
                 $uploadDir = public_path('uploads/avatars');
-                if (!file_exists($uploadDir)) {
+                if (! file_exists($uploadDir)) {
                     mkdir($uploadDir, 0775, true);
                 }
-                $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
                 $file->move($uploadDir, $filename);
-                $validated['avatar'] = 'uploads/avatars/' . $filename;
+                $validated['avatar'] = 'uploads/avatars/'.$filename;
             }
         }
 
@@ -133,17 +134,17 @@ class ProfileController extends Controller
     /**
      * Update cropped avatar directly.
      */
-    public function updateAvatar(Request $request, \App\Services\ImageKitService $imageKit): JsonResponse
+    public function updateAvatar(Request $request, ImageKitService $imageKit): JsonResponse
     {
         $user = $request->user() ?: Auth::user();
-        if (!$user) {
+        if (! $user) {
             return response()->json(['status' => 'error', 'message' => 'Unauthorized'], 401);
         }
 
         $avatarData = $request->input('avatar') ?: $request->input('cropped_avatar');
 
         if ($avatarData && str_starts_with($avatarData, 'data:image/')) {
-            $cloudUrl = $imageKit->upload($avatarData, '/cricapp/avatars', 'avatar_' . $user->id . '_' . time() . '.png');
+            $cloudUrl = $imageKit->upload($avatarData, '/cricapp/avatars', 'avatar_'.$user->id.'_'.time().'.png');
             $user->avatar = $cloudUrl ?: $avatarData;
             $user->save();
 
@@ -161,12 +162,12 @@ class ProfileController extends Controller
                 $user->avatar = $cloudUrl;
             } else {
                 $uploadDir = public_path('uploads/avatars');
-                if (!file_exists($uploadDir)) {
+                if (! file_exists($uploadDir)) {
                     mkdir($uploadDir, 0775, true);
                 }
-                $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+                $filename = 'avatar_'.$user->id.'_'.time().'.'.$file->getClientOriginalExtension();
                 $file->move($uploadDir, $filename);
-                $user->avatar = 'uploads/avatars/' . $filename;
+                $user->avatar = 'uploads/avatars/'.$filename;
             }
             $user->save();
 
@@ -186,17 +187,17 @@ class ProfileController extends Controller
     public function toggleFollow(Request $request, User $user): JsonResponse
     {
         $currentUser = Auth::user();
-        if (!$currentUser) {
+        if (! $currentUser) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Please login to follow creators.'
+                'message' => 'Please login to follow creators.',
             ], 401);
         }
 
         if ($currentUser->id === $user->id) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'You cannot follow yourself.'
+                'message' => 'You cannot follow yourself.',
             ], 422);
         }
 

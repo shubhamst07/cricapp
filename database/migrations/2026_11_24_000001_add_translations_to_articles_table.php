@@ -13,28 +13,28 @@ return new class extends Migration
     {
         if (Schema::hasTable('articles')) {
             Schema::table('articles', function (Blueprint $table) {
-                if (!Schema::hasColumn('articles', 'title_hi')) {
+                if (! Schema::hasColumn('articles', 'title_hi')) {
                     $table->string('title_hi', 255)->nullable()->after('title');
                 }
-                if (!Schema::hasColumn('articles', 'title_hinglish')) {
+                if (! Schema::hasColumn('articles', 'title_hinglish')) {
                     $table->string('title_hinglish', 255)->nullable()->after('title_hi');
                 }
-                if (!Schema::hasColumn('articles', 'category_hi')) {
+                if (! Schema::hasColumn('articles', 'category_hi')) {
                     $table->string('category_hi', 100)->nullable()->after('category');
                 }
-                if (!Schema::hasColumn('articles', 'category_hinglish')) {
+                if (! Schema::hasColumn('articles', 'category_hinglish')) {
                     $table->string('category_hinglish', 100)->nullable()->after('category_hi');
                 }
-                if (!Schema::hasColumn('articles', 'excerpt_hi')) {
+                if (! Schema::hasColumn('articles', 'excerpt_hi')) {
                     $table->text('excerpt_hi')->nullable()->after('excerpt');
                 }
-                if (!Schema::hasColumn('articles', 'excerpt_hinglish')) {
+                if (! Schema::hasColumn('articles', 'excerpt_hinglish')) {
                     $table->text('excerpt_hinglish')->nullable()->after('excerpt_hi');
                 }
-                if (!Schema::hasColumn('articles', 'content_hi')) {
+                if (! Schema::hasColumn('articles', 'content_hi')) {
                     $table->longText('content_hi')->nullable()->after('content');
                 }
-                if (!Schema::hasColumn('articles', 'content_hinglish')) {
+                if (! Schema::hasColumn('articles', 'content_hinglish')) {
                     $table->longText('content_hinglish')->nullable()->after('content_hi');
                 }
             });

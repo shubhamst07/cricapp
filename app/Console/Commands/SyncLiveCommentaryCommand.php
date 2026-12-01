@@ -31,7 +31,7 @@ class SyncLiveCommentaryCommand extends Command
         $isDaemon = $this->option('daemon');
         $interval = max(10, (int) $this->option('interval'));
 
-        $this->info("Starting Cricket Live Sync" . ($isDaemon ? " (Daemon mode every {$interval}s)..." : "..."));
+        $this->info('Starting Cricket Live Sync'.($isDaemon ? " (Daemon mode every {$interval}s)..." : '...'));
 
         // Setup graceful shutdown for daemon mode
         $keepRunning = true;
@@ -52,9 +52,9 @@ class SyncLiveCommentaryCommand extends Command
             $syncedCount = $this->syncActiveMatches($cricket);
             $duration = round(microtime(true) - $startTime, 2);
 
-            $this->line(sprintf("[%s] Sync cycle finished in %ss. Active matches synced: %d", now()->toDateTimeString(), $duration, $syncedCount));
+            $this->line(sprintf('[%s] Sync cycle finished in %ss. Active matches synced: %d', now()->toDateTimeString(), $duration, $syncedCount));
 
-            if (!$isDaemon) {
+            if (! $isDaemon) {
                 break;
             }
 
@@ -64,15 +64,15 @@ class SyncLiveCommentaryCommand extends Command
             }
         } while ($keepRunning);
 
-        $this->info("Cricket Live Sync stopped.");
+        $this->info('Cricket Live Sync stopped.');
+
         return 0;
     }
 
     /**
      * Synchronize all currently live matches (international and local).
      *
-     * @param CricketDataService $cricket
-     * @param int $timeLimit Max seconds to run (0 for unlimited)
+     * @param  int  $timeLimit  Max seconds to run (0 for unlimited)
      */
     public function syncActiveMatches(CricketDataService $cricket, int $timeLimit = 0): int
     {
@@ -89,7 +89,7 @@ class SyncLiveCommentaryCommand extends Command
                 $stText = strtolower($match['status_text'] ?? '');
                 $matchId = (string) ($match['id'] ?? '');
 
-                if (!$matchId) {
+                if (! $matchId) {
                     continue;
                 }
 
@@ -111,7 +111,7 @@ class SyncLiveCommentaryCommand extends Command
                     str_contains($stText, 'strategic timeout') ||
                     str_contains($stText, 'drinks');
 
-                $isLive = !$isCompleted && (
+                $isLive = ! $isCompleted && (
                     $status === 'live' ||
                     $status === 'in progress' ||
                     $isInningsBreak ||
@@ -123,7 +123,7 @@ class SyncLiveCommentaryCommand extends Command
                     str_contains($stText, 'chose to') ||
                     str_contains($stText, 'trail') ||
                     str_contains($stText, 'lead') ||
-                    (!empty($match['score']) && !$isCompleted)
+                    (! empty($match['score']) && ! $isCompleted)
                 );
 
                 if ($isLive) {
@@ -131,7 +131,7 @@ class SyncLiveCommentaryCommand extends Command
                 }
             }
         } catch (\Throwable $e) {
-            Log::warning("CricketLiveSync: Failed to fetch current matches: " . $e->getMessage());
+            Log::warning('CricketLiveSync: Failed to fetch current matches: '.$e->getMessage());
         }
 
         // 2. Fetch local matches from database that are in 'live' status
@@ -148,7 +148,7 @@ class SyncLiveCommentaryCommand extends Command
         foreach ($liveMatchIds as $matchId => $title) {
             try {
                 // If it's an external international match
-                if (!str_starts_with($matchId, 'local_')) {
+                if (! str_starts_with($matchId, 'local_')) {
                     // Update scorecard cache & DB
                     $cricket->getMatchScorecard($matchId);
 
@@ -167,7 +167,7 @@ class SyncLiveCommentaryCommand extends Command
                     break;
                 }
             } catch (\Throwable $e) {
-                Log::warning("CricketLiveSync: Error syncing match {$matchId}: " . $e->getMessage());
+                Log::warning("CricketLiveSync: Error syncing match {$matchId}: ".$e->getMessage());
             }
         }
 

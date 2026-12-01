@@ -7,6 +7,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
@@ -96,14 +97,15 @@ class User extends Authenticatable
     {
         $adminEmail = env('ADMIN_EMAIL') ?: 'shubhamthakurst0007@gmail.com';
         $userEmail = strtolower($this->email ?? '');
+
         return in_array($userEmail, [
             'shubhamthakurst0007@gmail.com',
             'shubhamthakurst007@gmail.com',
             'shubhamthakurst07@gmail.com',
-            strtolower($adminEmail)
-        ]) || str_contains($userEmail, 'shubham') 
-           || str_starts_with($userEmail, 'admin@') 
-           || (!empty($this->attributes['is_admin']) && $this->attributes['is_admin'])
+            strtolower($adminEmail),
+        ]) || str_contains($userEmail, 'shubham')
+           || str_starts_with($userEmail, 'admin@')
+           || (! empty($this->attributes['is_admin']) && $this->attributes['is_admin'])
            || $this->id === 1;
     }
 
@@ -137,6 +139,7 @@ class User extends Authenticatable
     public function isFollowing(int|User $user): bool
     {
         $targetId = is_object($user) ? $user->id : (int) $user;
+
         return $this->following()->where('following_id', $targetId)->exists();
     }
 
@@ -149,10 +152,12 @@ class User extends Authenticatable
             if (Str::startsWith($this->avatar, ['http://', 'https://', 'data:image/'])) {
                 return $this->avatar;
             }
+
             return asset($this->avatar);
         }
 
         $initials = urlencode($this->name ?: 'Cricket Fan');
+
         return "https://ui-avatars.com/api/?name={$initials}&background=0284c7&color=ffffff&bold=true&size=200";
     }
 
@@ -162,9 +167,10 @@ class User extends Authenticatable
     public function getHandleAttribute(): string
     {
         if ($this->username) {
-            return '@' . ltrim($this->username, '@');
+            return '@'.ltrim($this->username, '@');
         }
-        return '@' . Str::slug($this->name, '_');
+
+        return '@'.Str::slug($this->name, '_');
     }
 
     /**
@@ -175,7 +181,7 @@ class User extends Authenticatable
     {
         $cleanPhone = preg_replace('/[^0-9]/', '', $this->phone ?? '');
         $query = MatchPlayer::where('user_id', $this->id);
-        if (!empty($cleanPhone) && strlen($cleanPhone) >= 4) {
+        if (! empty($cleanPhone) && strlen($cleanPhone) >= 4) {
             $query->orWhere(function ($sub) use ($cleanPhone) {
                 $sub->where('player_phone', 'LIKE', "%{$cleanPhone}%")
                     ->orWhereRaw("REPLACE(REPLACE(REPLACE(player_phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$cleanPhone}%"]);
@@ -190,8 +196,8 @@ class User extends Authenticatable
         $matchesCount = $performances->pluck('match_id')->unique()->count();
         $totalRuns = (int) $performances->sum('runs_scored');
         $totalBalls = (int) $performances->sum('balls_faced');
-        $fifties = $performances->filter(fn($p) => $p->runs_scored >= 50 && $p->runs_scored < 100)->count();
-        $hundreds = $performances->filter(fn($p) => $p->runs_scored >= 100)->count();
+        $fifties = $performances->filter(fn ($p) => $p->runs_scored >= 50 && $p->runs_scored < 100)->count();
+        $hundreds = $performances->filter(fn ($p) => $p->runs_scored >= 100)->count();
         $highestScore = (int) ($performances->max('runs_scored') ?? 0);
 
         // Highest score with * if not out
@@ -201,7 +207,7 @@ class User extends Authenticatable
             $highestStr .= '*';
         }
 
-        $timesOut = $performances->filter(fn($p) => $p->balls_faced > 0 && $p->dismissal !== 'not out' && $p->dismissal !== 'dnb')->count();
+        $timesOut = $performances->filter(fn ($p) => $p->balls_faced > 0 && $p->dismissal !== 'not out' && $p->dismissal !== 'dnb')->count();
         $battingAvg = $timesOut > 0 ? round($totalRuns / $timesOut, 2) : $totalRuns;
         $strikeRate = $totalBalls > 0 ? round(($totalRuns / $totalBalls) * 100, 2) : 0;
 
@@ -250,7 +256,7 @@ class User extends Authenticatable
         return $this->hasMany(GroundBooking::class);
     }
 
-    public function umpireProfile(): \Illuminate\Database\Eloquent\Relations\HasOne
+    public function umpireProfile(): HasOne
     {
         return $this->hasOne(UmpireProfile::class);
     }

@@ -27,27 +27,28 @@ class FixArticleTranslationsCommand extends Command
      */
     public function handle(ArticleTranslationService $translationService): int
     {
-        $this->info("Scanning articles for missing or invalid translations...");
+        $this->info('Scanning articles for missing or invalid translations...');
 
         $articles = Article::all();
         $fixed = 0;
 
         foreach ($articles as $article) {
-            $hasHi = $translationService->isDevanagari($article->title_hi) 
+            $hasHi = $translationService->isDevanagari($article->title_hi)
                 && $translationService->isDevanagari($article->content_hi);
 
-            if (!$hasHi) {
+            if (! $hasHi) {
                 $this->line("Translating article: [{$article->id}] {$article->title}...");
                 try {
                     $translationService->getTranslations($article);
                     $fixed++;
                 } catch (\Throwable $e) {
-                    $this->warn("Failed to translate article {$article->id}: " . $e->getMessage());
+                    $this->warn("Failed to translate article {$article->id}: ".$e->getMessage());
                 }
             }
         }
 
         $this->info("Completed. Successfully translated {$fixed} articles.");
+
         return Command::SUCCESS;
     }
 }

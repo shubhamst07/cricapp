@@ -17,9 +17,9 @@ return [
     |
     */
 
-    'default' => (function() {
+    'default' => (function () {
         $dbUrl = env('DATABASE_URL', env('DB_URL'));
-        if (!empty($dbUrl)) {
+        if (! empty($dbUrl)) {
             if (str_starts_with($dbUrl, 'postgres://') || str_starts_with($dbUrl, 'postgresql://')) {
                 return 'pgsql';
             }
@@ -34,7 +34,7 @@ return [
         }
 
         $conn = env('DB_CONNECTION');
-        if (!empty($conn) && in_array($conn, ['sqlite', 'mysql', 'pgsql', 'mariadb'])) {
+        if (! empty($conn) && in_array($conn, ['sqlite', 'mysql', 'pgsql', 'mariadb'])) {
             return $conn;
         }
 
@@ -87,7 +87,7 @@ return [
                 PDO::ATTR_TIMEOUT => 2,
                 PDO::ATTR_EMULATE_PREPARES => true,
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA', (
-                    env('DB_SSL', false) || (!in_array(env('DB_HOST', '127.0.0.1'), ['127.0.0.1', 'localhost', '']) && env('DB_HOST') !== null)
+                    env('DB_SSL', false) || (! in_array(env('DB_HOST', '127.0.0.1'), ['127.0.0.1', 'localhost', '']) && env('DB_HOST') !== null)
                 ) && file_exists('/etc/ssl/certs/ca-certificates.crt') ? '/etc/ssl/certs/ca-certificates.crt' : null),
                 PDO::MYSQL_ATTR_SSL_VERIFY_SERVER_CERT => env('MYSQL_ATTR_SSL_VERIFY_SERVER_CERT', false),
             ]) : [],
@@ -117,6 +117,7 @@ return [
             'driver' => 'pgsql',
             'url' => (function () {
                 $u = env('DATABASE_URL', env('DB_URL', 'postgresql://neondb_owner:npg_CkRzSU1qGZ4m@ep-orange-night-bexqhg2o.c-9.us-east-2.aws.neon.tech/neondb?sslmode=require'));
+
                 // Always use Neon direct endpoint so migrations and native prepared statements work reliably
                 return str_replace('-pooler.', '.', (string) $u);
             })(),

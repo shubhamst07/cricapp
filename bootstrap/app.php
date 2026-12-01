@@ -1,8 +1,14 @@
 <?php
 
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
+use Illuminate\Session\TokenMismatchException;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -21,15 +27,16 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->render(function (\Illuminate\Session\TokenMismatchException $e, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (TokenMismatchException $e, Request $request) {
             if ($request->is('logout') || $request->routeIs('logout')) {
                 return redirect('/');
             }
+
             return redirect()->back()->with('error', 'Your session expired. Please try again.');
         });
 
         // Global safeguard: If any table is missing or DB quota exhausted, auto-failover to SQLite and retry without 500 error!
-        $exceptions->render(function (\Illuminate\Database\QueryException $e, \Illuminate\Http\Request $request) {
+        $exceptions->render(function (QueryException $e, Request $request) {
             $msg = strtolower($e->getMessage());
             if (
                 str_contains($msg, 'quota') ||
@@ -52,29 +59,30 @@ return Application::configure(basePath: dirname(__DIR__))
                     $prev = config('database.default');
                     config(['database.default' => 'sqlite']);
                     if ($prev && $prev !== 'sqlite') {
-                        \Illuminate\Support\Facades\DB::purge($prev);
+                        DB::purge($prev);
                     }
-                    \Illuminate\Support\Facades\DB::purge('pgsql');
-                    \Illuminate\Support\Facades\DB::purge('mysql');
-                    \Illuminate\Support\Facades\DB::setDefaultConnection('sqlite');
+                    DB::purge('pgsql');
+                    DB::purge('mysql');
+                    DB::setDefaultConnection('sqlite');
 
                     $dbPath = database_path('database.sqlite');
-                    if (!file_exists($dbPath)) {
+                    if (! file_exists($dbPath)) {
                         @mkdir(dirname($dbPath), 0777, true);
                         @touch($dbPath);
                         @chmod($dbPath, 0777);
                     }
 
-                    \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true, '--database' => 'sqlite']);
+                    Artisan::call('migrate', ['--force' => true, '--database' => 'sqlite']);
 
                     if ($request->isMethod('GET')) {
                         return redirect()->to($request->fullUrl());
                     }
+
                     return redirect()->back()
                         ->withInput($request->except('password', 'password_confirmation'))
                         ->with('status', 'Switched to secure local backup storage. Please try again.');
-                } catch (\Throwable $migEx) {
-                    \Illuminate\Support\Facades\Log::error('Global exception failover failed: ' . $migEx->getMessage());
+                } catch (Throwable $migEx) {
+                    Log::error('Global exception failover failed: '.$migEx->getMessage());
                 }
             }
         });

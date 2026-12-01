@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CricketDataService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -58,7 +59,10 @@ class MatchPlayer extends Model
      */
     public function getStrikeRateAttribute(): float
     {
-        if ($this->balls_faced <= 0) return 0.0;
+        if ($this->balls_faced <= 0) {
+            return 0.0;
+        }
+
         return round(($this->runs_scored / $this->balls_faced) * 100, 1);
     }
 
@@ -67,17 +71,22 @@ class MatchPlayer extends Model
      */
     public function getEconomyRateAttribute(): float
     {
-        if (empty($this->overs_bowled) || $this->overs_bowled === '0.0') return 0.0;
+        if (empty($this->overs_bowled) || $this->overs_bowled === '0.0') {
+            return 0.0;
+        }
         $parts = explode('.', (string) $this->overs_bowled);
         $ov = (int) ($parts[0] ?? 0);
         $bl = (int) ($parts[1] ?? 0);
         $balls = ($ov * 6) + $bl;
-        if ($balls <= 0) return 0.0;
+        if ($balls <= 0) {
+            return 0.0;
+        }
+
         return round(($this->runs_conceded / $balls) * 6, 2);
     }
 
     public function getFormattedOversAttribute(): string
     {
-        return \App\Services\CricketDataService::normalizeCricketOvers($this->overs_bowled, true) ?: ($this->overs_bowled ?: '0.0');
+        return CricketDataService::normalizeCricketOvers($this->overs_bowled, true) ?: ($this->overs_bowled ?: '0.0');
     }
 }

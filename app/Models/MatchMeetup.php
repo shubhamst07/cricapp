@@ -75,6 +75,7 @@ class MatchMeetup extends Model
         // Total slots available is slots_needed. As participants join (excluding organizer if in list), slots decrease.
         $joinedCount = $this->activeParticipants()->where('user_id', '!=', $this->user_id)->count();
         $left = $this->slots_needed - $joinedCount;
+
         return max(0, $left);
     }
 
@@ -83,7 +84,10 @@ class MatchMeetup extends Model
      */
     public function isUserJoined(?int $userId): bool
     {
-        if (!$userId) return false;
+        if (! $userId) {
+            return false;
+        }
+
         return $this->participants()
             ->where('user_id', $userId)
             ->where('status', 'confirmed')
@@ -111,11 +115,20 @@ class MatchMeetup extends Model
      */
     public function getTimingBadgeAttribute(): string
     {
-        if (!$this->match_date) return '';
-        if ($this->match_date->isToday()) return '🔴 Today';
-        if ($this->match_date->isTomorrow()) return '⚡ Tomorrow';
-        if ($this->match_date->isCurrentWeek()) return '🏏 This ' . $this->match_date->format('l');
-        return '📅 ' . $this->match_date->format('D, d M');
+        if (! $this->match_date) {
+            return '';
+        }
+        if ($this->match_date->isToday()) {
+            return '🔴 Today';
+        }
+        if ($this->match_date->isTomorrow()) {
+            return '⚡ Tomorrow';
+        }
+        if ($this->match_date->isCurrentWeek()) {
+            return '🏏 This '.$this->match_date->format('l');
+        }
+
+        return '📅 '.$this->match_date->format('D, d M');
     }
 
     /**
@@ -123,9 +136,9 @@ class MatchMeetup extends Model
      */
     public function getWhatsAppUrlAttribute(): ?string
     {
-        $phone = preg_replace('/[^0-9]/', '', (string)$this->contact_whatsapp);
+        $phone = preg_replace('/[^0-9]/', '', (string) $this->contact_whatsapp);
         if (empty($phone)) {
-            $phone = preg_replace('/[^0-9]/', '', (string)$this->contact_phone);
+            $phone = preg_replace('/[^0-9]/', '', (string) $this->contact_phone);
         }
         if (empty($phone)) {
             return null;
@@ -133,10 +146,11 @@ class MatchMeetup extends Model
 
         // Auto prefix 91 if 10-digit Indian mobile number
         if (strlen($phone) === 10) {
-            $phone = '91' . $phone;
+            $phone = '91'.$phone;
         }
 
         $text = rawurlencode("Hi! I saw your match meetup '{$this->title}' in {$this->city} on {$this->formatted_date}. I want to play!");
+
         return "https://wa.me/{$phone}?text={$text}";
     }
 
@@ -145,12 +159,13 @@ class MatchMeetup extends Model
      */
     public function getGoogleMapsLinkAttribute(): string
     {
-        if (!empty($this->google_maps_url)) {
+        if (! empty($this->google_maps_url)) {
             return $this->google_maps_url;
         }
 
         $query = trim("{$this->location_name}, {$this->location_address}, {$this->city}");
-        return 'https://www.google.com/maps/search/?api=1&query=' . urlencode($query);
+
+        return 'https://www.google.com/maps/search/?api=1&query='.urlencode($query);
     }
 
     /**
@@ -159,7 +174,7 @@ class MatchMeetup extends Model
     public function scopeUpcoming($query)
     {
         return $query->where('match_date', '>=', Carbon::today())
-                     ->orderBy('match_date', 'asc');
+            ->orderBy('match_date', 'asc');
     }
 
     /**
@@ -170,6 +185,7 @@ class MatchMeetup extends Model
         if (empty($city) || strtolower($city) === 'all') {
             return $query;
         }
-        return $query->where('city', 'LIKE', '%' . trim($city) . '%');
+
+        return $query->where('city', 'LIKE', '%'.trim($city).'%');
     }
 }

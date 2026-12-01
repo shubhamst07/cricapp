@@ -66,7 +66,7 @@ class Article extends Model
      */
     public function getCoverImageUrlAttribute(): string
     {
-        if (!empty($this->featured_image)) {
+        if (! empty($this->featured_image)) {
             $img = trim($this->featured_image);
             if (Str::startsWith($img, ['http://', 'https://', '//'])) {
                 return $img;
@@ -75,12 +75,13 @@ class Article extends Model
                 return $img;
             }
             if (Str::startsWith($img, 'uploads/')) {
-                return '/' . $img;
+                return '/'.$img;
             }
             if (Str::startsWith($img, 'storage/')) {
-                return '/' . $img;
+                return '/'.$img;
             }
-            return asset('storage/' . $img);
+
+            return asset('storage/'.$img);
         }
 
         // Beautiful curated cricket background fallbacks based on category
@@ -112,6 +113,7 @@ class Article extends Model
             return $this->reading_time;
         }
         $words = str_word_count(strip_tags($this->content ?? ''));
+
         return max(1, (int) ceil($words / 200));
     }
 
@@ -121,6 +123,7 @@ class Article extends Model
     public function getFormattedDateAttribute(): string
     {
         $dt = $this->published_at ?? $this->created_at;
+
         return $dt ? $dt->format('d M Y') : 'Recent';
     }
 

@@ -60,11 +60,11 @@ class RegisteredUserController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('Registration error: ' . $e->getMessage(), ['exception' => $e]);
+            Log::error('Registration error: '.$e->getMessage(), ['exception' => $e]);
 
             return redirect()->back()
                 ->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['email' => 'Unable to create account right now: ' . $e->getMessage()]);
+                ->withErrors(['email' => 'Unable to create account right now: '.$e->getMessage()]);
         }
     }
 
@@ -77,18 +77,18 @@ class RegisteredUserController extends Controller
             $conn = config('database.default', 'sqlite');
             $dbPath = database_path('database.sqlite');
             if ($conn === 'sqlite') {
-                if (!file_exists($dbPath)) {
+                if (! file_exists($dbPath)) {
                     @mkdir(dirname($dbPath), 0777, true);
                     @touch($dbPath);
                     @chmod($dbPath, 0777);
                 }
             }
 
-            if (!Schema::hasTable('users') || !Schema::hasTable('sessions')) {
+            if (! Schema::hasTable('users') || ! Schema::hasTable('sessions')) {
                 Artisan::call('migrate', ['--force' => true, '--database' => $conn ?: 'sqlite']);
             }
         } catch (\Throwable $e) {
-            Log::warning('Auto-migration in RegisteredUserController: ' . $e->getMessage());
+            Log::warning('Auto-migration in RegisteredUserController: '.$e->getMessage());
         }
     }
 }

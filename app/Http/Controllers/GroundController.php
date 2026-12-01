@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\Ground;
 use App\Models\GroundBooking;
+use App\Services\ImageKitService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class GroundController extends Controller
@@ -22,7 +26,7 @@ class GroundController extends Controller
 
         // Search Keyword
         $search = trim((string) $request->get('search', ''));
-        if (!empty($search)) {
+        if (! empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'LIKE', "%{$search}%")
                     ->orWhere('city', 'LIKE', "%{$search}%")
@@ -33,25 +37,25 @@ class GroundController extends Controller
 
         // City Filter
         $city = trim((string) $request->get('city', ''));
-        if (!empty($city) && $city !== 'all') {
+        if (! empty($city) && $city !== 'all') {
             $query->where('city', $city);
         }
 
         // Pitch Type Filter
         $pitchType = trim((string) $request->get('pitch_type', ''));
-        if (!empty($pitchType) && $pitchType !== 'all') {
+        if (! empty($pitchType) && $pitchType !== 'all') {
             $query->where('pitch_type', $pitchType);
         }
 
         // Price Filter
         $maxPrice = $request->get('max_price');
-        if (!empty($maxPrice) && is_numeric($maxPrice)) {
+        if (! empty($maxPrice) && is_numeric($maxPrice)) {
             $query->where('price_per_slot', '<=', (float) $maxPrice);
         }
 
         // Amenities Filter
         $amenity = trim((string) $request->get('amenity', ''));
-        if (!empty($amenity) && $amenity !== 'all') {
+        if (! empty($amenity) && $amenity !== 'all') {
             $query->whereJsonContains('amenities', $amenity);
         }
 
@@ -61,14 +65,14 @@ class GroundController extends Controller
             $query->where('user_id', $user->id);
         }
 
-        $isDefaultGuest = empty($search) && (empty($city) || $city === 'all') && (empty($pitchType) || $pitchType === 'all') && empty($maxPrice) && (empty($amenity) || $amenity === 'all') && ($tab === 'all') && !$user;
+        $isDefaultGuest = empty($search) && (empty($city) || $city === 'all') && (empty($pitchType) || $pitchType === 'all') && empty($maxPrice) && (empty($amenity) || $amenity === 'all') && ($tab === 'all') && ! $user;
         $page = (int) $request->get('page', 1);
-        $defaultPaginator = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 9, $page, ['path' => $request->url()]);
+        $defaultPaginator = new LengthAwarePaginator([], 0, 9, $page, ['path' => $request->url()]);
         $defaultCities = collect();
 
         try {
             if ($isDefaultGuest) {
-                $bundle = \Illuminate\Support\Facades\Cache::remember("grounds_index_page_{$page}", 60, function () use ($query) {
+                $bundle = Cache::remember("grounds_index_page_{$page}", 60, function () use ($query) {
                     return [
                         'grounds' => $query->orderByDesc('created_at')->paginate(9),
                         'cities' => Ground::select('city')->distinct()->pluck('city')->filter()->values(),
@@ -78,12 +82,12 @@ class GroundController extends Controller
                 $cities = $bundle['cities'] ?? $defaultCities;
             } else {
                 $grounds = $query->orderByDesc('created_at')->paginate(9)->withQueryString();
-                $cities = \Illuminate\Support\Facades\Cache::remember('grounds_cities_list', 300, function () {
+                $cities = Cache::remember('grounds_cities_list', 300, function () {
                     return Ground::select('city')->distinct()->pluck('city')->filter()->values();
                 });
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('DB error in GroundController index: ' . $e->getMessage());
+            Log::warning('DB error in GroundController index: '.$e->getMessage());
             $grounds = $defaultPaginator;
             $cities = $defaultCities;
         }
@@ -129,7 +133,7 @@ class GroundController extends Controller
     /**
      * Store newly registered ground.
      */
-    public function store(Request $request, \App\Services\ImageKitService $imageKit): RedirectResponse
+    public function store(Request $request, ImageKitService $imageKit): RedirectResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -157,40 +161,44 @@ class GroundController extends Controller
         // 1. Process multiple uploaded files (up to 5) with ImageKit Cloud
         if ($request->hasFile('photos')) {
             $uploadDir = public_path('uploads/grounds');
-            if (!file_exists($uploadDir)) {
+            if (! file_exists($uploadDir)) {
                 mkdir($uploadDir, 0775, true);
             }
 
             foreach ($request->file('photos') as $idx => $photoFile) {
-                if ($idx >= 5) break;
+                if ($idx >= 5) {
+                    break;
+                }
                 if ($photoFile && $photoFile->isValid()) {
                     $ext = $photoFile->getClientOriginalExtension() ?: 'jpg';
-                    $cloudUrl = $imageKit->upload($photoFile, '/cricapp/grounds', 'ground_' . Auth::id() . '_' . time() . '_' . $idx . '.' . $ext);
+                    $cloudUrl = $imageKit->upload($photoFile, '/cricapp/grounds', 'ground_'.Auth::id().'_'.time().'_'.$idx.'.'.$ext);
                     if ($cloudUrl) {
                         $images[] = $cloudUrl;
                     } else {
-                        $filename = 'ground_' . Auth::id() . '_' . time() . '_' . $idx . '.' . $ext;
+                        $filename = 'ground_'.Auth::id().'_'.time().'_'.$idx.'.'.$ext;
                         $photoFile->move($uploadDir, $filename);
-                        $images[] = asset('uploads/grounds/' . $filename);
+                        $images[] = asset('uploads/grounds/'.$filename);
                     }
                 }
             }
         }
 
         // 2. Process base64 photos (e.g. from drag & drop or client preview)
-        if (!empty($request->input('photos_base64')) && is_array($request->input('photos_base64'))) {
+        if (! empty($request->input('photos_base64')) && is_array($request->input('photos_base64'))) {
             foreach ($request->input('photos_base64') as $idx => $b64) {
-                if (count($images) >= 5) break;
-                if (!empty($b64) && str_starts_with($b64, 'data:image/')) {
-                    $cloudUrl = $imageKit->upload($b64, '/cricapp/grounds', 'ground_' . Auth::id() . '_' . time() . '_' . $idx . '.jpg');
+                if (count($images) >= 5) {
+                    break;
+                }
+                if (! empty($b64) && str_starts_with($b64, 'data:image/')) {
+                    $cloudUrl = $imageKit->upload($b64, '/cricapp/grounds', 'ground_'.Auth::id().'_'.time().'_'.$idx.'.jpg');
                     $images[] = $cloudUrl ?: $b64;
                 }
             }
         }
 
         // 3. Fallback to image_url if provided
-        if (!empty($validated['image_url']) && count($images) < 5) {
-            if (!in_array($validated['image_url'], $images)) {
+        if (! empty($validated['image_url']) && count($images) < 5) {
+            if (! in_array($validated['image_url'], $images)) {
                 $images[] = $validated['image_url'];
             }
         }
@@ -218,7 +226,7 @@ class GroundController extends Controller
     /**
      * Update an existing ground.
      */
-    public function update(Request $request, Ground $ground, \App\Services\ImageKitService $imageKit): RedirectResponse
+    public function update(Request $request, Ground $ground, ImageKitService $imageKit): RedirectResponse
     {
         if (Auth::id() !== $ground->user_id) {
             abort(403, 'Unauthorized. Only the creator/owner can edit this ground.');
@@ -249,7 +257,7 @@ class GroundController extends Controller
 
         // 0. Retain existing photos that user didn't remove
         $images = $request->input('existing_photos', []);
-        if (!is_array($images)) {
+        if (! is_array($images)) {
             $images = [];
         }
         $images = array_values(array_filter($images));
@@ -257,40 +265,44 @@ class GroundController extends Controller
         // 1. Process multiple newly uploaded files (up to total 5) with ImageKit Cloud
         if ($request->hasFile('photos')) {
             $uploadDir = public_path('uploads/grounds');
-            if (!file_exists($uploadDir)) {
+            if (! file_exists($uploadDir)) {
                 mkdir($uploadDir, 0775, true);
             }
 
             foreach ($request->file('photos') as $idx => $photoFile) {
-                if (count($images) >= 5) break;
+                if (count($images) >= 5) {
+                    break;
+                }
                 if ($photoFile && $photoFile->isValid()) {
                     $ext = $photoFile->getClientOriginalExtension() ?: 'jpg';
-                    $cloudUrl = $imageKit->upload($photoFile, '/cricapp/grounds', 'ground_' . Auth::id() . '_' . time() . '_' . $idx . '.' . $ext);
+                    $cloudUrl = $imageKit->upload($photoFile, '/cricapp/grounds', 'ground_'.Auth::id().'_'.time().'_'.$idx.'.'.$ext);
                     if ($cloudUrl) {
                         $images[] = $cloudUrl;
                     } else {
-                        $filename = 'ground_' . Auth::id() . '_' . time() . '_' . $idx . '.' . $ext;
+                        $filename = 'ground_'.Auth::id().'_'.time().'_'.$idx.'.'.$ext;
                         $photoFile->move($uploadDir, $filename);
-                        $images[] = asset('uploads/grounds/' . $filename);
+                        $images[] = asset('uploads/grounds/'.$filename);
                     }
                 }
             }
         }
 
         // 2. Process base64 photos
-        if (!empty($request->input('photos_base64')) && is_array($request->input('photos_base64'))) {
+        if (! empty($request->input('photos_base64')) && is_array($request->input('photos_base64'))) {
             foreach ($request->input('photos_base64') as $idx => $b64) {
-                if (count($images) >= 5) break;
-                if (!empty($b64) && str_starts_with($b64, 'data:image/')) {
-                    $cloudUrl = $imageKit->upload($b64, '/cricapp/grounds', 'ground_' . Auth::id() . '_' . time() . '_' . count($images) . '.jpg');
+                if (count($images) >= 5) {
+                    break;
+                }
+                if (! empty($b64) && str_starts_with($b64, 'data:image/')) {
+                    $cloudUrl = $imageKit->upload($b64, '/cricapp/grounds', 'ground_'.Auth::id().'_'.time().'_'.count($images).'.jpg');
                     $images[] = $cloudUrl ?: $b64;
                 }
             }
         }
 
         // 3. Fallback to image_url if provided and under limit
-        if (!empty($validated['image_url']) && count($images) < 5) {
-            if (!in_array($validated['image_url'], $images)) {
+        if (! empty($validated['image_url']) && count($images) < 5) {
+            if (! in_array($validated['image_url'], $images)) {
                 $images[] = $validated['image_url'];
             }
         }
@@ -301,7 +313,7 @@ class GroundController extends Controller
         $ground->update($validated);
 
         try {
-            \Illuminate\Support\Facades\Cache::forget('grounds_cities_list');
+            Cache::forget('grounds_cities_list');
         } catch (\Throwable $e) {
             // ignore
         }
@@ -316,8 +328,8 @@ class GroundController extends Controller
     {
         $ground->load([
             'user',
-            'bookings' => fn($q) => $q->where('booking_date', '>=', now()->toDateString()),
-            'matches' => fn($q) => $q->with('scores')->latest('match_date')->take(10),
+            'bookings' => fn ($q) => $q->where('booking_date', '>=', now()->toDateString()),
+            'matches' => fn ($q) => $q->with('scores')->latest('match_date')->take(10),
         ]);
         $hostedMatches = $ground->matches;
         $isOwner = Auth::check() && Auth::id() === $ground->user_id;
@@ -374,7 +386,7 @@ class GroundController extends Controller
         $isOwner = ($booking->ground->user_id === $userId);
         $isBooker = ($booking->user_id === $userId);
 
-        if (!$isOwner && !$isBooker) {
+        if (! $isOwner && ! $isBooker) {
             abort(403, 'Unauthorized');
         }
 
@@ -383,7 +395,7 @@ class GroundController extends Controller
         ]);
 
         // Booker can only cancel
-        if ($isBooker && !$isOwner && $validated['status'] !== 'cancelled') {
+        if ($isBooker && ! $isOwner && $validated['status'] !== 'cancelled') {
             abort(403, 'Unauthorized');
         }
 

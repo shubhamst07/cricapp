@@ -41,7 +41,7 @@ class AuthenticatedSessionController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Throwable $e) {
-            Log::error('Authentication error on /login: ' . $e->getMessage(), [
+            Log::error('Authentication error on /login: '.$e->getMessage(), [
                 'exception' => $e,
                 'email' => $request->input('email'),
             ]);
@@ -49,7 +49,7 @@ class AuthenticatedSessionController extends Controller
             return redirect()->back()
                 ->withInput($request->only('email', 'remember'))
                 ->withErrors([
-                    'email' => 'Server error while logging in: ' . $e->getMessage() . '. Please try again.'
+                    'email' => 'Server error while logging in: '.$e->getMessage().'. Please try again.',
                 ]);
         }
     }
@@ -66,7 +66,7 @@ class AuthenticatedSessionController extends Controller
 
             $request->session()->regenerateToken();
         } catch (\Throwable $e) {
-            Log::warning('Logout error: ' . $e->getMessage());
+            Log::warning('Logout error: '.$e->getMessage());
         }
 
         return redirect('/');
@@ -85,19 +85,19 @@ class AuthenticatedSessionController extends Controller
 
             $dbPath = database_path('database.sqlite');
             if (config('database.default') === 'sqlite') {
-                if (!file_exists($dbPath)) {
+                if (! file_exists($dbPath)) {
                     @mkdir(dirname($dbPath), 0777, true);
                     @touch($dbPath);
                     @chmod($dbPath, 0777);
                 }
             }
 
-            if (!Schema::hasTable('users') || !Schema::hasTable('sessions') || !Schema::hasTable('articles')) {
+            if (! Schema::hasTable('users') || ! Schema::hasTable('sessions') || ! Schema::hasTable('articles')) {
                 Artisan::call('migrate', ['--force' => true]);
             }
             @touch($flag);
         } catch (\Throwable $e) {
-            Log::warning('Auto-migration in AuthenticatedSessionController: ' . $e->getMessage());
+            Log::warning('Auto-migration in AuthenticatedSessionController: '.$e->getMessage());
         }
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\CricketDataService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,13 +30,13 @@ class Score extends Model
         'overs' => 'string',
     ];
 
-     public function match(): BelongsTo
-     {
-         return $this->belongsTo(CricketMatch::class);
-     }
+    public function match(): BelongsTo
+    {
+        return $this->belongsTo(CricketMatch::class);
+    }
 
-     public function getFormattedOversAttribute(): string
-     {
-         return \App\Services\CricketDataService::normalizeCricketOvers($this->overs) ?: ($this->overs ?: '0.0');
-     }
+    public function getFormattedOversAttribute(): string
+    {
+        return CricketDataService::normalizeCricketOvers($this->overs) ?: ($this->overs ?: '0.0');
+    }
 }

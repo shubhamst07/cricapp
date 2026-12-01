@@ -15,7 +15,7 @@ class IndexNowService
     {
         $key = trim((string) config('services.indexnow.key', ''));
         $baseUrl = rtrim((string) config('app.url', 'https://www.cricapp.in'), '/');
-        if ($key === '' || !Str::startsWith($baseUrl, 'http') || empty($urls)) {
+        if ($key === '' || ! Str::startsWith($baseUrl, 'http') || empty($urls)) {
             return false;
         }
 
@@ -47,7 +47,8 @@ class IndexNowService
 
             return $resp->successful();
         } catch (\Throwable $e) {
-            Log::debug('IndexNow ping skipped: ' . $e->getMessage());
+            Log::debug('IndexNow ping skipped: '.$e->getMessage());
+
             return false;
         }
     }

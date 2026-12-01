@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
+use App\Models\AutoReelJob;
+use App\Models\CricketMatch;
 use App\Services\AutoReelGeneratorService;
 use App\Services\ReelScriptService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Str;
 
 class AutoReelController extends Controller
 {
@@ -22,11 +23,11 @@ class AutoReelController extends Controller
     public function index(Request $request)
     {
         $this->authorizeAdmin();
-        
-        $recentJobs = \App\Models\AutoReelJob::latest()->take(20)->get();
-        $recentArticles = \App\Models\Article::latest()->take(20)->get(['id', 'title', 'slug']);
-        $recentMatches = \App\Models\CricketMatch::with(['teamA', 'teamB'])->latest()->take(20)->get(['id', 'team_a_id', 'team_b_id', 'match_date']);
-        
+
+        $recentJobs = AutoReelJob::latest()->take(20)->get();
+        $recentArticles = Article::latest()->take(20)->get(['id', 'title', 'slug']);
+        $recentMatches = CricketMatch::with(['teamA', 'teamB'])->latest()->take(20)->get(['id', 'team_a_id', 'team_b_id', 'match_date']);
+
         // Pre-compute shot type suggestions for recent articles/matches
         $articleSuggestions = [];
         foreach ($recentArticles as $article) {
@@ -38,18 +39,18 @@ class AutoReelController extends Controller
             ];
             $articleSuggestions[$article->id] = $this->generator->getShotTypeReason($content, 'highlight');
         }
-        
+
         $matchSuggestions = [];
         foreach ($recentMatches as $match) {
             $content = [
-                'title' => $match->teamA->name . ' vs ' . $match->teamB->name,
+                'title' => $match->teamA->name.' vs '.$match->teamB->name,
                 'excerpt' => $match->status_text ?? '',
                 'content' => '',
                 'match_data' => [],
             ];
             $matchSuggestions[$match->id] = $this->generator->getShotTypeReason($content, 'highlight');
         }
-        
+
         return view('reels.auto', [
             'recentJobs' => $recentJobs,
             'recentArticles' => $recentArticles,
@@ -68,7 +69,7 @@ class AutoReelController extends Controller
     public function generate(Request $request)
     {
         $this->authorizeAdmin();
-        
+
         $validated = $request->validate([
             'source_type' => 'required|in:article,match,topic,custom',
             'source_id' => 'nullable|integer',
@@ -84,7 +85,7 @@ class AutoReelController extends Controller
             'platforms' => 'nullable|array',
             'platforms.*' => 'in:instagram,youtube',
         ]);
-        
+
         // Set defaults
         $input = array_merge([
             'source_type' => $validated['source_type'],
@@ -100,12 +101,12 @@ class AutoReelController extends Controller
             'custom_title' => $validated['custom_title'] ?? null,
             'custom_content' => $validated['custom_content'] ?? null,
         ]);
-        
+
         // Generate reel
         $result = $this->generator->generateReel($input);
-        
+
         // Save job record
-        $job = \App\Models\AutoReelJob::create([
+        $job = AutoReelJob::create([
             'job_id' => $result['job_id'],
             'user_id' => Auth::id(),
             'input' => $input,
@@ -117,7 +118,7 @@ class AutoReelController extends Controller
             'render_job_id' => $result['render_job_id'] ?? null,
             'error_message' => $result['message'] ?? null,
         ]);
-        
+
         if ($request->expectsJson()) {
             return response()->json([
                 'status' => 'success',
@@ -125,9 +126,9 @@ class AutoReelController extends Controller
                 'result' => $result,
             ]);
         }
-        
+
         return redirect()->route('reels.auto.show', $job->job_id)
-            ->with('success', 'Reel generation started! Job ID: ' . $job->job_id);
+            ->with('success', 'Reel generation started! Job ID: '.$job->job_id);
     }
 
     /**
@@ -136,9 +137,9 @@ class AutoReelController extends Controller
     public function show(string $jobId)
     {
         $this->authorizeAdmin();
-        
-        $job = \App\Models\AutoReelJob::where('job_id', $jobId)->firstOrFail();
-        
+
+        $job = AutoReelJob::where('job_id', $jobId)->firstOrFail();
+
         return view('reels.auto_show', [
             'job' => $job,
             'shotTypes' => $this->getShotTypes(),
@@ -152,9 +153,9 @@ class AutoReelController extends Controller
     public function status(string $jobId)
     {
         $this->authorizeAdmin();
-        
-        $job = \App\Models\AutoReelJob::where('job_id', $jobId)->firstOrFail();
-        
+
+        $job = AutoReelJob::where('job_id', $jobId)->firstOrFail();
+
         // Check render job status if exists
         $renderStatus = null;
         if ($job->render_job_id) {
@@ -163,7 +164,7 @@ class AutoReelController extends Controller
                 $job->update(['status' => $renderStatus]);
             }
         }
-        
+
         return response()->json([
             'job_id' => $job->job_id,
             'status' => $job->status,
@@ -180,11 +181,11 @@ class AutoReelController extends Controller
     public function retry(string $jobId)
     {
         $this->authorizeAdmin();
-        
-        $job = \App\Models\AutoReelJob::where('job_id', $jobId)->firstOrFail();
-        
+
+        $job = AutoReelJob::where('job_id', $jobId)->firstOrFail();
+
         $result = $this->generator->generateReel($job->input);
-        
+
         $job->update([
             'job_id' => $result['job_id'],
             'status' => $result['status'],
@@ -196,7 +197,7 @@ class AutoReelController extends Controller
             'error_message' => $result['message'] ?? null,
             'progress' => 0,
         ]);
-        
+
         return response()->json(['status' => 'success', 'job' => $job]);
     }
 
@@ -206,33 +207,33 @@ class AutoReelController extends Controller
     public function publish(Request $request, string $jobId)
     {
         $this->authorizeAdmin();
-        
-        $job = \App\Models\AutoReelJob::where('job_id', $jobId)->firstOrFail();
-        
-        if (!$job->video_url) {
+
+        $job = AutoReelJob::where('job_id', $jobId)->firstOrFail();
+
+        if (! $job->video_url) {
             return response()->json(['status' => 'error', 'message' => 'Video not ready'], 422);
         }
-        
+
         $validated = $request->validate([
             'platforms' => 'required|array|min:1',
             'platforms.*' => 'in:instagram,youtube',
             'caption' => 'nullable|string',
             'privacy' => 'nullable|in:public,unlisted,private',
         ]);
-        
+
         // Dispatch publish job
         // PublishReelJob::dispatch($job, $validated);
-        
+
         return response()->json(['status' => 'success', 'message' => 'Publish queued']);
     }
 
     /**
      * Quick generate from article.
      */
-    public function fromArticle(\App\Models\Article $article)
+    public function fromArticle(Article $article)
     {
         $this->authorizeAdmin();
-        
+
         $result = $this->generator->generateReel([
             'source_type' => 'article',
             'source_id' => $article->id,
@@ -241,17 +242,17 @@ class AutoReelController extends Controller
             'style' => 'highlight',
             'language' => 'hinglish',
         ]);
-        
+
         return response()->json($result);
     }
 
     /**
      * Quick generate from match.
      */
-    public function fromMatch(\App\Models\CricketMatch $match)
+    public function fromMatch(CricketMatch $match)
     {
         $this->authorizeAdmin();
-        
+
         $result = $this->generator->generateReel([
             'source_type' => 'match',
             'source_id' => $match->id,
@@ -260,7 +261,7 @@ class AutoReelController extends Controller
             'style' => 'highlight',
             'language' => 'hinglish',
         ]);
-        
+
         return response()->json($result);
     }
 
@@ -297,7 +298,7 @@ class AutoReelController extends Controller
 
     private function authorizeAdmin(): void
     {
-        if (!Auth::check() || !(Auth::user()->is_admin ?? false)) {
+        if (! Auth::check() || ! (Auth::user()->is_admin ?? false)) {
             abort(403, 'Admin only');
         }
     }

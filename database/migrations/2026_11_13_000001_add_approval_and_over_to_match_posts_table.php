@@ -12,13 +12,13 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('match_posts', function (Blueprint $table) {
-            if (!Schema::hasColumn('match_posts', 'is_approved')) {
+            if (! Schema::hasColumn('match_posts', 'is_approved')) {
                 $table->boolean('is_approved')->default(false)->index();
             }
-            if (!Schema::hasColumn('match_posts', 'over_metric')) {
+            if (! Schema::hasColumn('match_posts', 'over_metric')) {
                 $table->string('over_metric')->nullable()->index();
             }
-            if (!Schema::hasColumn('match_posts', 'ball_metric')) {
+            if (! Schema::hasColumn('match_posts', 'ball_metric')) {
                 $table->decimal('ball_metric', 6, 2)->nullable()->index();
             }
         });

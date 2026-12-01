@@ -44,10 +44,11 @@ class MediaMtxCommand extends Command
             return $this->stopProcess($pidFile);
         }
 
-        if ($this->option('install') || !file_exists($binPath)) {
+        if ($this->option('install') || ! file_exists($binPath)) {
             $this->info('Downloading MediaMTX binary...');
-            if (!$this->installBinary($binDir, $binPath)) {
+            if (! $this->installBinary($binDir, $binPath)) {
                 $this->error('Failed to install MediaMTX. Please check network connectivity.');
+
                 return 1;
             }
         }
@@ -56,11 +57,11 @@ class MediaMtxCommand extends Command
             return $this->startDaemon($binPath, $configPath, $pidFile, $logFile);
         }
 
-        $this->info("Starting MediaMTX WebRTC & HLS Server in foreground...");
+        $this->info('Starting MediaMTX WebRTC & HLS Server in foreground...');
         $this->info("Config: {$configPath}");
-        $this->info("WebRTC WHIP/WHEP: http://0.0.0.0:" . config('services.mediamtx.webrtc_port', 8889));
-        $this->info("HLS: http://0.0.0.0:" . config('services.mediamtx.hls_port', 8888));
-        $this->info("RTMP: rtmp://0.0.0.0:" . config('services.mediamtx.rtmp_port', 1935));
+        $this->info('WebRTC WHIP/WHEP: http://0.0.0.0:'.config('services.mediamtx.webrtc_port', 8889));
+        $this->info('HLS: http://0.0.0.0:'.config('services.mediamtx.hls_port', 8888));
+        $this->info('RTMP: rtmp://0.0.0.0:'.config('services.mediamtx.rtmp_port', 1935));
 
         $proc = new Process([$binPath, $configPath]);
         $proc->setTimeout(null);
@@ -77,6 +78,7 @@ class MediaMtxCommand extends Command
             $pid = (int) trim(file_get_contents($pidFile));
             if ($pid > 0 && posix_kill($pid, 0)) {
                 $this->info("MediaMTX is running (PID: {$pid})");
+
                 return 0;
             }
             @unlink($pidFile);
@@ -84,12 +86,14 @@ class MediaMtxCommand extends Command
 
         // Fallback check by process name
         exec('pgrep -x mediamtx', $pids);
-        if (!empty($pids)) {
-            $this->info("MediaMTX is running (PID: " . implode(', ', $pids) . ")");
+        if (! empty($pids)) {
+            $this->info('MediaMTX is running (PID: '.implode(', ', $pids).')');
+
             return 0;
         }
 
         $this->warn('MediaMTX is not running.');
+
         return 1;
     }
 
@@ -109,10 +113,12 @@ class MediaMtxCommand extends Command
         exec('pkill -f bin/mediamtx 2>/dev/null', $out, $code);
         if ($code === 0 || $killed) {
             $this->info('MediaMTX stopped.');
+
             return 0;
         }
 
         $this->info('No running MediaMTX process found.');
+
         return 0;
     }
 
@@ -120,6 +126,7 @@ class MediaMtxCommand extends Command
     {
         if ($this->checkStatus($pidFile) === 0) {
             $this->warn('MediaMTX is already running.');
+
             return 0;
         }
 
@@ -136,16 +143,18 @@ class MediaMtxCommand extends Command
 
         if ($this->checkStatus($pidFile) === 0) {
             $this->info("MediaMTX started in background. Logs: {$logFile}");
+
             return 0;
         }
 
-        $this->error('Failed to start MediaMTX background process. Check ' . $logFile);
+        $this->error('Failed to start MediaMTX background process. Check '.$logFile);
+
         return 1;
     }
 
     protected function installBinary(string $binDir, string $binPath): bool
     {
-        if (!is_dir($binDir)) {
+        if (! is_dir($binDir)) {
             mkdir($binDir, 0755, true);
         }
 
@@ -161,16 +170,16 @@ class MediaMtxCommand extends Command
         $version = 'v1.21.4';
         $url = "https://github.com/bluenviron/mediamtx/releases/download/{$version}/mediamtx_{$version}_{$target}.tar.gz";
 
-        $tempTar = sys_get_temp_dir() . '/mediamtx_' . time() . '.tar.gz';
-        
+        $tempTar = sys_get_temp_dir().'/mediamtx_'.time().'.tar.gz';
+
         // Try curl first
-        exec("curl -s -L -A 'Mozilla/5.0' " . escapeshellarg($url) . " -o " . escapeshellarg($tempTar), $out, $code);
-        if ($code !== 0 || !file_exists($tempTar) || filesize($tempTar) < 10000) {
+        exec("curl -s -L -A 'Mozilla/5.0' ".escapeshellarg($url).' -o '.escapeshellarg($tempTar), $out, $code);
+        if ($code !== 0 || ! file_exists($tempTar) || filesize($tempTar) < 10000) {
             $opts = [
                 'http' => [
                     'method' => 'GET',
-                    'header' => "User-Agent: Mozilla/5.0 (LiveCricket MediaMTX Installer)\r\n"
-                ]
+                    'header' => "User-Agent: Mozilla/5.0 (LiveCricket MediaMTX Installer)\r\n",
+                ],
             ];
             $context = stream_context_create($opts);
             $content = @file_get_contents($url, false, $context);
@@ -179,17 +188,18 @@ class MediaMtxCommand extends Command
             }
         }
 
-        if (!file_exists($tempTar) || filesize($tempTar) < 10000) {
+        if (! file_exists($tempTar) || filesize($tempTar) < 10000) {
             return false;
         }
 
         // Extract using tar
-        exec("tar -xzf " . escapeshellarg($tempTar) . " -C " . escapeshellarg($binDir) . " mediamtx", $out, $code);
+        exec('tar -xzf '.escapeshellarg($tempTar).' -C '.escapeshellarg($binDir).' mediamtx', $out, $code);
         @unlink($tempTar);
 
         if (file_exists($binPath)) {
             chmod($binPath, 0755);
             $this->info("MediaMTX {$version} installed successfully at {$binPath}");
+
             return true;
         }
 

@@ -45,7 +45,7 @@ class PlayerDataService
                 || str_contains($teams, $q)
                 || in_array($q, $aliases);
 
-            if (!$matched) {
+            if (! $matched) {
                 // Check word tokens (e.g. "virat" or "kohli")
                 $tokens = explode(' ', $q);
                 foreach ($tokens as $token) {
@@ -64,12 +64,12 @@ class PlayerDataService
                     'role' => $p['role'],
                     'batting_style' => $p['batting_style'],
                     'bowling_style' => $p['bowling_style'],
-                    'avatar' => $p['avatar'] ?? "https://ui-avatars.com/api/?name=" . urlencode($p['name']) . "&background=0D8ABC&color=fff&size=200",
+                    'avatar' => $p['avatar'] ?? 'https://ui-avatars.com/api/?name='.urlencode($p['name']).'&background=0D8ABC&color=fff&size=200',
                     'source' => 'international',
-                    'highlights' => $p['highlights'] ?? ($p['role'] . ' • ' . $p['country']),
+                    'highlights' => $p['highlights'] ?? ($p['role'].' • '.$p['country']),
                     'slug' => Str::slug($p['name']),
                 ];
-                $seenIds['intl_' . $id] = true;
+                $seenIds['intl_'.$id] = true;
             }
         }
 
@@ -82,8 +82,8 @@ class PlayerDataService
                 ->get();
 
             foreach ($localUsers as $user) {
-                $uid = 'user_' . $user->id;
-                if (!isset($seenIds[$uid])) {
+                $uid = 'user_'.$user->id;
+                if (! isset($seenIds[$uid])) {
                     $results[] = [
                         'id' => (string) $user->id,
                         'name' => $user->name,
@@ -91,9 +91,9 @@ class PlayerDataService
                         'role' => $user->player_role ?? 'All-Rounder',
                         'batting_style' => $user->batting_style ?? 'Right Handed Bat',
                         'bowling_style' => $user->bowling_style ?? 'Right Arm Medium',
-                        'avatar' => $user->avatar_url ?? ("https://ui-avatars.com/api/?name=" . urlencode($user->name) . "&background=4f46e5&color=fff"),
+                        'avatar' => $user->avatar_url ?? ('https://ui-avatars.com/api/?name='.urlencode($user->name).'&background=4f46e5&color=fff'),
                         'source' => 'local_club',
-                        'highlights' => "Local Club • " . ((int) $user->matches_played) . " matches • " . ((int) $user->total_runs) . " runs",
+                        'highlights' => 'Local Club • '.((int) $user->matches_played).' matches • '.((int) $user->total_runs).' runs',
                         'slug' => Str::slug($user->name),
                     ];
                     $seenIds[$uid] = true;
@@ -114,16 +114,16 @@ class PlayerDataService
 
             foreach ($pastPlayers as $mp) {
                 $cleanName = trim($mp->player_name);
-                $key = 'mp_' . strtolower($cleanName);
-                if (!isset($seenIds[$key])) {
+                $key = 'mp_'.strtolower($cleanName);
+                if (! isset($seenIds[$key])) {
                     $results[] = [
-                        'id' => 'mp_' . md5($cleanName),
+                        'id' => 'mp_'.md5($cleanName),
                         'name' => $cleanName,
                         'country' => 'Grassroots Cricket',
                         'role' => $mp->player_role ?: 'All-Rounder',
                         'batting_style' => 'Right Handed Bat',
                         'bowling_style' => 'Right Arm Medium',
-                        'avatar' => "https://ui-avatars.com/api/?name=" . urlencode($cleanName) . "&background=10b981&color=fff",
+                        'avatar' => 'https://ui-avatars.com/api/?name='.urlencode($cleanName).'&background=10b981&color=fff',
                         'source' => 'grassroots',
                         'highlights' => 'Grassroots League Player',
                         'slug' => Str::slug($cleanName),
@@ -143,12 +143,13 @@ class PlayerDataService
      */
     public function getProfile(string $playerId, string $name = ''): array
     {
-        $cacheKey = "player_profile_v3_{$playerId}_" . Str::slug($name);
+        $cacheKey = "player_profile_v3_{$playerId}_".Str::slug($name);
+
         return Cache::remember($cacheKey, 3600, function () use ($playerId, $name) {
             $stars = $this->getInternationalStarsDatabase();
             $star = $stars[$playerId] ?? null;
 
-            if (!$star && !empty($name)) {
+            if (! $star && ! empty($name)) {
                 $nameClean = strtolower(trim($name));
                 foreach ($stars as $sId => $s) {
                     if (strtolower($s['name']) === $nameClean || str_contains(strtolower($s['name']), $nameClean)) {
@@ -163,9 +164,10 @@ class PlayerDataService
             if ($star) {
                 $formatted = $this->formatStarProfile($playerId, $star);
                 $formatted['active_matches'] = $this->findPlayerMatches($star['country'] ?? '', $star['name'] ?? '');
+
                 return [
                     'status' => 'success',
-                    'data' => $formatted
+                    'data' => $formatted,
                 ];
             }
 
@@ -177,12 +179,13 @@ class PlayerDataService
                     ]);
                     if ($response->successful()) {
                         $json = $response->json();
-                        if (($json['status'] ?? '') === 'success' && !empty($json['data'])) {
+                        if (($json['status'] ?? '') === 'success' && ! empty($json['data'])) {
                             $data = $json['data'];
                             $data['batting_career'] = $this->normalizeCricbuzzStats($data['batting_career'] ?? []);
                             $data['bowling_career'] = $this->normalizeCricbuzzStats($data['bowling_career'] ?? []);
                             $country = $data['personal_info']['birth_place'] ?? $name;
                             $data['active_matches'] = $this->findPlayerMatches($country, $data['name'] ?? $name);
+
                             return [
                                 'status' => 'success',
                                 'data' => $data,
@@ -201,6 +204,7 @@ class PlayerDataService
                     if ($user) {
                         $userProfile = $this->formatUserProfile($user);
                         $userProfile['active_matches'] = $this->findPlayerMatches('local', $user->name);
+
                         return [
                             'status' => 'success',
                             'data' => $userProfile,
@@ -213,12 +217,13 @@ class PlayerDataService
 
             // Fallback generic profile
             $displayName = $name ?: 'Cricket Player';
+
             return [
                 'status' => 'success',
                 'data' => [
                     'id' => $playerId,
                     'name' => $displayName,
-                    'image' => "https://ui-avatars.com/api/?name=" . urlencode($displayName) . "&background=0D8ABC&color=fff&size=200",
+                    'image' => 'https://ui-avatars.com/api/?name='.urlencode($displayName).'&background=0D8ABC&color=fff&size=200',
                     'personal_info' => [
                         'role' => 'All-Rounder',
                         'batting_style' => 'Right Handed Bat',
@@ -230,17 +235,17 @@ class PlayerDataService
                         'stats' => [
                             ['format' => 'T20', 'matches' => 12, 'innings' => 10, 'runs' => 240, 'highest_score' => '54*', 'average' => 30.0, 'strike_rate' => 135.5, 'hundreds' => 0, 'fifties' => 1, 'fours' => 22, 'sixes' => 8],
                             ['format' => 'ODI', 'matches' => 8, 'innings' => 7, 'runs' => 180, 'highest_score' => '48', 'average' => 25.7, 'strike_rate' => 88.0, 'hundreds' => 0, 'fifties' => 0, 'fours' => 18, 'sixes' => 3],
-                        ]
+                        ],
                     ],
                     'bowling_career' => [
                         'formats' => ['T20', 'ODI'],
                         'stats' => [
                             ['format' => 'T20', 'matches' => 12, 'balls' => 120, 'runs' => 150, 'wickets' => 8, 'best_bowling' => '3/22', 'economy' => 7.5, 'average' => 18.7],
                             ['format' => 'ODI', 'matches' => 8, 'balls' => 240, 'runs' => 210, 'wickets' => 7, 'best_bowling' => '2/35', 'economy' => 5.25, 'average' => 30.0],
-                        ]
+                        ],
                     ],
                     'active_matches' => $this->findPlayerMatches('', $displayName),
-                ]
+                ],
             ];
         });
     }
@@ -264,10 +269,10 @@ class PlayerDataService
                 $teams = array_map('strtolower', $m['teams'] ?? []);
 
                 $matchHit = false;
-                if (!empty($pLower) && (str_contains($name, $pLower) || str_contains($series, $pLower))) {
+                if (! empty($pLower) && (str_contains($name, $pLower) || str_contains($series, $pLower))) {
                     $matchHit = true;
                 }
-                if (!$matchHit && !empty($cLower) && $cLower !== 'n/a') {
+                if (! $matchHit && ! empty($cLower) && $cLower !== 'n/a') {
                     if (str_contains($name, $cLower) || str_contains($series, $cLower) || in_array($cLower, $teams)) {
                         $matchHit = true;
                     }
@@ -298,7 +303,7 @@ class PlayerDataService
      */
     public function normalizeCricbuzzStats(array $career): array
     {
-        if (empty($career['stats']) || !is_array($career['stats'])) {
+        if (empty($career['stats']) || ! is_array($career['stats'])) {
             return ['formats' => [], 'stats' => []];
         }
 
@@ -311,7 +316,7 @@ class PlayerDataService
         $formats = [];
         foreach ($rawFormats as $f) {
             $fTrim = trim((string) $f);
-            if ($fTrim !== '' && !in_array(strtolower($fTrim), ['format', 'stat', 'stats', 'career'])) {
+            if ($fTrim !== '' && ! in_array(strtolower($fTrim), ['format', 'stat', 'stats', 'career'])) {
                 $formats[] = $fTrim;
             }
         }
@@ -333,6 +338,7 @@ class PlayerDataService
                         }
                     }
                 }
+
                 return $default;
             };
 
@@ -385,7 +391,7 @@ class PlayerDataService
         return [
             'id' => $id,
             'name' => $star['name'],
-            'image' => $star['avatar'] ?? "https://ui-avatars.com/api/?name=" . urlencode($star['name']) . "&background=0D8ABC&color=fff&size=200",
+            'image' => $star['avatar'] ?? 'https://ui-avatars.com/api/?name='.urlencode($star['name']).'&background=0D8ABC&color=fff&size=200',
             'personal_info' => [
                 'born' => $star['born'] ?? 'N/A',
                 'birth_place' => $star['birth_place'] ?? $star['country'],
@@ -400,12 +406,12 @@ class PlayerDataService
             'highlights' => $star['highlights'] ?? '',
             'batting_career' => $star['batting_career'] ?? [
                 'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
-                'stats' => []
+                'stats' => [],
             ],
             'bowling_career' => $star['bowling_career'] ?? [
                 'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
-                'stats' => []
-            ]
+                'stats' => [],
+            ],
         ];
     }
 
@@ -423,7 +429,7 @@ class PlayerDataService
         return [
             'id' => (string) $user->id,
             'name' => $user->name,
-            'image' => $user->avatar_url ?? ("https://ui-avatars.com/api/?name=" . urlencode($user->name) . "&background=4f46e5&color=fff"),
+            'image' => $user->avatar_url ?? ('https://ui-avatars.com/api/?name='.urlencode($user->name).'&background=4f46e5&color=fff'),
             'personal_info' => [
                 'born' => 'Registered Member',
                 'birth_place' => $user->city ?? 'India',
@@ -450,8 +456,8 @@ class PlayerDataService
                         'fifties' => (int) $user->fifties,
                         'fours' => round($runs * 0.12),
                         'sixes' => round($runs * 0.05),
-                    ]
-                ]
+                    ],
+                ],
             ],
             'bowling_career' => [
                 'formats' => ['Club Matches'],
@@ -465,9 +471,9 @@ class PlayerDataService
                         'best_bowling' => $user->best_bowling ?: '3/15',
                         'economy' => (float) $user->economy_rate ?: 6.8,
                         'average' => $wickets > 0 ? round(($wickets * 18) / $wickets, 1) : 0,
-                    ]
-                ]
-            ]
+                    ],
+                ],
+            ],
         ];
     }
 
@@ -501,7 +507,7 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 295, 'innings' => 283, 'runs' => 13906, 'highest_score' => '183', 'average' => 58.18, 'strike_rate' => 93.54, 'hundreds' => 50, 'fifties' => 72, 'fours' => 1302, 'sixes' => 151],
                         ['format' => 'T20I', 'matches' => 125, 'innings' => 117, 'runs' => 4188, 'highest_score' => '122*', 'average' => 48.69, 'strike_rate' => 137.04, 'hundreds' => 1, 'fifties' => 38, 'fours' => 369, 'sixes' => 124],
                         ['format' => 'IPL', 'matches' => 252, 'innings' => 244, 'runs' => 8004, 'highest_score' => '113*', 'average' => 38.66, 'strike_rate' => 131.97, 'hundreds' => 8, 'fifties' => 55, 'fours' => 705, 'sixes' => 272],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -510,8 +516,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 295, 'balls' => 662, 'runs' => 680, 'wickets' => 5, 'best_bowling' => '1/15', 'economy' => 6.16, 'average' => 136.0],
                         ['format' => 'T20I', 'matches' => 125, 'balls' => 152, 'runs' => 204, 'wickets' => 4, 'best_bowling' => '1/13', 'economy' => 8.05, 'average' => 51.0],
                         ['format' => 'IPL', 'matches' => 252, 'balls' => 251, 'runs' => 368, 'wickets' => 4, 'best_bowling' => '2/25', 'economy' => 8.79, 'average' => 92.0],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Rohit Sharma
@@ -538,7 +544,7 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 265, 'innings' => 257, 'runs' => 10866, 'highest_score' => '264', 'average' => 49.16, 'strike_rate' => 92.43, 'hundreds' => 31, 'fifties' => 57, 'fours' => 1014, 'sixes' => 331],
                         ['format' => 'T20I', 'matches' => 159, 'innings' => 151, 'runs' => 4231, 'highest_score' => '121*', 'average' => 32.05, 'strike_rate' => 140.89, 'hundreds' => 5, 'fifties' => 32, 'fours' => 383, 'sixes' => 205],
                         ['format' => 'IPL', 'matches' => 257, 'innings' => 252, 'runs' => 6628, 'highest_score' => '109*', 'average' => 29.72, 'strike_rate' => 131.14, 'hundreds' => 2, 'fifties' => 43, 'fours' => 599, 'sixes' => 280],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -547,8 +553,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 265, 'balls' => 593, 'runs' => 515, 'wickets' => 9, 'best_bowling' => '2/27', 'economy' => 5.21, 'average' => 57.2],
                         ['format' => 'T20I', 'matches' => 159, 'balls' => 68, 'runs' => 114, 'wickets' => 1, 'best_bowling' => '1/22', 'economy' => 10.05, 'average' => 114.0],
                         ['format' => 'IPL', 'matches' => 257, 'balls' => 383, 'runs' => 500, 'wickets' => 15, 'best_bowling' => '4/6', 'economy' => 7.83, 'average' => 33.3],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // MS Dhoni
@@ -575,14 +581,14 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 350, 'innings' => 297, 'runs' => 10773, 'highest_score' => '183*', 'average' => 50.57, 'strike_rate' => 87.56, 'hundreds' => 10, 'fifties' => 73, 'fours' => 826, 'sixes' => 229],
                         ['format' => 'T20I', 'matches' => 98, 'innings' => 85, 'runs' => 1617, 'highest_score' => '56', 'average' => 37.60, 'strike_rate' => 126.13, 'hundreds' => 0, 'fifties' => 2, 'fours' => 116, 'sixes' => 52],
                         ['format' => 'IPL', 'matches' => 264, 'innings' => 229, 'runs' => 5243, 'highest_score' => '84*', 'average' => 39.12, 'strike_rate' => 137.53, 'hundreds' => 0, 'fifties' => 24, 'fours' => 363, 'sixes' => 252],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
                     'stats' => [
                         ['format' => 'ODI', 'matches' => 350, 'balls' => 36, 'runs' => 31, 'wickets' => 1, 'best_bowling' => '1/14', 'economy' => 5.16, 'average' => 31.0],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Jasprit Bumrah
@@ -609,7 +615,7 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 89, 'innings' => 40, 'runs' => 85, 'highest_score' => '16', 'average' => 4.47, 'strike_rate' => 48.0, 'hundreds' => 0, 'fifties' => 0, 'fours' => 7, 'sixes' => 1],
                         ['format' => 'T20I', 'matches' => 70, 'innings' => 7, 'runs' => 8, 'highest_score' => '7', 'average' => 4.00, 'strike_rate' => 61.5, 'hundreds' => 0, 'fifties' => 0, 'fours' => 1, 'sixes' => 0],
                         ['format' => 'IPL', 'matches' => 133, 'innings' => 28, 'runs' => 69, 'highest_score' => '16', 'average' => 6.27, 'strike_rate' => 87.3, 'hundreds' => 0, 'fifties' => 0, 'fours' => 5, 'sixes' => 1],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -618,8 +624,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 89, 'balls' => 4744, 'runs' => 3631, 'wickets' => 149, 'best_bowling' => '6/19', 'economy' => 4.59, 'average' => 24.36],
                         ['format' => 'T20I', 'matches' => 70, 'balls' => 1521, 'runs' => 1591, 'wickets' => 89, 'best_bowling' => '3/7', 'economy' => 6.27, 'average' => 17.74],
                         ['format' => 'IPL', 'matches' => 133, 'balls' => 3088, 'runs' => 3760, 'wickets' => 165, 'best_bowling' => '5/10', 'economy' => 7.30, 'average' => 22.51],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Hardik Pandya
@@ -646,7 +652,7 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 86, 'innings' => 61, 'runs' => 1769, 'highest_score' => '92*', 'average' => 34.01, 'strike_rate' => 110.35, 'hundreds' => 0, 'fifties' => 11, 'fours' => 134, 'sixes' => 66],
                         ['format' => 'T20I', 'matches' => 106, 'innings' => 81, 'runs' => 1641, 'highest_score' => '71*', 'average' => 27.81, 'strike_rate' => 141.22, 'hundreds' => 0, 'fifties' => 4, 'fours' => 116, 'sixes' => 84],
                         ['format' => 'IPL', 'matches' => 137, 'innings' => 128, 'runs' => 2525, 'highest_score' => '91', 'average' => 28.69, 'strike_rate' => 146.03, 'hundreds' => 0, 'fifties' => 10, 'fours' => 193, 'sixes' => 139],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -655,8 +661,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 86, 'balls' => 3288, 'runs' => 3062, 'wickets' => 84, 'best_bowling' => '4/24', 'economy' => 5.58, 'average' => 36.45],
                         ['format' => 'T20I', 'matches' => 106, 'balls' => 1763, 'runs' => 2364, 'wickets' => 87, 'best_bowling' => '4/16', 'economy' => 8.04, 'average' => 27.17],
                         ['format' => 'IPL', 'matches' => 137, 'balls' => 1782, 'runs' => 2661, 'wickets' => 64, 'best_bowling' => '3/17', 'economy' => 8.96, 'average' => 41.57],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Babar Azam
@@ -683,14 +689,14 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 117, 'innings' => 114, 'runs' => 5729, 'highest_score' => '158', 'average' => 56.72, 'strike_rate' => 88.75, 'hundreds' => 19, 'fifties' => 32, 'fours' => 523, 'sixes' => 60],
                         ['format' => 'T20I', 'matches' => 123, 'innings' => 116, 'runs' => 4145, 'highest_score' => '122', 'average' => 41.03, 'strike_rate' => 129.08, 'hundreds' => 3, 'fifties' => 36, 'fours' => 440, 'sixes' => 72],
                         ['format' => 'PSL', 'matches' => 90, 'innings' => 88, 'runs' => 3504, 'highest_score' => '115', 'average' => 45.50, 'strike_rate' => 127.32, 'hundreds' => 2, 'fifties' => 33, 'fours' => 370, 'sixes' => 58],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I'],
                     'stats' => [
                         ['format' => 'Test', 'matches' => 55, 'balls' => 126, 'runs' => 77, 'wickets' => 2, 'best_bowling' => '1/1', 'economy' => 3.66, 'average' => 38.5],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Shubman Gill
@@ -717,8 +723,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 47, 'innings' => 47, 'runs' => 2328, 'highest_score' => '208', 'average' => 58.20, 'strike_rate' => 101.74, 'hundreds' => 6, 'fifties' => 13, 'fours' => 258, 'sixes' => 38],
                         ['format' => 'T20I', 'matches' => 21, 'innings' => 21, 'runs' => 578, 'highest_score' => '126*', 'average' => 30.42, 'strike_rate' => 139.27, 'hundreds' => 1, 'fifties' => 3, 'fours' => 57, 'sixes' => 21],
                         ['format' => 'IPL', 'matches' => 103, 'innings' => 100, 'runs' => 3216, 'highest_score' => '129', 'average' => 37.83, 'strike_rate' => 135.70, 'hundreds' => 4, 'fifties' => 20, 'fours' => 312, 'sixes' => 95],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Sachin Tendulkar
@@ -744,15 +750,15 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 200, 'innings' => 329, 'runs' => 15921, 'highest_score' => '248*', 'average' => 53.78, 'strike_rate' => 54.0, 'hundreds' => 51, 'fifties' => 68, 'fours' => 2058, 'sixes' => 69],
                         ['format' => 'ODI', 'matches' => 463, 'innings' => 452, 'runs' => 18426, 'highest_score' => '200*', 'average' => 44.83, 'strike_rate' => 86.23, 'hundreds' => 49, 'fifties' => 96, 'fours' => 2016, 'sixes' => 195],
                         ['format' => 'IPL', 'matches' => 78, 'innings' => 78, 'runs' => 2334, 'highest_score' => '100*', 'average' => 34.84, 'strike_rate' => 119.82, 'hundreds' => 1, 'fifties' => 13, 'fours' => 295, 'sixes' => 29],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'IPL'],
                     'stats' => [
                         ['format' => 'Test', 'matches' => 200, 'balls' => 4240, 'runs' => 2437, 'wickets' => 46, 'best_bowling' => '3/10', 'economy' => 3.45, 'average' => 52.97],
                         ['format' => 'ODI', 'matches' => 463, 'balls' => 8054, 'runs' => 6850, 'wickets' => 154, 'best_bowling' => '5/32', 'economy' => 5.10, 'average' => 44.48],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Pat Cummins
@@ -778,7 +784,7 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 62, 'innings' => 97, 'runs' => 1345, 'highest_score' => '64*', 'average' => 16.60, 'strike_rate' => 48.0, 'hundreds' => 0, 'fifties' => 3, 'fours' => 135, 'sixes' => 24],
                         ['format' => 'ODI', 'matches' => 88, 'innings' => 58, 'runs' => 480, 'highest_score' => '37', 'average' => 12.63, 'strike_rate' => 74.0, 'hundreds' => 0, 'fifties' => 0, 'fours' => 35, 'sixes' => 12],
                         ['format' => 'IPL', 'matches' => 58, 'innings' => 42, 'runs' => 515, 'highest_score' => '56*', 'average' => 18.39, 'strike_rate' => 151.47, 'hundreds' => 0, 'fifties' => 3, 'fours' => 38, 'sixes' => 34],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -786,8 +792,8 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 62, 'balls' => 13240, 'runs' => 6078, 'wickets' => 269, 'best_bowling' => '6/23', 'economy' => 2.75, 'average' => 22.59],
                         ['format' => 'ODI', 'matches' => 88, 'balls' => 4600, 'runs' => 3950, 'wickets' => 141, 'best_bowling' => '5/70', 'economy' => 5.15, 'average' => 28.01],
                         ['format' => 'IPL', 'matches' => 58, 'balls' => 1326, 'runs' => 1980, 'wickets' => 63, 'best_bowling' => '4/34', 'economy' => 8.95, 'average' => 31.42],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Travis Head
@@ -814,8 +820,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 69, 'innings' => 66, 'runs' => 2645, 'highest_score' => '154*', 'average' => 44.08, 'strike_rate' => 104.91, 'hundreds' => 6, 'fifties' => 16, 'fours' => 295, 'sixes' => 54],
                         ['format' => 'T20I', 'matches' => 38, 'innings' => 37, 'runs' => 1097, 'highest_score' => '91', 'average' => 33.24, 'strike_rate' => 159.21, 'hundreds' => 0, 'fifties' => 5, 'fours' => 124, 'sixes' => 52],
                         ['format' => 'IPL', 'matches' => 25, 'innings' => 25, 'runs' => 772, 'highest_score' => '102', 'average' => 35.09, 'strike_rate' => 183.37, 'hundreds' => 1, 'fifties' => 5, 'fours' => 88, 'sixes' => 42],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Rishabh Pant
@@ -842,8 +848,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 31, 'innings' => 27, 'runs' => 871, 'highest_score' => '125*', 'average' => 33.50, 'strike_rate' => 106.74, 'hundreds' => 1, 'fifties' => 5, 'fours' => 75, 'sixes' => 26],
                         ['format' => 'T20I', 'matches' => 76, 'innings' => 66, 'runs' => 1209, 'highest_score' => '65*', 'average' => 23.25, 'strike_rate' => 127.26, 'hundreds' => 0, 'fifties' => 3, 'fours' => 103, 'sixes' => 44],
                         ['format' => 'IPL', 'matches' => 111, 'innings' => 110, 'runs' => 3284, 'highest_score' => '128*', 'average' => 35.31, 'strike_rate' => 148.93, 'hundreds' => 1, 'fifties' => 18, 'fours' => 296, 'sixes' => 154],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Suryakumar Yadav
@@ -869,8 +875,8 @@ class PlayerDataService
                         ['format' => 'T20I', 'matches' => 74, 'innings' => 71, 'runs' => 2570, 'highest_score' => '117', 'average' => 42.83, 'strike_rate' => 169.41, 'hundreds' => 4, 'fifties' => 21, 'fours' => 236, 'sixes' => 144],
                         ['format' => 'ODI', 'matches' => 37, 'innings' => 35, 'runs' => 773, 'highest_score' => '72*', 'average' => 25.76, 'strike_rate' => 105.02, 'hundreds' => 0, 'fifties' => 4, 'fours' => 80, 'sixes' => 19],
                         ['format' => 'IPL', 'matches' => 150, 'innings' => 135, 'runs' => 3594, 'highest_score' => '103*', 'average' => 32.08, 'strike_rate' => 145.32, 'hundreds' => 2, 'fifties' => 24, 'fours' => 393, 'sixes' => 130],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Steve Smith
@@ -896,8 +902,8 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 109, 'innings' => 195, 'runs' => 9685, 'highest_score' => '239', 'average' => 56.97, 'strike_rate' => 53.50, 'hundreds' => 32, 'fifties' => 41, 'fours' => 1026, 'sixes' => 54],
                         ['format' => 'ODI', 'matches' => 158, 'innings' => 142, 'runs' => 5446, 'highest_score' => '164', 'average' => 43.91, 'strike_rate' => 87.35, 'hundreds' => 12, 'fifties' => 33, 'fours' => 497, 'sixes' => 45],
                         ['format' => 'IPL', 'matches' => 103, 'innings' => 93, 'runs' => 2485, 'highest_score' => '101', 'average' => 34.51, 'strike_rate' => 128.09, 'hundreds' => 1, 'fifties' => 11, 'fours' => 225, 'sixes' => 60],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Joe Root
@@ -923,8 +929,8 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 149, 'innings' => 272, 'runs' => 12754, 'highest_score' => '262', 'average' => 51.22, 'strike_rate' => 56.80, 'hundreds' => 35, 'fifties' => 64, 'fours' => 1342, 'sixes' => 44],
                         ['format' => 'ODI', 'matches' => 171, 'innings' => 160, 'runs' => 6522, 'highest_score' => '133*', 'average' => 47.60, 'strike_rate' => 86.72, 'hundreds' => 16, 'fifties' => 39, 'fours' => 523, 'sixes' => 48],
                         ['format' => 'T20I', 'matches' => 32, 'innings' => 30, 'runs' => 893, 'highest_score' => '90*', 'average' => 35.72, 'strike_rate' => 126.30, 'hundreds' => 0, 'fifties' => 5, 'fours' => 92, 'sixes' => 16],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Rashid Khan
@@ -950,7 +956,7 @@ class PlayerDataService
                         ['format' => 'T20I', 'matches' => 93, 'innings' => 58, 'runs' => 460, 'highest_score' => '48*', 'average' => 14.37, 'strike_rate' => 131.05, 'hundreds' => 0, 'fifties' => 0, 'fours' => 32, 'sixes' => 24],
                         ['format' => 'ODI', 'matches' => 105, 'innings' => 84, 'runs' => 1322, 'highest_score' => '60*', 'average' => 20.33, 'strike_rate' => 105.17, 'hundreds' => 0, 'fifties' => 5, 'fours' => 110, 'sixes' => 49],
                         ['format' => 'IPL', 'matches' => 121, 'innings' => 61, 'runs' => 545, 'highest_score' => '79*', 'average' => 15.13, 'strike_rate' => 154.39, 'hundreds' => 0, 'fifties' => 1, 'fours' => 36, 'sixes' => 38],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['T20I', 'ODI', 'Test', 'IPL'],
@@ -958,8 +964,8 @@ class PlayerDataService
                         ['format' => 'T20I', 'matches' => 93, 'balls' => 2133, 'runs' => 2145, 'wickets' => 152, 'best_bowling' => '5/3', 'economy' => 6.03, 'average' => 14.11],
                         ['format' => 'ODI', 'matches' => 105, 'balls' => 5506, 'runs' => 3840, 'wickets' => 190, 'best_bowling' => '7/18', 'economy' => 4.18, 'average' => 20.21],
                         ['format' => 'IPL', 'matches' => 121, 'balls' => 2854, 'runs' => 3245, 'wickets' => 149, 'best_bowling' => '4/24', 'economy' => 6.82, 'average' => 21.77],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // KL Rahul
@@ -986,8 +992,8 @@ class PlayerDataService
                         ['format' => 'ODI', 'matches' => 77, 'innings' => 72, 'runs' => 2851, 'highest_score' => '112', 'average' => 49.15, 'strike_rate' => 87.56, 'hundreds' => 7, 'fifties' => 18, 'fours' => 241, 'sixes' => 60],
                         ['format' => 'T20I', 'matches' => 72, 'innings' => 68, 'runs' => 2265, 'highest_score' => '110*', 'average' => 37.75, 'strike_rate' => 139.12, 'hundreds' => 2, 'fifties' => 22, 'fours' => 191, 'sixes' => 99],
                         ['format' => 'IPL', 'matches' => 132, 'innings' => 123, 'runs' => 4683, 'highest_score' => '132*', 'average' => 45.46, 'strike_rate' => 134.60, 'hundreds' => 4, 'fifties' => 37, 'fours' => 415, 'sixes' => 187],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Ravindra Jadeja
@@ -1013,7 +1019,7 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 77, 'innings' => 112, 'runs' => 3244, 'highest_score' => '175*', 'average' => 36.44, 'strike_rate' => 60.10, 'hundreds' => 4, 'fifties' => 21, 'fours' => 324, 'sixes' => 64],
                         ['format' => 'ODI', 'matches' => 197, 'innings' => 132, 'runs' => 2756, 'highest_score' => '87', 'average' => 32.42, 'strike_rate' => 85.00, 'hundreds' => 0, 'fifties' => 13, 'fours' => 205, 'sixes' => 54],
                         ['format' => 'IPL', 'matches' => 240, 'innings' => 180, 'runs' => 2959, 'highest_score' => '62*', 'average' => 27.40, 'strike_rate' => 129.78, 'hundreds' => 0, 'fifties' => 3, 'fours' => 208, 'sixes' => 104],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -1021,8 +1027,8 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 77, 'balls' => 17462, 'runs' => 7280, 'wickets' => 314, 'best_bowling' => '7/42', 'economy' => 2.50, 'average' => 23.18],
                         ['format' => 'ODI', 'matches' => 197, 'balls' => 9924, 'runs' => 8100, 'wickets' => 220, 'best_bowling' => '5/36', 'economy' => 4.89, 'average' => 36.81],
                         ['format' => 'IPL', 'matches' => 240, 'balls' => 3780, 'runs' => 4790, 'wickets' => 160, 'best_bowling' => '5/16', 'economy' => 7.60, 'average' => 29.93],
-                    ]
-                ]
+                    ],
+                ],
             ],
 
             // Mohammed Shami
@@ -1046,7 +1052,7 @@ class PlayerDataService
                     'formats' => ['Test', 'ODI', 'IPL'],
                     'stats' => [
                         ['format' => 'Test', 'matches' => 64, 'innings' => 93, 'runs' => 750, 'highest_score' => '56*', 'average' => 12.09, 'strike_rate' => 65.0, 'hundreds' => 0, 'fifties' => 2, 'fours' => 74, 'sixes' => 25],
-                    ]
+                    ],
                 ],
                 'bowling_career' => [
                     'formats' => ['Test', 'ODI', 'T20I', 'IPL'],
@@ -1054,8 +1060,8 @@ class PlayerDataService
                         ['format' => 'Test', 'matches' => 64, 'balls' => 12850, 'runs' => 6350, 'wickets' => 229, 'best_bowling' => '6/56', 'economy' => 2.96, 'average' => 27.72],
                         ['format' => 'ODI', 'matches' => 101, 'balls' => 5220, 'runs' => 4820, 'wickets' => 195, 'best_bowling' => '7/57', 'economy' => 5.54, 'average' => 24.71],
                         ['format' => 'IPL', 'matches' => 110, 'balls' => 2434, 'runs' => 3420, 'wickets' => 127, 'best_bowling' => '4/11', 'economy' => 8.43, 'average' => 26.92],
-                    ]
-                ]
+                    ],
+                ],
             ],
         ];
     }

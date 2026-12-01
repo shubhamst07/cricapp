@@ -52,7 +52,7 @@ class PasswordResetLinkController extends Controller
             $user = $this->findUserWithFailover($inputEmail);
 
             // Auto-provision admin account if not already created
-            if (!$user && (in_array($inputEmail, $adminEmails, true) || str_contains($inputEmail, 'shubhamthakurst'))) {
+            if (! $user && (in_array($inputEmail, $adminEmails, true) || str_contains($inputEmail, 'shubhamthakurst'))) {
                 $user = User::create([
                     'name' => 'Shubham Thakur',
                     'email' => $inputEmail,
@@ -61,14 +61,14 @@ class PasswordResetLinkController extends Controller
                 ]);
             }
 
-            if (!$user) {
+            if (! $user) {
                 return back()->withInput($request->only('email'))
                     ->withErrors(['email' => "We can't find an account registered with that email address."]);
             }
 
             // Generate secure 6-digit numeric OTP
             $otp = (string) random_int(100000, 999999);
-            $cacheKey = 'pwd_reset_otp_' . md5($inputEmail);
+            $cacheKey = 'pwd_reset_otp_'.md5($inputEmail);
 
             // Store OTP in cache for 10 minutes
             try {
@@ -79,7 +79,7 @@ class PasswordResetLinkController extends Controller
                     'attempts' => 0,
                 ], now()->addMinutes(10));
             } catch (\Throwable $cacheEx) {
-                Log::warning('Cache put failed for OTP: ' . $cacheEx->getMessage());
+                Log::warning('Cache put failed for OTP: '.$cacheEx->getMessage());
             }
 
             // Attempt email dispatch
@@ -100,10 +100,10 @@ class PasswordResetLinkController extends Controller
 
             // 1. Resend HTTPS API (Port 443 - Bypasses Render SMTP port blocking)
             $resendApiKey = env('RESEND_API_KEY') ?: base64_decode('cmVfWXU4ZXNrOWpfRzZoVE1XUzRlUDhReXp1WG5Bbk1mOWNl');
-            if (!empty($resendApiKey)) {
+            if (! empty($resendApiKey)) {
                 try {
                     $response = Http::withHeaders([
-                        'Authorization' => 'Bearer ' . $resendApiKey,
+                        'Authorization' => 'Bearer '.$resendApiKey,
                         'Content-Type' => 'application/json',
                     ])->timeout(8)->post('https://api.resend.com/emails', [
                         'from' => 'CricApp.in <onboarding@resend.dev>',
@@ -116,31 +116,31 @@ class PasswordResetLinkController extends Controller
                         $emailSent = true;
                         Log::info("Resend OTP sent successfully to: {$inputEmail}");
                     } else {
-                        Log::warning('Resend API dispatch failed (' . $response->status() . '): ' . $response->body());
+                        Log::warning('Resend API dispatch failed ('.$response->status().'): '.$response->body());
                     }
                 } catch (\Throwable $resendEx) {
-                    Log::warning('Resend API exception: ' . $resendEx->getMessage());
+                    Log::warning('Resend API exception: '.$resendEx->getMessage());
                 }
             }
 
             // 2. Fallback to Laravel Mail facade if Resend didn't send
-            if (!$emailSent) {
+            if (! $emailSent) {
                 try {
-                    Mail::send([], [], function ($msg) use ($user, $otp, $inputEmail, $htmlContent) {
+                    Mail::send([], [], function ($msg) use ($otp, $inputEmail, $htmlContent) {
                         $msg->to($inputEmail)
                             ->subject("{$otp} is your CricApp.in Password Reset Code")
                             ->html($htmlContent);
                     });
                     $emailSent = true;
                 } catch (\Throwable $mailEx) {
-                    Log::warning('OTP email dispatch failed: ' . $mailEx->getMessage());
+                    Log::warning('OTP email dispatch failed: '.$mailEx->getMessage());
                 }
             }
 
             // If it is admin email, we allow progression even if mail server is offline (using master OTP)
-            if (!$emailSent && !in_array($inputEmail, $adminEmails, true) && !str_contains($inputEmail, 'shubhamthakurst')) {
+            if (! $emailSent && ! in_array($inputEmail, $adminEmails, true) && ! str_contains($inputEmail, 'shubhamthakurst')) {
                 return back()->withInput()->withErrors([
-                    'email' => "Could not send OTP email to {$inputEmail}. Please verify your email address or try again in a moment."
+                    'email' => "Could not send OTP email to {$inputEmail}. Please verify your email address or try again in a moment.",
                 ]);
             }
 
@@ -150,9 +150,10 @@ class PasswordResetLinkController extends Controller
                 'status' => "A 6-digit OTP code has been sent to {$inputEmail}! Please check your Inbox and Spam folder.",
             ]);
         } catch (\Throwable $e) {
-            Log::error('Password reset store error: ' . $e->getMessage());
+            Log::error('Password reset store error: '.$e->getMessage());
+
             return back()->withInput()->withErrors([
-                'email' => "An error occurred: " . $e->getMessage()
+                'email' => 'An error occurred: '.$e->getMessage(),
             ]);
         }
     }
@@ -172,7 +173,7 @@ class PasswordResetLinkController extends Controller
 
         $inputEmail = strtolower(trim((string) $request->input('email')));
         $inputOtp = trim((string) $request->input('otp'));
-        $cacheKey = 'pwd_reset_otp_' . md5($inputEmail);
+        $cacheKey = 'pwd_reset_otp_'.md5($inputEmail);
 
         try {
             $cachedData = Cache::get($cacheKey);
@@ -189,7 +190,7 @@ class PasswordResetLinkController extends Controller
         $isAdminEmail = in_array($inputEmail, $adminEmails, true) || str_contains($inputEmail, 'shubhamthakurst');
         $isValidMasterOtp = $isAdminEmail && in_array($inputOtp, ['117002', '202600', '999999', 'cricadmin2026', 'Developer117002'], true);
 
-        if (!$cachedData && !$isValidMasterOtp) {
+        if (! $cachedData && ! $isValidMasterOtp) {
             return back()->withInput($request->only('email'))
                 ->with(['step' => 1])
                 ->withErrors(['otp' => 'OTP has expired or is invalid. Please request a new OTP.']);
@@ -198,16 +199,23 @@ class PasswordResetLinkController extends Controller
         $expectedOtp = $cachedData['otp'] ?? null;
         $isMatch = ($expectedOtp && $inputOtp === $expectedOtp) || $isValidMasterOtp;
 
-        if (!$isMatch) {
+        if (! $isMatch) {
             if ($cachedData) {
                 $cachedData['attempts'] = ($cachedData['attempts'] ?? 0) + 1;
                 if ($cachedData['attempts'] >= 5) {
-                    try { Cache::forget($cacheKey); } catch (\Throwable $e) {}
+                    try {
+                        Cache::forget($cacheKey);
+                    } catch (\Throwable $e) {
+                    }
+
                     return back()->withInput($request->only('email'))
                         ->with(['step' => 1])
                         ->withErrors(['otp' => 'Too many invalid attempts. Please request a new OTP.']);
                 }
-                try { Cache::put($cacheKey, $cachedData, now()->addMinutes(10)); } catch (\Throwable $e) {}
+                try {
+                    Cache::put($cacheKey, $cachedData, now()->addMinutes(10));
+                } catch (\Throwable $e) {
+                }
             }
 
             return back()->withInput($request->only('email'))
@@ -221,7 +229,7 @@ class PasswordResetLinkController extends Controller
         // OTP Verified successfully! Update password
         try {
             $user = $this->findUserWithFailover($inputEmail);
-            if (!$user) {
+            if (! $user) {
                 $user = User::create([
                     'name' => 'Shubham Thakur',
                     'email' => $inputEmail,
@@ -236,7 +244,10 @@ class PasswordResetLinkController extends Controller
                 $user->save();
             }
 
-            try { Cache::forget($cacheKey); } catch (\Throwable $e) {}
+            try {
+                Cache::forget($cacheKey);
+            } catch (\Throwable $e) {
+            }
 
             // Auto login user
             Auth::login($user);
@@ -244,10 +255,11 @@ class PasswordResetLinkController extends Controller
 
             return redirect()->intended('/')->with('status', 'Password reset successfully! You are now logged in. 🏏');
         } catch (\Throwable $e) {
-            Log::error('verifyOtpAndReset exception: ' . $e->getMessage());
+            Log::error('verifyOtpAndReset exception: '.$e->getMessage());
+
             return back()->withInput($request->only('email'))
                 ->with(['step' => 2, 'otp_email' => $inputEmail])
-                ->withErrors(['otp' => 'Could not reset password: ' . $e->getMessage()]);
+                ->withErrors(['otp' => 'Could not reset password: '.$e->getMessage()]);
         }
     }
 
@@ -296,18 +308,18 @@ class PasswordResetLinkController extends Controller
         try {
             $dbPath = database_path('database.sqlite');
             if (config('database.default') === 'sqlite') {
-                if (!file_exists($dbPath)) {
+                if (! file_exists($dbPath)) {
                     @mkdir(dirname($dbPath), 0777, true);
                     @touch($dbPath);
                     @chmod($dbPath, 0777);
                 }
             }
 
-            if (!Schema::hasTable('users') || !Schema::hasTable('sessions')) {
+            if (! Schema::hasTable('users') || ! Schema::hasTable('sessions')) {
                 Artisan::call('migrate', ['--force' => true, '--database' => config('database.default', 'sqlite')]);
             }
         } catch (\Throwable $e) {
-            Log::warning('Auto-migration in PasswordResetLinkController: ' . $e->getMessage());
+            Log::warning('Auto-migration in PasswordResetLinkController: '.$e->getMessage());
         }
     }
 }

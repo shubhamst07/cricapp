@@ -12,7 +12,7 @@ class CricketDataServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new CricketDataService();
+        $this->service = new CricketDataService;
     }
 
     public function test_map_status_with_match_ended_flag(): void
@@ -61,7 +61,7 @@ class CricketDataServiceTest extends TestCase
     {
         $rawScores = [
             ['r' => 109, 'w' => 10, 'o' => 30.3, 'inning' => 'Kuwait Inning 1'],
-            ['r' => 211, 'w' => 10, 'o' => 48.4, 'inning' => 'Denmark Inning 1']
+            ['r' => 211, 'w' => 10, 'o' => 48.4, 'inning' => 'Denmark Inning 1'],
         ];
 
         $normalized = $this->service->normalizeScore($rawScores);

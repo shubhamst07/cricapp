@@ -4,9 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Models\UmpireBooking;
 use App\Models\UmpireProfile;
+use App\Services\ImageKitService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class UmpireController extends Controller
@@ -22,7 +26,7 @@ class UmpireController extends Controller
 
         // Search Keyword (Name, Phone, WhatsApp, City, Qualification, Bio)
         $search = trim((string) $request->get('search', ''));
-        if (!empty($search)) {
+        if (! empty($search)) {
             $cleanDigits = preg_replace('/[^0-9]/', '', $search);
             $query->where(function ($q) use ($search, $cleanDigits) {
                 $q->where('name', 'LIKE', "%{$search}%")
@@ -32,45 +36,45 @@ class UmpireController extends Controller
                     ->orWhere('certification_level', 'LIKE', "%{$search}%")
                     ->orWhere('bio', 'LIKE', "%{$search}%");
 
-                if (!empty($cleanDigits) && strlen($cleanDigits) >= 3) {
+                if (! empty($cleanDigits) && strlen($cleanDigits) >= 3) {
                     $q->orWhere('phone', 'LIKE', "%{$cleanDigits}%")
-                      ->orWhere('whatsapp', 'LIKE', "%{$cleanDigits}%");
+                        ->orWhere('whatsapp', 'LIKE', "%{$cleanDigits}%");
                 }
             });
         }
 
         // City Filter
         $city = trim((string) $request->get('city', ''));
-        if (!empty($city) && $city !== 'all') {
+        if (! empty($city) && $city !== 'all') {
             $query->where('city', $city);
         }
 
         // Certification Level Filter
         $level = trim((string) $request->get('level', ''));
-        if (!empty($level) && $level !== 'all') {
+        if (! empty($level) && $level !== 'all') {
             $query->where('certification_level', $level);
         }
 
         // Ball Type Filter
         $ballType = trim((string) $request->get('ball_type', ''));
-        if (!empty($ballType) && $ballType !== 'all') {
+        if (! empty($ballType) && $ballType !== 'all') {
             $query->whereJsonContains('match_types', $ballType);
         }
 
         // Max Fee Filter
         $maxFee = $request->get('max_fee');
-        if (!empty($maxFee) && is_numeric($maxFee)) {
+        if (! empty($maxFee) && is_numeric($maxFee)) {
             $query->where('fee_per_match', '<=', (float) $maxFee);
         }
 
-        $isDefaultGuest = empty($search) && (empty($city) || $city === 'all') && (empty($level) || $level === 'all') && (empty($ballType) || $ballType === 'all') && empty($maxFee) && !$user;
+        $isDefaultGuest = empty($search) && (empty($city) || $city === 'all') && (empty($level) || $level === 'all') && (empty($ballType) || $ballType === 'all') && empty($maxFee) && ! $user;
         $page = (int) $request->get('page', 1);
-        $defaultPaginator = new \Illuminate\Pagination\LengthAwarePaginator([], 0, 9, $page, ['path' => $request->url()]);
+        $defaultPaginator = new LengthAwarePaginator([], 0, 9, $page, ['path' => $request->url()]);
         $defaultCities = collect();
 
         try {
             if ($isDefaultGuest) {
-                $bundle = \Illuminate\Support\Facades\Cache::remember("umpires_index_page_{$page}", 60, function () use ($query) {
+                $bundle = Cache::remember("umpires_index_page_{$page}", 60, function () use ($query) {
                     return [
                         'umpires' => $query->orderByDesc('rating')->orderByDesc('matches_umpired')->paginate(9),
                         'cities' => UmpireProfile::select('city')->distinct()->pluck('city')->filter()->values(),
@@ -80,12 +84,12 @@ class UmpireController extends Controller
                 $cities = $bundle['cities'] ?? $defaultCities;
             } else {
                 $umpires = $query->orderByDesc('rating')->orderByDesc('matches_umpired')->paginate(9)->withQueryString();
-                $cities = \Illuminate\Support\Facades\Cache::remember('umpires_cities_list', 300, function () {
+                $cities = Cache::remember('umpires_cities_list', 300, function () {
                     return UmpireProfile::select('city')->distinct()->pluck('city')->filter()->values();
                 });
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('DB error in UmpireController index: ' . $e->getMessage());
+            Log::warning('DB error in UmpireController index: '.$e->getMessage());
             $umpires = $defaultPaginator;
             $cities = $defaultCities;
         }
@@ -133,13 +137,14 @@ class UmpireController extends Controller
     public function register(): View
     {
         $profile = UmpireProfile::where('user_id', Auth::id())->first();
+
         return view('umpires.register', compact('profile'));
     }
 
     /**
      * Store or update umpire profile.
      */
-    public function storeProfile(Request $request, \App\Services\ImageKitService $imageKit): RedirectResponse
+    public function storeProfile(Request $request, ImageKitService $imageKit): RedirectResponse
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
@@ -164,13 +169,13 @@ class UmpireController extends Controller
                 $validated['photo_url'] = $cloudUrl;
             } else {
                 $uploadDir = public_path('uploads/umpires');
-                if (!file_exists($uploadDir)) {
+                if (! file_exists($uploadDir)) {
                     mkdir($uploadDir, 0775, true);
                 }
                 $ext = $file->getClientOriginalExtension() ?: 'jpg';
-                $filename = 'umpire_' . Auth::id() . '_' . time() . '.' . $ext;
+                $filename = 'umpire_'.Auth::id().'_'.time().'.'.$ext;
                 $file->move($uploadDir, $filename);
-                $validated['photo_url'] = asset('uploads/umpires/' . $filename);
+                $validated['photo_url'] = asset('uploads/umpires/'.$filename);
             }
         }
 
@@ -195,8 +200,8 @@ class UmpireController extends Controller
     {
         $umpire->load([
             'user',
-            'bookings' => fn($q) => $q->where('match_date', '>=', now()->toDateString()),
-            'matches' => fn($q) => $q->with('scores')->latest('match_date')->take(10),
+            'bookings' => fn ($q) => $q->where('match_date', '>=', now()->toDateString()),
+            'matches' => fn ($q) => $q->with('scores')->latest('match_date')->take(10),
         ]);
         $officiatedMatches = $umpire->matches;
         $isSelf = Auth::check() && Auth::id() === $umpire->user_id;
@@ -253,7 +258,7 @@ class UmpireController extends Controller
         $isUmpire = ($booking->umpireProfile->user_id === $userId);
         $isOrganizer = ($booking->user_id === $userId);
 
-        if (!$isUmpire && !$isOrganizer) {
+        if (! $isUmpire && ! $isOrganizer) {
             abort(403, 'Unauthorized');
         }
 
@@ -262,7 +267,7 @@ class UmpireController extends Controller
         ]);
 
         // Organizer can only cancel
-        if ($isOrganizer && !$isUmpire && $validated['status'] !== 'cancelled') {
+        if ($isOrganizer && ! $isUmpire && $validated['status'] !== 'cancelled') {
             abort(403, 'Unauthorized');
         }
 

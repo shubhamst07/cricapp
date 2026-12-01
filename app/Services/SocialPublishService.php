@@ -9,9 +9,7 @@ use Illuminate\Support\Str;
 
 class SocialPublishService
 {
-    public function __construct(protected ImageKitService $imageKit)
-    {
-    }
+    public function __construct(protected ImageKitService $imageKit) {}
 
     protected function ipv4Options(): array
     {
@@ -22,12 +20,12 @@ class SocialPublishService
 
     public function metaConfigured(): bool
     {
-        return !empty(config('services.meta.app_id')) && !empty(config('services.meta.app_secret'));
+        return ! empty(config('services.meta.app_id')) && ! empty(config('services.meta.app_secret'));
     }
 
     public function youtubeConfigured(): bool
     {
-        return !empty(config('services.youtube.client_id')) && !empty(config('services.youtube.client_secret'));
+        return ! empty(config('services.youtube.client_id')) && ! empty(config('services.youtube.client_secret'));
     }
 
     public function getStatusSummary(): array
@@ -107,9 +105,9 @@ class SocialPublishService
             ]);
 
         $tokenData = $tokenResp->json() ?? [];
-        if (!$tokenResp->successful() || empty($tokenData['access_token'])) {
+        if (! $tokenResp->successful() || empty($tokenData['access_token'])) {
             $errMsg = $tokenData['error']['message'] ?? $tokenResp->body();
-            throw new \RuntimeException('Meta OAuth token exchange failed: ' . $errMsg);
+            throw new \RuntimeException('Meta OAuth token exchange failed: '.$errMsg);
         }
 
         // 2. Upgrade to long-lived 60-day token
@@ -127,7 +125,7 @@ class SocialPublishService
             ]);
 
         $llData = $llResp->json() ?? [];
-        if ($llResp->successful() && !empty($llData['access_token'])) {
+        if ($llResp->successful() && ! empty($llData['access_token'])) {
             $longToken = (string) $llData['access_token'];
             $expiresIn = (int) ($llData['expires_in'] ?? $expiresIn);
         }
@@ -151,30 +149,30 @@ class SocialPublishService
             ]);
 
         $pagesJson = $pagesResp->json() ?? [];
-        if (!$pagesResp->successful()) {
+        if (! $pagesResp->successful()) {
             $errMsg = $pagesJson['error']['message'] ?? $pagesResp->body();
-            throw new \RuntimeException('Could not list Facebook Pages: ' . $errMsg);
+            throw new \RuntimeException('Could not list Facebook Pages: '.$errMsg);
         }
 
         $matchedPage = null;
         $matchedIg = null;
         foreach ($pagesJson['data'] ?? [] as $page) {
-            if (!empty($page['instagram_business_account']['id'])) {
+            if (! empty($page['instagram_business_account']['id'])) {
                 $matchedPage = $page;
                 $matchedIg = $page['instagram_business_account'];
                 break;
             }
         }
 
-        if (!$matchedIg) {
+        if (! $matchedIg) {
             throw new \RuntimeException(
                 'No connected Instagram Business/Creator account was found on your selected Facebook Pages. '
-                . 'During Facebook Login, allow your Cricappofficial Page and @cricapp_official Instagram account.'
+                .'During Facebook Login, allow your Cricappofficial Page and @cricapp_official Instagram account.'
             );
         }
 
-        $username = !empty($matchedIg['username'])
-            ? '@' . ltrim((string) $matchedIg['username'], '@')
+        $username = ! empty($matchedIg['username'])
+            ? '@'.ltrim((string) $matchedIg['username'], '@')
             : ($matchedIg['name'] ?? 'Instagram Account');
 
         return SocialConnection::updateOrCreate(
@@ -243,9 +241,9 @@ class SocialPublishService
             ]);
 
         $tokenData = $tokenResp->json() ?? [];
-        if (!$tokenResp->successful() || empty($tokenData['access_token'])) {
+        if (! $tokenResp->successful() || empty($tokenData['access_token'])) {
             $err = $tokenData['error_description'] ?? ($tokenData['error'] ?? $tokenResp->body());
-            throw new \RuntimeException('Google YouTube OAuth failed: ' . $err);
+            throw new \RuntimeException('Google YouTube OAuth failed: '.$err);
         }
 
         $accessToken = (string) $tokenData['access_token'];
@@ -263,7 +261,7 @@ class SocialPublishService
 
         $chanData = $chanResp->json() ?? [];
         $channel = $chanData['items'][0] ?? null;
-        if (!$chanResp->successful() || !$channel) {
+        if (! $chanResp->successful() || ! $channel) {
             throw new \RuntimeException(
                 'No YouTube Channel found on this Google account. Create a YouTube channel first and try connecting again.'
             );
@@ -320,15 +318,16 @@ class SocialPublishService
             ]);
 
         $data = $resp->json() ?? [];
-        if ($resp->successful() && !empty($data['access_token'])) {
+        if ($resp->successful() && ! empty($data['access_token'])) {
             $conn->access_token = (string) $data['access_token'];
             $conn->token_expires_at = now()->addSeconds((int) ($data['expires_in'] ?? 3600));
             $conn->save();
+
             return (string) $conn->access_token;
         }
 
         $err = $data['error_description'] ?? ($data['error'] ?? 'Token refresh failed');
-        throw new \RuntimeException('YouTube token expired (' . $err . '). Please reconnect YouTube.');
+        throw new \RuntimeException('YouTube token expired ('.$err.'). Please reconnect YouTube.');
     }
 
     /**
@@ -344,8 +343,8 @@ class SocialPublishService
             throw new \RuntimeException('Instagram is not connected yet. Connect @cricapp_official first.');
         }
 
-        $videoUrl = $this->imageKit->upload($mp4Path, '/cricapp/reels', 'cricapp_reel_' . time() . '.mp4');
-        if (!$videoUrl) {
+        $videoUrl = $this->imageKit->upload($mp4Path, '/cricapp/reels', 'cricapp_reel_'.time().'.mp4');
+        if (! $videoUrl) {
             throw new \RuntimeException('Failed to upload MP4 to ImageKit CDN for Instagram ingestion.');
         }
 
@@ -366,9 +365,9 @@ class SocialPublishService
             ]);
 
         $createJson = $createResp->json() ?? [];
-        if (!$createResp->successful() || empty($createJson['id'])) {
+        if (! $createResp->successful() || empty($createJson['id'])) {
             $err = $createJson['error']['message'] ?? $createResp->body();
-            throw new \RuntimeException('Instagram media creation failed: ' . $err);
+            throw new \RuntimeException('Instagram media creation failed: '.$err);
         }
 
         $creationId = (string) $createJson['id'];
@@ -394,12 +393,12 @@ class SocialPublishService
                 break;
             }
             if (in_array($statusCode, ['ERROR', 'EXPIRED'], true)) {
-                throw new \RuntimeException('Instagram video processing failed: ' . ($lastStatusDetail ?: $statusCode));
+                throw new \RuntimeException('Instagram video processing failed: '.($lastStatusDetail ?: $statusCode));
             }
         }
 
         if ($statusCode !== 'FINISHED' && $statusCode !== 'PUBLISHED') {
-            throw new \RuntimeException('Instagram is still processing the video (container ' . $creationId . '). Wait a minute or retry.');
+            throw new \RuntimeException('Instagram is still processing the video (container '.$creationId.'). Wait a minute or retry.');
         }
 
         // 3. Publish the Reels container
@@ -413,13 +412,13 @@ class SocialPublishService
             ]);
 
         $pubJson = $pubResp->json() ?? [];
-        if (!$pubResp->successful() || empty($pubJson['id'])) {
+        if (! $pubResp->successful() || empty($pubJson['id'])) {
             $err = $pubJson['error']['message'] ?? $pubResp->body();
-            throw new \RuntimeException('Instagram publish failed: ' . $err);
+            throw new \RuntimeException('Instagram publish failed: '.$err);
         }
 
         $mediaId = (string) $pubJson['id'];
-        $permalink = 'https://www.instagram.com/' . ltrim((string) ($conn?->account_name ?: 'cricapp_official'), '@') . '/reels/';
+        $permalink = 'https://www.instagram.com/'.ltrim((string) ($conn?->account_name ?: 'cricapp_official'), '@').'/reels/';
 
         try {
             $linkResp = Http::withOptions($this->ipv4Options())
@@ -429,7 +428,7 @@ class SocialPublishService
                     'fields' => 'permalink',
                     'access_token' => $accessToken,
                 ]);
-            if ($linkResp->successful() && !empty($linkResp->json('permalink'))) {
+            if ($linkResp->successful() && ! empty($linkResp->json('permalink'))) {
                 $permalink = (string) $linkResp->json('permalink');
             }
         } catch (\Throwable $e) {
@@ -456,13 +455,13 @@ class SocialPublishService
         bool $isShort = true
     ): array {
         $conn = SocialConnection::activeFor('youtube');
-        if (!$conn) {
+        if (! $conn) {
             throw new \RuntimeException('YouTube is not connected yet. Click Connect YouTube first.');
         }
 
         $accessToken = $this->getFreshYouTubeToken($conn);
         $fileSize = filesize($mp4Path);
-        if (!$fileSize || $fileSize < 1024) {
+        if (! $fileSize || $fileSize < 1024) {
             throw new \RuntimeException('Invalid MP4 file for YouTube upload.');
         }
 
@@ -470,16 +469,16 @@ class SocialPublishService
         if ($cleanTitle === '') {
             $cleanTitle = 'CricApp Live Cricket Update';
         }
-        if ($isShort && !str_contains(strtolower($cleanTitle), '#shorts')) {
+        if ($isShort && ! str_contains(strtolower($cleanTitle), '#shorts')) {
             $suffix = ' #Shorts';
-            $cleanTitle = Str::limit($cleanTitle, 100 - strlen($suffix), '') . $suffix;
+            $cleanTitle = Str::limit($cleanTitle, 100 - strlen($suffix), '').$suffix;
         } else {
             $cleanTitle = Str::limit($cleanTitle, 100, '');
         }
 
         $cleanDesc = trim($description);
-        if ($isShort && !str_contains(strtolower($cleanDesc), '#shorts')) {
-            $cleanDesc .= ($cleanDesc !== '' ? "\n\n" : '') . '#Shorts #Cricket #CricApp';
+        if ($isShort && ! str_contains(strtolower($cleanDesc), '#shorts')) {
+            $cleanDesc .= ($cleanDesc !== '' ? "\n\n" : '').'#Shorts #Cricket #CricApp';
         }
 
         $defaultTags = $isShort
@@ -519,9 +518,9 @@ class SocialPublishService
                 ],
             ]);
 
-        if (!$initResp->successful()) {
+        if (! $initResp->successful()) {
             $err = $initResp->json('error.message') ?? $initResp->body();
-            throw new \RuntimeException('YouTube upload init failed: ' . $err);
+            throw new \RuntimeException('YouTube upload init failed: '.$err);
         }
 
         $uploadUrl = (string) ($initResp->header('Location') ?: '');
@@ -540,7 +539,7 @@ class SocialPublishService
                 ->connectTimeout(5)
                 ->timeout(120)
                 ->withHeaders([
-                    'Authorization' => 'Bearer ' . $accessToken,
+                    'Authorization' => 'Bearer '.$accessToken,
                     'Content-Type' => 'video/mp4',
                     'Content-Length' => (string) $fileSize,
                 ])
@@ -552,10 +551,10 @@ class SocialPublishService
         }
 
         $uploadJson = $uploadResp->json() ?? [];
-        if (!$uploadResp->successful() || empty($uploadJson['id'])) {
+        if (! $uploadResp->successful() || empty($uploadJson['id'])) {
             $err = $uploadJson['error']['message'] ?? $uploadResp->body();
             Log::warning('YouTube upload failure', ['status' => $uploadResp->status(), 'body' => $uploadJson]);
-            throw new \RuntimeException('YouTube video upload failed: ' . $err);
+            throw new \RuntimeException('YouTube video upload failed: '.$err);
         }
 
         $videoId = (string) $uploadJson['id'];

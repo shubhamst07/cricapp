@@ -2,16 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
 use App\Models\CricketMatch;
 use App\Services\CricketDataService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 
 class LiveScoreController extends Controller
 {
     public function index(CricketDataService $cricket, Request $request)
     {
         $section = $request->get('section', 'international');
-        if (!in_array($section, ['international', 'local'])) {
+        if (! in_array($section, ['international', 'local'])) {
             $section = 'international';
         }
 
@@ -24,24 +27,24 @@ class LiveScoreController extends Controller
             $currentUserId = auth()->id();
             $currentUserPhone = auth()->user()->phone ?? null;
 
-            $indexCacheKey = 'live_index_matches_' . ($currentUserId ?: 'guest');
-            $staleCacheKey = $indexCacheKey . '_stale';
+            $indexCacheKey = 'live_index_matches_'.($currentUserId ?: 'guest');
+            $staleCacheKey = $indexCacheKey.'_stale';
             if ($forceRefresh) {
-                \Illuminate\Support\Facades\Cache::forget($indexCacheKey);
-                \Illuminate\Support\Facades\Cache::forget($staleCacheKey);
+                Cache::forget($indexCacheKey);
+                Cache::forget($staleCacheKey);
             }
 
-            $bundle = \Illuminate\Support\Facades\Cache::get($indexCacheKey);
+            $bundle = Cache::get($indexCacheKey);
 
-            if (!$bundle) {
-                $staleBundle = \Illuminate\Support\Facades\Cache::get($staleCacheKey);
-                if ($staleBundle && !$forceRefresh) {
+            if (! $bundle) {
+                $staleBundle = Cache::get($staleCacheKey);
+                if ($staleBundle && ! $forceRefresh) {
                     // Immediate sub-second response using warm stale cache
                     $bundle = $staleBundle;
                 } else {
                     $bundle = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, $forceRefresh);
-                    \Illuminate\Support\Facades\Cache::put($indexCacheKey, $bundle, 60);
-                    \Illuminate\Support\Facades\Cache::put($staleCacheKey, $bundle, 900);
+                    Cache::put($indexCacheKey, $bundle, 60);
+                    Cache::put($staleCacheKey, $bundle, 900);
                 }
             }
 
@@ -53,25 +56,27 @@ class LiveScoreController extends Controller
             $cacheTtl = $cricket->getCacheTtl();
 
             $tab = $request->get('tab');
-            if (!in_array($tab, ['live', 'upcoming', 'recent', 'archives'])) {
+            if (! in_array($tab, ['live', 'upcoming', 'recent', 'archives'])) {
                 $tab = $live->count() > 0 ? 'live' : ($completed->count() > 0 ? 'recent' : 'upcoming');
             }
 
             // Top published articles for homepage showcase (cached to avoid per-request DB query)
             $articles = collect([]);
             try {
-                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 120, function () {
-                    return \App\Models\Article::published()
+                $articles = Cache::remember('home_top_articles', 120, function () {
+                    return Article::published()
                         ->select(['id', 'title', 'slug', 'category', 'excerpt', 'featured_image', 'author_name', 'reading_time', 'published_at', 'is_featured'])
                         ->latest('published_at')
                         ->take(3)
                         ->get();
                 });
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
 
             return view('live.index', compact('live', 'scheduled', 'completed', 'matches', 'cacheTtl', 'tab', 'section', 'articles'));
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::error('LiveScoreController@index error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            Log::error('LiveScoreController@index error: '.$e->getMessage()."\n".$e->getTraceAsString());
+
             return view('live.index', [
                 'live' => collect([]),
                 'scheduled' => collect([]),
@@ -104,7 +109,7 @@ class LiveScoreController extends Controller
         // Ensure any match with active score data is marked correctly as completed or live
         $matches = array_map(function ($m) {
             // Local platform matches are already strictly categorized by the match admin/database
-            if (!empty($m['is_local']) || str_starts_with((string)($m['id'] ?? ''), 'local_')) {
+            if (! empty($m['is_local']) || str_starts_with((string) ($m['id'] ?? ''), 'local_')) {
                 return $m;
             }
 
@@ -116,6 +121,7 @@ class LiveScoreController extends Controller
                 $m['status'] = 'abandoned';
                 $m['matchEnded'] = true;
                 $m['matchStarted'] = true;
+
                 return $m;
             }
 
@@ -125,6 +131,7 @@ class LiveScoreController extends Controller
                 $m['status'] = 'scheduled';
                 $m['matchStarted'] = false;
                 $m['matchEnded'] = false;
+
                 return $m;
             }
 
@@ -148,16 +155,17 @@ class LiveScoreController extends Controller
                 str_contains($statusLower, 'strategic timeout') ||
                 str_contains($statusLower, 'drinks');
             $isChasing = str_contains($statusLower, 'need ') || str_contains($statusLower, 'require ') || str_contains($statusLower, 'target ');
-            $isToss = (str_contains($statusLower, 'opt to') || str_contains($statusLower, 'elected to') || str_contains($statusLower, 'chose to') || (str_contains($statusLower, 'toss') && !str_contains($statusLower, 'abandon')));
+            $isToss = (str_contains($statusLower, 'opt to') || str_contains($statusLower, 'elected to') || str_contains($statusLower, 'chose to') || (str_contains($statusLower, 'toss') && ! str_contains($statusLower, 'abandon')));
             $isTestOngoing = (str_contains($statusLower, 'stump') || str_contains($statusLower, 'trail') || str_contains($statusLower, 'lead') || preg_match('/day\s*[1-4]/i', $statusLower))
-                && !$isCompletedText;
+                && ! $isCompletedText;
             $isInProgress = str_contains($statusLower, 'in progress') || str_contains($statusLower, 'rain') || str_contains($statusLower, 'delay') || $isChasing || $isToss || $isTestOngoing || $isInningsBreak;
 
             // An Innings Break or ongoing live session takes 100% priority over any premature matchEnded flag!
-            if ($isInProgress && !$isCompletedText) {
+            if ($isInProgress && ! $isCompletedText) {
                 $m['status'] = 'live';
                 $m['matchEnded'] = false;
                 $m['matchStarted'] = true;
+
                 return $m;
             }
 
@@ -165,6 +173,7 @@ class LiveScoreController extends Controller
                 $m['status'] = 'completed';
                 $m['matchEnded'] = true;
                 $m['matchStarted'] = true;
+
                 return $m;
             }
 
@@ -174,6 +183,7 @@ class LiveScoreController extends Controller
                 $m['status'] = 'completed';
                 $m['matchEnded'] = true;
                 $m['matchStarted'] = true;
+
                 return $m;
             }
 
@@ -182,27 +192,28 @@ class LiveScoreController extends Controller
                 return $m;
             }
 
-            if (($m['status'] ?? '') === 'scheduled' && !empty($m['score'])) {
+            if (($m['status'] ?? '') === 'scheduled' && ! empty($m['score'])) {
                 $m['status'] = 'live';
                 $m['matchStarted'] = true;
                 if (in_array($statusLower, ['', 'scheduled', 'match scheduled', 'upcoming'])) {
                     $m['status_text'] = 'In Progress';
                 }
             }
+
             return $m;
         }, $matches);
 
         $live = collect($matches)->where('status', 'live')->values();
         $scheduled = collect($matches)->where('status', 'scheduled')->values();
-        $completed = collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))->values();
+        $completed = collect($matches)->filter(fn ($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))->values();
 
         // If no scheduled matches found in currentMatches, try cached upcoming matches once per 2 min
         if ($scheduled->isEmpty()) {
             try {
-                $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 120, function () use ($cricket) {
+                $upcomingFromAll = Cache::remember('upcoming_matches_fallback', 120, function () use ($cricket) {
                     return $cricket->getUpcomingMatches();
                 });
-                if (!empty($upcomingFromAll)) {
+                if (! empty($upcomingFromAll)) {
                     $scheduled = collect($upcomingFromAll)->values();
                 }
             } catch (\Throwable $e) {
@@ -218,6 +229,7 @@ class LiveScoreController extends Controller
         // Redirect local platform matches directly to matches.show
         if (CricketMatch::isLocalMatchId($matchId)) {
             $localId = str_replace('local_', '', $matchId);
+
             return redirect()->route('matches.show', $localId);
         }
 
@@ -229,19 +241,19 @@ class LiveScoreController extends Controller
 
         // Fast cached match lookup (never blocks for 10s on Cricbuzz round trips)
         $match = null;
-        if (!$forceRefresh) {
+        if (! $forceRefresh) {
             $cachedList = $cricket->getCachedMatches();
-            if (!empty($cachedList)) {
+            if (! empty($cachedList)) {
                 $match = $cricket->findMatchById($cachedList, $matchId);
             }
         }
 
-        if (!$match) {
+        if (! $match) {
             $match = $cricket->findMatchById($cricket->getCurrentMatches($forceRefresh), $matchId);
         }
 
         // Fallback: If match was not found in current matches list, fetch details
-        if (!$match) {
+        if (! $match) {
             $details = $cricket->getMatchDetails($matchId);
             $match = $details;
             if (empty($match)) {
@@ -271,21 +283,21 @@ class LiveScoreController extends Controller
             }
         }
 
-        if (empty($match['player_of_the_match']) && !empty($scorecard['data']['player_of_the_match'])) {
+        if (empty($match['player_of_the_match']) && ! empty($scorecard['data']['player_of_the_match'])) {
             $match['player_of_the_match'] = $scorecard['data']['player_of_the_match'];
         }
 
         // Auto-correct status if scorecard has live innings or batting data
         $scInnings = $scorecard['data']['innings'] ?? [];
         $scBatting = $scorecard['data']['batting'] ?? [];
-        $hasActiveScorecard = !empty($scInnings) || !empty($scBatting);
+        $hasActiveScorecard = ! empty($scInnings) || ! empty($scBatting);
 
         if ($hasActiveScorecard && in_array($match['status'] ?? '', ['scheduled', 'upcoming', ''])) {
             $match['status'] = 'live';
             $match['matchStarted'] = true;
             if (in_array(strtolower(trim($match['status_text'] ?? '')), ['', 'scheduled', 'match scheduled', 'upcoming'])) {
                 $firstInn = $scInnings[0] ?? null;
-                $match['status_text'] = $firstInn && !empty($firstInn['team']) ? "{$firstInn['team']} batting ({$firstInn['score']})" : 'Match in progress';
+                $match['status_text'] = $firstInn && ! empty($firstInn['team']) ? "{$firstInn['team']} batting ({$firstInn['score']})" : 'Match in progress';
             }
         }
 
@@ -297,6 +309,7 @@ class LiveScoreController extends Controller
         $seriesId = $request->query('series_id');
         $seriesName = $request->query('series_name');
         $data = $cricket->getPointsTable($seriesId, $seriesName);
+
         return response()->json($data);
     }
 
@@ -305,6 +318,7 @@ class LiveScoreController extends Controller
         $seriesId = $request->query('series_id');
         $seriesName = $request->query('series_name');
         $data = $cricket->getSeriesSchedule($seriesId, $seriesName);
+
         return response()->json($data);
     }
 }

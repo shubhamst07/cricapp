@@ -1,16 +1,18 @@
 <?php
 
+use App\Http\Controllers\ArticleController;
+use App\Http\Controllers\AutoReelController;
 use App\Http\Controllers\GroundController;
 use App\Http\Controllers\LiveScoreController;
 use App\Http\Controllers\MatchController;
 use App\Http\Controllers\MeetupController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\ProfileController;
-use App\Http\Controllers\UmpireController;
-use App\Http\Controllers\ArticleController;
 use App\Http\Controllers\ReelStudioController;
-use App\Http\Controllers\AutoReelController;
 use App\Http\Controllers\SeoController;
+use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\UmpireController;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/ping', fn () => response('pong', 200)->header('Content-Type', 'text/plain'));
@@ -21,15 +23,15 @@ Route::get('/app-status', function () {
     $engineError = null;
     $scoreEngineLog = null;
     try {
-        $r = \Illuminate\Support\Facades\Http::timeout(25)->get('http://127.0.0.1:6020/matches');
+        $r = Http::timeout(25)->get('http://127.0.0.1:6020/matches');
         $data = $r->json('data') ?? [];
-        $targetMatch = collect($data)->first(fn($m) => ($m['id'] ?? '') === '161245' || str_contains(strtolower($m['name'] ?? ''), 'zealand'));
+        $targetMatch = collect($data)->first(fn ($m) => ($m['id'] ?? '') === '161245' || str_contains(strtolower($m['name'] ?? ''), 'zealand'));
         $engineResp = [
             'status' => $r->status(),
             'total_matches' => count($data),
             'target_161245' => $targetMatch,
         ];
-    } catch (\Throwable $e) {
+    } catch (Throwable $e) {
         $engineError = $e->getMessage();
     }
 
@@ -61,8 +63,8 @@ Route::view('/offline', 'offline')->name('offline');
 
 // Cricket Feed & Fan Buzz (Renamed from /dashboard to /feed)
 Route::get('/feed', [MatchController::class, 'dashboard'])->name('feed');
-Route::get('/cricket-feed', fn() => redirect()->route('feed'));
-Route::get('/dashboard', fn() => redirect()->route('feed'))->name('dashboard');
+Route::get('/cricket-feed', fn () => redirect()->route('feed'));
+Route::get('/dashboard', fn () => redirect()->route('feed'))->name('dashboard');
 
 // Public Instagram-style Profiles
 Route::get('/profile', [ProfileController::class, 'show'])->name('profile.show');
@@ -171,9 +173,9 @@ Route::post('/articles/{article}/save-translations', [ArticleController::class, 
 
 // Direct static fallback for legacy local article images (deterministically picks cricket photo if ephemeral file was cleared)
 $legacyArticleImageResponse = function (string $filename) {
-    $path = public_path('uploads/articles/' . $filename);
-    if (!file_exists($path)) {
-        $path = storage_path('app/public/uploads/articles/' . $filename);
+    $path = public_path('uploads/articles/'.$filename);
+    if (! file_exists($path)) {
+        $path = storage_path('app/public/uploads/articles/'.$filename);
     }
     if (file_exists($path)) {
         return response()->file($path, [
@@ -189,6 +191,7 @@ $legacyArticleImageResponse = function (string $filename) {
         'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=1200&q=80',
     ];
     $idx = abs(crc32($filename)) % count($fallbacks);
+
     return redirect($fallbacks[$idx]);
 };
 
@@ -207,51 +210,52 @@ Route::get('/ads.txt', function () {
     $adsenseId = (string) config('services.adsense.client_id', '');
     $pubId = preg_replace('/^ca-/', '', trim($adsenseId));
     $content = "# CricApp.in AdSense Verification\n";
-    if (!empty($pubId)) {
+    if (! empty($pubId)) {
         $content .= "google.com, {$pubId}, DIRECT, f08c47fec0942fa0\n";
     } else {
         $content .= "# Configure ADSENSE_CLIENT_ID in Render Environment Variables\n";
     }
+
     return response($content, 200)->header('Content-Type', 'text/plain; charset=utf-8');
 });
 
 // Admin Article Management & Cricket Reel Studio
-    Route::middleware('auth')->group(function () {
-        Route::get('/admin/articles/create', [ArticleController::class, 'create'])->name('articles.create');
-        Route::post('/admin/articles', [ArticleController::class, 'store'])->name('articles.store');
-        Route::post('/admin/articles/generate', [ArticleController::class, 'generateArticle'])->name('articles.generate');
-        Route::get('/admin/articles/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
-        Route::put('/admin/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
-        Route::delete('/admin/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
+Route::middleware('auth')->group(function () {
+    Route::get('/admin/articles/create', [ArticleController::class, 'create'])->name('articles.create');
+    Route::post('/admin/articles', [ArticleController::class, 'store'])->name('articles.store');
+    Route::post('/admin/articles/generate', [ArticleController::class, 'generateArticle'])->name('articles.generate');
+    Route::get('/admin/articles/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
+    Route::put('/admin/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+    Route::delete('/admin/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
 
-        Route::get('/admin/reels', [ReelStudioController::class, 'index'])->name('reels.index');
-        Route::get('/admin/articles/{article}/reel', [ReelStudioController::class, 'forArticle'])->name('articles.reel');
-        Route::post('/admin/reels/refresh', [ReelStudioController::class, 'refreshScript'])->name('reels.refresh');
-        Route::post('/admin/reels/tts', [ReelStudioController::class, 'generateTts'])->name('reels.tts');
-        Route::post('/admin/reels/translate-script', [ReelStudioController::class, 'translateScript'])->name('reels.translate-script');
-        Route::post('/admin/reels/convert-mp4', [ReelStudioController::class, 'convertMp4'])->name('reels.convert-mp4');
-        Route::post('/admin/reels/publish', [ReelStudioController::class, 'publishSocial'])->name('reels.publish');
-        Route::get('/admin/reels/proxy-image', [ReelStudioController::class, 'proxyImage'])->name('reels.proxy-image');
+    Route::get('/admin/reels', [ReelStudioController::class, 'index'])->name('reels.index');
+    Route::get('/admin/articles/{article}/reel', [ReelStudioController::class, 'forArticle'])->name('articles.reel');
+    Route::post('/admin/reels/refresh', [ReelStudioController::class, 'refreshScript'])->name('reels.refresh');
+    Route::post('/admin/reels/tts', [ReelStudioController::class, 'generateTts'])->name('reels.tts');
+    Route::post('/admin/reels/translate-script', [ReelStudioController::class, 'translateScript'])->name('reels.translate-script');
+    Route::post('/admin/reels/convert-mp4', [ReelStudioController::class, 'convertMp4'])->name('reels.convert-mp4');
+    Route::post('/admin/reels/publish', [ReelStudioController::class, 'publishSocial'])->name('reels.publish');
+    Route::get('/admin/reels/proxy-image', [ReelStudioController::class, 'proxyImage'])->name('reels.proxy-image');
 
-        // Auto Reel Generator (AI-powered)
-        Route::get('/admin/reels/auto', [AutoReelController::class, 'index'])->name('reels.auto');
-        Route::post('/admin/reels/auto/generate', [AutoReelController::class, 'generate'])->name('reels.auto.generate');
-        Route::get('/admin/reels/auto/{jobId}', [AutoReelController::class, 'show'])->name('reels.auto.show');
-        Route::get('/admin/reels/auto/{jobId}/status', [AutoReelController::class, 'status'])->name('reels.auto.status');
-        Route::post('/admin/reels/auto/{jobId}/retry', [AutoReelController::class, 'retry'])->name('reels.auto.retry');
-        Route::post('/admin/reels/auto/{jobId}/publish', [AutoReelController::class, 'publish'])->name('reels.auto.publish');
-        Route::post('/admin/reels/auto/from-article/{article}', [AutoReelController::class, 'fromArticle'])->name('reels.auto.from-article');
-        Route::post('/admin/reels/auto/from-match/{match}', [AutoReelController::class, 'fromMatch'])->name('reels.auto.from-match');
+    // Auto Reel Generator (AI-powered)
+    Route::get('/admin/reels/auto', [AutoReelController::class, 'index'])->name('reels.auto');
+    Route::post('/admin/reels/auto/generate', [AutoReelController::class, 'generate'])->name('reels.auto.generate');
+    Route::get('/admin/reels/auto/{jobId}', [AutoReelController::class, 'show'])->name('reels.auto.show');
+    Route::get('/admin/reels/auto/{jobId}/status', [AutoReelController::class, 'status'])->name('reels.auto.status');
+    Route::post('/admin/reels/auto/{jobId}/retry', [AutoReelController::class, 'retry'])->name('reels.auto.retry');
+    Route::post('/admin/reels/auto/{jobId}/publish', [AutoReelController::class, 'publish'])->name('reels.auto.publish');
+    Route::post('/admin/reels/auto/from-article/{article}', [AutoReelController::class, 'fromArticle'])->name('reels.auto.from-article');
+    Route::post('/admin/reels/auto/from-match/{match}', [AutoReelController::class, 'fromMatch'])->name('reels.auto.from-match');
 
-        // Social Auto-Publish OAuth Connections (Instagram Reels & YouTube Shorts)
-        Route::get('/admin/social/instagram/connect', [\App\Http\Controllers\SocialAuthController::class, 'connectInstagram'])->name('social.instagram.connect');
-        Route::get('/admin/social/instagram/callback', [\App\Http\Controllers\SocialAuthController::class, 'callbackInstagram'])->name('social.instagram.callback');
-        Route::post('/admin/social/instagram/token', [\App\Http\Controllers\SocialAuthController::class, 'saveInstagramManualToken'])->name('social.instagram.manual-token');
-        Route::post('/admin/social/instagram/disconnect', [\App\Http\Controllers\SocialAuthController::class, 'disconnectInstagram'])->name('social.instagram.disconnect');
+    // Social Auto-Publish OAuth Connections (Instagram Reels & YouTube Shorts)
+    Route::get('/admin/social/instagram/connect', [SocialAuthController::class, 'connectInstagram'])->name('social.instagram.connect');
+    Route::get('/admin/social/instagram/callback', [SocialAuthController::class, 'callbackInstagram'])->name('social.instagram.callback');
+    Route::post('/admin/social/instagram/token', [SocialAuthController::class, 'saveInstagramManualToken'])->name('social.instagram.manual-token');
+    Route::post('/admin/social/instagram/disconnect', [SocialAuthController::class, 'disconnectInstagram'])->name('social.instagram.disconnect');
 
-        Route::get('/admin/social/youtube/connect', [\App\Http\Controllers\SocialAuthController::class, 'connectYouTube'])->name('social.youtube.connect');
-        Route::get('/admin/social/youtube/callback', [\App\Http\Controllers\SocialAuthController::class, 'callbackYouTube'])->name('social.youtube.callback');
-        Route::post('/admin/social/youtube/disconnect', [\App\Http\Controllers\SocialAuthController::class, 'disconnectYouTube'])->name('social.youtube.disconnect');
-    });
+    Route::get('/admin/social/youtube/connect', [SocialAuthController::class, 'connectYouTube'])->name('social.youtube.connect');
+    Route::get('/admin/social/youtube/callback', [SocialAuthController::class, 'callbackYouTube'])->name('social.youtube.callback');
+    Route::post('/admin/social/youtube/disconnect', [SocialAuthController::class, 'disconnectYouTube'])->name('social.youtube.disconnect');
+});
 
 require __DIR__.'/auth.php';

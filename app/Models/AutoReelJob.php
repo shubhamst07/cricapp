@@ -98,7 +98,7 @@ class AutoReelJob extends Model
 
     public function getStatusLabel(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'queued' => '⏳ Queued',
             'processing' => '⚙️ Generating Script',
             'rendering' => '🎬 Rendering Video',
@@ -110,7 +110,7 @@ class AutoReelJob extends Model
 
     public function getProgressBarColor(): string
     {
-        return match($this->status) {
+        return match ($this->status) {
             'completed' => 'emerald',
             'failed' => 'rose',
             'rendering' => 'amber',

@@ -12,10 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('match_posts', function (Blueprint $table) {
-            if (!Schema::hasColumn('match_posts', 'content_hi')) {
+            if (! Schema::hasColumn('match_posts', 'content_hi')) {
                 $table->text('content_hi')->nullable();
             }
-            if (!Schema::hasColumn('match_posts', 'content_hn')) {
+            if (! Schema::hasColumn('match_posts', 'content_hn')) {
                 $table->text('content_hn')->nullable();
             }
         });

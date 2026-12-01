@@ -41,4 +41,3 @@ class DatabaseSeeder extends Seeder
         $this->call(TrendingArticlesSeeder::class);
     }
 }
-

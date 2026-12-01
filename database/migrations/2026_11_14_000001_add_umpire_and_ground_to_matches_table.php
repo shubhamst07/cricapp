@@ -11,31 +11,31 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasColumn('matches', 'ground_id')) {
+        if (! Schema::hasColumn('matches', 'ground_id')) {
             Schema::table('matches', function (Blueprint $table) {
                 $table->foreignId('ground_id')->nullable()->after('venue')->constrained('grounds')->nullOnDelete();
             });
         }
 
-        if (!Schema::hasColumn('matches', 'umpire_id')) {
+        if (! Schema::hasColumn('matches', 'umpire_id')) {
             Schema::table('matches', function (Blueprint $table) {
                 $table->foreignId('umpire_id')->nullable()->constrained('umpire_profiles')->nullOnDelete();
             });
         }
 
-        if (!Schema::hasColumn('matches', 'umpire_name')) {
+        if (! Schema::hasColumn('matches', 'umpire_name')) {
             Schema::table('matches', function (Blueprint $table) {
                 $table->string('umpire_name')->nullable();
             });
         }
 
-        if (!Schema::hasColumn('matches', 'umpire_rating')) {
+        if (! Schema::hasColumn('matches', 'umpire_rating')) {
             Schema::table('matches', function (Blueprint $table) {
                 $table->decimal('umpire_rating', 3, 1)->nullable();
             });
         }
 
-        if (Schema::hasTable('grounds') && !Schema::hasColumn('grounds', 'matches_hosted')) {
+        if (Schema::hasTable('grounds') && ! Schema::hasColumn('grounds', 'matches_hosted')) {
             Schema::table('grounds', function (Blueprint $table) {
                 $table->unsignedInteger('matches_hosted')->default(0);
             });

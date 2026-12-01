@@ -2,18 +2,25 @@
 
 namespace App\Services;
 
-use Illuminate\Support\Facades\Http;
+use App\Models\MatchOver;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class CricketDataService
 {
     protected string $provider;
+
     protected string $localUrl;
+
     protected string $baseUrl = 'https://api.cricapi.com/v1';
+
     protected string $apiKey;
 
     protected int $currentMatchesTtl;
+
     protected int $matchDetailTtl;
+
     protected int $scorecardTtl;
 
     public function __construct()
@@ -32,7 +39,7 @@ class CricketDataService
 
     public function cacheKey(string $key): string
     {
-        return 'cricket_' . $key;
+        return 'cricket_'.$key;
     }
 
     public static function normalizeCricketOvers(mixed $overs, bool $allowZero = false): ?string
@@ -54,6 +61,7 @@ class CricketDataService
             if ($balls >= 6) {
                 $ov += intdiv($balls, 6);
                 $rem = $balls % 6;
+
                 return $rem > 0 ? "{$ov}.{$rem}" : (string) $ov;
             }
 
@@ -81,16 +89,17 @@ class CricketDataService
                 $balls = $balls % 6;
             }
             $oStr = $balls > 0 ? "{$ov}.{$balls}" : (string) $ov;
+
             return "({$oStr}{$matches[3]})";
         }, $scoreStr);
     }
 
     protected function get(string $endpoint, array $params = [], int $ttl = 0, string $cacheKey = ''): mixed
     {
-        $cKey = $cacheKey ?: $this->cacheKey(md5($endpoint . serialize($params)));
+        $cKey = $cacheKey ?: $this->cacheKey(md5($endpoint.serialize($params)));
 
         if ($ttl > 0) {
-            return Cache::remember($cKey, $ttl, fn() => $this->doRequest($endpoint, $params));
+            return Cache::remember($cKey, $ttl, fn () => $this->doRequest($endpoint, $params));
         }
 
         return $this->doRequest($endpoint, $params);
@@ -101,7 +110,7 @@ class CricketDataService
         // 1. Try local service first if provider is local
         if ($this->provider === 'local') {
             try {
-                $url = "{$this->localUrl}/" . ltrim($endpoint, '/');
+                $url = "{$this->localUrl}/".ltrim($endpoint, '/');
                 $response = Http::timeout(20)
                     ->withHeaders(['Accept' => 'application/json'])
                     ->get($url, $params);
@@ -115,7 +124,7 @@ class CricketDataService
         }
 
         // 2. CricAPI fallback if API key is set
-        if (!empty($this->apiKey)) {
+        if (! empty($this->apiKey)) {
             try {
                 $response = Http::timeout(10)
                     ->withHeaders(['Accept' => 'application/json'])
@@ -131,7 +140,7 @@ class CricketDataService
 
                 return ['error' => "API error: {$response->status()} {$response->body()}"];
             } catch (\Throwable $e) {
-                return ['error' => 'Failed to fetch data: ' . $e->getMessage()];
+                return ['error' => 'Failed to fetch data: '.$e->getMessage()];
             }
         }
 
@@ -141,14 +150,14 @@ class CricketDataService
     public function getCurrentMatches(bool $forceRefresh = false): array
     {
         $cacheKey = $this->cacheKey('local_current_matches');
-        $staleKey = $cacheKey . '_stale';
+        $staleKey = $cacheKey.'_stale';
         if ($forceRefresh) {
             Cache::forget($cacheKey);
             Cache::forget($staleKey);
         }
 
         $cached = Cache::get($cacheKey);
-        if ($cached && !empty($cached)) {
+        if ($cached && ! empty($cached)) {
             return $cached;
         }
 
@@ -159,7 +168,7 @@ class CricketDataService
                     $response = Http::timeout(6)->get("{$this->localUrl}/matches");
                     if ($response->successful()) {
                         $raw = $response->json();
-                        if ($raw && isset($raw['data']) && is_array($raw['data']) && !empty($raw['data'])) {
+                        if ($raw && isset($raw['data']) && is_array($raw['data']) && ! empty($raw['data'])) {
                             $fresh = $this->normalizeMatches($raw);
                         }
                     }
@@ -172,7 +181,7 @@ class CricketDataService
                 // Direct PHP Cricbuzz scraper fallback: guaranteed to work if score-engine or CricAPI fails!
                 try {
                     $direct = $this->scrapeCricbuzzCurrentMatchesDirectly();
-                    if (!empty($direct)) {
+                    if (! empty($direct)) {
                         $fresh = $this->normalizeMatches(['data' => $direct]);
                     }
                 } catch (\Throwable $e) {
@@ -186,9 +195,10 @@ class CricketDataService
                 $fresh = $this->normalizeMatches($raw);
             }
 
-            if (!empty($fresh)) {
+            if (! empty($fresh)) {
                 Cache::put($cacheKey, $fresh, 30);
                 Cache::put($staleKey, $fresh, 600); // 10-minute fallback
+
                 return $fresh;
             }
         } catch (\Throwable $e) {
@@ -197,7 +207,7 @@ class CricketDataService
 
         // Return stale cache if available
         $stale = Cache::get($staleKey);
-        if ($stale && !empty($stale)) {
+        if ($stale && ! empty($stale)) {
             return $stale;
         }
 
@@ -208,14 +218,15 @@ class CricketDataService
     {
         $all = $this->getCurrentMatches();
         $upcoming = collect($all)->where('status', 'scheduled')->values()->toArray();
-        if (!empty($upcoming)) {
+        if (! empty($upcoming)) {
             return $upcoming;
         }
 
         try {
             $raw = $this->get('matches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('all_matches'));
-            if (!empty($raw) && !isset($raw['error'])) {
+            if (! empty($raw) && ! isset($raw['error'])) {
                 $matches = $this->normalizeMatches($raw);
+
                 return collect($matches)->where('status', 'scheduled')->values()->toArray();
             }
         } catch (\Throwable $e) {
@@ -227,15 +238,16 @@ class CricketDataService
 
     public function getPointsTable(?string $seriesId = null, ?string $seriesName = null): array
     {
-        $cacheKey = $this->cacheKey('points_table_' . md5(($seriesId ?? '') . '_' . ($seriesName ?? '')));
+        $cacheKey = $this->cacheKey('points_table_'.md5(($seriesId ?? '').'_'.($seriesName ?? '')));
+
         return Cache::remember($cacheKey, 120, function () use ($seriesId, $seriesName) {
             // 0. If seriesId is missing, resolve it from current matches
-            if (!$seriesId && $seriesName) {
+            if (! $seriesId && $seriesName) {
                 $norm = strtolower(trim($seriesName));
                 foreach ($this->getCurrentMatches() as $m) {
                     $s1 = strtolower(trim($m['series'] ?? ''));
                     $s2 = strtolower(trim($m['series_name'] ?? ''));
-                    if (!empty($m['series_id']) && ($s1 === $norm || $s2 === $norm || str_contains($s1, $norm) || str_contains($norm, $s1))) {
+                    if (! empty($m['series_id']) && ($s1 === $norm || $s2 === $norm || str_contains($s1, $norm) || str_contains($norm, $s1))) {
                         $seriesId = (string) $m['series_id'];
                         break;
                     }
@@ -245,7 +257,7 @@ class CricketDataService
             // 1. Direct high-fidelity Cricbuzz points table scraper (contains full Pool/Group breakdown: Group A, B, C, D)
             if ($seriesId && is_numeric($seriesId)) {
                 $direct = $this->scrapeCricbuzzPointsTableDirectly($seriesId, $seriesName);
-                if (!empty($direct) && !empty($direct['groups'])) {
+                if (! empty($direct) && ! empty($direct['groups'])) {
                     return $direct;
                 }
             }
@@ -257,7 +269,7 @@ class CricketDataService
                 $response = Http::timeout(8)->get($url, $params);
                 if ($response->successful()) {
                     $json = $response->json();
-                    if (!empty($json['groups'])) {
+                    if (! empty($json['groups'])) {
                         return $json;
                     }
                 }
@@ -266,7 +278,7 @@ class CricketDataService
             }
 
             // 3. Try CricAPI if series_id is available
-            if ($seriesId && !empty($this->apiKey)) {
+            if ($seriesId && ! empty($this->apiKey)) {
                 try {
                     $cricRes = Http::timeout(6)->get("{$this->baseUrl}/series_points", [
                         'apikey' => $this->apiKey,
@@ -274,20 +286,21 @@ class CricketDataService
                     ]);
                     if ($cricRes->successful()) {
                         $json = $cricRes->json();
-                        if (!empty($json['data'])) {
+                        if (! empty($json['data'])) {
                             return [
                                 'status' => 'success',
                                 'title' => $seriesName ?? 'Tournament Standings',
                                 'groups' => [
                                     [
                                         'groupName' => 'Standings',
-                                        'teams' => $json['data']
-                                    ]
-                                ]
+                                        'teams' => $json['data'],
+                                    ],
+                                ],
                             ];
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
             }
 
             return ['status' => 'error', 'message' => 'No points table found', 'groups' => []];
@@ -308,26 +321,47 @@ class CricketDataService
 
             $url = "https://www.cricbuzz.com/cricket-series/{$seriesId}/series/points-table";
             $resp = Http::withHeaders($headers)->timeout(8)->get($url);
-            if (!$resp->successful()) return null;
+            if (! $resp->successful()) {
+                return null;
+            }
             $html = $resp->body();
 
             $p = strpos($html, 'pointsTable\":[');
-            if ($p === false) $p = strpos($html, 'pointsTable":[');
-            if ($p === false) return null;
+            if ($p === false) {
+                $p = strpos($html, 'pointsTable":[');
+            }
+            if ($p === false) {
+                return null;
+            }
 
             $arrStart = strpos($html, '[', $p);
-            if ($arrStart === false) return null;
-
-            $depth = 0; $arrEnd = -1; $len = strlen($html);
-            for ($i = $arrStart; $i < min($len, $arrStart + 400000); $i++) {
-                if ($html[$i] === '[') $depth++;
-                elseif ($html[$i] === ']') { $depth--; if ($depth === 0) { $arrEnd = $i; break; } }
+            if ($arrStart === false) {
+                return null;
             }
-            if ($arrEnd === -1) return null;
+
+            $depth = 0;
+            $arrEnd = -1;
+            $len = strlen($html);
+            for ($i = $arrStart; $i < min($len, $arrStart + 400000); $i++) {
+                if ($html[$i] === '[') {
+                    $depth++;
+                } elseif ($html[$i] === ']') {
+                    $depth--;
+                    if ($depth === 0) {
+                        $arrEnd = $i;
+                        break;
+                    }
+                }
+            }
+            if ($arrEnd === -1) {
+                return null;
+            }
 
             $raw = substr($html, $arrStart, $arrEnd - $arrStart + 1);
             $rawGroups = json_decode(stripslashes($raw), true);
-            if (!is_array($rawGroups) || empty($rawGroups)) return null;
+            if (! is_array($rawGroups) || empty($rawGroups)) {
+                return null;
+            }
 
             $groups = [];
             foreach ($rawGroups as $g) {
@@ -339,12 +373,12 @@ class CricketDataService
                         'team' => $teamName,
                         'name' => $teamName,
                         'code' => $t['teamName'] ?? '',
-                        'p' => (int)($t['matchesPlayed'] ?? 0),
-                        'w' => (int)($t['matchesWon'] ?? 0),
-                        'l' => (int)($t['matchesLost'] ?? 0),
-                        'nr' => (int)(($t['matchesTied'] ?? 0) + ($t['noRes'] ?? 0) + ($t['matchesDrawn'] ?? 0)),
-                        'pts' => (int)($t['points'] ?? 0),
-                        'nrr' => (string)($t['nrr'] ?? '0.000'),
+                        'p' => (int) ($t['matchesPlayed'] ?? 0),
+                        'w' => (int) ($t['matchesWon'] ?? 0),
+                        'l' => (int) ($t['matchesLost'] ?? 0),
+                        'nr' => (int) (($t['matchesTied'] ?? 0) + ($t['noRes'] ?? 0) + ($t['matchesDrawn'] ?? 0)),
+                        'pts' => (int) ($t['points'] ?? 0),
+                        'nrr' => (string) ($t['nrr'] ?? '0.000'),
                         'form' => $t['form'] ?? [],
                     ];
                 }
@@ -355,7 +389,7 @@ class CricketDataService
             }
 
             // Natural sort: Elite Group A, Elite Group B, Elite Group C, Elite Group D
-            usort($groups, fn($a, $b) => strnatcasecmp($a['groupName'], $b['groupName']));
+            usort($groups, fn ($a, $b) => strnatcasecmp($a['groupName'], $b['groupName']));
 
             return [
                 'status' => 'success',
@@ -363,22 +397,24 @@ class CricketDataService
                 'groups' => $groups,
             ];
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('scrapeCricbuzzPointsTableDirectly error: ' . $e->getMessage());
+            Log::warning('scrapeCricbuzzPointsTableDirectly error: '.$e->getMessage());
+
             return null;
         }
     }
 
     public function getSeriesSchedule(?string $seriesId = null, ?string $seriesName = null): array
     {
-        $cacheKey = $this->cacheKey('series_schedule_' . md5(($seriesId ?? '') . '_' . ($seriesName ?? '')));
+        $cacheKey = $this->cacheKey('series_schedule_'.md5(($seriesId ?? '').'_'.($seriesName ?? '')));
+
         return Cache::remember($cacheKey, 120, function () use ($seriesId, $seriesName) {
             // 0. If seriesId is missing, resolve it from current matches
-            if (!$seriesId && $seriesName) {
+            if (! $seriesId && $seriesName) {
                 $norm = strtolower(trim($seriesName));
                 foreach ($this->getCurrentMatches() as $m) {
                     $s1 = strtolower(trim($m['series'] ?? ''));
                     $s2 = strtolower(trim($m['series_name'] ?? ''));
-                    if (!empty($m['series_id']) && ($s1 === $norm || $s2 === $norm || str_contains($s1, $norm) || str_contains($norm, $s1))) {
+                    if (! empty($m['series_id']) && ($s1 === $norm || $s2 === $norm || str_contains($s1, $norm) || str_contains($norm, $s1))) {
                         $seriesId = (string) $m['series_id'];
                         break;
                     }
@@ -388,7 +424,7 @@ class CricketDataService
             // 1. Direct high-speed Cricbuzz series scraper
             if ($seriesId && is_numeric($seriesId)) {
                 $scraped = $this->scrapeCricbuzzSeriesMatchesDirectly($seriesId, $seriesName);
-                if (!empty($scraped) && !empty($scraped['matches'])) {
+                if (! empty($scraped) && ! empty($scraped['matches'])) {
                     return $scraped;
                 }
             }
@@ -420,9 +456,9 @@ class CricketDataService
                 }
             }
 
-            $upcoming = array_values(array_filter($matches, fn($m) => $m['status'] === 'scheduled'));
-            $live = array_values(array_filter($matches, fn($m) => $m['status'] === 'live'));
-            $completed = array_values(array_filter($matches, fn($m) => $m['status'] === 'completed'));
+            $upcoming = array_values(array_filter($matches, fn ($m) => $m['status'] === 'scheduled'));
+            $live = array_values(array_filter($matches, fn ($m) => $m['status'] === 'live'));
+            $completed = array_values(array_filter($matches, fn ($m) => $m['status'] === 'completed'));
 
             return [
                 'status' => 'success',
@@ -450,25 +486,44 @@ class CricketDataService
 
             $url = "https://www.cricbuzz.com/cricket-series/{$seriesId}/series/matches";
             $resp = Http::withHeaders($headers)->timeout(8)->get($url);
-            if (!$resp->successful()) return null;
+            if (! $resp->successful()) {
+                return null;
+            }
             $html = $resp->body();
 
             $p = strpos($html, 'typeMatches');
-            if ($p === false) return null;
+            if ($p === false) {
+                return null;
+            }
 
             $arrStart = strpos($html, '[', $p);
-            if ($arrStart === false) return null;
-
-            $depth = 0; $arrEnd = -1; $len = strlen($html);
-            for ($i = $arrStart; $i < min($len, $arrStart + 400000); $i++) {
-                if ($html[$i] === '[') $depth++;
-                elseif ($html[$i] === ']') { $depth--; if ($depth === 0) { $arrEnd = $i; break; } }
+            if ($arrStart === false) {
+                return null;
             }
-            if ($arrEnd === -1) return null;
+
+            $depth = 0;
+            $arrEnd = -1;
+            $len = strlen($html);
+            for ($i = $arrStart; $i < min($len, $arrStart + 400000); $i++) {
+                if ($html[$i] === '[') {
+                    $depth++;
+                } elseif ($html[$i] === ']') {
+                    $depth--;
+                    if ($depth === 0) {
+                        $arrEnd = $i;
+                        break;
+                    }
+                }
+            }
+            if ($arrEnd === -1) {
+                return null;
+            }
 
             $raw = substr($html, $arrStart, $arrEnd - $arrStart + 1);
             $data = json_decode(stripslashes($raw), true);
-            if (!is_array($data)) return null;
+            if (! is_array($data)) {
+                return null;
+            }
 
             $resolvedTitle = $seriesName;
             $targetMatches = [];
@@ -477,22 +532,24 @@ class CricketDataService
             foreach ($data as $g) {
                 foreach ($g['seriesMatches'] ?? [] as $sm) {
                     $w = $sm['seriesAdWrapper'] ?? $sm;
-                    $sId = (string)($w['seriesId'] ?? '');
-                    $sName = (string)($w['seriesName'] ?? '');
-                    $isTarget = ($sId === (string)$seriesId) || ($seriesName && (
+                    $sId = (string) ($w['seriesId'] ?? '');
+                    $sName = (string) ($w['seriesName'] ?? '');
+                    $isTarget = ($sId === (string) $seriesId) || ($seriesName && (
                         strcasecmp($sName, $seriesName) === 0 ||
                         str_contains(strtolower($sName), strtolower($seriesName)) ||
                         str_contains(strtolower($seriesName), strtolower($sName))
                     ));
 
-                    if ($isTarget && !$resolvedTitle) {
+                    if ($isTarget && ! $resolvedTitle) {
                         $resolvedTitle = $sName;
                     }
 
                     foreach ($w['matches'] ?? [] as $m) {
                         $info = $m['matchInfo'] ?? [];
-                        $mId = (string)($info['matchId'] ?? '');
-                        if (!$mId) continue;
+                        $mId = (string) ($info['matchId'] ?? '');
+                        if (! $mId) {
+                            continue;
+                        }
 
                         $t1 = $info['team1']['teamName'] ?? 'Team 1';
                         $t2 = $info['team2']['teamName'] ?? 'Team 2';
@@ -500,22 +557,22 @@ class CricketDataService
                         $t2Short = $info['team2']['teamSName'] ?? $t2;
                         $mDesc = $info['matchDesc'] ?? '';
                         $mFormat = strtoupper($info['matchFormat'] ?? 'T20');
-                        $state = (string)($info['state'] ?? '');
-                        $statusText = (string)($info['status'] ?? $state);
+                        $state = (string) ($info['state'] ?? '');
+                        $statusText = (string) ($info['status'] ?? $state);
                         $venueGround = $info['venueInfo']['ground'] ?? '';
                         $venueCity = $info['venueInfo']['city'] ?? '';
                         $venue = trim("{$venueGround}, {$venueCity}", ', ');
 
-                        $startDateMs = isset($info['startDate']) ? (int)$info['startDate'] : null;
-                        $dateTimeGMT = $startDateMs ? date('Y-m-d\TH:i:s\Z', (int)($startDateMs / 1000)) : '';
-                        $dateStr = $startDateMs ? date('M d, Y', (int)($startDateMs / 1000)) : '';
-                        $timeStr = $startDateMs ? date('h:i A', (int)($startDateMs / 1000)) : '';
+                        $startDateMs = isset($info['startDate']) ? (int) $info['startDate'] : null;
+                        $dateTimeGMT = $startDateMs ? date('Y-m-d\TH:i:s\Z', (int) ($startDateMs / 1000)) : '';
+                        $dateStr = $startDateMs ? date('M d, Y', (int) ($startDateMs / 1000)) : '';
+                        $timeStr = $startDateMs ? date('h:i A', (int) ($startDateMs / 1000)) : '';
 
                         $stLower = strtolower($statusText);
                         $stateLower = strtolower($state);
                         $isCompleted = $stateLower === 'complete' || str_contains($stLower, 'won by') || str_contains($stLower, 'beat') || str_contains($stLower, 'won ') || str_contains($stLower, 'tied') || str_contains($stLower, 'drawn');
                         $isUpcoming = in_array($stateLower, ['preview', 'upcoming', 'scheduled']) || str_contains($stLower, 'starts at');
-                        $isLive = !$isCompleted && !$isUpcoming;
+                        $isLive = ! $isCompleted && ! $isUpcoming;
 
                         $status = $isCompleted ? 'completed' : ($isLive ? 'live' : 'scheduled');
 
@@ -523,20 +580,25 @@ class CricketDataService
                         $mScore = $m['matchScore'] ?? null;
                         if ($mScore && is_array($mScore)) {
                             foreach ([['team1Score', $t1], ['team2Score', $t2]] as $tp) {
-                                $tKey = $tp[0]; $tName = $tp[1];
+                                $tKey = $tp[0];
+                                $tName = $tp[1];
                                 $tData = $mScore[$tKey] ?? null;
-                                if (!$tData || !is_array($tData)) continue;
+                                if (! $tData || ! is_array($tData)) {
+                                    continue;
+                                }
                                 foreach (['inngs1', 'inngs2'] as $inngKey) {
                                     $inn = $tData[$inngKey] ?? null;
-                                    if (!$inn || !is_array($inn)) continue;
-                                    $r = (int)($inn['runs'] ?? 0);
-                                    $w = !empty($inn['isAllOut']) ? 10 : (int)($inn['wickets'] ?? 0);
-                                    $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string)($inn['overs'] ?? '0');
+                                    if (! $inn || ! is_array($inn)) {
+                                        continue;
+                                    }
+                                    $r = (int) ($inn['runs'] ?? 0);
+                                    $w = ! empty($inn['isAllOut']) ? 10 : (int) ($inn['wickets'] ?? 0);
+                                    $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string) ($inn['overs'] ?? '0');
                                     $scores[] = [
                                         'inning' => ($inngKey === 'inngs1') ? "{$tName} Inning 1" : "{$tName} Inning 2",
                                         'batting_team' => $tName,
                                         'runs' => $r, 'r' => $r, 'wickets' => $w, 'w' => $w, 'overs' => $o, 'o' => $o,
-                                        'display_score' => "{$r}/{$w}"
+                                        'display_score' => "{$r}/{$w}",
                                     ];
                                 }
                             }
@@ -571,15 +633,17 @@ class CricketDataService
                 }
             }
 
-            $chosenMatches = !empty($targetMatches) ? $targetMatches : $allOtherMatches;
-            if (empty($chosenMatches)) return null;
+            $chosenMatches = ! empty($targetMatches) ? $targetMatches : $allOtherMatches;
+            if (empty($chosenMatches)) {
+                return null;
+            }
 
             // Sort matches chronologically
-            usort($chosenMatches, fn($a, $b) => ($a['startDateMs'] ?? 0) <=> ($b['startDateMs'] ?? 0));
+            usort($chosenMatches, fn ($a, $b) => ($a['startDateMs'] ?? 0) <=> ($b['startDateMs'] ?? 0));
 
-            $upcoming = array_values(array_filter($chosenMatches, fn($m) => $m['status'] === 'scheduled'));
-            $live = array_values(array_filter($chosenMatches, fn($m) => $m['status'] === 'live'));
-            $completed = array_values(array_filter($chosenMatches, fn($m) => $m['status'] === 'completed'));
+            $upcoming = array_values(array_filter($chosenMatches, fn ($m) => $m['status'] === 'scheduled'));
+            $live = array_values(array_filter($chosenMatches, fn ($m) => $m['status'] === 'live'));
+            $completed = array_values(array_filter($chosenMatches, fn ($m) => $m['status'] === 'completed'));
 
             return [
                 'status' => 'success',
@@ -591,7 +655,8 @@ class CricketDataService
                 'completed' => $completed,
             ];
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('scrapeCricbuzzSeriesMatchesDirectly error: ' . $e->getMessage());
+            Log::warning('scrapeCricbuzzSeriesMatchesDirectly error: '.$e->getMessage());
+
             return null;
         }
     }
@@ -608,6 +673,7 @@ class CricketDataService
                 } catch (\Throwable $e) {
                     // ignore
                 }
+
                 return null;
             });
 
@@ -615,6 +681,7 @@ class CricketDataService
                 return $raw['data'];
             }
         }
+
         return [];
     }
 
@@ -630,6 +697,7 @@ class CricketDataService
                 } catch (\Throwable $e) {
                     // ignore
                 }
+
                 return null;
             });
 
@@ -640,21 +708,22 @@ class CricketDataService
 
         $raw = $this->get('match_info', ['id' => $matchId], $this->matchDetailTtl, $this->cacheKey("match_{$matchId}"));
         $res = $this->normalizeMatchDetail($raw);
-        if (!empty($res)) {
+        if (! empty($res)) {
             return $res;
         }
 
         // Resilient fallback: Direct Cricbuzz scraper for match info
         $scraped = $this->scrapeCricbuzzMatchDirectly($matchId);
-        if (!empty($scraped)) {
+        if (! empty($scraped)) {
             return $scraped;
         }
 
         // Fallback: If match has saved overs, synthesize match info from saved data
         $stored = $this->loadStoredOvers($matchId);
-        if (!empty($stored)) {
+        if (! empty($stored)) {
             $firstOver = reset($stored);
             $batTeam = $firstOver['batting_team'] ?? 'Team';
+
             return [
                 'id' => (string) $matchId,
                 'name' => "Match {$matchId}",
@@ -676,7 +745,7 @@ class CricketDataService
         if ($this->provider === 'local') {
             return Cache::remember($this->cacheKey("scorecard_{$matchId}"), $this->scorecardTtl, function () use ($matchId) {
                 $targetId = $matchId;
-                if (!is_numeric($targetId)) {
+                if (! is_numeric($targetId)) {
                     $cricbuzzId = $this->resolveCricbuzzIdForMatch($matchId);
                     if ($cricbuzzId) {
                         $targetId = $cricbuzzId;
@@ -688,7 +757,7 @@ class CricketDataService
                         $response = Http::timeout(10)->get("{$this->localUrl}/scorecard/{$targetId}");
                         if ($response->successful()) {
                             $json = $response->json();
-                            if (!empty($json) && ($json['status'] ?? '') === 'success' && (!empty($json['data']['innings']) || !empty($json['data']['batting']))) {
+                            if (! empty($json) && ($json['status'] ?? '') === 'success' && (! empty($json['data']['innings']) || ! empty($json['data']['batting']))) {
                                 return $json;
                             }
                         }
@@ -697,14 +766,14 @@ class CricketDataService
                     }
 
                     $direct = $this->scrapeCricbuzzScorecardDirectly($targetId);
-                    if (!empty($direct) && (!empty($direct['innings']) || !empty($direct['batting']))) {
+                    if (! empty($direct) && (! empty($direct['innings']) || ! empty($direct['batting']))) {
                         return ['status' => 'success', 'data' => $direct];
                     }
                 }
 
                 // Fallback: If match has live score in current matches list, synthesize full innings
                 $synth = $this->synthesizeScorecardFromMatch($matchId);
-                if (!empty($synth) && !empty($synth['innings'])) {
+                if (! empty($synth) && ! empty($synth['innings'])) {
                     return ['status' => 'success', 'data' => $synth];
                 }
 
@@ -713,12 +782,12 @@ class CricketDataService
         }
 
         $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("scorecard_{$matchId}"));
-        if (!empty($raw) && ($raw['status'] ?? '') === 'success' && !empty($raw['data']) && (!empty($raw['data']['innings']) || !empty($raw['data']['batting']))) {
+        if (! empty($raw) && ($raw['status'] ?? '') === 'success' && ! empty($raw['data']) && (! empty($raw['data']['innings']) || ! empty($raw['data']['batting']))) {
             return $raw;
         }
 
         $synth = $this->synthesizeScorecardFromMatch($matchId);
-        if (!empty($synth) && !empty($synth['innings'])) {
+        if (! empty($synth) && ! empty($synth['innings'])) {
             return ['status' => 'success', 'data' => $synth];
         }
 
@@ -731,21 +800,21 @@ class CricketDataService
     public function resolveCricbuzzIdForMatch(string $matchId): ?string
     {
         $cachedList = $this->getCachedMatches();
-        $match = !empty($cachedList) ? $this->findMatchById($cachedList, $matchId) : null;
-        if (!$match) {
+        $match = ! empty($cachedList) ? $this->findMatchById($cachedList, $matchId) : null;
+        if (! $match) {
             $match = $this->findMatchById($this->getCurrentMatches(), $matchId);
         }
-        if (!$match) {
+        if (! $match) {
             try {
                 $detail = $this->getMatchDetails($matchId);
-                if (!empty($detail) && !empty($detail['score'])) {
+                if (! empty($detail) && ! empty($detail['score'])) {
                     $match = $detail;
                 }
             } catch (\Throwable $e) {
                 // ignore
             }
         }
-        if (empty($match) || empty($match['teams']) || !is_array($match['teams']) || count($match['teams']) < 2) {
+        if (empty($match) || empty($match['teams']) || ! is_array($match['teams']) || count($match['teams']) < 2) {
             return null;
         }
 
@@ -759,7 +828,9 @@ class CricketDataService
                 $cricbuzzMatches = $data['data'] ?? [];
                 foreach ($cricbuzzMatches as $cm) {
                     $cmId = (string) ($cm['id'] ?? '');
-                    if (!is_numeric($cmId)) continue;
+                    if (! is_numeric($cmId)) {
+                        continue;
+                    }
                     $cmTeams = array_map('strtolower', (array) ($cm['teams'] ?? []));
                     $cmName = strtolower($cm['name'] ?? '');
                     $w1 = substr($t1, 0, 4);
@@ -785,14 +856,14 @@ class CricketDataService
     public function synthesizeScorecardFromMatch(string $matchId): array
     {
         $cachedList = $this->getCachedMatches();
-        $match = !empty($cachedList) ? $this->findMatchById($cachedList, $matchId) : null;
-        if (!$match) {
+        $match = ! empty($cachedList) ? $this->findMatchById($cachedList, $matchId) : null;
+        if (! $match) {
             $match = $this->findMatchById($this->getCurrentMatches(), $matchId);
         }
-        if (!$match) {
+        if (! $match) {
             try {
                 $detail = $this->getMatchDetails($matchId);
-                if (!empty($detail) && !empty($detail['score'])) {
+                if (! empty($detail) && ! empty($detail['score'])) {
                     $match = $detail;
                 }
             } catch (\Throwable $e) {
@@ -800,19 +871,19 @@ class CricketDataService
             }
         }
 
-        if (empty($match) || empty($match['score']) || !is_array($match['score'])) {
+        if (empty($match) || empty($match['score']) || ! is_array($match['score'])) {
             return [];
         }
 
         $innings = [];
         $scoresCount = count($match['score']);
         foreach ($match['score'] as $idx => $s) {
-            $rawTeam = $s['batting_team'] ?? $s['inning'] ?? "Innings " . ($idx + 1);
+            $rawTeam = $s['batting_team'] ?? $s['inning'] ?? 'Innings '.($idx + 1);
             if (str_contains($rawTeam, ',')) {
                 $rawTeam = explode(',', $rawTeam)[0];
             }
             $cleanTeam = trim(preg_replace('/\s*inning\s*\d*/i', '', $rawTeam));
-            if (empty($cleanTeam) && !empty($match['teams'][$idx])) {
+            if (empty($cleanTeam) && ! empty($match['teams'][$idx])) {
                 $cleanTeam = $match['teams'][$idx];
             }
 
@@ -827,8 +898,8 @@ class CricketDataService
             $isCurrentBatting = ($idx === $scoresCount - 1) && in_array(($match['status'] ?? ''), ['live', 'in progress']);
 
             $innings[] = [
-                'team' => $cleanTeam ?: "Team " . ($idx + 1),
-                'short_name' => $cleanTeam ?: "Team",
+                'team' => $cleanTeam ?: 'Team '.($idx + 1),
+                'short_name' => $cleanTeam ?: 'Team',
                 'score' => $displayScore,
                 'runs' => $runs,
                 'wickets' => $wickets,
@@ -837,20 +908,21 @@ class CricketDataService
                 'is_batting' => $isCurrentBatting,
                 'batting' => [],
                 'bowling' => [],
-                'fall_of_wickets' => []
+                'fall_of_wickets' => [],
             ];
         }
 
         return [
             'innings' => $innings,
             'batting' => [],
-            'bowling' => []
+            'bowling' => [],
         ];
     }
 
     public function getMatchCommentary(string $matchId): array
     {
         $cacheKey = $this->cacheKey("commentary_{$matchId}");
+
         return Cache::remember($cacheKey, 10, function () use ($matchId) {
             $fresh = null;
 
@@ -860,7 +932,7 @@ class CricketDataService
                     $response = Http::timeout(3)->connectTimeout(1)->get("{$this->localUrl}/commentary/{$matchId}");
                     if ($response->successful()) {
                         $data = $response->json();
-                        if (!empty($data) && ($data['status'] ?? '') === 'success' && !empty($data['data'])) {
+                        if (! empty($data) && ($data['status'] ?? '') === 'success' && ! empty($data['data'])) {
                             $fresh = $data;
                         }
                     }
@@ -870,7 +942,7 @@ class CricketDataService
             }
 
             // 2. Direct Cricbuzz scraper fallback in PHP
-            if (!$fresh || empty($fresh['data'])) {
+            if (! $fresh || empty($fresh['data'])) {
                 $fresh = $this->scrapeCricbuzzCommentaryDirectly($matchId);
             }
 
@@ -885,13 +957,15 @@ class CricketDataService
      */
     public function accumulateAndReturnAllOvers(string $matchId, array $fresh): array
     {
-        if (empty($fresh) || !is_array($fresh)) {
+        if (empty($fresh) || ! is_array($fresh)) {
             $fresh = ['status' => 'success', 'matchId' => $matchId, 'data' => []];
         }
 
         $incoming = $fresh['data'] ?? [];
         $minisInning = (int) ($fresh['miniscore']['inningsId'] ?? 1);
-        if ($minisInning < 1) $minisInning = 1;
+        if ($minisInning < 1) {
+            $minisInning = 1;
+        }
 
         // Group incoming items by Over Key (strictly qualified by Inning to prevent cross-innings collision)
         $incomingGroups = [];
@@ -900,7 +974,9 @@ class CricketDataService
         // Pass 1: detect over keys for each incoming item
         foreach ($incoming as &$item) {
             $itemInning = (int) ($item['inning'] ?? $item['inningsId'] ?? $minisInning);
-            if ($itemInning < 1) $itemInning = 1;
+            if ($itemInning < 1) {
+                $itemInning = 1;
+            }
             $item['inning'] = $itemInning;
             $item['inningsId'] = $itemInning;
 
@@ -933,7 +1009,7 @@ class CricketDataService
         // Save / Upsert only changed overs to Database and local file storage
         $storedOvers = $this->loadStoredOvers($matchId);
 
-        $aiService = new \App\Services\AiCommentaryService();
+        $aiService = new AiCommentaryService;
         $anyChanged = false;
 
         foreach ($incomingGroups as $overKey => $items) {
@@ -965,9 +1041,13 @@ class CricketDataService
                 }
 
                 if (($it['type'] ?? '') === 'over-separator') {
-                    if (isset($it['overRuns'])) $runs = (int) $it['overRuns'];
-                    if (!empty($it['overSummary'])) $summary = $it['overSummary'];
-                    if (!empty($it['desc']) && preg_match('/Bowler:\s*([^(|]+)/i', $it['desc'], $bm)) {
+                    if (isset($it['overRuns'])) {
+                        $runs = (int) $it['overRuns'];
+                    }
+                    if (! empty($it['overSummary'])) {
+                        $summary = $it['overSummary'];
+                    }
+                    if (! empty($it['desc']) && preg_match('/Bowler:\s*([^(|]+)/i', $it['desc'], $bm)) {
                         $bowler = trim($bm[1]);
                     }
                 } elseif (($it['type'] ?? '') === 'ball') {
@@ -978,7 +1058,7 @@ class CricketDataService
                     if (is_numeric($b)) {
                         $runs += (int) $b;
                     }
-                    if (!$bowler && !empty($it['title']) && str_contains($it['title'], ' to ')) {
+                    if (! $bowler && ! empty($it['title']) && str_contains($it['title'], ' to ')) {
                         $bowler = trim(explode(' to ', $it['title'])[0]);
                     }
                 }
@@ -989,15 +1069,19 @@ class CricketDataService
             usort($merged, function ($a, $b) {
                 $isSepA = (($a['type'] ?? '') === 'over-separator');
                 $isSepB = (($b['type'] ?? '') === 'over-separator');
-                if ($isSepA && !$isSepB) return -1;
-                if (!$isSepA && $isSepB) return 1;
+                if ($isSepA && ! $isSepB) {
+                    return -1;
+                }
+                if (! $isSepA && $isSepB) {
+                    return 1;
+                }
 
                 $valA = (float) ($a['ballMetric'] ?? $a['over'] ?? 0);
-                if (!$valA && isset($a['title']) && preg_match('/(\d+\.\d+)/', $a['title'], $m)) {
+                if (! $valA && isset($a['title']) && preg_match('/(\d+\.\d+)/', $a['title'], $m)) {
                     $valA = (float) $m[1];
                 }
                 $valB = (float) ($b['ballMetric'] ?? $b['over'] ?? 0);
-                if (!$valB && isset($b['title']) && preg_match('/(\d+\.\d+)/', $b['title'], $m)) {
+                if (! $valB && isset($b['title']) && preg_match('/(\d+\.\d+)/', $b['title'], $m)) {
                     $valB = (float) $m[1];
                 }
 
@@ -1007,12 +1091,13 @@ class CricketDataService
 
                 $timeA = (int) ($a['timestamp'] ?? 0);
                 $timeB = (int) ($b['timestamp'] ?? 0);
+
                 return $timeB <=> $timeA;
             });
 
             $newHash = md5(json_encode($merged, JSON_UNESCAPED_UNICODE));
             $prevHash = $storedOvers[$overKey]['db_hash']
-                ?? (!empty($existingItems) ? md5(json_encode($existingItems, JSON_UNESCAPED_UNICODE)) : null);
+                ?? (! empty($existingItems) ? md5(json_encode($existingItems, JSON_UNESCAPED_UNICODE)) : null);
 
             if ($newHash === $prevHash) {
                 continue;
@@ -1036,7 +1121,7 @@ class CricketDataService
 
             // 1. Persist changed/new over to Database
             try {
-                \App\Models\MatchOver::updateOrCreate(
+                MatchOver::updateOrCreate(
                     ['match_id' => $matchId, 'over_key' => (string) $overKey],
                     [
                         'over_number' => $overNum,
@@ -1072,8 +1157,12 @@ class CricketDataService
         uksort($storedOvers, function ($a, $b) use ($storedOvers) {
             $isNotesA = str_contains($a, 'notes');
             $isNotesB = str_contains($b, 'notes');
-            if ($isNotesA && !$isNotesB) return -1;
-            if (!$isNotesA && $isNotesB) return 1;
+            if ($isNotesA && ! $isNotesB) {
+                return -1;
+            }
+            if (! $isNotesA && $isNotesB) {
+                return 1;
+            }
 
             $innA = (int) ($storedOvers[$a]['inning'] ?? 1);
             $innB = (int) ($storedOvers[$b]['inning'] ?? 1);
@@ -1083,6 +1172,7 @@ class CricketDataService
 
             $ovA = (int) ($storedOvers[$a]['over_number'] ?? 0);
             $ovB = (int) ($storedOvers[$b]['over_number'] ?? 0);
+
             return $ovB <=> $ovA; // Highest over within that inning first
         });
 
@@ -1095,6 +1185,7 @@ class CricketDataService
 
         // Return combined data with full accumulated history
         $fresh['data'] = $allDeliveries;
+
         return $fresh;
     }
 
@@ -1112,7 +1203,7 @@ class CricketDataService
                 foreach ($fileData as $k => $v) {
                     $kStr = (string) $k;
                     // Ignore old legacy keys without inning prefix to prevent multi-innings pollution
-                    if (!str_starts_with($kStr, 'i')) {
+                    if (! str_starts_with($kStr, 'i')) {
                         continue;
                     }
                     $overs[$kStr] = $v;
@@ -1122,15 +1213,15 @@ class CricketDataService
 
         // 2. Hydrate from Database ONLY when local file does not exist yet (e.g. cold container restart)
         $hydratedKey = "match_overs_db_hydrated_{$matchId}";
-        if (!$hasLocalFile && !Cache::has($hydratedKey)) {
+        if (! $hasLocalFile && ! Cache::has($hydratedKey)) {
             try {
-                $dbOvers = \App\Models\MatchOver::where('match_id', $matchId)->get();
+                $dbOvers = MatchOver::where('match_id', $matchId)->get();
                 Cache::put($hydratedKey, true, 3600);
                 if ($dbOvers->isNotEmpty()) {
                     foreach ($dbOvers as $row) {
                         $k = (string) $row->over_key;
                         // Ignore old legacy keys without inning prefix to prevent multi-innings pollution
-                        if (!str_starts_with($k, 'i')) {
+                        if (! str_starts_with($k, 'i')) {
                             continue;
                         }
                         $deliveries = is_array($row->deliveries) ? $row->deliveries : (json_decode($row->deliveries, true) ?: []);
@@ -1164,7 +1255,7 @@ class CricketDataService
      */
     public function backfillMissingOversFromHighlights(string $matchId, array &$storedOvers, int $currentInning = 1): void
     {
-        if (str_starts_with($matchId, 'local_') || !is_numeric($matchId)) {
+        if (str_starts_with($matchId, 'local_') || ! is_numeric($matchId)) {
             return;
         }
 
@@ -1176,8 +1267,8 @@ class CricketDataService
             }
         }
 
-        $maxOver = !empty($existingOvers) ? max($existingOvers) : 0;
-        $minOver = !empty($existingOvers) ? min($existingOvers) : 0;
+        $maxOver = ! empty($existingOvers) ? max($existingOvers) : 0;
+        $minOver = ! empty($existingOvers) ? min($existingOvers) : 0;
 
         // Only need backfill if match has progressed past over 2 and early overs (e.g. over 1) are missing
         if ($maxOver >= 3 && $minOver <= 1 && in_array(1, $existingOvers) && in_array(2, $existingOvers)) {
@@ -1186,10 +1277,10 @@ class CricketDataService
 
         // Avoid querying highlights repeatedly if checked recently (cache for 5 minutes)
         $cacheKey = "highlights_backfill_checked_{$matchId}_{$currentInning}";
-        if (\Illuminate\Support\Facades\Cache::has($cacheKey)) {
+        if (Cache::has($cacheKey)) {
             return;
         }
-        \Illuminate\Support\Facades\Cache::put($cacheKey, true, 300);
+        Cache::put($cacheKey, true, 300);
 
         try {
             $url = "https://www.cricbuzz.com/cricket-match-highlights/{$matchId}";
@@ -1201,7 +1292,7 @@ class CricketDataService
                 ])
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return;
             }
 
@@ -1224,14 +1315,27 @@ class CricketDataService
             $len = strlen($html);
             for ($i = $start; $i < $len; $i++) {
                 $c = $html[$i];
-                if ($esc) { $esc = false; continue; }
-                if ($c === '\\') { $esc = true; continue; }
-                if ($c === '"') { $inStr = !$inStr; }
-                elseif (!$inStr) {
-                    if ($c === '[') $depth++;
-                    elseif ($c === ']') {
+                if ($esc) {
+                    $esc = false;
+
+                    continue;
+                }
+                if ($c === '\\') {
+                    $esc = true;
+
+                    continue;
+                }
+                if ($c === '"') {
+                    $inStr = ! $inStr;
+                } elseif (! $inStr) {
+                    if ($c === '[') {
+                        $depth++;
+                    } elseif ($c === ']') {
                         $depth--;
-                        if ($depth === 0) { $end = $i; break; }
+                        if ($depth === 0) {
+                            $end = $i;
+                            break;
+                        }
                     }
                 }
             }
@@ -1241,21 +1345,23 @@ class CricketDataService
             }
 
             $raw = substr($html, $start, $end - $start + 1);
-            $raw = str_replace(["\\\\\\\"", "\\\"", "\\\\\\\\"], ["__ESC3__", "\"", "\\\\"], $raw);
-            $raw = str_replace("__ESC3__", "\"", $raw);
+            $raw = str_replace(['\\\\\\"', '\\"', '\\\\\\\\'], ['__ESC3__', '"', '\\\\'], $raw);
+            $raw = str_replace('__ESC3__', '"', $raw);
             $items = json_decode($raw, true);
 
-            if (!is_array($items) || empty($items)) {
+            if (! is_array($items) || empty($items)) {
                 return;
             }
 
-            $aiService = new \App\Services\AiCommentaryService();
+            $aiService = new AiCommentaryService;
 
             // Group highlight items by over
             $highlightOvers = [];
             foreach ($items as $item) {
                 $inn = (int) ($item['overSeparator']['inningsId'] ?? $item['inningsId'] ?? $currentInning);
-                if ($inn < 1) $inn = 1;
+                if ($inn < 1) {
+                    $inn = 1;
+                }
 
                 if (isset($item['overSeparator'])) {
                     $sep = $item['overSeparator'];
@@ -1290,8 +1396,8 @@ class CricketDataService
                     $summary = trim($sep['o_summary'] ?? '');
                     $batTeam = $sep['batTeamName'] ?? '';
                     $score = $sep['score'] ?? 0;
-                    $bowler = !empty($sep['bowlNames'][0]) ? trim($sep['bowlNames'][0]) : null;
-                    $striker = !empty($sep['batStrikerNames'][0]) ? trim($sep['batStrikerNames'][0]) : null;
+                    $bowler = ! empty($sep['bowlNames'][0]) ? trim($sep['bowlNames'][0]) : null;
+                    $striker = ! empty($sep['batStrikerNames'][0]) ? trim($sep['batStrikerNames'][0]) : null;
 
                     $deliveries = [];
 
@@ -1341,19 +1447,29 @@ class CricketDataService
                         $tag = null;
                         $commLower = strtolower($rawComm);
                         if (str_contains($commLower, 'four') || str_contains($commLower, ', four')) {
-                            $badge = '4'; $badgeType = 'four'; $tag = 'Boundary 4';
+                            $badge = '4';
+                            $badgeType = 'four';
+                            $tag = 'Boundary 4';
                         } elseif (str_contains($commLower, 'six') || str_contains($commLower, ', six')) {
-                            $badge = '6'; $badgeType = 'six'; $tag = 'Maximum 6';
+                            $badge = '6';
+                            $badgeType = 'six';
+                            $tag = 'Maximum 6';
                         } elseif (str_contains($commLower, 'out') || str_contains($commLower, 'wicket')) {
-                            $badge = 'W'; $badgeType = 'wicket'; $tag = 'Wicket ☝️';
+                            $badge = 'W';
+                            $badgeType = 'wicket';
+                            $tag = 'Wicket ☝️';
                         } elseif (str_contains($commLower, 'wide')) {
-                            $badge = 'Wd'; $badgeType = 'extra'; $tag = 'Wide';
+                            $badge = 'Wd';
+                            $badgeType = 'extra';
+                            $tag = 'Wide';
                         } elseif (str_contains($commLower, 'no ball')) {
-                            $badge = 'Nb'; $badgeType = 'extra'; $tag = 'No Ball';
+                            $badge = 'Nb';
+                            $badgeType = 'extra';
+                            $tag = 'No Ball';
                         }
 
                         $parts = explode(',', $rawComm, 3);
-                        $title = (count($parts) >= 2 && str_contains($parts[0], 'to')) ? trim($parts[0]) . ', ' . trim($parts[1]) : $rawComm;
+                        $title = (count($parts) >= 2 && str_contains($parts[0], 'to')) ? trim($parts[0]).', '.trim($parts[1]) : $rawComm;
                         $desc = isset($parts[2]) ? trim($parts[2]) : $rawComm;
 
                         $deliveries[] = [
@@ -1377,21 +1493,24 @@ class CricketDataService
                     }
 
                     // 3. If summary has individual ball tokens (e.g. "0 0 4 0 0 4") and balls array is sparse, fill missing balls
-                    if (!empty($summary)) {
+                    if (! empty($summary)) {
                         $tokens = preg_split('/\s+/', trim($summary));
-                        $existingBallMetrics = array_filter(array_map(fn($d) => $d['ballMetric'] ?? null, $deliveries));
+                        $existingBallMetrics = array_filter(array_map(fn ($d) => $d['ballMetric'] ?? null, $deliveries));
                         $ballOffset = $ovNum - 1;
                         foreach ($tokens as $tIndex => $token) {
                             $bNum = $tIndex + 1;
                             $calculatedMetric = (float) "{$ballOffset}.{$bNum}";
                             $alreadyHas = false;
                             foreach ($existingBallMetrics as $ebm) {
-                                if (abs($ebm - $calculatedMetric) < 0.05) { $alreadyHas = true; break; }
+                                if (abs($ebm - $calculatedMetric) < 0.05) {
+                                    $alreadyHas = true;
+                                    break;
+                                }
                             }
-                            if (!$alreadyHas) {
+                            if (! $alreadyHas) {
                                 $tokenUpper = strtoupper(trim($token));
                                 $bBadge = is_numeric($tokenUpper) ? $tokenUpper : (str_contains($tokenUpper, 'W') ? 'W' : (str_contains($tokenUpper, 'N') ? 'Nb' : $tokenUpper));
-                                $bType = $bBadge === '4' ? 'four' : ($bBadge === '6' ? 'six' : ($bBadge === 'W' ? 'wicket' : (is_numeric($bBadge) && (int)$bBadge > 0 ? 'run' : 'dot')));
+                                $bType = $bBadge === '4' ? 'four' : ($bBadge === '6' ? 'six' : ($bBadge === 'W' ? 'wicket' : (is_numeric($bBadge) && (int) $bBadge > 0 ? 'run' : 'dot')));
                                 $deliveries[] = [
                                     'id' => "ball-synth-{$ovNum}-{$bNum}",
                                     'type' => 'ball',
@@ -1418,10 +1537,15 @@ class CricketDataService
                     usort($deliveries, function ($a, $b) {
                         $isSepA = (($a['type'] ?? '') === 'over-separator');
                         $isSepB = (($b['type'] ?? '') === 'over-separator');
-                        if ($isSepA && !$isSepB) return -1;
-                        if (!$isSepA && $isSepB) return 1;
+                        if ($isSepA && ! $isSepB) {
+                            return -1;
+                        }
+                        if (! $isSepA && $isSepB) {
+                            return 1;
+                        }
                         $valA = (float) ($a['ballMetric'] ?? 0);
                         $valB = (float) ($b['ballMetric'] ?? 0);
+
                         return $valB <=> $valA;
                     });
 
@@ -1444,7 +1568,7 @@ class CricketDataService
 
                     // Save to Database
                     try {
-                        \App\Models\MatchOver::updateOrCreate(
+                        MatchOver::updateOrCreate(
                             ['match_id' => $matchId, 'over_key' => $overKey],
                             [
                                 'over_number' => $ovNum,
@@ -1457,7 +1581,8 @@ class CricketDataService
                                 'deliveries' => $deliveries,
                             ]
                         );
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
 
@@ -1466,7 +1591,7 @@ class CricketDataService
             foreach ($allInnings as $checkInn) {
                 $ov1Key = "i{$checkInn}_ov1";
                 $ov2Key = "i{$checkInn}_ov2";
-                if (!isset($storedOvers[$ov1Key]) && isset($storedOvers[$ov2Key])) {
+                if (! isset($storedOvers[$ov1Key]) && isset($storedOvers[$ov2Key])) {
                     $ov2 = $storedOvers[$ov2Key];
                     $runsOv1 = max(0, ($ov2['runs'] ?? 0) > 0 ? 1 : 0);
                     $bowlerOv1 = $ov2['bowler'] ?? 'Opening Bowler';
@@ -1479,13 +1604,13 @@ class CricketDataService
                             'inningsId' => $checkInn,
                             'inning' => $checkInn,
                             'batTeam' => $batTeamOv1,
-                            'over' => "Over 1",
+                            'over' => 'Over 1',
                             'overNumber' => 1,
                             'badge' => 'OV',
                             'badgeType' => 'expert',
-                            'title' => "End of Over 1" . ($batTeamOv1 ? " • {$batTeamOv1}" : ""),
+                            'title' => 'End of Over 1'.($batTeamOv1 ? " • {$batTeamOv1}" : ''),
                             'desc' => "Opening over bowled by {$bowlerOv1}",
-                            'overSummary' => "0 0 0 0 0 1",
+                            'overSummary' => '0 0 0 0 0 1',
                             'overRuns' => $runsOv1,
                             'timestamp' => (int) round(microtime(true) * 1000) - 60000,
                             'time' => 'Over Break',
@@ -1501,13 +1626,13 @@ class CricketDataService
                             'badge' => (string) $runsOv1,
                             'badgeType' => $runsOv1 > 0 ? 'run' : 'dot',
                             'title' => "{$bowlerOv1} finishes the 1st over",
-                            'desc' => "Single taken to rotate strike.",
-                            'rawText' => "Single taken to rotate strike.",
+                            'desc' => 'Single taken to rotate strike.',
+                            'rawText' => 'Single taken to rotate strike.',
                             'batsman' => $ov2['striker'] ?? null,
                             'bowler' => $bowlerOv1,
                             'timestamp' => (int) round(microtime(true) * 1000) - 60000,
                             'time' => 'Ball 0.6',
-                        ]
+                        ],
                     ];
 
                     $storedOvers[$ov1Key] = [
@@ -1519,13 +1644,13 @@ class CricketDataService
                         'wickets' => 0,
                         'bowler' => $bowlerOv1,
                         'batting_team' => $batTeamOv1,
-                        'summary' => "0 0 0 0 0 1",
+                        'summary' => '0 0 0 0 0 1',
                         'deliveries' => $ov1Deliveries,
                         'updated_at' => now()->toIso8601String(),
                     ];
 
                     try {
-                        \App\Models\MatchOver::updateOrCreate(
+                        MatchOver::updateOrCreate(
                             ['match_id' => $matchId, 'over_key' => $ov1Key],
                             [
                                 'over_number' => 1,
@@ -1534,15 +1659,16 @@ class CricketDataService
                                 'wickets' => 0,
                                 'bowler' => $bowlerOv1,
                                 'batting_team' => $batTeamOv1,
-                                'summary' => "0 0 0 0 0 1",
+                                'summary' => '0 0 0 0 0 1',
                                 'deliveries' => $ov1Deliveries,
                             ]
                         );
-                    } catch (\Throwable $e) {}
+                    } catch (\Throwable $e) {
+                    }
                 }
             }
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning("backfillMissingOversFromHighlights failed for match {$matchId}: " . $e->getMessage());
+            Log::warning("backfillMissingOversFromHighlights failed for match {$matchId}: ".$e->getMessage());
         }
     }
 
@@ -1550,7 +1676,7 @@ class CricketDataService
     {
         try {
             $dir = storage_path('app/overs');
-            if (!is_dir($dir)) {
+            if (! is_dir($dir)) {
                 @mkdir($dir, 0755, true);
             }
             @file_put_contents("{$dir}/{$matchId}.json", json_encode($storedOvers, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
@@ -1563,11 +1689,11 @@ class CricketDataService
     {
         $map = [];
         foreach ($existing as $it) {
-            $key = $it['id'] ?? (($it['time'] ?? '') . '-' . ($it['over'] ?? '') . '-' . ($it['title'] ?? ''));
+            $key = $it['id'] ?? (($it['time'] ?? '').'-'.($it['over'] ?? '').'-'.($it['title'] ?? ''));
             $map[$key] = $it;
         }
         foreach ($incoming as $it) {
-            $key = $it['id'] ?? (($it['time'] ?? '') . '-' . ($it['over'] ?? '') . '-' . ($it['title'] ?? ''));
+            $key = $it['id'] ?? (($it['time'] ?? '').'-'.($it['over'] ?? '').'-'.($it['title'] ?? ''));
             $map[$key] = $it;
         }
 
@@ -1577,7 +1703,7 @@ class CricketDataService
     public function scrapeCricbuzzCommentaryDirectly(string $matchId): array
     {
         try {
-            $url = "https://www.cricbuzz.com/live-cricket-scores/{$matchId}?_=" . round(microtime(true) * 1000);
+            $url = "https://www.cricbuzz.com/live-cricket-scores/{$matchId}?_=".round(microtime(true) * 1000);
             $response = Http::timeout(10)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -1587,7 +1713,7 @@ class CricketDataService
                 ])
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return ['status' => 'error', 'message' => 'Unable to fetch Cricbuzz stream', 'data' => []];
             }
 
@@ -1617,9 +1743,9 @@ class CricketDataService
                         $k--;
                     }
                     if ($bs <= 1) {
-                        $inString = !$inString;
+                        $inString = ! $inString;
                     }
-                } elseif (!$inString) {
+                } elseif (! $inString) {
                     if ($c === '{') {
                         $depth++;
                     } elseif ($c === '}') {
@@ -1638,30 +1764,34 @@ class CricketDataService
 
             $rawJson = substr($html, $braceStart, $braceEnd - $braceStart + 1);
             $parsed = json_decode($rawJson, true);
-            if (!$parsed) {
-                $cleaned = str_replace(["\\\\\\\"", "\\\"", "\\\\\\\\"], ["__ESC_QUOTE__", "\"", "\\\\"], $rawJson);
-                $cleaned = str_replace("__ESC_QUOTE__", "\\\"", $cleaned);
+            if (! $parsed) {
+                $cleaned = str_replace(['\\\\\\"', '\\"', '\\\\\\\\'], ['__ESC_QUOTE__', '"', '\\\\'], $rawJson);
+                $cleaned = str_replace('__ESC_QUOTE__', '\\"', $cleaned);
                 $parsed = json_decode($cleaned, true);
             }
-            if (!$parsed) {
+            if (! $parsed) {
                 $parsed = json_decode(stripslashes($rawJson), true);
             }
 
-            if (!$parsed || !isset($parsed['matchCommentary'])) {
+            if (! $parsed || ! isset($parsed['matchCommentary'])) {
                 return ['status' => 'success', 'matchId' => $matchId, 'miniscore' => null, 'data' => []];
             }
 
             $matchComm = $parsed['matchCommentary'];
             $miniscore = $parsed['miniscore'] ?? null;
             $minisInning = (int) ($miniscore['inningsId'] ?? 1);
-            if ($minisInning < 1) $minisInning = 1;
+            if ($minisInning < 1) {
+                $minisInning = 1;
+            }
             $formatted = [];
 
             foreach ($matchComm as $commId => $item) {
                 $ctype = $item['commType'] ?? 'commentary';
                 $timestamp = $item['timestamp'] ?? 0;
                 $inningsId = (int) ($item['inningsId'] ?? $minisInning);
-                if ($inningsId < 1) $inningsId = 1;
+                if ($inningsId < 1) {
+                    $inningsId = 1;
+                }
                 $events = $item['event'] ?? [];
                 if (is_string($events)) {
                     $events = [$events];
@@ -1694,11 +1824,11 @@ class CricketDataService
                     } else {
                         $descParts[] = "{$overRuns} runs in over {$overNum}";
                     }
-                    if (!empty($bowler['playerName'])) {
-                        $descParts[] = "Bowler: {$bowler['playerName']} (" . ($bowler['playerScore'] ?? '') . ")";
+                    if (! empty($bowler['playerName'])) {
+                        $descParts[] = "Bowler: {$bowler['playerName']} (".($bowler['playerScore'] ?? '').')';
                     }
-                    if (!empty($striker['playerName'])) {
-                        $descParts[] = "Batting: {$striker['playerName']} " . ($striker['playerScore'] ?? '');
+                    if (! empty($striker['playerName'])) {
+                        $descParts[] = "Batting: {$striker['playerName']} ".($striker['playerScore'] ?? '');
                     }
 
                     $formatted[] = [
@@ -1726,7 +1856,7 @@ class CricketDataService
                     // Verify if this is an actual ball delivery
                     $isBall = false;
                     $ballFloat = null;
-                    if (!empty($ball) && $ball !== '$undefined' && is_numeric($ball)) {
+                    if (! empty($ball) && $ball !== '$undefined' && is_numeric($ball)) {
                         $ballFloat = (float) $ball;
                         $isBall = true;
                     }
@@ -1777,7 +1907,7 @@ class CricketDataService
 
                         $parts = explode(',', $cleanText, 3);
                         if (count($parts) >= 2 && (str_contains($parts[0], 'to') || in_array($badgeType, ['four', 'six', 'wicket']))) {
-                            $title = trim($parts[0]) . ', ' . trim($parts[1]);
+                            $title = trim($parts[0]).', '.trim($parts[1]);
                             $desc = isset($parts[2]) ? trim($parts[2]) : '';
                         } else {
                             $title = $cleanText;
@@ -1860,7 +1990,7 @@ class CricketDataService
                 }
             }
 
-            usort($formatted, fn($a, $b) => ($b['timestamp'] ?? 0) <=> ($a['timestamp'] ?? 0));
+            usort($formatted, fn ($a, $b) => ($b['timestamp'] ?? 0) <=> ($a['timestamp'] ?? 0));
 
             return [
                 'status' => 'success',
@@ -1872,7 +2002,7 @@ class CricketDataService
             return [
                 'status' => 'error',
                 'message' => $e->getMessage(),
-                'data' => []
+                'data' => [],
             ];
         }
     }
@@ -1901,7 +2031,9 @@ class CricketDataService
 
             foreach (['live', 'recent', 'upcoming'] as $pageType) {
                 $resp = $responses[$pageType] ?? null;
-                if (!$resp || !$resp->successful()) continue;
+                if (! $resp || ! $resp->successful()) {
+                    continue;
+                }
                 $html = $resp->body();
 
                 // 1. Primary extractor: typeMatches array (contains complete series, venue, state, and ball-by-ball scores)
@@ -1909,10 +2041,19 @@ class CricketDataService
                 if ($p !== false) {
                     $arrStart = strpos($html, '[', $p);
                     if ($arrStart !== false) {
-                        $depth = 0; $arrEnd = -1; $len = strlen($html);
+                        $depth = 0;
+                        $arrEnd = -1;
+                        $len = strlen($html);
                         for ($i = $arrStart; $i < min($len, $arrStart + 450000); $i++) {
-                            if ($html[$i] === '[') $depth++;
-                            elseif ($html[$i] === ']') { $depth--; if ($depth === 0) { $arrEnd = $i; break; } }
+                            if ($html[$i] === '[') {
+                                $depth++;
+                            } elseif ($html[$i] === ']') {
+                                $depth--;
+                                if ($depth === 0) {
+                                    $arrEnd = $i;
+                                    break;
+                                }
+                            }
                         }
                         if ($arrEnd !== -1) {
                             $raw = substr($html, $arrStart, $arrEnd - $arrStart + 1);
@@ -1922,12 +2063,14 @@ class CricketDataService
                                     $mCategory = $typeObj['matchType'] ?? '';
                                     foreach ($typeObj['seriesMatches'] ?? [] as $sm) {
                                         $wrapper = $sm['seriesAdWrapper'] ?? $sm;
-                                        $seriesId = (string)($wrapper['seriesId'] ?? '');
-                                        $seriesName = (string)($wrapper['seriesName'] ?? '');
+                                        $seriesId = (string) ($wrapper['seriesId'] ?? '');
+                                        $seriesName = (string) ($wrapper['seriesName'] ?? '');
                                         foreach ($wrapper['matches'] ?? [] as $m) {
                                             $info = $m['matchInfo'] ?? [];
-                                            $mId = (string)($info['matchId'] ?? '');
-                                            if (!$mId) continue;
+                                            $mId = (string) ($info['matchId'] ?? '');
+                                            if (! $mId) {
+                                                continue;
+                                            }
 
                                             $t1 = $info['team1']['teamName'] ?? 'Team 1';
                                             $t2 = $info['team2']['teamName'] ?? 'Team 2';
@@ -1935,38 +2078,43 @@ class CricketDataService
                                             $t2Short = $info['team2']['teamSName'] ?? $t2;
                                             $mDesc = $info['matchDesc'] ?? '';
                                             $mFormat = strtolower($info['matchFormat'] ?? 't20');
-                                            $state = (string)($info['state'] ?? '');
-                                            $statusText = (string)($info['status'] ?? $state);
+                                            $state = (string) ($info['state'] ?? '');
+                                            $statusText = (string) ($info['status'] ?? $state);
                                             $sName = $seriesName ?: ($info['seriesName'] ?? 'Cricket Match');
                                             $venueGround = $info['venueInfo']['ground'] ?? '';
                                             $venueCity = $info['venueInfo']['city'] ?? '';
                                             $venue = trim("{$venueGround}, {$venueCity}", ', ');
 
-                                            $startDateMs = isset($info['startDate']) ? (int)$info['startDate'] : null;
-                                            $dateTimeGMT = $startDateMs ? date('Y-m-d\TH:i:s\Z', (int)($startDateMs / 1000)) : '';
-                                            $matchDate = $startDateMs ? date('Y-m-d', (int)($startDateMs / 1000)) : '';
+                                            $startDateMs = isset($info['startDate']) ? (int) $info['startDate'] : null;
+                                            $dateTimeGMT = $startDateMs ? date('Y-m-d\TH:i:s\Z', (int) ($startDateMs / 1000)) : '';
+                                            $matchDate = $startDateMs ? date('Y-m-d', (int) ($startDateMs / 1000)) : '';
 
                                             // Parse scores
                                             $scores = [];
                                             $mScore = $m['matchScore'] ?? null;
                                             if ($mScore && is_array($mScore)) {
                                                 foreach ([['team1Score', $t1], ['team2Score', $t2]] as $tp) {
-                                                    $tKey = $tp[0]; $tName = $tp[1];
+                                                    $tKey = $tp[0];
+                                                    $tName = $tp[1];
                                                     $tData = $mScore[$tKey] ?? null;
-                                                    if (!$tData || !is_array($tData)) continue;
+                                                    if (! $tData || ! is_array($tData)) {
+                                                        continue;
+                                                    }
                                                     foreach (['inngs1', 'inngs2'] as $inngKey) {
                                                         $inn = $tData[$inngKey] ?? null;
-                                                        if (!$inn || !is_array($inn)) continue;
-                                                        $r = (int)($inn['runs'] ?? 0);
-                                                        $w = !empty($inn['isAllOut']) ? 10 : (int)($inn['wickets'] ?? 0);
-                                                        $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string)($inn['overs'] ?? '0');
+                                                        if (! $inn || ! is_array($inn)) {
+                                                            continue;
+                                                        }
+                                                        $r = (int) ($inn['runs'] ?? 0);
+                                                        $w = ! empty($inn['isAllOut']) ? 10 : (int) ($inn['wickets'] ?? 0);
+                                                        $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string) ($inn['overs'] ?? '0');
                                                         $scores[] = [
                                                             'inning' => ($inngKey === 'inngs1') ? "{$tName} Inning 1" : "{$tName} Inning 2",
                                                             'batting_team' => $tName,
                                                             'runs' => $r, 'r' => $r,
                                                             'wickets' => $w, 'w' => $w,
                                                             'overs' => $o, 'o' => $o,
-                                                            'display_score' => "{$r}/{$w}"
+                                                            'display_score' => "{$r}/{$w}",
                                                         ];
                                                     }
                                                 }
@@ -1986,12 +2134,12 @@ class CricketDataService
 
                                             $isStartsAt = str_contains($stLower, 'match starts at') || str_contains($stLower, 'starts at') || in_array($stateLower, ['preview', 'upcoming']);
 
-                                            $isLive = !$isCompleted && !$isStartsAt && (
+                                            $isLive = ! $isCompleted && ! $isStartsAt && (
                                                 in_array($stateLower, ['in progress', 'toss', 'stumps', 'innings break']) ||
                                                 str_contains($stLower, 'opt to') || str_contains($stLower, 'elected to') || str_contains($stLower, 'chose to') ||
                                                 str_contains($stLower, 'need ') || str_contains($stLower, 'require ') ||
                                                 str_contains($stLower, 'in progress') || str_contains($stLower, 'stump') || str_contains($stLower, 'break') ||
-                                                (!empty($scores))
+                                                (! empty($scores))
                                             );
 
                                             $status = $isCompleted ? 'completed' : ($isLive ? 'live' : 'scheduled');
@@ -2020,12 +2168,12 @@ class CricketDataService
                                                 'category' => $mCategory,
                                             ];
 
-                                            if (!isset($seen[$mId])) {
+                                            if (! isset($seen[$mId])) {
                                                 $seen[$mId] = count($parsed);
                                                 $parsed[] = $matchArr;
                                             } else {
                                                 $idx = $seen[$mId];
-                                                if (!empty($scores) && empty($parsed[$idx]['score'])) {
+                                                if (! empty($scores) && empty($parsed[$idx]['score'])) {
                                                     $parsed[$idx]['score'] = $scores;
                                                 }
                                                 if ($isLive && $parsed[$idx]['status'] !== 'live') {
@@ -2048,17 +2196,30 @@ class CricketDataService
                 $pos = 0;
                 while (($pos = strpos($html, $marker, $pos)) !== false) {
                     $arrStart = strpos($html, '[', $pos);
-                    if ($arrStart === false) { $pos += strlen($marker); continue; }
-                    $depth = 0; $arrEnd = -1; $len = strlen($html);
+                    if ($arrStart === false) {
+                        $pos += strlen($marker);
+
+                        continue;
+                    }
+                    $depth = 0;
+                    $arrEnd = -1;
+                    $len = strlen($html);
                     for ($i = $arrStart; $i < min($len, $arrStart + 350000); $i++) {
-                        if ($html[$i] === '[') $depth++;
-                        elseif ($html[$i] === ']') { $depth--; if ($depth === 0) { $arrEnd = $i; break; } }
+                        if ($html[$i] === '[') {
+                            $depth++;
+                        } elseif ($html[$i] === ']') {
+                            $depth--;
+                            if ($depth === 0) {
+                                $arrEnd = $i;
+                                break;
+                            }
+                        }
                     }
                     if ($arrEnd !== -1) {
                         $raw = substr($html, $arrStart, $arrEnd - $arrStart + 1);
                         $clean = stripslashes($raw);
                         $list = json_decode($clean, true);
-                        if (!is_array($list)) {
+                        if (! is_array($list)) {
                             $clean2 = str_replace(['\"', "\\'"], ['"', "'"], $raw);
                             $list = json_decode($clean2, true);
                         }
@@ -2066,35 +2227,42 @@ class CricketDataService
                             foreach ($list as $item) {
                                 $m = $item['match'] ?? $item;
                                 $info = $m['matchInfo'] ?? [];
-                                $mId = (string)($info['matchId'] ?? '');
-                                if (!$mId) continue;
+                                $mId = (string) ($info['matchId'] ?? '');
+                                if (! $mId) {
+                                    continue;
+                                }
 
                                 $t1 = $info['team1']['teamName'] ?? 'Team 1';
                                 $t2 = $info['team2']['teamName'] ?? 'Team 2';
                                 $seriesName = $info['seriesName'] ?? 'Cricket Match';
-                                $statusText = (string)($info['status'] ?? ($info['state'] ?? 'In Progress'));
+                                $statusText = (string) ($info['status'] ?? ($info['state'] ?? 'In Progress'));
                                 $mType = strtolower($info['matchFormat'] ?? 'T20');
 
                                 $scores = [];
                                 $mScore = $m['matchScore'] ?? null;
                                 if ($mScore && is_array($mScore)) {
                                     foreach ([['team1Score', $t1], ['team2Score', $t2]] as $tp) {
-                                        $tKey = $tp[0]; $tName = $tp[1];
+                                        $tKey = $tp[0];
+                                        $tName = $tp[1];
                                         $tData = $mScore[$tKey] ?? null;
-                                        if (!$tData || !is_array($tData)) continue;
+                                        if (! $tData || ! is_array($tData)) {
+                                            continue;
+                                        }
                                         foreach (['inngs1', 'inngs2'] as $inngKey) {
                                             $inn = $tData[$inngKey] ?? null;
-                                            if (!$inn || !is_array($inn)) continue;
-                                            $r = (int)($inn['runs'] ?? 0);
-                                            $w = !empty($inn['isAllOut']) ? 10 : (int)($inn['wickets'] ?? 0);
-                                            $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string)($inn['overs'] ?? '0');
+                                            if (! $inn || ! is_array($inn)) {
+                                                continue;
+                                            }
+                                            $r = (int) ($inn['runs'] ?? 0);
+                                            $w = ! empty($inn['isAllOut']) ? 10 : (int) ($inn['wickets'] ?? 0);
+                                            $o = self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string) ($inn['overs'] ?? '0');
                                             $scores[] = [
                                                 'inning' => ($inngKey === 'inngs1') ? "{$tName} Inning 1" : "{$tName} Inning 2",
                                                 'batting_team' => $tName,
                                                 'runs' => $r, 'r' => $r,
                                                 'wickets' => $w, 'w' => $w,
                                                 'overs' => $o, 'o' => $o,
-                                                'display_score' => "{$r}/{$w}"
+                                                'display_score' => "{$r}/{$w}",
                                             ];
                                         }
                                     }
@@ -2103,11 +2271,11 @@ class CricketDataService
                                 $stLower = strtolower($statusText);
                                 $isCompleted = str_contains($stLower, 'won by') || str_contains($stLower, 'won the match') || str_contains($stLower, 'beat') || str_contains($stLower, 'tied') || str_contains($stLower, 'drawn') || str_contains($stLower, 'conceded') || str_contains($stLower, 'match ended');
                                 $isStartsAt = str_contains($stLower, 'match starts at') || str_contains($stLower, 'starts at') || str_contains($stLower, 'upcoming') || $stLower === 'preview';
-                                $isLive = !$isCompleted && !$isStartsAt && ($pageType === 'live' || str_contains($stLower, 'opt to') || str_contains($stLower, 'need ') || str_contains($stLower, 'in progress') || str_contains($stLower, 'stump') || str_contains($stLower, 'break') || !empty($scores));
+                                $isLive = ! $isCompleted && ! $isStartsAt && ($pageType === 'live' || str_contains($stLower, 'opt to') || str_contains($stLower, 'need ') || str_contains($stLower, 'in progress') || str_contains($stLower, 'stump') || str_contains($stLower, 'break') || ! empty($scores));
 
                                 $status = $isCompleted ? 'completed' : ($isLive ? 'live' : 'scheduled');
 
-                                if (!isset($seen[$mId])) {
+                                if (! isset($seen[$mId])) {
                                     $seen[$mId] = count($parsed);
                                     $parsed[] = [
                                         'id' => $mId,
@@ -2126,10 +2294,10 @@ class CricketDataService
                                     ];
                                 } else {
                                     $idx = $seen[$mId];
-                                    if (!empty($scores) && empty($parsed[$idx]['score'])) {
+                                    if (! empty($scores) && empty($parsed[$idx]['score'])) {
                                         $parsed[$idx]['score'] = $scores;
                                     }
-                                    if ($isLive && !$isStartsAt && $parsed[$idx]['status'] !== 'live') {
+                                    if ($isLive && ! $isStartsAt && $parsed[$idx]['status'] !== 'live') {
                                         $parsed[$idx]['status'] = 'live';
                                         $parsed[$idx]['matchStarted'] = true;
                                         $parsed[$idx]['matchEnded'] = false;
@@ -2144,7 +2312,8 @@ class CricketDataService
 
             return $parsed;
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('scrapeCricbuzzCurrentMatchesDirectly failed: ' . $e->getMessage());
+            Log::warning('scrapeCricbuzzCurrentMatchesDirectly failed: '.$e->getMessage());
+
             return [];
         }
     }
@@ -2160,14 +2329,14 @@ class CricketDataService
                 ])
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
             $html = $response->body();
             preg_match("/<title>(.*?)<\/title>/i", $html, $tm);
-            $rawTitle = $tm[1] ?? "";
-            $cleanTitle = trim(preg_replace("/^Cricket (commentary|scorecard)\s*\|\s*/i", "", $rawTitle));
+            $rawTitle = $tm[1] ?? '';
+            $cleanTitle = trim(preg_replace("/^Cricket (commentary|scorecard)\s*\|\s*/i", '', $rawTitle));
 
             $marker = 'commentaryPageData';
             $idx = strpos($html, $marker);
@@ -2189,22 +2358,36 @@ class CricketDataService
                 if ($c === '"') {
                     $bs = 0;
                     $k = $i - 1;
-                    while ($k >= $braceStart && $html[$k] === '\\') { $bs++; $k--; }
-                    if ($bs <= 1) $inString = !$inString;
-                } elseif (!$inString) {
-                    if ($c === '{') $depth++;
-                    elseif ($c === '}') { $depth--; if ($depth === 0) { $braceEnd = $i; break; } }
+                    while ($k >= $braceStart && $html[$k] === '\\') {
+                        $bs++;
+                        $k--;
+                    }
+                    if ($bs <= 1) {
+                        $inString = ! $inString;
+                    }
+                } elseif (! $inString) {
+                    if ($c === '{') {
+                        $depth++;
+                    } elseif ($c === '}') {
+                        $depth--;
+                        if ($depth === 0) {
+                            $braceEnd = $i;
+                            break;
+                        }
+                    }
                 }
             }
 
-            if ($braceEnd === -1) return null;
+            if ($braceEnd === -1) {
+                return null;
+            }
 
             $raw = substr($html, $braceStart, $braceEnd - $braceStart + 1);
-            $cleaned = str_replace(["\\\\\\\"", "\\\"", "\\\\\\\\"], ["__ESC_QUOTE__", "\"", "\\\\"], $raw);
-            $cleaned = str_replace("__ESC_QUOTE__", "\\\"", $cleaned);
+            $cleaned = str_replace(['\\\\\\"', '\\"', '\\\\\\\\'], ['__ESC_QUOTE__', '"', '\\\\'], $raw);
+            $cleaned = str_replace('__ESC_QUOTE__', '\\"', $cleaned);
             $parsed = json_decode($cleaned, true);
 
-            if (!$parsed || !isset($parsed['miniscore'])) {
+            if (! $parsed || ! isset($parsed['miniscore'])) {
                 return null;
             }
 
@@ -2214,7 +2397,7 @@ class CricketDataService
             $scores = [];
             foreach ($scoreDetails['inningsScoreList'] ?? [] as $inn) {
                 $scores[] = [
-                    'inning' => ($inn['batTeamName'] ?? 'Team') . ' Inning ' . ($inn['inningsId'] ?? 1),
+                    'inning' => ($inn['batTeamName'] ?? 'Team').' Inning '.($inn['inningsId'] ?? 1),
                     'batting_team' => $inn['batTeamName'] ?? '',
                     'runs' => (int) ($inn['score'] ?? 0),
                     'r' => (int) ($inn['score'] ?? 0),
@@ -2222,7 +2405,7 @@ class CricketDataService
                     'w' => (int) ($inn['wickets'] ?? 0),
                     'overs' => self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string) ($inn['overs'] ?? '0'),
                     'o' => self::normalizeCricketOvers($inn['overs'] ?? '0') ?? (string) ($inn['overs'] ?? '0'),
-                    'display_score' => self::normalizeScoreString(($inn['score'] ?? 0) . '/' . ($inn['wickets'] ?? 0))
+                    'display_score' => self::normalizeScoreString(($inn['score'] ?? 0).'/'.($inn['wickets'] ?? 0)),
                 ];
             }
 
@@ -2242,7 +2425,7 @@ class CricketDataService
                 'status_text' => $status,
                 'matchStarted' => true,
                 'matchEnded' => in_array($scoreDetails['state'] ?? '', ['Complete', 'Result']),
-                'teams' => !empty($teams) ? $teams : ['Team 1', 'Team 2'],
+                'teams' => ! empty($teams) ? $teams : ['Team 1', 'Team 2'],
                 'score' => $scores,
                 'miniscore' => $miniscore,
             ];
@@ -2262,7 +2445,7 @@ class CricketDataService
                 ])
                 ->get($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
@@ -2287,22 +2470,36 @@ class CricketDataService
                 if ($c === '"') {
                     $bs = 0;
                     $k = $i - 1;
-                    while ($k >= $arrStart && $html[$k] === '\\') { $bs++; $k--; }
-                    if ($bs <= 1) $inString = !$inString;
-                } elseif (!$inString) {
-                    if ($c === '[') $depth++;
-                    elseif ($c === ']') { $depth--; if ($depth === 0) { $arrEnd = $i; break; } }
+                    while ($k >= $arrStart && $html[$k] === '\\') {
+                        $bs++;
+                        $k--;
+                    }
+                    if ($bs <= 1) {
+                        $inString = ! $inString;
+                    }
+                } elseif (! $inString) {
+                    if ($c === '[') {
+                        $depth++;
+                    } elseif ($c === ']') {
+                        $depth--;
+                        if ($depth === 0) {
+                            $arrEnd = $i;
+                            break;
+                        }
+                    }
                 }
             }
 
-            if ($arrEnd === -1) return null;
+            if ($arrEnd === -1) {
+                return null;
+            }
 
             $raw = substr($html, $arrStart, $arrEnd - $arrStart + 1);
-            $cleaned = str_replace(["\\\\\\\"", "\\\"", "\\\\\\\\"], ["__ESC_QUOTE__", "\"", "\\\\"], $raw);
-            $cleaned = str_replace("__ESC_QUOTE__", "\\\"", $cleaned);
+            $cleaned = str_replace(['\\\\\\"', '\\"', '\\\\\\\\'], ['__ESC_QUOTE__', '"', '\\\\'], $raw);
+            $cleaned = str_replace('__ESC_QUOTE__', '\\"', $cleaned);
             $scList = json_decode($cleaned, true);
 
-            if (!is_array($scList)) {
+            if (! is_array($scList)) {
                 return null;
             }
 
@@ -2366,7 +2563,7 @@ class CricketDataService
                         'batsman' => $w['batName'] ?? '',
                     ];
                 }
-                usort($fow, fn($a, $b) => ($a['wkt_nbr'] ?? 0) <=> ($b['wkt_nbr'] ?? 0));
+                usort($fow, fn ($a, $b) => ($a['wkt_nbr'] ?? 0) <=> ($b['wkt_nbr'] ?? 0));
 
                 $formattedInnings[] = [
                     'id' => $inn['inningsId'] ?? 1,
@@ -2376,7 +2573,7 @@ class CricketDataService
                     'wickets' => (int) ($scoreDetails['wickets'] ?? 0),
                     'overs' => self::normalizeCricketOvers($scoreDetails['overs'] ?? '0') ?? (string) ($scoreDetails['overs'] ?? '0'),
                     'run_rate' => (float) ($scoreDetails['runRate'] ?? 0.0),
-                    'score' => self::normalizeScoreString(($scoreDetails['runs'] ?? 0) . '/' . ($scoreDetails['wickets'] ?? 0)),
+                    'score' => self::normalizeScoreString(($scoreDetails['runs'] ?? 0).'/'.($scoreDetails['wickets'] ?? 0)),
                     'batting' => $batting,
                     'did_not_bat' => $didNotBat,
                     'extras' => $extras,
@@ -2387,9 +2584,9 @@ class CricketDataService
 
             $currentBatting = [];
             $currentBowling = [];
-            if (!empty($formattedInnings)) {
+            if (! empty($formattedInnings)) {
                 $latestInn = end($formattedInnings);
-                $currentBatting = array_values(array_filter($latestInn['batting'], fn($b) => in_array($b['out'], ['not out', 'batting'])));
+                $currentBatting = array_values(array_filter($latestInn['batting'], fn ($b) => in_array($b['out'], ['not out', 'batting'])));
                 $currentBowling = $latestInn['bowling'];
             }
 
@@ -2407,6 +2604,7 @@ class CricketDataService
     public function getPlayerProfile(string $playerId, string $name = ''): array
     {
         $cacheKey = $this->cacheKey("player_{$playerId}");
+
         return Cache::remember($cacheKey, 3600, function () use ($playerId, $name) {
             try {
                 $response = Http::timeout(6)->get("{$this->localUrl}/player/{$playerId}", [
@@ -2418,19 +2616,20 @@ class CricketDataService
             } catch (\Throwable $e) {
                 // ignore
             }
+
             return ['status' => 'error', 'message' => 'Player profile not found'];
         });
     }
 
     public function normalizeScore(?array $rawScores, ?string $statusText = '', ?bool $matchEnded = false, ?string $matchType = ''): ?array
     {
-        if (empty($rawScores) || !is_array($rawScores)) {
+        if (empty($rawScores) || ! is_array($rawScores)) {
             return null;
         }
 
         $scores = [];
         $isCompletedMatch = (bool) $matchEnded || (
-            !empty($statusText) && (
+            ! empty($statusText) && (
                 str_contains(strtolower($statusText), 'won by') ||
                 str_contains(strtolower($statusText), 'won the') ||
                 str_contains(strtolower($statusText), ' won') ||
@@ -2444,7 +2643,7 @@ class CricketDataService
         );
 
         foreach ($rawScores as $idx => $s) {
-            if (!is_array($s)) {
+            if (! is_array($s)) {
                 continue;
             }
 
@@ -2499,12 +2698,12 @@ class CricketDataService
             ];
         }
 
-        return !empty($scores) ? $scores : null;
+        return ! empty($scores) ? $scores : null;
     }
 
     protected function normalizeMatches(array|false|null $raw): array
     {
-        if (!$raw || !isset($raw['data']) || !is_array($raw['data'])) {
+        if (! $raw || ! isset($raw['data']) || ! is_array($raw['data'])) {
             return [];
         }
 
@@ -2528,11 +2727,11 @@ class CricketDataService
                 str_contains($stLower, 'conceded') ||
                 str_contains($stLower, 'match ended');
 
-            $isChasing = (str_contains($stLower, 'need ') || str_contains($stLower, 'require ') || str_contains($stLower, 'target ')) && !$isCompletedByText;
-            $isToss = (str_contains($stLower, 'toss') || str_contains($stLower, 'opt to') || str_contains($stLower, 'elected to') || str_contains($stLower, 'chose to')) && !str_contains($stLower, 'abandon');
+            $isChasing = (str_contains($stLower, 'need ') || str_contains($stLower, 'require ') || str_contains($stLower, 'target ')) && ! $isCompletedByText;
+            $isToss = (str_contains($stLower, 'toss') || str_contains($stLower, 'opt to') || str_contains($stLower, 'elected to') || str_contains($stLower, 'chose to')) && ! str_contains($stLower, 'abandon');
             $isTestOngoing = (str_contains($stLower, 'stump') || str_contains($stLower, 'trail') || str_contains($stLower, 'lead') || preg_match('/day\s*[1-4]/i', $stLower))
-                && !$isCompletedByText;
-            $isInProgress = !$isCompletedByText && (str_contains($stLower, 'in progress') || str_contains($stLower, 'rain') || str_contains($stLower, 'delay') || $isChasing || $isToss || $isTestOngoing);
+                && ! $isCompletedByText;
+            $isInProgress = ! $isCompletedByText && (str_contains($stLower, 'in progress') || str_contains($stLower, 'rain') || str_contains($stLower, 'delay') || $isChasing || $isToss || $isTestOngoing);
 
             if ($isCompletedByText) {
                 $matchEnded = true;
@@ -2546,7 +2745,7 @@ class CricketDataService
 
             // Check if both teams completed 50 overs (ODI) or 20 overs (T20) - NOT for test matches and NOT if still chasing!
             $isTestMatch = str_contains(strtolower($matchType), 'test') || $isTestOngoing;
-            if (!$isTestMatch && !$isInProgress && !empty($score) && count($score) >= 2) {
+            if (! $isTestMatch && ! $isInProgress && ! empty($score) && count($score) >= 2) {
                 $inn2Overs = (float) ($score[1]['overs'] ?? 0);
                 if ($inn2Overs >= 50 || ($inn2Overs >= 20 && str_contains(strtolower($matchType), 't20'))) {
                     $matchEnded = true;
@@ -2554,20 +2753,20 @@ class CricketDataService
             }
 
             // ONLY if match is NOT ended, should score imply in progress
-            if (!empty($score)) {
+            if (! empty($score)) {
                 $matchStarted = true;
-                if (!$matchEnded && in_array($stLower, ['', 'scheduled', 'match scheduled', 'upcoming'])) {
+                if (! $matchEnded && in_array($stLower, ['', 'scheduled', 'match scheduled', 'upcoming'])) {
                     if ($isTestMatch && count($score) >= 2) {
                         $r1 = (int) ($score[0]['runs'] ?? $score[0]['r'] ?? 0);
                         $r2 = (int) ($score[1]['runs'] ?? $score[1]['r'] ?? 0);
                         $rawT2 = $score[1]['batting_team'] ?: ($match['teams'][1] ?? 'Team 2');
                         $t2 = trim(preg_replace('/\s*innings\s*\d*/i', '', $rawT2));
                         if ($r1 > $r2) {
-                            $statusText = "{$t2} trail by " . ($r1 - $r2) . " runs";
+                            $statusText = "{$t2} trail by ".($r1 - $r2).' runs';
                         } elseif ($r2 > $r1) {
-                            $statusText = "{$t2} lead by " . ($r2 - $r1) . " runs";
+                            $statusText = "{$t2} lead by ".($r2 - $r1).' runs';
                         } else {
-                            $statusText = "Scores Level";
+                            $statusText = 'Scores Level';
                         }
                     } else {
                         $statusText = 'In Progress';
@@ -2615,8 +2814,8 @@ class CricketDataService
 
     protected function normalizeMatchDetail(array $raw): array
     {
-        
-        if (!$raw || isset($raw['error']) || !isset($raw['data'])) {
+
+        if (! $raw || isset($raw['error']) || ! isset($raw['data'])) {
             return [];
         }
 
@@ -2629,7 +2828,7 @@ class CricketDataService
         // Detect completed status (must not match toss events)
         $stLower = strtolower($statusText);
         $isToss = str_contains($stLower, 'toss');
-        $isCompletedByText = !$isToss && (
+        $isCompletedByText = ! $isToss && (
             str_contains($stLower, 'won by') ||
             str_contains($stLower, 'won the match') ||
             str_contains($stLower, 'beat') ||
@@ -2646,11 +2845,11 @@ class CricketDataService
         $score = $this->normalizeScore($data['score'] ?? null, $statusText, $matchEnded, $matchType);
 
         // Check if there are active batsmen, live score display, or score data
-        $hasActiveBatsmen = !empty($data['current_batsmen']) && collect($data['current_batsmen'])->contains(fn($b) => !empty($b['name']) && $b['name'] !== 'score not found');
-        $hasLiveScoreDisplay = !empty($data['live_score_display']) && $data['live_score_display'] !== 'score not found';
-        $hasScoreData = !empty($score) || $hasActiveBatsmen || $hasLiveScoreDisplay;
+        $hasActiveBatsmen = ! empty($data['current_batsmen']) && collect($data['current_batsmen'])->contains(fn ($b) => ! empty($b['name']) && $b['name'] !== 'score not found');
+        $hasLiveScoreDisplay = ! empty($data['live_score_display']) && $data['live_score_display'] !== 'score not found';
+        $hasScoreData = ! empty($score) || $hasActiveBatsmen || $hasLiveScoreDisplay;
 
-        if ($hasScoreData && !$matchEnded) {
+        if ($hasScoreData && ! $matchEnded) {
             $matchStarted = true;
             if (in_array(strtolower(trim($statusText)), ['', 'scheduled', 'match scheduled', 'upcoming'])) {
                 $statusText = $hasLiveScoreDisplay ? "Live: {$data['live_score_display']}" : 'In Progress';
@@ -2736,7 +2935,7 @@ class CricketDataService
 
         // Priority 1: If it has active in-game text (like innings break or chasing), it is ALWAYS LIVE!
         // This overrides any premature upstream matchEnded flag that occurs at end of 1st innings.
-        if ($isLiveText && !$isCompletedText) {
+        if ($isLiveText && ! $isCompletedText) {
             return 'live';
         }
 
@@ -2761,6 +2960,7 @@ class CricketDataService
                 return $match;
             }
         }
+
         return null;
     }
 
@@ -2772,13 +2972,13 @@ class CricketDataService
                 if ($response->successful()) {
                     return [
                         'valid' => true,
-                        'message' => 'Live Cricket Local API is connected (No Rate Limit)'
+                        'message' => 'Live Cricket Local API is connected (No Rate Limit)',
                     ];
                 }
             } catch (\Throwable $e) {
                 return [
                     'valid' => false,
-                    'message' => 'Cannot connect to local Cricket API: ' . $e->getMessage()
+                    'message' => 'Cannot connect to local Cricket API: '.$e->getMessage(),
                 ];
             }
         }

@@ -12,14 +12,14 @@ return new class extends Migration
     public function up(): void
     {
         // 1. Ensure users table has is_admin flag
-        if (Schema::hasTable('users') && !Schema::hasColumn('users', 'is_admin')) {
+        if (Schema::hasTable('users') && ! Schema::hasColumn('users', 'is_admin')) {
             Schema::table('users', function (Blueprint $table) {
                 $table->boolean('is_admin')->default(false)->after('email');
             });
         }
 
         // 2. Create articles / news / blog table
-        if (!Schema::hasTable('articles')) {
+        if (! Schema::hasTable('articles')) {
             Schema::create('articles', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();

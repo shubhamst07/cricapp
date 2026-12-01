@@ -56,9 +56,10 @@ class ReelScriptService
                 return $curated[1] ?? $curated[0] ?? $coverUrl;
             }
         }
-        if (Str::startsWith($coverUrl, '/') && !is_file(public_path(ltrim($coverUrl, '/')))) {
+        if (Str::startsWith($coverUrl, '/') && ! is_file(public_path(ltrim($coverUrl, '/')))) {
             return $curated[0] ?? $coverUrl;
         }
+
         return $coverUrl !== '' ? $coverUrl : ($curated[0] ?? '');
     }
 
@@ -86,6 +87,7 @@ class ReelScriptService
                     $chosen[] = $curated[($i + 1) % max(1, count($curated))] ?? $pool[0];
                 }
             }
+
             return $chosen;
         }
 
@@ -99,7 +101,7 @@ class ReelScriptService
             $excluded = trim((string) ($excludeImages[$i] ?? ''));
             $pick = '';
             foreach ($rotated as $candidate) {
-                if ($candidate !== $excluded && $candidate !== $prevUsed && !in_array($candidate, $chosen, true)) {
+                if ($candidate !== $excluded && $candidate !== $prevUsed && ! in_array($candidate, $chosen, true)) {
                     $pick = $candidate;
                     break;
                 }
@@ -138,7 +140,7 @@ class ReelScriptService
         $hasHi = $this->isMostlyHindi($hiSpeech);
 
         $cleanHinglishHint = $hinglishHint !== '' ? $this->toSpeechSentence($hinglishHint) : '';
-        if ($cleanHinglishHint !== '' && !$this->isDevanagari($cleanHinglishHint)) {
+        if ($cleanHinglishHint !== '' && ! $this->isDevanagari($cleanHinglishHint)) {
             $hinglish = $cleanHinglishHint;
         } else {
             $hinglish = $hasHi ? $this->hindiToHinglish($hiSpeech, $enSpeech) : '';
@@ -193,10 +195,10 @@ class ReelScriptService
             ? $this->extractSections((string) $article->content_hi)
             : [];
         $rawHinglishContent = trim((string) ($article->content_hinglish ?? ''));
-        $sectionsHinglish = ($rawHinglishContent !== '' && !$this->isDevanagari($rawHinglishContent))
+        $sectionsHinglish = ($rawHinglishContent !== '' && ! $this->isDevanagari($rawHinglishContent))
             ? $this->extractSections($rawHinglishContent)
             : [];
-        $hasAlignedHinglish = !empty($sectionsHinglish) && count($sectionsHinglish) === count($allSections);
+        $hasAlignedHinglish = ! empty($sectionsHinglish) && count($sectionsHinglish) === count($allSections);
 
         // Select middle sections differently per angle so repeated refreshes surface fresh talking points
         if (empty($allSections)) {
@@ -249,32 +251,32 @@ class ReelScriptService
             $slide1Headline = $this->smartTrimText($title, 82);
             $slide1Sub = $hookSub;
             $titleEnd = preg_match('/[.!?।]$/u', $title) ? ' ' : '. ';
-            $slide1EnRaw = $title . ($excerpt !== '' ? $titleEnd . $excerpt : '');
+            $slide1EnRaw = $title.($excerpt !== '' ? $titleEnd.$excerpt : '');
             $titleHiEnd = preg_match('/[.!?।]$/u', $titleHi) ? ' ' : '। ';
-            $slide1HiHint = $titleHi !== '' ? ($titleHi . ($excerptHi !== '' ? $titleHiEnd . $excerptHi : '')) : '';
-            if ($titleHinglish !== '' && !$this->isDevanagari($titleHinglish)) {
+            $slide1HiHint = $titleHi !== '' ? ($titleHi.($excerptHi !== '' ? $titleHiEnd.$excerptHi : '')) : '';
+            if ($titleHinglish !== '' && ! $this->isDevanagari($titleHinglish)) {
                 $titleHnEnd = preg_match('/[.!?।]$/u', $titleHinglish) ? ' ' : '. ';
-                $slide1HinglishHint = $titleHinglish . ($excerptHinglish !== '' ? $titleHnEnd . $excerptHinglish : '');
+                $slide1HinglishHint = $titleHinglish.($excerptHinglish !== '' ? $titleHnEnd.$excerptHinglish : '');
             }
         } elseif ($angle === 1) {
             $leadSec = $allSections[$middleIndices[0]] ?? $allSections[0];
             $slide1Badge = 'WHY THIS MATTERS';
-            $slide1Headline = $this->smartTrimText('Wait Till You Know This: ' . ($leadSec['headline'] ?? $title), 82);
+            $slide1Headline = $this->smartTrimText('Wait Till You Know This: '.($leadSec['headline'] ?? $title), 82);
             $slide1Sub = $this->smartTrimText($hookSub, 115);
-            $slide1EnRaw = 'Ever wondered why fans talk about ' . $this->smartTrimText($title, 70, '') . '? ' . ($leadSec['subtext'] ?? $hookSub);
+            $slide1EnRaw = 'Ever wondered why fans talk about '.$this->smartTrimText($title, 70, '').'? '.($leadSec['subtext'] ?? $hookSub);
             $slide1HiHint = '';
         } elseif ($angle === 2) {
             $slide1Badge = 'CRICKET INSIGHT';
-            $slide1Headline = $this->smartTrimText('Quick Breakdown: ' . $title, 82);
+            $slide1Headline = $this->smartTrimText('Quick Breakdown: '.$title, 82);
             $slide1Sub = $this->smartTrimText(($allSections[$middleIndices[0]]['subtext'] ?? $hookSub), 115);
-            $slide1EnRaw = 'Here is the rapid 30 second cricket breakdown. ' . ($excerpt !== '' ? $excerpt : $title);
+            $slide1EnRaw = 'Here is the rapid 30 second cricket breakdown. '.($excerpt !== '' ? $excerpt : $title);
             $slide1HiHint = '';
         } else {
             $lastSec = $allSections[$totalSecs - 1];
             $slide1Badge = 'MUST WATCH 🔥';
             $slide1Headline = $this->smartTrimText($lastSec['headline'] ?? $title, 82);
-            $slide1Sub = $this->smartTrimText('Real reason behind ' . $this->smartTrimText($title, 70, ''), 115);
-            $slide1EnRaw = 'The biggest turning point in ' . $this->smartTrimText($title, 70, '') . '. ' . ($lastSec['subtext'] ?? $hookSub);
+            $slide1Sub = $this->smartTrimText('Real reason behind '.$this->smartTrimText($title, 70, ''), 115);
+            $slide1EnRaw = 'The biggest turning point in '.$this->smartTrimText($title, 70, '').'. '.($lastSec['subtext'] ?? $hookSub);
             $slide1HiHint = '';
         }
 
@@ -297,7 +299,7 @@ class ReelScriptService
                 $rawBadge = trim((string) ($sec['badge'] ?? ''));
                 $badgeLabel = ($rawBadge !== '' && mb_strlen($rawBadge, 'UTF-8') <= 24)
                     ? $rawBadge
-                    : 'KEY POINT ' . ($pos + 1);
+                    : 'KEY POINT '.($pos + 1);
                 $headText = $sec['headline'];
                 $subText = $sec['subtext'];
                 $enRaw = $sec['narration'];
@@ -306,25 +308,25 @@ class ReelScriptService
                     $hinglishHint = $sectionsHinglish[$secIdx]['narration'] ?? '';
                 }
             } elseif ($angle === 1) {
-                $badgeLabel = 'DETAIL ' . ($pos + 1);
+                $badgeLabel = 'DETAIL '.($pos + 1);
                 $detailLine = $sentences[1] ?? $sentences[0] ?? $sec['subtext'];
                 $headText = $sec['alt_headline'] ?? $sec['headline'];
                 $subText = $detailLine;
-                $enRaw = 'Point ' . ($pos + 1) . ': ' . ($sec['alt_narration'] ?? $detailLine);
+                $enRaw = 'Point '.($pos + 1).': '.($sec['alt_narration'] ?? $detailLine);
                 $hiHint = '';
             } elseif ($angle === 2) {
-                $badgeLabel = 'TAKEAWAY #' . ($pos + 1);
+                $badgeLabel = 'TAKEAWAY #'.($pos + 1);
                 $punchLine = $sentences[0] ?? $sec['subtext'];
                 $secondLine = $sentences[1] ?? '';
                 $headText = $sec['headline'];
                 $subText = $secondLine !== '' ? $secondLine : $punchLine;
-                $enRaw = trim($punchLine . ' ' . $secondLine);
+                $enRaw = trim($punchLine.' '.$secondLine);
                 $hiHint = '';
             } else {
-                $badgeLabel = $pos === 0 ? 'THE SECRET' : 'KEY PROOF ' . ($pos + 1);
+                $badgeLabel = $pos === 0 ? 'THE SECRET' : 'KEY PROOF '.($pos + 1);
                 $headText = $sec['headline'];
                 $subText = $sentences[count($sentences) - 1] ?? $sec['subtext'];
-                $enRaw = ($sentences[count($sentences) - 1] ?? $sec['narration']) . ' ' . ($sentences[0] ?? '');
+                $enRaw = ($sentences[count($sentences) - 1] ?? $sec['narration']).' '.($sentences[0] ?? '');
                 $hiHint = '';
             }
 
@@ -648,14 +650,14 @@ class ReelScriptService
             $headNorm = mb_strtolower(rtrim($headText, '.!?:। '), 'UTF-8');
             $firstNorm = mb_strtolower(rtrim($firstSentence, '.!?:। '), 'UTF-8');
             if ($headNorm !== '' && ($headNorm === $firstNorm || str_starts_with($firstNorm, $headNorm))) {
-                $narration = trim($firstSentence . ' ' . $secondSentence);
+                $narration = trim($firstSentence.' '.$secondSentence);
             } else {
                 $headingSep = ($headText !== '' && preg_match('/[?!.।]$/u', $headText)) ? ' ' : '. ';
-                $narration = trim(($headText !== '' ? $headText . $headingSep : '') . $firstSentence . ' ' . $secondSentence);
+                $narration = trim(($headText !== '' ? $headText.$headingSep : '').$firstSentence.' '.$secondSentence);
             }
 
             $altSub = $secondSentence !== '' ? $secondSentence : $subtext;
-            $altNarration = trim(($secondSentence !== '' ? $secondSentence . ' ' : '') . ($sentences[2] ?? $firstSentence));
+            $altNarration = trim(($secondSentence !== '' ? $secondSentence.' ' : '').($sentences[2] ?? $firstSentence));
 
             if (mb_strlen($headline, 'UTF-8') >= 6) {
                 $sections[] = [
@@ -683,6 +685,7 @@ class ReelScriptService
             if (preg_match('/^#{1,4}\s+(.+)$/u', $line, $m)) {
                 $flush();
                 $currentHeading = $m[1];
+
                 continue;
             }
 
@@ -707,6 +710,7 @@ class ReelScriptService
         // Protect numbered prefixes like "1. Shattering..." from splitting on the period
         $protected = preg_replace('/(^|\s)(\d{1,2})\.\s+/u', '$1$2__DOTNUM__ ', $clean) ?? $clean;
         $parts = preg_split('/(?<!\d)(?<=[.!?।])\s+/u', $protected, -1, PREG_SPLIT_NO_EMPTY) ?: [$protected];
+
         return array_map(static fn (string $s) => str_replace('__DOTNUM__', '.', $s), $parts);
     }
 
@@ -726,7 +730,7 @@ class ReelScriptService
         $nextChar = mb_substr($clean, $budget, 1, 'UTF-8');
 
         // Roll back to the previous word boundary if we stopped inside a word
-        if ($nextChar !== '' && !preg_match('/^[\s.,!?;:\-–—।)]/u', $nextChar)) {
+        if ($nextChar !== '' && ! preg_match('/^[\s.,!?;:\-–—।)]/u', $nextChar)) {
             $lastSpace = mb_strrpos($slice, ' ', 0, 'UTF-8');
             if ($lastSpace !== false && $lastSpace >= (int) floor($budget * 0.45)) {
                 $slice = mb_substr($slice, 0, $lastSpace, 'UTF-8');
@@ -744,7 +748,7 @@ class ReelScriptService
             $slice = trim(mb_substr($clean, 0, $budget, 'UTF-8'));
         }
 
-        return $suffix !== '' ? ($slice . $suffix) : $slice;
+        return $suffix !== '' ? ($slice.$suffix) : $slice;
     }
 
     private function cleanText(string $text): string
@@ -759,6 +763,7 @@ class ReelScriptService
         $text = html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $text = preg_replace('/\s+/u', ' ', $text) ?? $text;
         $text = preg_replace('/\s+([,.;!?।])/u', '$1', $text) ?? $text;
+
         return trim((string) $text);
     }
 
@@ -779,9 +784,10 @@ class ReelScriptService
         $sentences = $this->splitCleanSentences($clean);
         $picked = '';
         foreach ($sentences as $idx => $sentence) {
-            $candidate = $picked === '' ? $sentence : ($picked . ' ' . $sentence);
+            $candidate = $picked === '' ? $sentence : ($picked.' '.$sentence);
             if (mb_strlen($candidate, 'UTF-8') <= $maxChars) {
                 $picked = $candidate;
+
                 continue;
             }
             if ($picked === '') {
@@ -795,7 +801,7 @@ class ReelScriptService
 
         $out = trim($picked !== '' ? $picked : $this->trimOverlongSpeech($clean, $maxChars));
         $out = preg_replace('/([!?।])\.+$/u', '$1', $out) ?? $out;
-        if ($out !== '' && !preg_match('/[.!?।]$/u', $out)) {
+        if ($out !== '' && ! preg_match('/[.!?।]$/u', $out)) {
             $out .= $this->isMostlyHindi($out) ? '।' : '.';
         }
 
@@ -839,6 +845,7 @@ class ReelScriptService
     {
         $devCount = preg_match_all('/[\x{0900}-\x{0963}\x{0966}-\x{097F}]/u', $text) ?: 0;
         $latinCount = preg_match_all('/[A-Za-z]/', $text) ?: 0;
+
         return $devCount >= 6 && $devCount >= $latinCount;
     }
 
@@ -854,7 +861,7 @@ class ReelScriptService
 
         // Protect brand pronunciation during translation
         $prepared = preg_replace('/CricApp\.in/i', 'CricApp dot in', $clean) ?? $clean;
-        $cacheKey = 'reel_hi_script_v2_' . md5($prepared);
+        $cacheKey = 'reel_hi_script_v2_'.md5($prepared);
 
         try {
             $cached = Cache::get($cacheKey);
@@ -873,6 +880,7 @@ class ReelScriptService
             } catch (\Throwable $e) {
                 // Ignore cache write error
             }
+
             return $translated;
         }
 
@@ -888,7 +896,7 @@ class ReelScriptService
         // 0. Score-engine local Python /translate endpoint (deep-translator, fast when daemon is running)
         try {
             $engineUrl = rtrim((string) config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
-            $resp = Http::connectTimeout(1)->timeout(5)->post($engineUrl . '/translate', [
+            $resp = Http::connectTimeout(1)->timeout(5)->post($engineUrl.'/translate', [
                 'text' => $text,
                 'target' => 'hi',
             ]);
@@ -980,7 +988,7 @@ class ReelScriptService
             if ($resp->successful()) {
                 $json = $resp->json();
                 $res = trim(html_entity_decode((string) ($json['responseData']['translatedText'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-                if ($res !== '' && !str_contains(strtoupper($res), 'MYMEMORY WARNING') && $this->isMostlyHindi($res)) {
+                if ($res !== '' && ! str_contains(strtoupper($res), 'MYMEMORY WARNING') && $this->isMostlyHindi($res)) {
                     return $res;
                 }
             }
@@ -997,7 +1005,7 @@ class ReelScriptService
     public function translateToEnglishFast(string $text): string
     {
         $clean = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
-        if ($clean === '' || !$this->isDevanagari($clean)) {
+        if ($clean === '' || ! $this->isDevanagari($clean)) {
             return $clean;
         }
 
@@ -1007,13 +1015,13 @@ class ReelScriptService
 
         try {
             $engineUrl = rtrim((string) config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
-            $resp = Http::connectTimeout(1)->timeout(5)->post($engineUrl . '/translate', [
+            $resp = Http::connectTimeout(1)->timeout(5)->post($engineUrl.'/translate', [
                 'text' => $clean,
                 'target' => 'en',
             ]);
             if ($resp->ok()) {
                 $candidate = trim((string) ($resp->json('translated_text') ?? ''));
-                if ($candidate !== '' && !$this->isDevanagari($candidate)) {
+                if ($candidate !== '' && ! $this->isDevanagari($candidate)) {
                     return $candidate;
                 }
             }
@@ -1040,7 +1048,7 @@ class ReelScriptService
                         $out .= $part[0] ?? '';
                     }
                     $out = trim($out);
-                    if ($out !== '' && !$this->isDevanagari($out)) {
+                    if ($out !== '' && ! $this->isDevanagari($out)) {
                         return $out;
                     }
                 }
@@ -1317,7 +1325,7 @@ class ReelScriptService
         // Longest keys first so multi-word phrases replace cleanly before single tokens
         uksort($phraseMap, static fn (string $a, string $b) => mb_strlen($b) <=> mb_strlen($a));
         foreach ($phraseMap as $hi => $hn) {
-            $text = preg_replace('/(?<![\p{Devanagari}])' . preg_quote($hi, '/') . '(?![\p{Devanagari}])/u', $hn, $text) ?? $text;
+            $text = preg_replace('/(?<![\p{Devanagari}])'.preg_quote($hi, '/').'(?![\p{Devanagari}])/u', $hn, $text) ?? $text;
         }
 
         // Collect ALL English reference tokens >= 3 chars so transliterated loanwords & proper nouns stay crisp
@@ -1339,8 +1347,9 @@ class ReelScriptService
 
         foreach ($tokens as $tok) {
             // Separate punctuation cleanly (include \p{M} so trailing Devanagari matras stay inside $core)
-            if (!preg_match('/^([^\p{L}\p{M}\p{N}]*)(.*?)([^\p{L}\p{M}\p{N}]*)$/u', $tok, $m)) {
+            if (! preg_match('/^([^\p{L}\p{M}\p{N}]*)(.*?)([^\p{L}\p{M}\p{N}]*)$/u', $tok, $m)) {
                 $outTokens[] = $tok;
+
                 continue;
             }
             $lead = $m[1];
@@ -1349,6 +1358,7 @@ class ReelScriptService
 
             if ($core === '') {
                 $outTokens[] = $tok;
+
                 continue;
             }
 
@@ -1367,10 +1377,10 @@ class ReelScriptService
             $lower = strtolower($roman);
             if (isset($englishProper[$lower])) {
                 $roman = $englishProper[$lower];
-            } elseif ($wasDevanagari && strlen($lower) >= 4 && !empty($englishLoanwords)) {
+            } elseif ($wasDevanagari && strlen($lower) >= 4 && ! empty($englishLoanwords)) {
                 $romanSkel = $this->consonantSkeleton($lower);
                 foreach ($englishLoanwords as $engLower => $engOrig) {
-                    if ($lower[0] !== $engLower[0] && !($lower[0] === 'p' && $engLower[0] === 'f')) {
+                    if ($lower[0] !== $engLower[0] && ! ($lower[0] === 'p' && $engLower[0] === 'f')) {
                         continue;
                     }
                     $engClean = rtrim($engLower, 's');
@@ -1387,7 +1397,7 @@ class ReelScriptService
                 }
             }
 
-            $outTokens[] = $lead . $roman . $trail;
+            $outTokens[] = $lead.$roman.$trail;
         }
 
         $result = trim(preg_replace('/\s+/u', ' ', implode(' ', $outTokens)) ?? '');
@@ -1408,7 +1418,8 @@ class ReelScriptService
         }
         $first = $w[0];
         $rest = preg_replace('/[aeiouyh]/', '', substr($w, 1)) ?? '';
-        return preg_replace('/(.)\1+/', '$1', $first . $rest) ?? ($first . $rest);
+
+        return preg_replace('/(.)\1+/', '$1', $first.$rest) ?? ($first.$rest);
     }
 
     private function transliterateDevanagariCore(string $word): string
@@ -1431,8 +1442,8 @@ class ReelScriptService
             'ं' => 'n', 'ँ' => 'n', 'ः' => 'h', '्' => '', '़' => '',
         ];
 
-        $consonants = ['क','ख','ग','घ','ङ','च','छ','ज','झ','ञ','ट','ठ','ड','ढ','ण','त','थ','द','ध','न','प','फ','ब','भ','म','य','र','ल','व','श','ष','स','ह','क़','ख़','ग़','ज़','ड़','ढ़','फ़'];
-        $vowelsOrMatras = ['ा','ि','ी','ु','ू','े','ै','ो','ौ','ृ','ॉ','ॅ','्','़'];
+        $consonants = ['क', 'ख', 'ग', 'घ', 'ङ', 'च', 'छ', 'ज', 'झ', 'ञ', 'ट', 'ठ', 'ड', 'ढ', 'ण', 'त', 'थ', 'द', 'ध', 'न', 'प', 'फ', 'ब', 'भ', 'म', 'य', 'र', 'ल', 'व', 'श', 'ष', 'स', 'ह', 'क़', 'ख़', 'ग़', 'ज़', 'ड़', 'ढ़', 'फ़'];
+        $vowelsOrMatras = ['ा', 'ि', 'ी', 'ु', 'ू', 'े', 'ै', 'ो', 'ौ', 'ृ', 'ॉ', 'ॅ', '्', '़'];
 
         $chars = mb_str_split($word);
         $len = count($chars);
@@ -1447,7 +1458,7 @@ class ReelScriptService
             if (isset($map[$c])) {
                 $res .= $map[$c];
                 // Add inherent 'a' inside word before next consonant or anusvara (e.g. santulan, mana)
-                if ($isCons && !$nextIsVowelMark && $i < $len - 1) {
+                if ($isCons && ! $nextIsVowelMark && $i < $len - 1) {
                     $res .= 'a';
                 }
             } else {
@@ -1466,15 +1477,15 @@ class ReelScriptService
         foreach (array_slice($tags, 0, 5) as $tag) {
             $slugTag = preg_replace('/[^A-Za-z0-9]/', '', ucwords($tag));
             if ($slugTag !== '' && strlen($slugTag) <= 28) {
-                $hashtags[] = '#' . $slugTag;
+                $hashtags[] = '#'.$slugTag;
             }
         }
 
         $hashtags = array_values(array_unique($hashtags));
         $summaryLine = $excerpt !== '' ? $this->smartTrimText($excerpt, 140) : 'Full analysis & live updates inside.';
 
-        return "{$title}\n\n{$summaryLine}\n\nRead full breakdown on CricApp.in:\n" .
-            route('articles.show', $article->slug) .
-            "\n\n" . implode(' ', $hashtags);
+        return "{$title}\n\n{$summaryLine}\n\nRead full breakdown on CricApp.in:\n".
+            route('articles.show', $article->slug).
+            "\n\n".implode(' ', $hashtags);
     }
 }

@@ -16,6 +16,7 @@ class SeoController extends Controller
     private function baseUrl(): string
     {
         $baseUrl = rtrim((string) config('app.url', 'https://www.cricapp.in'), '/');
+
         return Str::startsWith($baseUrl, 'http') ? $baseUrl : 'https://www.cricapp.in';
     }
 
@@ -23,15 +24,16 @@ class SeoController extends Controller
     {
         $url = trim((string) $raw);
         if ($url === '') {
-            return $baseUrl . '/icons/icon-512x512.png';
+            return $baseUrl.'/icons/icon-512x512.png';
         }
         if (Str::startsWith($url, '//')) {
-            return 'https:' . $url;
+            return 'https:'.$url;
         }
         if (Str::startsWith($url, '/')) {
-            return $baseUrl . $url;
+            return $baseUrl.$url;
         }
-        return Str::startsWith($url, 'http') ? $url : $baseUrl . '/' . ltrim($url, '/');
+
+        return Str::startsWith($url, 'http') ? $url : $baseUrl.'/'.ltrim($url, '/');
     }
 
     /**
@@ -75,7 +77,7 @@ class SeoController extends Controller
                     }
                     $seenIds[$mid] = true;
                     $urls[] = [
-                        'loc' => "{$baseUrl}/live-scores/" . rawurlencode($mid),
+                        'loc' => "{$baseUrl}/live-scores/".rawurlencode($mid),
                         'lastmod' => now()->toAtomString(),
                         'changefreq' => (($m['status'] ?? '') === 'live') ? 'always' : 'hourly',
                         'priority' => (($m['status'] ?? '') === 'live') ? '0.9' : '0.8',
@@ -145,21 +147,21 @@ class SeoController extends Controller
                 // Ignore partial DB failures during sitemap generation
             }
 
-            $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-            $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+            $out = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
             foreach ($urls as $u) {
                 $out .= "  <url>\n";
-                $out .= '    <loc>' . htmlspecialchars($u['loc'], ENT_XML1, 'UTF-8') . "</loc>\n";
-                if (!empty($u['lastmod'])) {
-                    $out .= '    <lastmod>' . htmlspecialchars($u['lastmod'], ENT_XML1, 'UTF-8') . "</lastmod>\n";
+                $out .= '    <loc>'.htmlspecialchars($u['loc'], ENT_XML1, 'UTF-8')."</loc>\n";
+                if (! empty($u['lastmod'])) {
+                    $out .= '    <lastmod>'.htmlspecialchars($u['lastmod'], ENT_XML1, 'UTF-8')."</lastmod>\n";
                 }
-                $out .= '    <changefreq>' . ($u['changefreq'] ?? 'weekly') . "</changefreq>\n";
-                $out .= '    <priority>' . ($u['priority'] ?? '0.8') . "</priority>\n";
-                if (!empty($u['image_loc'])) {
+                $out .= '    <changefreq>'.($u['changefreq'] ?? 'weekly')."</changefreq>\n";
+                $out .= '    <priority>'.($u['priority'] ?? '0.8')."</priority>\n";
+                if (! empty($u['image_loc'])) {
                     $out .= "    <image:image>\n";
-                    $out .= '      <image:loc>' . htmlspecialchars($u['image_loc'], ENT_XML1, 'UTF-8') . "</image:loc>\n";
-                    if (!empty($u['image_title'])) {
-                        $out .= '      <image:title>' . htmlspecialchars(Str::limit($u['image_title'], 120), ENT_XML1, 'UTF-8') . "</image:title>\n";
+                    $out .= '      <image:loc>'.htmlspecialchars($u['image_loc'], ENT_XML1, 'UTF-8')."</image:loc>\n";
+                    if (! empty($u['image_title'])) {
+                        $out .= '      <image:title>'.htmlspecialchars(Str::limit($u['image_title'], 120), ENT_XML1, 'UTF-8')."</image:title>\n";
                     }
                     $out .= "    </image:image>\n";
                 }
@@ -188,9 +190,9 @@ class SeoController extends Controller
                     ->select(['id', 'title', 'slug', 'tags', 'featured_image', 'category', 'published_at', 'created_at'])
                     ->where(function ($q) use ($cutoff) {
                         $q->where('published_at', '>=', $cutoff)
-                          ->orWhere(function ($q2) use ($cutoff) {
-                              $q2->whereNull('published_at')->where('created_at', '>=', $cutoff);
-                          });
+                            ->orWhere(function ($q2) use ($cutoff) {
+                                $q2->whereNull('published_at')->where('created_at', '>=', $cutoff);
+                            });
                     })
                     ->latest('published_at')
                     ->take(100)
@@ -199,32 +201,33 @@ class SeoController extends Controller
                 $articles = collect();
             }
 
-            $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-            $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+            $out = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            $out .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">'."\n";
 
             foreach ($articles as $art) {
                 $pubDate = ($art->published_at ?? $art->created_at)?->toAtomString() ?? now()->toAtomString();
                 $imgLoc = $this->absoluteImageUrl($art->cover_image_url, $baseUrl);
                 $out .= "  <url>\n";
-                $out .= '    <loc>' . htmlspecialchars("{$baseUrl}/articles/{$art->slug}", ENT_XML1, 'UTF-8') . "</loc>\n";
+                $out .= '    <loc>'.htmlspecialchars("{$baseUrl}/articles/{$art->slug}", ENT_XML1, 'UTF-8')."</loc>\n";
                 $out .= "    <news:news>\n";
                 $out .= "      <news:publication>\n";
                 $out .= "        <news:name>CricApp.in</news:name>\n";
                 $out .= "        <news:language>en</news:language>\n";
                 $out .= "      </news:publication>\n";
-                $out .= '      <news:publication_date>' . htmlspecialchars($pubDate, ENT_XML1, 'UTF-8') . "</news:publication_date>\n";
-                $out .= '      <news:title>' . htmlspecialchars($art->title, ENT_XML1, 'UTF-8') . "</news:title>\n";
-                if (!empty($art->tags)) {
-                    $out .= '      <news:keywords>' . htmlspecialchars(Str::limit($art->tags, 200, ''), ENT_XML1, 'UTF-8') . "</news:keywords>\n";
+                $out .= '      <news:publication_date>'.htmlspecialchars($pubDate, ENT_XML1, 'UTF-8')."</news:publication_date>\n";
+                $out .= '      <news:title>'.htmlspecialchars($art->title, ENT_XML1, 'UTF-8')."</news:title>\n";
+                if (! empty($art->tags)) {
+                    $out .= '      <news:keywords>'.htmlspecialchars(Str::limit($art->tags, 200, ''), ENT_XML1, 'UTF-8')."</news:keywords>\n";
                 }
                 $out .= "    </news:news>\n";
                 $out .= "    <image:image>\n";
-                $out .= '      <image:loc>' . htmlspecialchars($imgLoc, ENT_XML1, 'UTF-8') . "</image:loc>\n";
+                $out .= '      <image:loc>'.htmlspecialchars($imgLoc, ENT_XML1, 'UTF-8')."</image:loc>\n";
                 $out .= "    </image:image>\n";
                 $out .= "  </url>\n";
             }
 
             $out .= '</urlset>';
+
             return $out;
         });
 
@@ -254,15 +257,15 @@ class SeoController extends Controller
                 ? (($articles->first()->published_at ?? $articles->first()->created_at)?->toRssString() ?? now()->toRssString())
                 : now()->toRssString();
 
-            $out = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-            $out .= '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">' . "\n";
+            $out = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+            $out .= '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">'."\n";
             $out .= "  <channel>\n";
             $out .= "    <title>CricApp.in - Cricket News, Match Reports &amp; Live Scores</title>\n";
-            $out .= '    <link>' . htmlspecialchars("{$baseUrl}/articles", ENT_XML1, 'UTF-8') . "</link>\n";
-            $out .= '    <atom:link href="' . htmlspecialchars("{$baseUrl}/rss.xml", ENT_XML1, 'UTF-8') . '" rel="self" type="application/rss+xml" />' . "\n";
+            $out .= '    <link>'.htmlspecialchars("{$baseUrl}/articles", ENT_XML1, 'UTF-8')."</link>\n";
+            $out .= '    <atom:link href="'.htmlspecialchars("{$baseUrl}/rss.xml", ENT_XML1, 'UTF-8').'" rel="self" type="application/rss+xml" />'."\n";
             $out .= "    <description>Latest cricket news, tactical breakdowns, pitch reports, domestic tournament coverage, and live scores on CricApp.in.</description>\n";
             $out .= "    <language>en-in</language>\n";
-            $out .= '    <lastBuildDate>' . htmlspecialchars($lastBuild, ENT_XML1, 'UTF-8') . "</lastBuildDate>\n";
+            $out .= '    <lastBuildDate>'.htmlspecialchars($lastBuild, ENT_XML1, 'UTF-8')."</lastBuildDate>\n";
 
             foreach ($articles as $art) {
                 $link = "{$baseUrl}/articles/{$art->slug}";
@@ -271,15 +274,15 @@ class SeoController extends Controller
                 $imgLoc = $this->absoluteImageUrl($art->cover_image_url, $baseUrl);
 
                 $out .= "    <item>\n";
-                $out .= '      <title>' . htmlspecialchars($art->title, ENT_XML1, 'UTF-8') . "</title>\n";
-                $out .= '      <link>' . htmlspecialchars($link, ENT_XML1, 'UTF-8') . "</link>\n";
-                $out .= '      <guid isPermaLink="true">' . htmlspecialchars($link, ENT_XML1, 'UTF-8') . "</guid>\n";
-                $out .= '      <pubDate>' . htmlspecialchars($pubRss, ENT_XML1, 'UTF-8') . "</pubDate>\n";
-                if (!empty($art->category)) {
-                    $out .= '      <category>' . htmlspecialchars($art->category, ENT_XML1, 'UTF-8') . "</category>\n";
+                $out .= '      <title>'.htmlspecialchars($art->title, ENT_XML1, 'UTF-8')."</title>\n";
+                $out .= '      <link>'.htmlspecialchars($link, ENT_XML1, 'UTF-8')."</link>\n";
+                $out .= '      <guid isPermaLink="true">'.htmlspecialchars($link, ENT_XML1, 'UTF-8')."</guid>\n";
+                $out .= '      <pubDate>'.htmlspecialchars($pubRss, ENT_XML1, 'UTF-8')."</pubDate>\n";
+                if (! empty($art->category)) {
+                    $out .= '      <category>'.htmlspecialchars($art->category, ENT_XML1, 'UTF-8')."</category>\n";
                 }
-                $out .= '      <description><![CDATA[' . str_replace(']]>', ']]]]><![CDATA[>', $summary) . "]]></description>\n";
-                $out .= '      <media:content url="' . htmlspecialchars($imgLoc, ENT_XML1, 'UTF-8') . '" medium="image" />' . "\n";
+                $out .= '      <description><![CDATA['.str_replace(']]>', ']]]]><![CDATA[>', $summary)."]]></description>\n";
+                $out .= '      <media:content url="'.htmlspecialchars($imgLoc, ENT_XML1, 'UTF-8').'" medium="image" />'."\n";
                 $out .= "    </item>\n";
             }
 
@@ -298,7 +301,7 @@ class SeoController extends Controller
     public function indexNowKey(string $key): Response
     {
         $configured = trim((string) config('services.indexnow.key', ''));
-        if ($configured === '' || !hash_equals($configured, $key)) {
+        if ($configured === '' || ! hash_equals($configured, $key)) {
             abort(404);
         }
 

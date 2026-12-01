@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Console\Commands\SyncLiveCommentaryCommand;
 use App\Http\Controllers\Controller;
 use App\Models\CricketMatch;
 use App\Models\MatchPlayer;
@@ -10,6 +11,7 @@ use App\Services\CricketDataService;
 use App\Services\PlayerDataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
 class MatchesController extends Controller
@@ -17,6 +19,7 @@ class MatchesController extends Controller
     public function current(CricketDataService $cricket): JsonResponse
     {
         $matches = $cricket->getCurrentMatches();
+
         return response()->json($matches);
     }
 
@@ -26,25 +29,25 @@ class MatchesController extends Controller
         $currentUserId = auth()->id();
         $currentUserPhone = auth()->user()->phone ?? null;
 
-        $cacheKey = 'api_matches_summary_' . ($currentUserId ?: 'guest');
-        $staleKey = $cacheKey . '_stale';
+        $cacheKey = 'api_matches_summary_'.($currentUserId ?: 'guest');
+        $staleKey = $cacheKey.'_stale';
         if ($force) {
             $cricket->clearMatchCache();
-            \Illuminate\Support\Facades\Cache::forget($cacheKey);
-            \Illuminate\Support\Facades\Cache::forget($staleKey);
+            Cache::forget($cacheKey);
+            Cache::forget($staleKey);
         }
 
-        $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+        $cached = Cache::get($cacheKey);
         if ($cached) {
             return response()->json($cached);
         }
 
-        $stale = \Illuminate\Support\Facades\Cache::get($staleKey);
-        if ($stale && !$force) {
+        $stale = Cache::get($staleKey);
+        if ($stale && ! $force) {
             return response()->json($stale);
         }
 
-        $data = \Illuminate\Support\Facades\Cache::remember($cacheKey, 45, function () use ($cricket, $currentUserId, $currentUserPhone, $force, $staleKey) {
+        $data = Cache::remember($cacheKey, 45, function () use ($cricket, $currentUserId, $currentUserPhone, $force) {
             // 1. Fetch all local platform matches
             $localMatches = CricketMatch::getAllFormattedForLiveCenter($currentUserId, $currentUserPhone);
 
@@ -62,7 +65,7 @@ class MatchesController extends Controller
             // Ensure any match with active score data is marked correctly as completed or live
             $matches = array_map(function ($m) {
                 // Local platform matches are already strictly categorized by the match admin/database
-                if (!empty($m['is_local']) || str_starts_with((string)($m['id'] ?? ''), 'local_')) {
+                if (! empty($m['is_local']) || str_starts_with((string) ($m['id'] ?? ''), 'local_')) {
                     return $m;
                 }
 
@@ -74,6 +77,7 @@ class MatchesController extends Controller
                     $m['status'] = 'abandoned';
                     $m['matchEnded'] = true;
                     $m['matchStarted'] = true;
+
                     return $m;
                 }
 
@@ -97,16 +101,17 @@ class MatchesController extends Controller
                     str_contains($statusLower, 'strategic timeout') ||
                     str_contains($statusLower, 'drinks');
                 $isChasing = str_contains($statusLower, 'need ') || str_contains($statusLower, 'require ') || str_contains($statusLower, 'target ');
-                $isToss = (str_contains($statusLower, 'opt to') || str_contains($statusLower, 'elected to') || str_contains($statusLower, 'chose to') || (str_contains($statusLower, 'toss') && !str_contains($statusLower, 'abandon')));
+                $isToss = (str_contains($statusLower, 'opt to') || str_contains($statusLower, 'elected to') || str_contains($statusLower, 'chose to') || (str_contains($statusLower, 'toss') && ! str_contains($statusLower, 'abandon')));
                 $isTestOngoing = (str_contains($statusLower, 'stump') || str_contains($statusLower, 'trail') || str_contains($statusLower, 'lead') || preg_match('/day\s*[1-4]/i', $statusLower))
-                    && !$isCompletedText;
+                    && ! $isCompletedText;
                 $isInProgress = str_contains($statusLower, 'in progress') || str_contains($statusLower, 'rain') || str_contains($statusLower, 'delay') || $isChasing || $isToss || $isTestOngoing || $isInningsBreak;
 
                 // An Innings Break or ongoing live session takes 100% priority over any premature matchEnded flag!
-                if ($isInProgress && !$isCompletedText) {
+                if ($isInProgress && ! $isCompletedText) {
                     $m['status'] = 'live';
                     $m['matchEnded'] = false;
                     $m['matchStarted'] = true;
+
                     return $m;
                 }
 
@@ -114,6 +119,7 @@ class MatchesController extends Controller
                     $m['status'] = 'completed';
                     $m['matchEnded'] = true;
                     $m['matchStarted'] = true;
+
                     return $m;
                 }
 
@@ -123,6 +129,7 @@ class MatchesController extends Controller
                     $m['status'] = 'completed';
                     $m['matchEnded'] = true;
                     $m['matchStarted'] = true;
+
                     return $m;
                 }
 
@@ -131,13 +138,14 @@ class MatchesController extends Controller
                     return $m;
                 }
 
-                if (($m['status'] ?? '') === 'scheduled' && !empty($m['score'])) {
+                if (($m['status'] ?? '') === 'scheduled' && ! empty($m['score'])) {
                     $m['status'] = 'live';
                     $m['matchStarted'] = true;
                     if (in_array($statusLower, ['', 'scheduled', 'match scheduled', 'upcoming'])) {
                         $m['status_text'] = 'In Progress';
                     }
                 }
+
                 return $m;
             }, $matches);
 
@@ -157,6 +165,7 @@ class MatchesController extends Controller
                 if (str_contains($series, 'tour of') || str_contains($series, 'icc') || str_contains($series, 'world cup')) {
                     return 2;
                 }
+
                 return 3;
             };
 
@@ -164,19 +173,19 @@ class MatchesController extends Controller
             $liveIds = $live->pluck('id')->filter()->toArray();
 
             $scheduled = collect($matches)->where('status', 'scheduled')
-                ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
+                ->reject(fn ($m) => in_array($m['id'] ?? '', $liveIds))
                 ->sortBy($sortFn)
                 ->values();
 
-            $completed = collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))
-                ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
+            $completed = collect($matches)->filter(fn ($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))
+                ->reject(fn ($m) => in_array($m['id'] ?? '', $liveIds))
                 ->sortBy($sortFn)
                 ->values();
 
             if ($scheduled->isEmpty()) {
                 try {
                     $upcomingFromAll = $cricket->getUpcomingMatches();
-                    if (!empty($upcomingFromAll)) {
+                    if (! empty($upcomingFromAll)) {
                         $scheduled = collect($upcomingFromAll)->values();
                     }
                 } catch (\Throwable $e) {
@@ -193,8 +202,8 @@ class MatchesController extends Controller
             ];
         });
 
-        if (!empty($data)) {
-            \Illuminate\Support\Facades\Cache::put($staleKey, $data, 600);
+        if (! empty($data)) {
+            Cache::put($staleKey, $data, 600);
         }
 
         return response()->json($data);
@@ -218,20 +227,21 @@ class MatchesController extends Controller
         $match = $cricket->findMatchById($matches, $matchId);
         $detail = $cricket->getMatchDetails($matchId);
 
-        if (!$match) {
-            if (!empty($detail)) {
+        if (! $match) {
+            if (! empty($detail)) {
                 return response()->json($detail);
             }
+
             return response()->json(['error' => 'Match not found'], 404);
         }
 
-        if (!empty($detail)) {
-            $match = array_merge($match, array_filter($detail, fn($v) => !is_null($v) && $v !== ''));
+        if (! empty($detail)) {
+            $match = array_merge($match, array_filter($detail, fn ($v) => ! is_null($v) && $v !== ''));
         }
 
-        if (in_array($match['status'] ?? '', ['scheduled', 'upcoming', '']) && (!empty($match['score']) || !empty($match['current_batsmen']))) {
-            $hasLiveBatters = !empty($match['current_batsmen']) && collect($match['current_batsmen'])->contains(fn($b) => !empty($b['name']) && $b['name'] !== 'score not found');
-            if (!empty($match['score']) || $hasLiveBatters) {
+        if (in_array($match['status'] ?? '', ['scheduled', 'upcoming', '']) && (! empty($match['score']) || ! empty($match['current_batsmen']))) {
+            $hasLiveBatters = ! empty($match['current_batsmen']) && collect($match['current_batsmen'])->contains(fn ($b) => ! empty($b['name']) && $b['name'] !== 'score not found');
+            if (! empty($match['score']) || $hasLiveBatters) {
                 $match['status'] = 'live';
                 $match['matchStarted'] = true;
                 if (in_array(strtolower(trim($match['status_text'] ?? '')), ['', 'scheduled', 'match scheduled', 'upcoming'])) {
@@ -263,7 +273,7 @@ class MatchesController extends Controller
                             $sr = $p->balls_faced > 0 ? round(($p->runs_scored / $p->balls_faced) * 100, 1) : 0;
                             $dismissalText = $p->dismissal ?: ($isCurrentActiveBatter ? 'not out*' : 'not out');
                             $batting[] = [
-                                'name' => $p->player_name . ($p->id == $activeStrikerId ? ' *' : ''),
+                                'name' => $p->player_name.($p->id == $activeStrikerId ? ' *' : ''),
                                 'player_name' => $p->player_name,
                                 'runs' => (int) $p->runs_scored,
                                 'balls' => (int) $p->balls_faced,
@@ -279,11 +289,11 @@ class MatchesController extends Controller
                         }
                         $isCurrentBowler = ($activeBowlerId && $p->id == $activeBowlerId);
                         if (($p->overs_bowled && $p->overs_bowled !== '0.0' && $p->overs_bowled !== '0') || $isCurrentBowler) {
-                            $ovParts = explode('.', (string)($p->overs_bowled ?: '0.0'));
-                            $balls = ((int)($ovParts[0] ?? 0) * 6) + ((int)($ovParts[1] ?? 0));
+                            $ovParts = explode('.', (string) ($p->overs_bowled ?: '0.0'));
+                            $balls = ((int) ($ovParts[0] ?? 0) * 6) + ((int) ($ovParts[1] ?? 0));
                             $econ = $balls > 0 ? round(($p->runs_conceded / ($balls / 6)), 2) : 0;
                             $bowling[] = [
-                                'name' => $p->player_name . ($isCurrentBowler ? ' *' : ''),
+                                'name' => $p->player_name.($isCurrentBowler ? ' *' : ''),
                                 'player_name' => $p->player_name,
                                 'overs' => (string) ($p->overs_bowled ?: '0.0'),
                                 'maidens' => (int) $p->maidens,
@@ -300,15 +310,15 @@ class MatchesController extends Controller
                     $inningsList = [];
                     foreach ($localMatch->scores as $sc) {
                         $teamName = $sc->batting_team;
-                        $teamBatters = array_values(array_filter($batting, fn($b) => $b['team'] === $teamName));
-                        $teamBowlers = array_values(array_filter($bowling, fn($bw) => $bw['team'] !== $teamName));
+                        $teamBatters = array_values(array_filter($batting, fn ($b) => $b['team'] === $teamName));
+                        $teamBowlers = array_values(array_filter($bowling, fn ($bw) => $bw['team'] !== $teamName));
                         $inningsList[] = [
                             'team' => $teamName,
                             'short_name' => $teamName,
                             'score' => "{$sc->runs}/{$sc->wickets}",
-                            'overs' => (string)$sc->overs,
-                            'runs' => (int)$sc->runs,
-                            'wickets' => (int)$sc->wickets,
+                            'overs' => (string) $sc->overs,
+                            'runs' => (int) $sc->runs,
+                            'wickets' => (int) $sc->wickets,
                             'batsmen' => $teamBatters,
                             'bowlers' => $teamBowlers,
                         ];
@@ -320,7 +330,7 @@ class MatchesController extends Controller
                             'batting' => $batting,
                             'bowling' => $bowling,
                             'innings' => $inningsList,
-                        ]
+                        ],
                     ]);
                 }
             }
@@ -329,6 +339,7 @@ class MatchesController extends Controller
         }
 
         $scorecard = $cricket->getMatchScorecard($matchId);
+
         return response()->json($scorecard);
     }
 
@@ -344,7 +355,7 @@ class MatchesController extends Controller
                         'matchId' => $matchId,
                         'isLocal' => true,
                         'miniscore' => null,
-                        'data' => []
+                        'data' => [],
                     ]);
                 }
             }
@@ -353,6 +364,7 @@ class MatchesController extends Controller
         }
 
         $commentary = $cricket->getMatchCommentary($matchId);
+
         return response()->json($commentary);
     }
 
@@ -360,12 +372,14 @@ class MatchesController extends Controller
     {
         $name = (string) $request->get('name', '');
         $data = $playerService->getProfile($playerId, $name);
+
         return response()->json($data);
     }
 
     public function validateKey(CricketDataService $cricket): JsonResponse
     {
         $valid = $cricket->validateApiKey();
+
         return response()->json(['valid' => $valid]);
     }
 
@@ -389,7 +403,7 @@ class MatchesController extends Controller
         // 2. Backward compatibility for CricHeroes WhatsApp lookup
         $cleanPhone = preg_replace('/[^0-9]/', '', $query);
         $user = null;
-        if (!empty($cleanPhone) && strlen($cleanPhone) >= 4) {
+        if (! empty($cleanPhone) && strlen($cleanPhone) >= 4) {
             $user = User::whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$cleanPhone}%"])->first();
         }
 
@@ -417,7 +431,7 @@ class MatchesController extends Controller
                     'wickets' => (int) $user->wickets_taken,
                     'best_bowling' => (string) $user->best_bowling,
                     'economy' => (float) $user->economy_rate,
-                ]
+                ],
             ];
 
             return response()->json([
@@ -429,7 +443,7 @@ class MatchesController extends Controller
             ]);
         }
 
-        if (!empty($players)) {
+        if (! empty($players)) {
             return response()->json([
                 'status' => 'success',
                 'found' => true,
@@ -441,7 +455,7 @@ class MatchesController extends Controller
 
         // Check if player was added in past matches (MatchPlayer history)
         $pastPlayerQuery = MatchPlayer::query();
-        if (!empty($cleanPhone) && strlen($cleanPhone) >= 4) {
+        if (! empty($cleanPhone) && strlen($cleanPhone) >= 4) {
             $pastPlayerQuery->where(function ($sub) use ($cleanPhone) {
                 $sub->where('player_phone', 'LIKE', "%{$cleanPhone}%")
                     ->orWhereRaw("REPLACE(REPLACE(REPLACE(player_phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$cleanPhone}%"]);
@@ -454,25 +468,25 @@ class MatchesController extends Controller
         if ($pastPlayer) {
             $phoneFilter = $pastPlayer->player_phone ?: $query;
             $matchesPlayedCount = MatchPlayer::where('player_name', $pastPlayer->player_name)
-                ->when($pastPlayer->player_phone, fn($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
+                ->when($pastPlayer->player_phone, fn ($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
                 ->count();
             $runsScored = (int) MatchPlayer::where('player_name', $pastPlayer->player_name)
-                ->when($pastPlayer->player_phone, fn($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
+                ->when($pastPlayer->player_phone, fn ($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
                 ->sum('runs_scored');
             $wickets = (int) MatchPlayer::where('player_name', $pastPlayer->player_name)
-                ->when($pastPlayer->player_phone, fn($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
+                ->when($pastPlayer->player_phone, fn ($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
                 ->sum('wickets_taken');
             $highest = (int) MatchPlayer::where('player_name', $pastPlayer->player_name)
-                ->when($pastPlayer->player_phone, fn($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
+                ->when($pastPlayer->player_phone, fn ($q) => $q->orWhere('player_phone', $pastPlayer->player_phone))
                 ->max('runs_scored');
 
             $pastData = [
-                'id' => 'mp_' . md5($pastPlayer->player_name),
+                'id' => 'mp_'.md5($pastPlayer->player_name),
                 'user_id' => $pastPlayer->user_id,
                 'name' => $pastPlayer->player_name,
-                'handle' => '@' . Str::slug($pastPlayer->player_name),
+                'handle' => '@'.Str::slug($pastPlayer->player_name),
                 'phone' => $pastPlayer->player_phone ?? $query,
-                'avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($pastPlayer->player_name) . '&background=0D8ABC&color=fff',
+                'avatar' => 'https://ui-avatars.com/api/?name='.urlencode($pastPlayer->player_name).'&background=0D8ABC&color=fff',
                 'country' => 'Grassroots Cricket',
                 'role' => $pastPlayer->player_role ?? 'All-Rounder',
                 'batting_style' => 'Right Handed Bat',
@@ -489,7 +503,7 @@ class MatchesController extends Controller
                     'wickets' => $wickets,
                     'best_bowling' => 'N/A',
                     'economy' => 7.2,
-                ]
+                ],
             ];
 
             return response()->json([
@@ -515,10 +529,11 @@ class MatchesController extends Controller
      */
     public function getMatchPlayers(string|int|CricketMatch $match): JsonResponse
     {
-        if (!$match instanceof CricketMatch) {
+        if (! $match instanceof CricketMatch) {
             $match = CricketMatch::findOrFail($match);
         }
         $players = $match->players()->with('user')->get();
+
         return response()->json([
             'status' => 'success',
             'team1' => $players->where('team_number', 1)->values(),
@@ -531,7 +546,7 @@ class MatchesController extends Controller
      */
     public function addMatchPlayer(Request $request, string|int|CricketMatch $match): JsonResponse
     {
-        if (!$match instanceof CricketMatch) {
+        if (! $match instanceof CricketMatch) {
             $match = CricketMatch::findOrFail($match);
         }
 
@@ -548,7 +563,7 @@ class MatchesController extends Controller
         $teamName = $validated['team_number'] == 1 ? $match->team1_name : $match->team2_name;
 
         $userId = $validated['user_id'] ?? null;
-        if (!$userId && !empty($validated['player_phone'])) {
+        if (! $userId && ! empty($validated['player_phone'])) {
             $clean = preg_replace('/[^0-9]/', '', $validated['player_phone']);
             $existing = User::whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$clean}%"])->first();
             if ($existing) {
@@ -580,10 +595,11 @@ class MatchesController extends Controller
      */
     public function removeMatchPlayer(string|int|MatchPlayer $player): JsonResponse
     {
-        if (!$player instanceof MatchPlayer) {
+        if (! $player instanceof MatchPlayer) {
             $player = MatchPlayer::findOrFail($player);
         }
         $player->delete();
+
         return response()->json([
             'status' => 'success',
             'message' => 'Player removed from squad.',
@@ -597,14 +613,14 @@ class MatchesController extends Controller
     public function syncLiveMatches(CricketDataService $cricket, Request $request): JsonResponse
     {
         $cronSecret = config('services.cron.secret') ?? env('CRON_SECRET');
-        if (!empty($cronSecret)) {
+        if (! empty($cronSecret)) {
             $token = $request->header('X-Cron-Secret') ?? $request->query('token');
             if ($token !== $cronSecret) {
                 return response()->json(['status' => 'error', 'message' => 'Unauthorized cron token.'], 401);
             }
         }
 
-        $command = new \App\Console\Commands\SyncLiveCommentaryCommand();
+        $command = new SyncLiveCommentaryCommand;
         $syncedCount = $command->syncActiveMatches($cricket, 25);
 
         return response()->json([

@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Log;
 class ImageKitService
 {
     protected string $publicKey;
+
     protected string $privateKey;
+
     protected string $urlEndpoint;
 
     public function __construct()
@@ -22,20 +24,20 @@ class ImageKitService
     /**
      * Upload a file (UploadedFile, file path, base64 or URL) to ImageKit Cloud.
      *
-     * @param UploadedFile|string $file
-     * @param string $folder e.g. '/cricapp/recordings', '/cricapp/avatars', '/cricapp/grounds'
-     * @param string|null $fileName
+     * @param  UploadedFile|string  $file
+     * @param  string  $folder  e.g. '/cricapp/recordings', '/cricapp/avatars', '/cricapp/grounds'
      * @return string|null The permanent ImageKit CDN URL or null on failure
      */
     public function upload($file, string $folder = '/cricapp', ?string $fileName = null): ?string
     {
         if (empty($this->privateKey)) {
             Log::warning('ImageKit private key is missing.');
+
             return null;
         }
 
         try {
-            $authHeader = 'Basic ' . base64_encode($this->privateKey . ':');
+            $authHeader = 'Basic '.base64_encode($this->privateKey.':');
             $curlOptions = defined('CURLOPT_IPRESOLVE') && defined('CURL_IPRESOLVE_V4')
                 ? ['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]]
                 : [];
@@ -51,9 +53,9 @@ class ImageKitService
 
             if ($file instanceof UploadedFile) {
                 $ext = $file->getClientOriginalExtension() ?: 'jpg';
-                $actualName = $fileName ?: ($file->getClientOriginalName() ?: 'file_' . time() . '.' . $ext);
-                if (!str_contains($actualName, '.')) {
-                    $actualName .= '.' . $ext;
+                $actualName = $fileName ?: ($file->getClientOriginalName() ?: 'file_'.time().'.'.$ext);
+                if (! str_contains($actualName, '.')) {
+                    $actualName .= '.'.$ext;
                 }
                 $response = $request->attach(
                     'file',
@@ -66,9 +68,9 @@ class ImageKitService
                 ]);
             } elseif (is_string($file) && file_exists($file)) {
                 $ext = pathinfo($file, PATHINFO_EXTENSION) ?: 'jpg';
-                $actualName = $fileName ?: (basename($file) ?: 'file_' . time() . '.' . $ext);
-                if (!str_contains($actualName, '.')) {
-                    $actualName .= '.' . $ext;
+                $actualName = $fileName ?: (basename($file) ?: 'file_'.time().'.'.$ext);
+                if (! str_contains($actualName, '.')) {
+                    $actualName .= '.'.$ext;
                 }
                 $response = $request->attach(
                     'file',
@@ -89,9 +91,9 @@ class ImageKitService
                     $ext = strtolower($m[1]);
                 }
 
-                $actualName = $fileName ?: ('file_' . time() . '_' . substr(md5(uniqid()), 0, 6) . '.' . $ext);
-                if (!str_contains($actualName, '.')) {
-                    $actualName .= '.' . $ext;
+                $actualName = $fileName ?: ('file_'.time().'_'.substr(md5(uniqid()), 0, 6).'.'.$ext);
+                if (! str_contains($actualName, '.')) {
+                    $actualName .= '.'.$ext;
                 }
 
                 $response = $request->asMultipart()->post('https://upload.imagekit.io/api/v1/files/upload', [
@@ -119,17 +121,18 @@ class ImageKitService
                 $url = $json['url'] ?? null;
                 if ($url) {
                     if (preg_match('/\.(webm|mp4|mov|mkv)$/i', parse_url($url, PHP_URL_PATH) ?? '')) {
-                        if (!str_contains($url, 'tr=orig')) {
+                        if (! str_contains($url, 'tr=orig')) {
                             $url = str_contains($url, '?') ? "{$url}&tr=orig" : "{$url}?tr=orig";
                         }
                     }
+
                     return $url;
                 }
             }
 
-            Log::error('ImageKit upload error: ' . $response->status() . ' - ' . $response->body());
+            Log::error('ImageKit upload error: '.$response->status().' - '.$response->body());
         } catch (\Throwable $e) {
-            Log::error('ImageKit upload exception: ' . $e->getMessage());
+            Log::error('ImageKit upload exception: '.$e->getMessage());
         }
 
         return null;

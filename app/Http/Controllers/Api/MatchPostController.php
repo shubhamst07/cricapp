@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\MatchPost;
+use App\Services\AiCommentaryService;
 use App\Services\CricketDataService;
+use App\Services\ImageKitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -52,9 +54,11 @@ class MatchPostController extends Controller
         try {
             Cache::remember('match_posts_auto_approved_once', 3600, function () {
                 MatchPost::where('is_approved', false)->update(['is_approved' => true]);
+
                 return true;
             });
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         $posts = Cache::remember("match_posts_feed_{$matchId}", 30, function () use ($matchId, $cricket) {
             $items = MatchPost::where('match_id', $matchId)
@@ -100,7 +104,7 @@ class MatchPostController extends Controller
 
         $user = Auth::user();
         $authorName = $user ? $user->name : (trim($validated['user_name'] ?? '') ?: 'Cricket Fan');
-        
+
         $instaUrl = $validated['insta_url'] ?? null;
         $content = trim($validated['content']);
         $postType = $validated['post_type'] ?? 'text';
@@ -108,13 +112,13 @@ class MatchPostController extends Controller
 
         // ================= ANTI-SPAM PROTECTION =================
         $ip = $request->ip() ?: '127.0.0.1';
-        $rateKey = 'post_cooldown_' . md5($ip . '_' . ($user ? $user->id : 'guest'));
+        $rateKey = 'post_cooldown_'.md5($ip.'_'.($user ? $user->id : 'guest'));
 
         // 1. Cooldown Rate-Limit: Minimum 12 seconds between posts
-        if (\Illuminate\Support\Facades\Cache::has($rateKey)) {
+        if (Cache::has($rateKey)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Please wait 12 seconds before posting another commentary or note.'
+                'message' => 'Please wait 12 seconds before posting another commentary or note.',
             ], 429);
         }
 
@@ -124,7 +128,7 @@ class MatchPostController extends Controller
         if (mb_strlen($pureText) < 3) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Commentary is too short. Please write at least 3 characters.'
+                'message' => 'Commentary is too short. Please write at least 3 characters.',
             ], 422);
         }
 
@@ -132,7 +136,7 @@ class MatchPostController extends Controller
         if (preg_match('/(.)\1{6,}/u', $pureText)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Spam repetitive characters detected. Please write meaningful cricket commentary.'
+                'message' => 'Spam repetitive characters detected. Please write meaningful cricket commentary.',
             ], 422);
         }
 
@@ -141,42 +145,43 @@ class MatchPostController extends Controller
         if (preg_match($spamPattern, $pureText) || preg_match($spamPattern, $authorName)) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Your post contains inappropriate keywords or spam links and cannot be posted.'
+                'message' => 'Your post contains inappropriate keywords or spam links and cannot be posted.',
             ], 422);
         }
 
         // 5. Duplicate post check (same text within last 10 minutes)
         try {
             $duplicate = MatchPost::where('match_id', $matchId)
-                ->where('content', 'LIKE', '%' . addcslashes($pureText, '%_') . '%')
+                ->where('content', 'LIKE', '%'.addcslashes($pureText, '%_').'%')
                 ->where('created_at', '>=', now()->subMinutes(10))
                 ->exists();
             if ($duplicate) {
                 return response()->json([
                     'status' => 'error',
-                    'message' => 'Duplicate commentary detected. This update was already posted recently.'
+                    'message' => 'Duplicate commentary detected. This update was already posted recently.',
                 ], 422);
             }
-        } catch (\Throwable $e) {}
+        } catch (\Throwable $e) {
+        }
 
         // Set cooldown cache for 12 seconds
-        \Illuminate\Support\Facades\Cache::put($rateKey, true, 12);
+        Cache::put($rateKey, true, 12);
 
         // Handle uploaded photo / meme file via ImageKit Cloud
         if ($request->hasFile('image')) {
             $file = $request->file('image');
-            $imageKit = app(\App\Services\ImageKitService::class);
+            $imageKit = app(ImageKitService::class);
             $cloudUrl = $imageKit->upload($file, '/cricapp/posts');
             if ($cloudUrl) {
                 $mediaUrl = $cloudUrl;
             } else {
                 $uploadDir = public_path('uploads/match-memes');
-                if (!file_exists($uploadDir)) {
+                if (! file_exists($uploadDir)) {
                     mkdir($uploadDir, 0775, true);
                 }
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time().'_'.uniqid().'.'.$file->getClientOriginalExtension();
                 $file->move($uploadDir, $filename);
-                $mediaUrl = '/uploads/match-memes/' . $filename;
+                $mediaUrl = '/uploads/match-memes/'.$filename;
             }
             $postType = 'meme';
         } elseif ($mediaUrl) {
@@ -184,7 +189,7 @@ class MatchPostController extends Controller
         }
 
         // Auto-detect Instagram link from content or insta_url field
-        if (!$instaUrl && preg_match('/https?:\/\/(www\.)?instagram\.com\/(p|reel|tv)\/([a-zA-Z0-9_\-]+)/', $content, $matches)) {
+        if (! $instaUrl && preg_match('/https?:\/\/(www\.)?instagram\.com\/(p|reel|tv)\/([a-zA-Z0-9_\-]+)/', $content, $matches)) {
             $instaUrl = $matches[0];
             $postType = 'instagram';
         } elseif ($instaUrl) {
@@ -199,10 +204,10 @@ class MatchPostController extends Controller
         // Live match commentary broadcasting is reserved exclusively for the Admin.
         // All commentary posts published by the Admin are 100% direct live (no approval queue).
         $isAdmin = $this->checkIsAdmin($request);
-        if ($postType === 'commentary' && !$isAdmin) {
+        if ($postType === 'commentary' && ! $isAdmin) {
             return response()->json([
                 'status' => 'error',
-                'message' => 'Live commentary posting is reserved for match administrators. Please unlock Admin mode with PIN.'
+                'message' => 'Live commentary posting is reserved for match administrators. Please unlock Admin mode with PIN.',
             ], 403);
         }
 
@@ -215,9 +220,10 @@ class MatchPostController extends Controller
         $contentHn = $pureText;
         if ($postType === 'commentary') {
             try {
-                $aiService = app(\App\Services\AiCommentaryService::class);
+                $aiService = app(AiCommentaryService::class);
                 $contentHi = $aiService->translateToHindi($pureText);
-            } catch (\Throwable $e) {}
+            } catch (\Throwable $e) {
+            }
         }
 
         $post = MatchPost::create([
@@ -255,12 +261,12 @@ class MatchPostController extends Controller
      */
     public function approve(int $id, Request $request): JsonResponse
     {
-        if (!$this->checkIsAdmin($request)) {
+        if (! $this->checkIsAdmin($request)) {
             return response()->json(['status' => 'error', 'message' => 'Unauthorized. Admin access required.'], 403);
         }
 
         $post = MatchPost::find($id);
-        if (!$post) {
+        if (! $post) {
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
@@ -270,7 +276,7 @@ class MatchPostController extends Controller
         return response()->json([
             'status' => 'success',
             'message' => 'Commentary approved and published to live match! ✅',
-            'data' => $post
+            'data' => $post,
         ]);
     }
 
@@ -279,7 +285,7 @@ class MatchPostController extends Controller
      */
     public function destroy(int $id, Request $request): JsonResponse
     {
-        if (!$this->checkIsAdmin($request)) {
+        if (! $this->checkIsAdmin($request)) {
             return response()->json(['status' => 'error', 'message' => 'Unauthorized. Admin access required.'], 403);
         }
 
@@ -292,7 +298,7 @@ class MatchPostController extends Controller
 
         return response()->json([
             'status' => 'success',
-            'message' => 'Post deleted successfully.'
+            'message' => 'Post deleted successfully.',
         ]);
     }
 
@@ -302,7 +308,7 @@ class MatchPostController extends Controller
     public function like(int $id): JsonResponse
     {
         $post = MatchPost::find($id);
-        if (!$post) {
+        if (! $post) {
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
@@ -321,7 +327,7 @@ class MatchPostController extends Controller
     public function getComments(int $id): JsonResponse
     {
         $post = MatchPost::find($id);
-        if (!$post) {
+        if (! $post) {
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
@@ -339,7 +345,7 @@ class MatchPostController extends Controller
     public function addComment(int $id, Request $request): JsonResponse
     {
         $post = MatchPost::find($id);
-        if (!$post) {
+        if (! $post) {
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
@@ -394,26 +400,26 @@ class MatchPostController extends Controller
         $batters = [];
         $bowlers = [];
 
-        if (!empty($scData['innings'])) {
+        if (! empty($scData['innings'])) {
             foreach ($scData['innings'] as $inn) {
                 foreach ($inn['batting'] ?? [] as $b) {
-                    if (!empty($b['name']) && !in_array($b['name'], $batters)) {
+                    if (! empty($b['name']) && ! in_array($b['name'], $batters)) {
                         $batters[] = $b['name'];
                     }
                 }
                 foreach ($inn['bowling'] ?? [] as $bw) {
                     $bName = $bw['name'] ?? ($bw['bowler'] ?? null);
-                    if ($bName && !in_array($bName, $bowlers)) {
+                    if ($bName && ! in_array($bName, $bowlers)) {
                         $bowlers[] = $bName;
                     }
                 }
             }
         }
 
-        if (empty($batters) && !empty($scData['batting'])) {
+        if (empty($batters) && ! empty($scData['batting'])) {
             $batters = collect($scData['batting'])->pluck('name')->filter()->values()->toArray();
         }
-        if (empty($bowlers) && !empty($scData['bowling'])) {
+        if (empty($bowlers) && ! empty($scData['bowling'])) {
             $bowlers = collect($scData['bowling'])->pluck('name')->filter()->values()->toArray();
         }
 
@@ -602,7 +608,7 @@ class MatchPostController extends Controller
                 'match_id' => $matchId,
                 'user_name' => 'Powerplay Analytics 📊',
                 'avatar_color' => 'cyan',
-                'content' => "FAST & FURIOUS: Run rate hovering at 9.4 RPO! Short boundaries and lightning-fast outfield making life hell for spinners. Expecting a thrilling 200+ finish!",
+                'content' => 'FAST & FURIOUS: Run rate hovering at 9.4 RPO! Short boundaries and lightning-fast outfield making life hell for spinners. Expecting a thrilling 200+ finish!',
                 'post_type' => 'highlight',
                 'media_url' => 'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?w=800&auto=format&fit=crop&q=80',
                 'insta_url' => null,
@@ -628,9 +634,9 @@ class MatchPostController extends Controller
 
             $seeds[] = [
                 'match_id' => $matchId,
-                'user_name' => "Viral Cricket Reels 🎬",
+                'user_name' => 'Viral Cricket Reels 🎬',
                 'avatar_color' => 'rose',
-                'content' => "WHAT A GRAB! Dive, roll and catch inches off the turf! Outstanding fielding effort that turned this match on its head! 🔥 #CricketReels #Flyer",
+                'content' => 'WHAT A GRAB! Dive, roll and catch inches off the turf! Outstanding fielding effort that turned this match on its head! 🔥 #CricketReels #Flyer',
                 'post_type' => 'instagram',
                 'insta_url' => $t1Meta['reels'][0],
                 'media_url' => $t1Meta['image'],

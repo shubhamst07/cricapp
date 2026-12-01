@@ -16,7 +16,7 @@ class AiCommentaryService
         $transformed = [];
 
         foreach ($deliveries as $item) {
-            $rawCheck = trim(strip_tags((string)($item['desc'] ?? $item['rawText'] ?? '')));
+            $rawCheck = trim(strip_tags((string) ($item['desc'] ?? $item['rawText'] ?? '')));
             if ($rawCheck === '$2b' || str_contains($rawCheck, '$2b') || str_starts_with($rawCheck, '$')) {
                 continue;
             }
@@ -26,8 +26,9 @@ class AiCommentaryService
             }
 
             // If already processed by AI and has all three languages, retain it
-            if (!empty($item['is_ai']) && !empty($item['ai_hindi']) && !empty($item['ai_hinglish'])) {
+            if (! empty($item['is_ai']) && ! empty($item['ai_hindi']) && ! empty($item['ai_hinglish'])) {
                 $transformed[] = $item;
+
                 continue;
             }
 
@@ -71,10 +72,12 @@ class AiCommentaryService
         $bowler = $ball['bowler'] ?? null;
         $batsman = $ball['batsman'] ?? null;
 
-        if ((!$bowler || !$batsman) && str_contains($title, ' to ')) {
+        if ((! $bowler || ! $batsman) && str_contains($title, ' to ')) {
             $parts = explode(' to ', $title, 2);
-            if (!$bowler) $bowler = trim($parts[0]);
-            if (!$batsman && isset($parts[1])) {
+            if (! $bowler) {
+                $bowler = trim($parts[0]);
+            }
+            if (! $batsman && isset($parts[1])) {
                 $sub = explode(',', $parts[1])[0];
                 $batsman = trim($sub);
             }
@@ -87,7 +90,7 @@ class AiCommentaryService
         $badgeStr = strtoupper(trim($badge));
         $isFour = ($badgeStr === '4' || $badgeType === 'four' || preg_match('/\b(four|boundary)\b/i', $title));
         $isSix = ($badgeStr === '6' || $badgeType === 'six' || preg_match('/\b(six|maximum)\b/i', $title));
-        $isWicket = ($badgeStr === 'W' || $badgeType === 'wicket' || (preg_match('/\b(is out|clean bowled|caught out|run out|stumped|lbw)\b/i', $title) && !$isFour && !$isSix));
+        $isWicket = ($badgeStr === 'W' || $badgeType === 'wicket' || (preg_match('/\b(is out|clean bowled|caught out|run out|stumped|lbw)\b/i', $title) && ! $isFour && ! $isSix));
         $isWide = (stripos($rawDesc, 'wide') !== false || $badgeStr === 'WD');
         $isNoBall = (stripos($rawDesc, 'no ball') !== false || $badgeStr === 'NB');
 
@@ -99,19 +102,19 @@ class AiCommentaryService
             $wicketEn = [
                 "OUT! What a massive breakthrough! {$bowler} strikes with absolute precision, sending {$batsman} back to the pavilion.",
                 "WICKET! Gone! High drama in the middle as {$batsman} perishes trying to force the pace against {$bowler}.",
-                "OUT! Silence in the batting camp! {$bowler} produces a piece of magic to dismiss {$batsman}."
+                "OUT! Silence in the batting camp! {$bowler} produces a piece of magic to dismiss {$batsman}.",
             ];
             $wicketHi = [
                 "आउट! बड़ा झटका! {$bowler} की सटीक गेंद पर {$batsman} पवेलियन लौटते हुए।",
                 "विकेट! मैच में जबरदस्त मोड़! {$bowler} ने अपनी चतुराई भरी गेंद से {$batsman} का कीमती विकेट चटकाया।",
-                "क्लीन बोल्ड/आउट! गेंदबाज का शानदार प्रदर्शन! {$bowler} ने {$batsman} को चलता किया।"
+                "क्लीन बोल्ड/आउट! गेंदबाज का शानदार प्रदर्शन! {$bowler} ने {$batsman} को चलता किया।",
             ];
             $wicketHn = [
                 "OUT! Zabardast breakthrough! {$bowler} ne {$batsman} ko out karke match me apni team ki wapsi karwayi.",
                 "WICKET! Bada wicket gir gaya! {$batsman} lamba shot lagane ke chakkar me {$bowler} ka shikar bane.",
-                "OUT! Pavilion ki taraf lautate hue {$batsman}! {$bowler} ki behtareen bowling ne kamaal kar diya."
+                "OUT! Pavilion ki taraf lautate hue {$batsman}! {$bowler} ki behtareen bowling ne kamaal kar diya.",
             ];
-            $idx = abs(crc32($over . $title . 'w')) % count($wicketEn);
+            $idx = abs(crc32($over.$title.'w')) % count($wicketEn);
             $aiEng = $wicketEn[$idx];
             $aiHin = $wicketHi[$idx];
             $aiHinglish = $wicketHn[$idx];
@@ -119,19 +122,19 @@ class AiCommentaryService
             $sixEn = [
                 "SIX! Into the stands! {$batsman} dances down the track against {$bowler} and smokes it all the way!",
                 "MAXIMUM! That is pure timing and elegance! {$batsman} hammers {$bowler} high over the ropes!",
-                "SIX! Out of the ground! A colossal hit by {$batsman} off {$bowler} that clears deep midwicket with ease!"
+                "SIX! Out of the ground! A colossal hit by {$batsman} off {$bowler} that clears deep midwicket with ease!",
             ];
             $sixHi = [
                 "विशाल छक्का! {$batsman} ने आगे बढ़कर {$bowler} की गेंद को स्टैंड्स में पहुंचाया!",
-                "सिक्स! क्या गजब का टाइमिंग और पावर! गेंद सीधे दर्शकों के बीच जाकर गिरी!",
-                "शानदार छक्का! {$batsman} का बल्ले पर आया जबर्दस्त प्रहार, गेंद हवा में लहराते हुए बाउंड्री पार!"
+                'सिक्स! क्या गजब का टाइमिंग और पावर! गेंद सीधे दर्शकों के बीच जाकर गिरी!',
+                "शानदार छक्का! {$batsman} का बल्ले पर आया जबर्दस्त प्रहार, गेंद हवा में लहराते हुए बाउंड्री पार!",
             ];
             $sixHn = [
                 "SIX! Zabardast hitting! {$batsman} ne aage badhkar seedha stand me mara!",
                 "MAXIMUM! Kya kamaal ki timing! {$batsman} ne {$bowler} ki ball ko boundary ke bahar bhej diya!",
-                "CHHAKKA! Ball hawa me aur seedha 6 runs ke liye boundary paar!"
+                'CHHAKKA! Ball hawa me aur seedha 6 runs ke liye boundary paar!',
             ];
-            $idx = abs(crc32($over . $title . '6')) % count($sixEn);
+            $idx = abs(crc32($over.$title.'6')) % count($sixEn);
             $aiEng = $sixEn[$idx];
             $aiHin = $sixHi[$idx];
             $aiHinglish = $sixHn[$idx];
@@ -139,19 +142,19 @@ class AiCommentaryService
             $fourEn = [
                 "FOUR! Exquisite placement! {$batsman} pierces the gap between point and cover with surgical precision against {$bowler}.",
                 "BOUNDARY! Crisp timing off the willow! {$batsman} drives {$bowler} handsomely to the fence.",
-                "FOUR! Beautifully executed shot! {$batsman} waits for the length and carves {$bowler} away for four valuable runs."
+                "FOUR! Beautifully executed shot! {$batsman} waits for the length and carves {$bowler} away for four valuable runs.",
             ];
             $fourHi = [
                 "शानदार चौका! {$batsman} ने गैप तलाशते हुए गेंद को बाउंड्री लाइन के पार भेजा।",
-                "चौका! बल्ले का खूबसूरत कनेक्शन, फील्डर के पास कोई मौका नहीं और गेंद सीमा रेखा के पार।",
-                "चार रन! नजाकत भरा शॉट, टाइमिंग इतनी सटीक कि गेंद गोली की रफ्तार से बाउंड्री तक पहुंची।"
+                'चौका! बल्ले का खूबसूरत कनेक्शन, फील्डर के पास कोई मौका नहीं और गेंद सीमा रेखा के पार।',
+                'चार रन! नजाकत भरा शॉट, टाइमिंग इतनी सटीक कि गेंद गोली की रफ्तार से बाउंड्री तक पहुंची।',
             ];
             $fourHn = [
                 "FOUR! Khubsurat shot! {$batsman} ne gap nikal kar ball ko boundary line ke paar bheja.",
-                "CHAUKA! Behtareen timing! Fielders sirf ball ko boundary ki taraf jate hue dekhte reh gaye.",
-                "FOUR! Khoobsurat cover drive/cut shot, 4 runs milenge batting team ko!"
+                'CHAUKA! Behtareen timing! Fielders sirf ball ko boundary ki taraf jate hue dekhte reh gaye.',
+                'FOUR! Khoobsurat cover drive/cut shot, 4 runs milenge batting team ko!',
             ];
-            $idx = abs(crc32($over . $title . '4')) % count($fourEn);
+            $idx = abs(crc32($over.$title.'4')) % count($fourEn);
             $aiEng = $fourEn[$idx];
             $aiHin = $fourHi[$idx];
             $aiHinglish = $fourHn[$idx];
@@ -162,24 +165,24 @@ class AiCommentaryService
             $aiHn = "Extra run! {$bowler} ne line miss ki, {$extraType} ka ishara umpire ki taraf se.";
         } else {
             // Dot balls / 1s / 2s
-            $runs = is_numeric($badgeStr) ? (int)$badgeStr : 0;
+            $runs = is_numeric($badgeStr) ? (int) $badgeStr : 0;
             if ($runs === 1) {
                 $singlesEn = [
                     "Single taken. {$batsman} nudges {$bowler} into the vacant pocket and rotates the strike briskly.",
                     "Quick single! Good communication between the runners as {$batsman} taps and dashes across.",
-                    "One run added. {$bowler} keeps it tight on good length, tucked away neatly for a single."
+                    "One run added. {$bowler} keeps it tight on good length, tucked away neatly for a single.",
                 ];
                 $singlesHi = [
                     "सिंगल! {$batsman} ने हल्के हाथों से खेलकर स्ट्राइक रोटेट की।",
-                    "एक रन! दोनों बल्लेबाजों के बीच अच्छी समझ, तेजी से दौड़कर रन पूरा किया।",
-                    "स्ट्राइक बदली! गेंदबाज की कसी हुई गेंद को सम्मान देकर 1 रन बटोरा।"
+                    'एक रन! दोनों बल्लेबाजों के बीच अच्छी समझ, तेजी से दौड़कर रन पूरा किया।',
+                    'स्ट्राइक बदली! गेंदबाज की कसी हुई गेंद को सम्मान देकर 1 रन बटोरा।',
                 ];
                 $singlesHn = [
                     "Single mil gaya! {$batsman} ne Halke hatho se khelkar strike rotate kar li.",
-                    "Ek run! Dono batsmen ne achhi running dikhayi aur aaram se 1 run le liya.",
-                    "Strike rotation! {$batsman} ne ball ko gap me push kiya aur single le liya."
+                    'Ek run! Dono batsmen ne achhi running dikhayi aur aaram se 1 run le liya.',
+                    "Strike rotation! {$batsman} ne ball ko gap me push kiya aur single le liya.",
                 ];
-                $idx = abs(crc32($over . $title . '1')) % count($singlesEn);
+                $idx = abs(crc32($over.$title.'1')) % count($singlesEn);
                 $aiEng = $singlesEn[$idx];
                 $aiHin = $singlesHi[$idx];
                 $aiHinglish = $singlesHn[$idx];
@@ -192,19 +195,19 @@ class AiCommentaryService
                 $dotsEn = [
                     "Dot ball. Solid forward defense by {$batsman} against a probing delivery from {$bowler}.",
                     "No run. {$bowler} hits the hard length, and {$batsman} can only push it back to the bowler.",
-                    "Dot ball! Good discipline outside off stump, left alone cautiously by {$batsman}."
+                    "Dot ball! Good discipline outside off stump, left alone cautiously by {$batsman}.",
                 ];
                 $dotsHi = [
                     "डॉट गेंद! {$bowler} की सटीक लाइन, बल्लेबाज ने संभलकर गेंद को डिफेंड किया।",
-                    "कोई रन नहीं! गेंदबाज का बेहतरीन नियंत्रण, बल्लेबाज को कोई मौका नहीं मिला।",
-                    "डॉट डिलीवरी! कसी हुई गेंदबाजी, बल्लेबाज रन बनाने में असमर्थ।"
+                    'कोई रन नहीं! गेंदबाज का बेहतरीन नियंत्रण, बल्लेबाज को कोई मौका नहीं मिला।',
+                    'डॉट डिलीवरी! कसी हुई गेंदबाजी, बल्लेबाज रन बनाने में असमर्थ।',
                 ];
                 $dotsHn = [
                     "Dot ball! {$bowler} ki achhi bowling, batsman ne aage aakar defend kiya.",
-                    "Koi run nahi! Bowler ne tight line rakhi, batsman ne koi risk nahi liya.",
-                    "Dot ball! Zabardast control bowler ka, batsman dot ball khelne par majboor."
+                    'Koi run nahi! Bowler ne tight line rakhi, batsman ne koi risk nahi liya.',
+                    'Dot ball! Zabardast control bowler ka, batsman dot ball khelne par majboor.',
                 ];
-                $idx = abs(crc32($over . $title . '0')) % count($dotsEn);
+                $idx = abs(crc32($over.$title.'0')) % count($dotsEn);
                 $aiEng = $dotsEn[$idx];
                 $aiHin = $dotsHi[$idx];
                 $aiHinglish = $dotsHn[$idx];
@@ -266,10 +269,10 @@ class AiCommentaryService
 
         $aiEng = $raw !== '' ? $this->paraphraseEnglish($raw) : "{$speaker} shared thoughts after the session.";
         $aiHin = $raw !== ''
-            ? $speaker . ': ' . $this->translateToHindi($aiEng ?: $raw)
+            ? $speaker.': '.$this->translateToHindi($aiEng ?: $raw)
             : "{$speaker}: मैच के बाद की खास प्रतिक्रिया।";
         $aiHn = $raw !== ''
-            ? "{$speaker} ka bayan: " . $this->rewriteInterviewHinglish($raw, $speaker)
+            ? "{$speaker} ka bayan: ".$this->rewriteInterviewHinglish($raw, $speaker)
             : "{$speaker} ne match ke baad apni baat rakhi.";
 
         $item['desc'] = $aiEng;
@@ -296,10 +299,10 @@ class AiCommentaryService
         $raw = trim(strip_tags((string) ($item['desc'] ?? $item['rawText'] ?? '')));
         $aiEng = $raw !== '' ? $this->paraphraseEnglish($raw) : 'Final match summary & result wrap-up.';
         $aiHin = $raw !== ''
-            ? 'मैच सारांश: ' . $this->translateToHindi($aiEng ?: $raw)
+            ? 'मैच सारांश: '.$this->translateToHindi($aiEng ?: $raw)
             : 'मैच समाप्त: पूरा परिणाम और मुख्य आकर्षण।';
         $aiHn = $raw !== ''
-            ? 'Match Result Summary: ' . $raw
+            ? 'Match Result Summary: '.$raw
             : 'Match khatam: Final result aur match wrap-up.';
 
         $item['desc'] = $aiEng;
@@ -325,14 +328,15 @@ class AiCommentaryService
     {
         $lower = strtolower($raw);
         if (str_contains($lower, 'pitch') || str_contains($lower, 'surface') || str_contains($lower, 'wicket')) {
-            return "Pitch aur match conditions ko dekhte hue team apni planning par focus kar rahi hai.";
+            return 'Pitch aur match conditions ko dekhte hue team apni planning par focus kar rahi hai.';
         }
         if (str_contains($lower, 'bowl') || str_contains($lower, 'pace') || str_contains($lower, 'spin')) {
-            return "Bowling unit ke execution aur line-length par khaas dhyan diya ja raha hai.";
+            return 'Bowling unit ke execution aur line-length par khaas dhyan diya ja raha hai.';
         }
         if (str_contains($lower, 'bat') || str_contains($lower, 'runs') || str_contains($lower, 'chase')) {
-            return "Batting me partnership build karne aur scoreboard par control rakhne ki strategy hai.";
+            return 'Batting me partnership build karne aur scoreboard par control rakhne ki strategy hai.';
         }
+
         return $raw;
     }
 
@@ -366,9 +370,9 @@ class AiCommentaryService
         }
         // Pattern 3: Drinks break
         elseif (preg_match('/(?:drink|drinks|hydration\s+break)/i', $rawTrimmed)) {
-            $aiEng = "Drinks Interval: Players take a hydration pause as team management and captains review on-field tactics.";
-            $aiHin = "ड्रिंक्स ब्रेक: मैदान पर खिलाड़ियों के लिए ड्रिंक्स ब्रेक, दोनों टीमें पानी पीकर मैच की अगली रणनीति पर चर्चा कर रही हैं।";
-            $aiHn = "Drinks Break: Maidan par drinks break, dono teams paani peekar aage ki strategy bana rahi hain.";
+            $aiEng = 'Drinks Interval: Players take a hydration pause as team management and captains review on-field tactics.';
+            $aiHin = 'ड्रिंक्स ब्रेक: मैदान पर खिलाड़ियों के लिए ड्रिंक्स ब्रेक, दोनों टीमें पानी पीकर मैच की अगली रणनीति पर चर्चा कर रही हैं।';
+            $aiHn = 'Drinks Break: Maidan par drinks break, dono teams paani peekar aage ki strategy bana rahi hain.';
             $tagEn = 'Drinks Break';
             $tagHi = 'ड्रिंक्स ब्रेक 🥤';
             $tagHn = 'Drinks Break 🥤';
@@ -376,10 +380,10 @@ class AiCommentaryService
         // Pattern 4: Review / DRS / LBW
         elseif (preg_match('/(?:review|drs|lbw|snicko|ultra\s*edge)/i', $rawTrimmed)) {
             $para = $this->paraphraseEnglish($rawTrimmed);
-            $aiEng = "DRS & Review: " . $para;
+            $aiEng = 'DRS & Review: '.$para;
             $hi = $this->translateToHindi($para ?: $rawTrimmed);
-            $aiHin = "डीआरएस व रिव्यू: " . $hi;
-            $aiHn = "DRS Review: Decision third umpire ke paas refer kiya gaya hai, screen par ball tracking check ho rahi hai.";
+            $aiHin = 'डीआरएस व रिव्यू: '.$hi;
+            $aiHn = 'DRS Review: Decision third umpire ke paas refer kiya gaya hai, screen par ball tracking check ho rahi hai.';
             $tagEn = 'DRS Review 📺';
             $tagHi = 'डीआरएस रिव्यू 📺';
             $tagHn = 'DRS Review 📺';
@@ -389,7 +393,7 @@ class AiCommentaryService
             $para = $this->paraphraseEnglish($rawTrimmed);
             $aiEng = $para;
             $hi = $this->translateToHindi($para);
-            $aiHin = "मैच विश्लेषण: " . $hi;
+            $aiHin = 'मैच विश्लेषण: '.$hi;
             $aiHn = $this->craftHinglishNote($rawTrimmed);
             $tagEn = 'Tactical Note';
             $tagHi = 'मैच अपडेट 📋';
@@ -427,11 +431,11 @@ class AiCommentaryService
         $rewritten = $this->rewriteCricketText($text);
 
         // Try external network paraphrasing as an additional layer if available
-        $cacheKey = 'para_en_' . md5($text);
+        $cacheKey = 'para_en_'.md5($text);
         try {
             return Cache::remember($cacheKey, 86400 * 7, function () use ($text, $rewritten) {
                 try {
-                    $urlDe = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=de&dt=t&q=' . urlencode($text);
+                    $urlDe = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=de&dt=t&q='.urlencode($text);
                     $resDe = Http::timeout(2)
                         ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'])
                         ->get($urlDe);
@@ -445,8 +449,8 @@ class AiCommentaryService
                             }
                         }
 
-                        if (!empty(trim($deText))) {
-                            $urlEn = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=en&dt=t&q=' . urlencode($deText);
+                        if (! empty(trim($deText))) {
+                            $urlEn = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=de&tl=en&dt=t&q='.urlencode($deText);
                             $resEn = Http::timeout(2)
                                 ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'])
                                 ->get($urlEn);
@@ -460,13 +464,14 @@ class AiCommentaryService
                                     }
                                 }
                                 $enText = trim($enText);
-                                if (!empty($enText) && strtolower($enText) !== strtolower($text)) {
-                                    return "Tactical Desk Update: " . $enText;
+                                if (! empty($enText) && strtolower($enText) !== strtolower($text)) {
+                                    return 'Tactical Desk Update: '.$enText;
                                 }
                             }
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
 
                 return $rewritten;
             });
@@ -534,7 +539,7 @@ class AiCommentaryService
         ];
         $prefix = $prefixes[abs(crc32($text)) % count($prefixes)];
 
-        return $prefix . ucfirst($transformed);
+        return $prefix.ucfirst($transformed);
     }
 
     /**
@@ -545,14 +550,14 @@ class AiCommentaryService
         $lower = strtolower($text);
 
         if (str_contains($lower, 'wicket') && str_contains($lower, 'run')) {
-            return "Match Desk Note: Batting side ne lagatar wickets gawaye hain, pitch par bounce aur movement ke chalte pressure kafi badh chuka hai.";
+            return 'Match Desk Note: Batting side ne lagatar wickets gawaye hain, pitch par bounce aur movement ke chalte pressure kafi badh chuka hai.';
         } elseif (str_contains($lower, 'rain') || str_contains($lower, 'weather')) {
-            return "Mausam Update: Match me mausam ke chalte rukawat aayi hai, ground staff covers ke sath tayyar hai.";
+            return 'Mausam Update: Match me mausam ke chalte rukawat aayi hai, ground staff covers ke sath tayyar hai.';
         } elseif (str_contains($lower, 'injury') || str_contains($lower, 'physio')) {
-            return "Injury Update: Maidan par physio bula liya gaya hai, player ki fitness check ho rahi hai.";
+            return 'Injury Update: Maidan par physio bula liya gaya hai, player ki fitness check ho rahi hai.';
         }
 
-        return "Match Analysis Note: Match me kafi tight contest chal raha hai, dono teams apni strategy par focus kar rahi hain.";
+        return 'Match Analysis Note: Match me kafi tight contest chal raha hai, dono teams apni strategy par focus kar rahi hain.';
     }
 
     /**
@@ -565,11 +570,11 @@ class AiCommentaryService
             return '';
         }
 
-        $cacheKey = 'trans_hi_' . md5($text);
+        $cacheKey = 'trans_hi_'.md5($text);
         try {
             return Cache::remember($cacheKey, 86400 * 7, function () use ($text) {
                 try {
-                    $url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hi&dt=t&q=' . urlencode($text);
+                    $url = 'https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=hi&dt=t&q='.urlencode($text);
                     $response = Http::timeout(2)
                         ->withHeaders([
                             'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
@@ -585,12 +590,13 @@ class AiCommentaryService
                                 $translated .= $part[0] ?? '';
                             }
                             $translated = trim($translated);
-                            if (!empty($translated)) {
+                            if (! empty($translated)) {
                                 return $translated;
                             }
                         }
                     }
-                } catch (\Throwable $e) {}
+                } catch (\Throwable $e) {
+                }
 
                 return $text;
             });

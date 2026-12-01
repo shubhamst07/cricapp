@@ -14,7 +14,7 @@ class TrendingArticlesSeeder extends Seeder
      */
     public function run(): void
     {
-        if (!Schema::hasTable('articles')) {
+        if (! Schema::hasTable('articles')) {
             return;
         }
 
@@ -27,13 +27,14 @@ class TrendingArticlesSeeder extends Seeder
 
         foreach ($articles as $data) {
             $existing = Article::where('slug', $data['slug'])->first();
-            if (!$existing) {
+            if (! $existing) {
                 Article::create($data);
+
                 continue;
             }
 
             $updates = [];
-            if (isset($backlinkMigrations[$data['slug']]) && !str_contains((string) $existing->content, $backlinkMigrations[$data['slug']])) {
+            if (isset($backlinkMigrations[$data['slug']]) && ! str_contains((string) $existing->content, $backlinkMigrations[$data['slug']])) {
                 $updates['content'] = $data['content'];
                 $updates['content_hi'] = $data['content_hi'];
                 $updates['content_hinglish'] = $data['content_hinglish'];
@@ -42,11 +43,11 @@ class TrendingArticlesSeeder extends Seeder
             $curImg = (string) ($existing->featured_image ?? '');
             $seedImg = (string) ($data['featured_image'] ?? '');
             $hasDeadCur = str_contains($curImg, '036b1c57e3ce');
-            if ($seedImg !== '' && ((str_contains($seedImg, 'ik.imagekit.io') && !str_contains($curImg, 'ik.imagekit.io')) || $hasDeadCur)) {
+            if ($seedImg !== '' && ((str_contains($seedImg, 'ik.imagekit.io') && ! str_contains($curImg, 'ik.imagekit.io')) || $hasDeadCur)) {
                 $updates['featured_image'] = $seedImg;
             }
 
-            if (!empty($updates)) {
+            if (! empty($updates)) {
                 $existing->update($updates);
             }
         }

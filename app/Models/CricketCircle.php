@@ -34,8 +34,8 @@ class CricketCircle extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'circle_members')
-                    ->withPivot('role')
-                    ->withTimestamps();
+            ->withPivot('role')
+            ->withTimestamps();
     }
 
     public function meetups(): HasMany
@@ -45,7 +45,10 @@ class CricketCircle extends Model
 
     public function isUserMember(?int $userId): bool
     {
-        if (!$userId) return false;
+        if (! $userId) {
+            return false;
+        }
+
         return $this->members()->where('user_id', $userId)->exists();
     }
 
