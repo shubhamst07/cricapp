@@ -2108,7 +2108,7 @@ Instead of relying on horizontal sprint speed, Bumrah generates ball velocity th
 
 - **Explosive Final Impulse Stride:** Bumrah starts with a calm, walking-jog rhythm and accelerates sharply only in his last two steps before the crease, transferring all momentum directly into the delivery.
 - **Stiff Front-Leg Brace:** When his front foot lands, his knee stays remarkably firm, acting like a catapult that whips his upper torso forward without energy leaks.
-- **Arm Hyperextension:** Combined with [Jasprit Bumrah\'s hyperextension mechanics](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained), his bowling arm releases the ball slightly closer to the batter, creating a slingshot effect that adds extra zip off the pitch.
+- **Arm Hyperextension:** Combined with [Jasprit Bumrah\'s hyperextension mechanics](/articles/jasprit-bumrah-hyperextension-explained-extra-speed-bounce), his bowling arm releases the ball slightly closer to the batter, creating a slingshot effect that adds extra zip off the pitch.
 - **Consistent Hard-Length Accuracy:** Because his approach is short and repeatable, he maintains pinpoint control when targeting [the hard length in cricket](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) even in high-pressure death overs.
 
 ### Advantages of a Short Run-Up in Modern Cricket
@@ -2121,7 +2121,14 @@ Bumrah’s compact run-up gives him several tactical edges across Tests, ODIs, a
 
 ### Final Thoughts
 
-**Jasprit Bumrah’s run-up length** proves that fast bowling is about biomechanical efficiency rather than running in from the boundary rope. By combining an 8-to-9-step approach with an explosive final stride, he remains one of the hardest bowlers to face in world cricket. Follow more bowling breakdowns and [live cricket match scorecards](/live-scores) right here on CricApp.',
+**Jasprit Bumrah’s run-up length** proves that fast bowling is about biomechanical efficiency rather than running in from the boundary rope. By combining an 8-to-9-step approach with an explosive final stride, he remains one of the hardest bowlers to face in world cricket. Follow more bowling breakdowns and [live cricket match scorecards](/live-scores) right here on CricApp.
+
+### Frequently Asked Questions (FAQs)
+
+- **How many steps is Jasprit Bumrah’s bowling run-up?** Jasprit Bumrah’s run-up is only **8 to 9 controlled steps** (about **13 to 15 meters** or 45–50 feet), compared to 14–18 steps for most express fast bowlers.
+- **What is Jasprit Bumrah’s average and top bowling speed?** Bumrah regularly bowls between **140 and 145 km/h**, with his fastest deliveries crossing **150+ km/h** despite his compact approach.
+- **How does Bumrah bowl so fast with a short run-up?** He relies on an explosive final two-step impulse, a stiff front-leg brace, and [arm hyperextension biomechanics](/articles/jasprit-bumrah-hyperextension-explained-extra-speed-bounce) that release the ball closer to the batter.
+- **Is Jasprit Bumrah’s bowling action legal under ICC rules?** Yes, his action is 100% legal—arm hyperextension happens naturally at the elbow joint without illegal straightening beyond the ICC\'s 15-degree tolerance.',
                 'content_hi' => 'जब फ़ैंस [लाइव क्रिकेट स्कोर्स](/live-scores) देखते हुए भारत का मैच देखते हैं, तो **जसप्रीत बुमराह** की एक बात तुरंत ध्यान खींचती है: उनका बेहद छोटा रन-अप। जहाँ पारंपरिक तेज़ गेंदबाज़ 20 से 25 मीटर दूर से दौड़ते हैं, वहीं बुमराह सिर्फ़ कुछ कदमों में 140 से 145+ km/h की रफ़्तार निकाल देते हैं।
 
 ### जसप्रीत बुमराह के रन-अप की लंबाई कितनी है?
