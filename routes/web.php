@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\GroundController;
+use App\Http\Controllers\GrowthAgentController;
 use App\Http\Controllers\LiveScoreController;
 use App\Http\Controllers\MatchController;
 use App\Http\Controllers\MeetupController;
@@ -236,6 +237,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/social/youtube/connect', [\App\Http\Controllers\SocialAuthController::class, 'connectYouTube'])->name('social.youtube.connect');
     Route::get('/admin/social/youtube/callback', [\App\Http\Controllers\SocialAuthController::class, 'callbackYouTube'])->name('social.youtube.callback');
     Route::post('/admin/social/youtube/disconnect', [\App\Http\Controllers\SocialAuthController::class, 'disconnectYouTube'])->name('social.youtube.disconnect');
+
+    // CricApp Auto-Growth Agent Dashboard
+    Route::get('/admin/growth-agent', [GrowthAgentController::class, 'index'])->name('growth.index');
+    Route::post('/admin/growth-agent/run', [GrowthAgentController::class, 'runNow'])->name('growth.run');
+    Route::post('/admin/growth-agent/broadcast/{article}', [GrowthAgentController::class, 'broadcastArticle'])->name('growth.broadcast');
 });
 
 require __DIR__.'/auth.php';

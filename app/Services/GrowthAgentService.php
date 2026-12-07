@@ -1,0 +1,344 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Article;
+use App\Models\SocialConnection;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+class GrowthAgentService
+{
+    public function __construct(
+        protected CricketDataService $cricketData,
+        protected ArticleGeneratorService $articleGen,
+        protected IndexNowService $indexNow
+    ) {
+    }
+
+    /**
+     * Summarize active automation channels & credentials status.
+     */
+    public function getChannelStatus(): array
+    {
+        $igConn = SocialConnection::activeFor('instagram');
+        $ytConn = SocialConnection::activeFor('youtube');
+        $fbToken = (string) ($igConn?->meta['page_access_token'] ?? '');
+        $fbPageId = (string) ($igConn?->page_id ?? '');
+
+        return [
+            'telegram' => [
+                'connected' => $this->telegramConfigured(),
+                'target' => (string) config('services.telegram.channel_id', ''),
+            ],
+            'facebook' => [
+                'connected' => $fbPageId !== '' && $fbToken !== '',
+                'page_name' => $igConn?->page_name ?: 'Facebook Page',
+                'page_id' => $fbPageId,
+            ],
+            'youtube' => [
+                'connected' => (bool) $ytConn,
+                'account_name' => $ytConn?->account_name,
+            ],
+            'instagram' => [
+                'connected' => (bool) $igConn,
+                'account_name' => $igConn?->account_name,
+            ],
+            'indexnow' => [
+                'connected' => true,
+            ],
+        ];
+    }
+
+    public function telegramConfigured(): bool
+    {
+        return trim((string) config('services.telegram.bot_token', '')) !== ''
+            && trim((string) config('services.telegram.channel_id', '')) !== '';
+    }
+
+    /**
+     * Collect live + upcoming high-interest matches from CricketDataService.
+     */
+    public function discoverTargetMatches(int $limit = 8): array
+    {
+        $current = $this->cricketData->getCurrentMatches();
+        $upcoming = $this->cricketData->getUpcomingMatches();
+
+        $merged = [];
+        foreach (array_merge($current, $upcoming) as $match) {
+            if (!is_array($match)) {
+                continue;
+            }
+            $id = (string) ($match['id'] ?? $match['match_id'] ?? '');
+            $name = trim((string) ($match['name'] ?? ''));
+            if ($id === '' || $name === '' || isset($merged[$id])) {
+                continue;
+            }
+            $merged[$id] = $match;
+        }
+
+        // Prioritize live/international/major league matches
+        $list = array_values($merged);
+        usort($list, function (array $a, array $b) {
+            $score = static function (array $m): int {
+                $s = 0;
+                if (!empty($m['matchStarted']) && empty($m['matchEnded'])) {
+                    $s += 50;
+                }
+                $text = strtolower((string) (($m['name'] ?? '') . ' ' . ($m['series'] ?? '') . ' ' . ($m['matchType'] ?? '')));
+                if (preg_match('/\b(india|ind|australia|aus|england|eng|ipl|world cup|wtc|sri lanka|pakistan|new zealand|south africa)\b/', $text)) {
+                    $s += 30;
+                }
+                return $s;
+            };
+            return $score($b) <=> $score($a);
+        });
+
+        return array_slice($list, 0, max(1, $limit));
+    }
+
+    /**
+     * Generate & optionally broadcast SEO articles for live/upcoming matches.
+     */
+    public function runMatchCycle(bool $broadcast = false, int $limit = 2, ?int $userId = null): array
+    {
+        $matches = $this->discoverTargetMatches($limit * 3);
+        $processed = [];
+
+        foreach ($matches as $match) {
+            if (count($processed) >= $limit) {
+                break;
+            }
+
+            $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+            $phase = !empty($match['matchEnded'])
+                ? 'report'
+                : (!empty($match['matchStarted']) ? 'live' : 'preview');
+
+            $dedupeKey = "growth_agent_match_{$matchId}_{$phase}";
+            if (Cache::has($dedupeKey)) {
+                continue;
+            }
+
+            $article = $this->generateMatchArticle($match, $phase, $userId);
+            if (!$article) {
+                continue;
+            }
+
+            Cache::put($dedupeKey, $article->id, now()->addHours(18));
+
+            $url = url('/articles/' . $article->slug);
+            $pingOk = $this->indexNow->pingUrls([$url, url('/sitemap.xml')]);
+
+            $broadcastResult = ['telegram' => null, 'facebook' => null];
+            if ($broadcast) {
+                $broadcastResult = $this->broadcastArticle($article);
+            }
+
+            $processed[] = [
+                'match_id' => $matchId,
+                'match_name' => $match['name'] ?? 'Match',
+                'phase' => $phase,
+                'article_id' => $article->id,
+                'slug' => $article->slug,
+                'url' => $url,
+                'indexnow' => $pingOk,
+                'broadcast' => $broadcastResult,
+            ];
+        }
+
+        return $processed;
+    }
+
+    /**
+     * Generate and save a structured SEO article for a given match array.
+     */
+    public function generateMatchArticle(array $match, string $phase = 'preview', ?int $userId = null): ?Article
+    {
+        $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
+        $series = trim((string) ($match['series'] ?? 'International & T20 Cricket'));
+        $venue = trim((string) ($match['venue'] ?? 'Stadium Ground'));
+        $status = trim((string) ($match['status'] ?? 'Match scheduled'));
+        $matchType = strtoupper(trim((string) ($match['matchType'] ?? 'T20')));
+
+        $prompt = match ($phase) {
+            'report' => "Write an 800-word AdSense-safe cricket match report for {$matchName} ({$series}) played at {$venue}. Final status: {$status}. Include key turning points, tactical takeaways, internal links to /live-scores and /articles, and a 3-question FAQ.",
+            'live' => "Write an 800-word AdSense-safe live cricket match update & tactical breakdown for {$matchName} ({$series}) at {$venue}. Current status: {$status}. Include pitch behavior, key battles, internal links to /live-scores and /articles, and a 3-question FAQ.",
+            default => "Write an 800-word AdSense-safe pre-match preview, pitch report, and key players guide for {$matchName} ({$series}, {$matchType}) at {$venue}. Status: {$status}. Include probable team balance, venue conditions, internal links to /live-scores and /articles, and a 3-question FAQ.",
+        };
+
+        $category = $phase === 'report' ? 'Match Report' : 'Tournament News';
+        $generated = $this->articleGen->generate($prompt, $category, 'Analytical & Engaging');
+
+        $title = trim((string) ($generated['title'] ?? ''));
+        if ($title === '') {
+            $title = $phase === 'report'
+                ? "{$matchName} Match Report & Key Turning Points ({$series})"
+                : "{$matchName} Preview, Pitch Report & Live Score Guide ({$series})";
+        }
+
+        $baseSlug = Str::slug($title);
+        if ($baseSlug === '') {
+            $baseSlug = Str::slug($matchName . '-' . $phase . '-' . now()->format('Y-m-d'));
+        }
+        $slug = $baseSlug;
+        $counter = 1;
+        while (Article::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter++;
+        }
+
+        $content = trim((string) ($generated['content'] ?? ''));
+        if ($content === '') {
+            $content = "{$matchName} in **{$series}** at **{$venue}** brings a high-stakes {$matchType} clash for cricket fans.\n\n### Match Snapshot\n\n- **Fixture:** {$matchName}\n- **Venue:** {$venue}\n- **Current Status:** {$status}\n\nFollow ball-by-ball updates anytime on [CricApp Live Scores](/live-scores).";
+        }
+
+        $excerpt = trim((string) ($generated['excerpt'] ?? ''));
+        if ($excerpt === '') {
+            $excerpt = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($content))), 160);
+        }
+
+        $tags = trim((string) ($generated['tags'] ?? "{$matchName}, {$series}, {$matchType}, Live Cricket Score, CricApp"));
+
+        $article = Article::create([
+            'user_id' => $userId,
+            'title' => $title,
+            'slug' => $slug,
+            'category' => $category,
+            'category_hi' => $category === 'Match Report' ? 'मैच रिपोर्ट व अपडेट्स' : 'टूर्नामेंट व आईपीएल न्यूज़',
+            'category_hinglish' => $category === 'Match Report' ? 'Match Report & Analysis' : 'Tournament & IPL News',
+            'excerpt' => $excerpt,
+            'content' => $content,
+            'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/ind_vs_sl_cover_drive_1796360635919_DWDHTpU1ls.jpg',
+            'author_name' => 'CricApp Desk',
+            'tags' => $tags,
+            'status' => 'published',
+            'is_featured' => false,
+            'reading_time' => max(3, (int) ceil(str_word_count(strip_tags($content)) / 200)),
+            'published_at' => Carbon::now('UTC'),
+        ]);
+
+        Cache::forget('home_top_articles');
+
+        return $article;
+    }
+
+    /**
+     * Broadcast an article to official configured channels (Telegram + Facebook Page).
+     */
+    public function broadcastArticle(Article $article): array
+    {
+        $url = url('/articles/' . $article->slug);
+        $summary = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($article->excerpt ?: $article->content))), 180);
+
+        $telegramText = "🏏 <b>" . e($article->title) . "</b>\n\n"
+            . e($summary) . "\n\n"
+            . "📖 Read full breakdown & live scores:\n{$url}\n\n"
+            . "#Cricket #CricApp #LiveCricket";
+
+        $fbMessage = "🏏 {$article->title}\n\n{$summary}\n\nRead full breakdown & follow live scores on CricApp.in 👇";
+
+        return [
+            'telegram' => $this->broadcastToTelegram($telegramText),
+            'facebook' => $this->postToFacebookPage($fbMessage, $url),
+        ];
+    }
+
+    /**
+     * Send an HTML message to the configured Telegram channel.
+     */
+    public function broadcastToTelegram(string $htmlMessage): array
+    {
+        if (!$this->telegramConfigured()) {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHANNEL_ID in env.'];
+        }
+
+        $token = trim((string) config('services.telegram.bot_token'));
+        $chatId = trim((string) config('services.telegram.channel_id'));
+
+        try {
+            $resp = Http::connectTimeout(5)
+                ->timeout(15)
+                ->post("https://api.telegram.org/bot{$token}/sendMessage", [
+                    'chat_id' => $chatId,
+                    'text' => $htmlMessage,
+                    'parse_mode' => 'HTML',
+                    'disable_web_page_preview' => false,
+                ]);
+
+            $json = $resp->json() ?? [];
+            if (!$resp->successful() || empty($json['ok'])) {
+                return ['ok' => false, 'message' => (string) ($json['description'] ?? $resp->body())];
+            }
+
+            return ['ok' => true, 'message_id' => $json['result']['message_id'] ?? null];
+        } catch (\Throwable $e) {
+            Log::warning('Telegram broadcast failed: ' . $e->getMessage());
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Post an update + link directly to the connected Facebook Page feed.
+     */
+    public function postToFacebookPage(string $message, ?string $link = null): array
+    {
+        $conn = SocialConnection::activeFor('instagram');
+        $pageId = (string) ($conn?->page_id ?? '');
+        $pageToken = (string) ($conn?->meta['page_access_token'] ?? '');
+
+        if ($pageId === '' || $pageToken === '') {
+            return ['ok' => false, 'skipped' => true, 'message' => 'Connect Facebook Page via Meta token first.'];
+        }
+
+        $version = (string) config('services.meta.graph_version', 'v22.0');
+        $payload = [
+            'message' => $message,
+            'access_token' => $pageToken,
+        ];
+        if ($link) {
+            $payload['link'] = $link;
+        }
+
+        try {
+            $resp = Http::withOptions(['curl' => defined('CURLOPT_IPRESOLVE_V4') ? [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4] : []])
+                ->connectTimeout(5)
+                ->timeout(20)
+                ->post("https://graph.facebook.com/{$version}/{$pageId}/feed", $payload);
+
+            $json = $resp->json() ?? [];
+            if (!$resp->successful() || empty($json['id'])) {
+                return ['ok' => false, 'message' => (string) ($json['error']['message'] ?? $resp->body())];
+            }
+
+            return ['ok' => true, 'post_id' => $json['id']];
+        } catch (\Throwable $e) {
+            Log::warning('Facebook Page post failed: ' . $e->getMessage());
+            return ['ok' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Build safe, ready-to-copy human-review drafts for Quora, Reddit, Pinterest, and WhatsApp.
+     */
+    public function buildPromotionPack(Article $article): array
+    {
+        $url = url('/articles/' . $article->slug);
+        $excerpt = trim(preg_replace('/\s+/', ' ', strip_tags($article->excerpt ?: $article->content)));
+        $shortExcerpt = Str::limit($excerpt, 190);
+        $tagList = array_slice(array_filter(array_map('trim', explode(',', (string) $article->tags))), 0, 5);
+        $hashtags = implode(' ', array_map(static fn ($t) => '#' . preg_replace('/[^A-Za-z0-9]/', '', $t), $tagList));
+
+        return [
+            'url' => $url,
+            'quora' => "{$article->title}\n\n{$shortExcerpt}\n\nFor the full statistical breakdown and key takeaways, see [CricApp's full analysis]({$url}).",
+            'reddit_safe' => "{$article->title}\n\n{$shortExcerpt}\n\nWhat do you think about this call—smart move or a gamble? Drop your thoughts below!",
+            'reddit_link' => "{$article->title}\n\n{$shortExcerpt}\n\nRead full breakdown: {$url}",
+            'pinterest_title' => Str::limit($article->title, 95, ''),
+            'pinterest_desc' => "{$shortExcerpt} {$hashtags} #CricApp",
+            'whatsapp' => "🏏 *{$article->title}*\n\n{$shortExcerpt}\n\n👉 Read full story & live scores: {$url}",
+        ];
+    }
+}

@@ -14,3 +14,10 @@ Schedule::command('cricket:sync-live')
     ->withoutOverlapping(10)
     ->runInBackground();
 
+// Auto-Growth Agent: scan live/upcoming matches every 30m when GROWTH_AGENT_ENABLED=true
+if (config('services.growth_agent.enabled')) {
+    Schedule::command('growth:run --publish --limit=1')
+        ->everyThirtyMinutes()
+        ->withoutOverlapping(25)
+        ->runInBackground();
+}

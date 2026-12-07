@@ -90,4 +90,13 @@ return [
         'default_privacy' => env('YOUTUBE_DEFAULT_PRIVACY', 'public'),
     ],
 
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'channel_id' => env('TELEGRAM_CHANNEL_ID'),
+    ],
+
+    'growth_agent' => [
+        'enabled' => env('GROWTH_AGENT_ENABLED', false),
+    ],
+
 ];
