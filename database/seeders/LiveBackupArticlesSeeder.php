@@ -1,0 +1,482 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\Article;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Database\Seeder;
+
+class LiveBackupArticlesSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $admin = User::where('is_admin', true)->first() ?? User::first();
+        $userId = $admin?->id;
+
+        $articles = [
+            [
+              'title' => 'Why Kl Rahul Is The Only Indian Opener With Test Centuries In All 4 Sena Countries: Full Stats & Comparison',
+              'slug' => 'why-kl-rahul-is-the-only-indian-opener-with-test-centuries-in-all-4-sena-countries-full-stats-comparison',
+              'category' => 'Opinion & Analysis',
+              'excerpt' => 'KL Rahul Test centuries in SENA countries, Indian openers in SENA countries, KL Rahul 136 Wellington, KL Rahul vs Sunil Gavaskar Sehwag Rohit Sharma, SENA Test cricket records',
+              'content' => 'Test cricket has always judged Indian batters by one ultimate yardstick: **how they perform in SENA countries** — **South Africa, England, New Zealand, and Australia**. With steep bounce, lateral seam movement, overcast skies, and swinging Dukes or Kookaburra balls, opening the batting in these four nations is widely regarded as the toughest assignment in world cricket.
+            
+            In November 2026, **KL Rahul** achieved a historic milestone that even Indian batting legends like **Sunil Gavaskar**, **Virender Sehwag**, and **Rohit Sharma** could not complete as openers. With his composed **136 at the Basin Reserve in Wellington** against New Zealand, Rahul became the **first and only Indian opener in Test history** to score centuries in **all four SENA countries**. Globally, he also became only the **second Asian opener** to achieve this rare clean sweep, joining Pakistan great **Saeed Anwar**.
+            
+            For fans following [Live Cricket Scores & Match Updates](https://www.cricapp.in/live-scores) and deep statistical breakdowns on [CricApp News & Cricket Analysis](https://www.cricapp.in/articles), Rahul\'s achievement stands out as one of the finest overseas batting feats by an Indian cricketer in the modern era.
+            
+            ## What Does SENA Mean in Cricket and Why Is It So Difficult for Openers?
+            
+            In international cricket terminology, **SENA** stands for **South Africa, England, New Zealand, and Australia** — the four major Test-playing nations outside the Asian subcontinent. Unlike flat or spin-friendly pitches in India, Sri Lanka, or Bangladesh, SENA surfaces offer **extra pace, sharp seam movement, and relentless bounce** right from the first over.
+            
+            Openers in SENA countries face the brand-new ball when fast bowlers are fresh and conditions heavily favour bowling. Survive the first 15 overs, and runs become slightly easier; make one technical mistake outside off-stump, and your innings ends early. That is why **KL Rahul\'s Test centuries in SENA countries** carry immense weight among cricket analysts and selectors tracked across [BCCI Official Portal](https://www.bcci.tv/).
+            
+            ## KL Rahul\'s Complete SENA Test Centuries Breakdown (All 8 Hundreds)
+            
+            Across his Test career of 13 centuries (including 12 as an opener), KL Rahul has scored **8 Test hundreds in SENA nations** — **7 of them while opening the innings**. Every single knock came in challenging overseas conditions:
+            
+            ### Australia — 1 Test Century
+            
+            - **110 vs Australia at Sydney Cricket Ground (2015):** Playing only his second Test match, a young KL Rahul showed remarkable temperament on a bouncy SCG surface to register his maiden Test hundred.
+            
+            ### England — 4 Test Centuries
+            
+            - **149 vs England at The Oval, London (2018):** A fearless fourth-innings counter-attack against James Anderson and Stuart Broad that nearly pulled off a famous chase.
+            
+            - **127* vs England at Lord\'s, London (2021):** An iconic Player-of-the-Match innings where Rahul left deliveries impeccably outside off-stump to set up India\'s historic win at the Home of Cricket.
+            
+            - **137 vs England at Headingley, Leeds (2025):** Anchored India\'s top order in heavy overcast conditions against a swinging Dukes ball.
+            
+            - **100 vs England at Lord\'s, London (2025):** Became one of the rare visiting openers to score multiple Test centuries at Lord\'s.
+            
+            ### South Africa — 2 Test Centuries
+            
+            - **123 vs South Africa at SuperSport Park, Centurion (2021):** A disciplined Boxing Day Test century on a spicy track that laid the foundation for India\'s memorable victory.
+            
+            - **101 vs South Africa at SuperSport Park, Centurion (2023):** Batting at No. 6 in a tough collapse, Rahul produced one of the finest counter-punching hundreds of his career against Kagiso Rabada and co.
+            
+            ### New Zealand — 1 Test Century
+            
+            - **136 vs New Zealand at Basin Reserve, Wellington (2026):** Facing fierce Wellington crosswinds and steep seam movement, Rahul completed the **4/4 SENA Test century clean sweep** as an Indian opener.
+            
+            Beyond these eight centuries, Rahul also joined **Sunil Gavaskar** as only the **second Indian opener to cross 2,000 Test runs in SENA countries**, reinforcing his status as a premier overseas specialist.
+            
+            ## Comparison: KL Rahul vs India\'s Greatest Test Openers in SENA
+            
+            To appreciate how rare **KL Rahul\'s SENA Test record** truly is, it helps to compare his numbers with India\'s greatest Test openers of all time, as recorded in [ICC Official Test Records](https://www.icc-cricket.com/):
+            
+            ### Sunil Gavaskar (34 Test Centuries | 33 as Opener)
+            
+            - **All 4 SENA Countries Covered as Opener?** No
+            
+            - **SENA Context:** Gavaskar was the gold standard of Indian opening batsmanship across Australia, England, and New Zealand. However, India did not tour South Africa during his 1971–1987 career due to the sporting ban, leaving that column blank.
+            
+            ### Virender Sehwag (23 Test Centuries | 22 as Opener)
+            
+            - **All 4 SENA Countries Covered as Opener?** No
+            
+            - **SENA Context:** Sehwag shattered bowling attacks in Australia (195 in Melbourne) and South Africa (109 in Bloemfontein), yet extreme lateral swing in England and New Zealand prevented him from converting starts into Test hundreds there.
+            
+            ### KL Rahul (13 Test Centuries | 12 as Opener)
+            
+            - **All 4 SENA Countries Covered as Opener?** Yes
+            
+            - **SENA Context:** Scored Test centuries as an opener in **Australia, England, South Africa, and New Zealand** — plus an extra middle-order hundred in Centurion.
+            
+            ### Murali Vijay (12 Test Centuries | 12 as Opener)
+            
+            - **All 4 SENA Countries Covered as Opener?** No
+            
+            - **SENA Context:** Vijay was India\'s most dependable overseas opener between 2013 and 2015 in England and Australia, but fell short of reaching three figures in South Africa and New Zealand.
+            
+            ### Rohit Sharma (12 Test Centuries | 12 as Opener)
+            
+            - **All 4 SENA Countries Covered as Opener?** No
+            
+            - **SENA Context:** Rohit reinvented himself brilliantly as a Test opener with a memorable 127 at The Oval in 2021 and strong knocks in Australia, yet could not register Test centuries in South Africa and New Zealand.
+            
+            ## Why KL Rahul\'s Technique Works So Well in SENA Conditions
+            
+            Many fans question why Rahul\'s overall Test average hovers in the mid-30s while his SENA highlights look elite. The answer lies in his **technical blueprint against the moving new ball**:
+            
+            - **Playing Late Under the Eyes:** Unlike batters who push hard at deliveries early, Rahul allows the ball to arrive under his eyes, reducing outside-edge dismissals at slip and gully.
+            
+            - **Elite Leave-Zone Discipline:** On green pitches like Lord\'s, Centurion, and Wellington, knowing where your off-stump is matters more than boundary shots. Rahul consistently leaves 25 to 35 percent of deliveries in the first hour.
+            
+            - **Quick Footwork Adjustments:** From bouncy Australian wickets in 2015 to seaming New Zealand tracks in 2026, Rahul modifies his back-lift and trigger movement smoothly for each country.
+            
+            If you love tracking player matchups, pitch behaviour, and upcoming series schedules, explore more stories on [CricApp Articles](https://www.cricapp.in/articles) or follow grassroots tournaments on [Local Cricket Matches & Grounds](https://www.cricapp.in/matches).
+            
+            ## Frequently Asked Questions (FAQs) on KL Rahul\'s SENA Record
+            
+            ### Who is the only Indian opener with Test centuries in all 4 SENA countries?
+            
+            - **KL Rahul** is the first and only Indian opening batter to score Test centuries in South Africa, England, New Zealand, and Australia.
+            
+            ### Which innings completed KL Rahul\'s SENA Test century record?
+            
+            - KL Rahul completed the landmark in **November 2026** by scoring **136 runs against New Zealand** at the Basin Reserve in Wellington.
+            
+            ### Who is the only other Asian opener with Test hundreds in all 4 SENA nations?
+            
+            - Former Pakistan captain **Saeed Anwar** was the first Asian opener to achieve this feat, making KL Rahul only the second Asian opener in Test cricket history to complete the SENA set.
+            
+            ### How many total Test centuries does KL Rahul have in SENA countries?
+            
+            - KL Rahul has **8 Test centuries in SENA nations** (4 in England, 2 in South Africa, 1 in Australia, and 1 in New Zealand), including 7 scored as an opening batter.
+            
+            ### Can any current Indian opener match KL Rahul\'s SENA milestone soon?
+            
+            - Young openers like Yashasvi Jaiswal have already shown immense promise in Australia and England, and you can track their upcoming tours live on [CricApp Home](https://www.cricapp.in/).',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796615575_dl0rzcoy_iFQlbuXuY.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 7,
+                            'published_at' => Carbon::create(2026, 12, 7, 3, 52, 59, 'UTC'),
+                        ],
+            [
+              'title' => 'Pitch Report Guide: How Red Soil Vs Black Soil Changes A Cricket Match',
+              'slug' => 'pitch-report-guide-how-red-soil-vs-black-soil-changes-a-cricket-match',
+              'category' => 'Match Report',
+              'excerpt' => 'Numbers tell you what happened; heart, footwork, and tactical courage explain why it happened. Here is an unfiltered deep dive into Pitch Report Guide: How Red Soil vs Black Soil Changes a Cricket Match.',
+              'content' => 'Cricket at its highest level is not merely a contest of athletic conditioning; it is an unforgiving psychological war waged across 22 yards of dirt.
+            
+            When we dissect **Pitch Report Guide: How Red Soil Vs Black Soil Changes A Cricket Match**, we are looking at something far deeper than routine scorecard tallies. We are witnessing the evolution of mindset, tactical defiance, and the sheer grit required to survive when the entire world is watching.
+            
+            ### 1. The Anatomy of Pressure: When the Field Closes In
+            
+            Walk into any professional dressing room during the 10-minute break between innings, and you won\'t hear coaches lecturing about trigonometry. You hear quiet breathing, the sharp rip of bat tape being replaced, and intense eyes locked onto strategy boards.
+            
+            What makes **Pitch Report Guide: How Red Soil Vs Black Soil Changes A Cricket Match** so utterly compelling is how pressure alters human decision-making:
+            
+            - **The First 15 Balls:** Batters often speak of the ball looking like a golf ball under floodlights until the first crisp boundary opens up their peripheral vision.
+            
+            - **The Bowler\'s Mindset:** Fast bowlers hunting for outside edges know that one loose delivery on the hips relieves all the pressure built up over three consecutive maidens.
+            
+            - **Field Placement Chess:** Modern captains no longer set traditional fields; they deliberately leave gaping mid-wicket boundaries as bait, daring batters to hit against the turn.
+            
+            ### 2. Tactical Evolution and the Numbers That Actually Matter
+            
+            In an era obsessed with strike rates and wagon wheels, purists often lament the loss of patience. But the reality is far more sophisticated. Modern cricket has forced players to become tactical chameleons.
+            
+            > *"If you don\'t evolve your game every six months, world-class video analysts will pick apart your backlift before you even walk out of the pavilion."*
+            
+            When analyzing this trend closely, three clear tactical patterns emerge:
+            
+            1. **Front-Foot Commitment:** Players are refusing to get trapped on the crease. By stepping 6 inches outside the popping crease, they eliminate lbw risks and convert good-length balls into half-volleys.
+            
+            2. **The 360-Degree Ramp:** The shot that once caused commentators to faint with horror has now become the highest percentage boundary option against 145 kph yorkers.
+            
+            3. **Matchup Science:** Bowlers are held back specifically for high-leverage overs, matching ball trajectory against batter release zones with mathematical precision.
+            
+            ### 3. The Unwritten Law of Grassroots Passion
+            
+            No analysis of this subject is complete without acknowledging where it all begins: the dusty maidans, village tournament finals with coir-matting pitches, and local spectators climbing neem trees for a better view.
+            
+            Every international star executing under the lights at the Wankhede or MCG was once a kid waiting for their turn to bat while fielding 40 overs in 42-degree summer heat. That hunger—that refusal to give away your wicket cheaply—is the true engine driving the modern game forward.
+            
+            ### Final Thoughts: Looking Ahead
+            
+            As we look ahead to upcoming tournaments and bilateral series, one thing is abundantly clear: **Pitch Report Guide: How Red Soil Vs Black Soil Changes A Cricket Match** is not a passing phase; it is the new benchmark.
+            
+            Those who adapt, respect the fundamentals, and play with genuine fearlessness will etch their names into cricket folklore. For the rest of us watching from the stands or following ball-by-ball on CricApp.in, we are simply privileged to witness greatness in motion.',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796447335_n58wj13b_j1qgQPwS6.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 3,
+                            'published_at' => Carbon::create(2026, 12, 5, 5, 8, 57, 'UTC'),
+                        ],
+            [
+              'title' => 'Ipl 2027 Auction Final List Locked: 282 Players Shortlisted For Dec 16 Goa Auction & Hardik Pandya Under Shreyas Iyer At Pbks',
+              'slug' => 'ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks',
+              'category' => 'Tournament News',
+              'excerpt' => 'The BCCI has trimmed 1,220 registrations down to 282 shortlisted players for the IPL 2027 mini-auction on December 16 in Goa. Here is the full capped/uncapped split, ₹2 crore bracket stars, and how Hardik Pandya teams up under Shreyas Iyer at Punjab Kings.',
+              'content' => 'The stage is officially set for the **IPL 2027 mini-auction in Goa**. Ahead of the **December 16, 2026** bidding war at **ITC Grand, Goa** (starting at 11:00 AM IST), the **BCCI** has trimmed the massive initial pool of 1,220 registered cricketers down to a razor-sharp **final shortlist of 282 players**.
+            
+            With all ten franchises competing for just **66 remaining squad slots** (including **25 overseas slots**), every rupee from the **₹297.95 crore** combined auction purse will count. Alongside the final list, one major storyline dominates pre-auction chatter: **Hardik Pandya** joining **Punjab Kings (PBKS)** to play under captain **Shreyas Iyer**.
+            
+            ### Complete Breakdown of the 282 Shortlisted Players
+            
+            Franchise scouting sheets and BCCI pruning produced a balanced yet fiercely competitive auction pool across four brackets:
+            
+            - **Capped Indian Players (12):** A select group of established Indian internationals—including pace options like **Deepak Chahar** and **Avesh Khan**—who will spark intense bidding wars among teams needing ready-made domestic starters.
+            
+            - **Capped Overseas Stars (64):** Featuring marquee names such as **Ben Stokes**, **Trent Boult**, and **Matheesha Pathirana**, giving teams high-impact T20 specialists across batting, new-ball swing, and death bowling.
+            
+            - **Uncapped Indian Players (196):** By far the largest slice of the shortlist, blending rising domestic performers with seven former India internationals—highlighted in our breakdown of [why Ishant Sharma and Nitish Rana entered IPL 2027 as uncapped players](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule).
+            
+            - **Uncapped Overseas Talents (10):** High-upside international prospects looking for breakthrough IPL contracts.
+            
+            ### Who Is in the ₹2 Crore Top Base Price Bracket?
+            
+            A total of **25 players** have placed themselves in the highest **₹2 crore reserve price tier** for December 16 in Goa:
+            
+            - **Key Overseas Marquee Names:** **Ben Stokes** (back in the auction pool as explained in our [BCCI ban rule analysis](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained)), left-arm strike pacer **Trent Boult**, and Sri Lankan sling-arm specialist **Matheesha Pathirana**.
+            
+            - **Top Indian Pacers:** **Deepak Chahar** and **Avesh Khan** headline the Indian ₹2 crore list, as franchises with tight remaining slots prioritize proven powerplay and death bowlers.
+            
+            ### Hardik Pandya Under Shreyas Iyer at Punjab Kings (PBKS)
+            
+            While auction tables prepare for Goa, **Punjab Kings** have already reshaped the IPL 2027 narrative through one of the boldest trades in league history:
+            
+            - **The ₹18 Crore Blockbuster Trade:** **Hardik Pandya** parted ways with Mumbai Indians in a landmark trade to **Punjab Kings** at an **₹18 crore** valuation, with left-arm pacer **Arshdeep Singh** moving the other way to MI—covered closely in our [MI & PBKS IPL 2027 trade analysis](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade).
+            
+            - **Shreyas Iyer Confirmed as PBKS Captain:** Franchise co-owner **Ness Wadia** confirmed that **Shreyas Iyer** will continue leading Punjab Kings in IPL 2027 alongside head coach **Ricky Ponting**, meaning Hardik Pandya will operate as a premier all-round lieutenant under Iyer’s captaincy.
+            
+            - **Why PBKS Still Faces an Auction Headache:** Despite retaining a formidable core featuring **Yuzvendra Chahal**, **Marcus Stoinis**, and **Shashank Singh**, Punjab suffered an unexpected setback when **Marco Jansen** announced his [shock IPL retirement at age 26](/articles/why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react). Replacing a tall left-arm pace all-rounder now sits right at the top of Ponting and Iyer’s Goa shopping list.
+            
+            ### Purse Dynamics & What to Expect on December 16 in Goa
+            
+            With **Lucknow Super Giants (LSG)** holding the biggest remaining purse (**₹47.45 crore**) and defending champions **Royal Challengers Bengaluru (RCB)** operating with a tighter **₹14.15 crore**, strategy in Goa will revolve around patience and smart timing across different auction sets:
+            
+            - **Pace & Death Bowling Premium:** With only 25 overseas slots across 10 teams, proven fast bowlers like Trent Boult, Matheesha Pathirana, Deepak Chahar, and Avesh Khan could cross ₹10–₹15 crore quickly once the marquee and fast-bowling sets open.
+            
+            - **Middle-Order & All-Rounder Battles:** Franchises missing finishers or seam-bowling all-rounders after late withdrawals and trades will duel aggressively for Ben Stokes and multi-utility overseas stars.
+            
+            - **Smart Uncapped Bargains:** Franchises with smaller purses like RCB and Mumbai Indians will lean heavily on the 196 uncapped Indians to build domestic bench depth without blowing their remaining budget early in the afternoon.
+            
+            - **Accelerated Round Value:** Because only 66 slots are open out of 282 shortlisted players, several big-name veterans could go unsold in Round 1 before returning at base price during the afternoon accelerated round—often where smart franchises steal match-winners for ₹1–₹2 crore.
+            
+            ### Key Dates & Broadcast Window for Fans
+            
+            - **Auction Date:** Wednesday, December 16, 2026 (coinciding with the [2nd India vs Sri Lanka ODI in Bengaluru](/articles/ind-vs-sl-2026-squad-selection-shubman-gill-ishan-kishan-shreyas-iyer-schedule)).
+            
+            - **Start Time & Venue:** 11:00 AM IST at ITC Grand, Goa—marking the IPL auction\'s return to India after three consecutive overseas editions.
+            
+            Follow all auction picks, live squads, and upcoming India international fixtures anytime on [CricApp Live Scores](/live-scores) or browse more previews on [CricApp Articles](/articles).
+            
+            ### FAQ: IPL 2027 Final Auction Shortlist
+            
+            - **How many players are in the final IPL 2027 auction list?** **282 players** made the final shortlist out of 1,220 initial registrations: 12 capped Indians, 64 capped overseas, 196 uncapped Indians, and 10 uncapped overseas players.
+            
+            - **When and where is the IPL 2027 mini-auction?** On **December 16, 2026**, at **ITC Grand, Goa**, starting at **11:00 AM IST**.
+            
+            - **How many slots are available in the IPL 2027 auction?** Franchises will bid to fill **66 total slots**, including **25 overseas slots**.
+            
+            - **Who will captain Punjab Kings with Hardik Pandya in IPL 2027?** **Shreyas Iyer** remains Punjab Kings captain under coach Ricky Ponting, with Hardik Pandya joining via the ₹18 crore trade from Mumbai Indians.',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796379936_1u8IPaID_CmE52IKEv.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 5,
+                            'published_at' => Carbon::create(2026, 12, 4, 10, 25, 39, 'UTC'),
+                        ],
+            [
+              'title' => 'Ind Vs Sl 2026 Squad Selection Today: Shubman Gill Captaincy, Ishan Kishan Vs Shreyas Iyer Odi Spot & Dec 13 Series Schedule',
+              'slug' => 'ind-vs-sl-2026-squad-selection-today-shubman-gill-captaincy-ishan-kishan-vs-shreyas-iyer-odi-spot-dec-13-series-schedule',
+              'category' => 'Tournament News',
+              'excerpt' => 'The BCCI selection committee meets on December 4, 2026 to finalize India\'s ODI and T20I squads against Sri Lanka starting December 13 in Visakhapatnam. Here is the full schedule, Shubman Gill captaincy update, and the Ishan Kishan vs Shreyas Iyer ODI spot debate.',
+              'content' => 'All eyes in Indian cricket are on the **BCCI senior selection committee meeting on December 4, 2026**, as selectors finalize India’s white-ball squads for the **3-match ODI and 3-match T20I home series against Sri Lanka** starting **December 13 in Visakhapatnam**.
+            
+            With **Sri Lanka** already naming a strong touring party led by **Kusal Mendis**—bolstered by the returns of **Wanindu Hasaranga** and **Pathum Nissanka**—India\'s selection calls carry major clues for both the 2027 white-ball roadmap and leadership transitions.
+            
+            ### Shubman Gill\'s White-Ball Captaincy & Shreyas Iyer\'s Role
+            
+            After navigating tough red-ball tours in England and New Zealand, **Shubman Gill** is tipped to lead India’s ODI side from the front in the series opener at Visakhapatnam:
+            
+            - **Gill Leads the ODI Reset:** With senior stars rotating workloads, Gill’s tactical backing in 50-over cricket signals long-term continuity at the top of the order.
+            
+            - **Shreyas Iyer in Leadership Contention:** **Shreyas Iyer**—who was also confirmed as Punjab Kings captain ahead of IPL 2027—remains a central figure in India’s middle-order and T20I/vice-captaincy discussions.
+            
+            ### Ishan Kishan vs Shreyas Iyer: The Biggest ODI Selection Debate
+            
+            One of the sharpest talking points entering today’s meeting is the balance of India’s ODI middle order and wicketkeeping depth:
+            
+            - **Ishan Kishan\'s Strong Case:** Dynamic left-hander **Ishan Kishan** has pushed hard for a white-ball recall after strong domestic and limited-overs form, offering explosive powerplay and middle-overs scoring alongside wicketkeeping cover.
+            
+            - **Evaluating Shreyas Iyer\'s ODI Slot:** With India testing batting flexibility and all-round balance ahead of next year’s calendar, selectors are weighing whether both Iyer and Kishan can fit into the same XI—or if team balance forces a tough call at No. 4/5.
+            
+            ### Full India vs Sri Lanka 2026 Schedule, Dates & Venues
+            
+            **ODI Series (3 Matches — Starts 2:00 PM IST)**
+            
+            - **1st ODI:** December 13, 2026 – Dr. Y.S. Rajasekhara Reddy ACA–VDCA Cricket Stadium, Visakhapatnam *(shifted from Delhi)*
+            
+            - **2nd ODI:** December 16, 2026 – M. Chinnaswamy Stadium, Bengaluru *(coinciding with the [IPL 2027 mini-auction in Goa](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule))*
+            
+            - **3rd ODI:** December 19, 2026 – Narendra Modi Stadium, Ahmedabad
+            
+            **T20I Series (3 Matches — Starts 7:00 PM IST)**
+            
+            - **1st T20I:** December 22, 2026 – Niranjan Shah Stadium, Rajkot
+            
+            - **2nd T20I:** December 24, 2026 – Barabati Stadium, Cuttack
+            
+            - **3rd T20I:** December 27, 2026 – Maharashtra Cricket Association Stadium, Pune
+            
+            ### What Else Selectors Will Watch: Bowling Workload & All-Round Depth
+            
+            Beyond the top-order and wicketkeeping debate, today’s selection meeting will focus heavily on managing India’s multi-format bowling resources:
+            
+            - **Fast-Bowling Workload Management:** With marquee pace spearhead [Jasprit Bumrah\'s workload](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained) carefully monitored across formats and senior quicks like [Mohammed Siraj](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) returning from overseas Test duties, selectors must decide how aggressively to rotate frontline pacers across six white-ball games inside 15 days.
+            
+            - **All-Rounder Fitness & IPL 2027 Overlap:** Senior all-rounders like Hardik Pandya—who recently made headlines after trading to Punjab Kings ahead of the [IPL 2027 season](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade)—are under close fitness observation so they enter both international fixtures and the domestic T20 calendar at peak intensity.
+            
+            - **Spin Combinations for Indian Surfaces:** With dew playing a decisive role during December night fixtures in Cuttack, Rajkot, and Bengaluru, finger-spinners who can bowl tight overs with a wet ball alongside a wrist-spinner like Kuldeep Yadav will be vital.
+            
+            ### Sri Lanka\'s Touring Challenge: Hasaranga & Nissanka Return
+            
+            While India finalizes its combinations, **Sri Lanka** arrives with a settled, dangerous white-ball squad led by **Kusal Mendis**. The biggest boost for the visitors is the return of match-winning leg-spinner **Wanindu Hasaranga** and prolific opener **Pathum Nissanka**.
+            
+            - **Hasaranga vs India\'s Middle Order:** On batting-friendly Indian pitches, Hasaranga’s googly and middle-overs wicket-taking ability will directly test India’s left-right combinations—making the **Ishan Kishan vs Shreyas Iyer** call even more significant tactically.
+            
+            - **New-Ball Threat Under Lights:** In Visakhapatnam and Ahmedabad, early swing under floodlights during the 2:00 PM IST day-night ODIs will reward disciplined top-order batting before conditions flatten out later in the chase.
+            
+            ### Venue & Pitch Guide Across All 6 Matches
+            
+            Each host city on this December 2026 tour brings a distinct tactical test for captains **Shubman Gill** and **Kusal Mendis**:
+            
+            - **Visakhapatnam (1st ODI, Dec 13):** Traditionally offers true bounce and carry early on, while high coastal humidity brings evening dew into play—chasing captains usually hold an advantage.
+            
+            - **Bengaluru (2nd ODI, Dec 16):** Short boundaries and a fast outfield at M. Chinnaswamy Stadium almost always produce 320+ totals, turning the match into a batting shootout on the exact same day as the IPL 2027 Goa auction.
+            
+            - **Ahmedabad (3rd ODI, Dec 19):** Narendra Modi Stadium’s larger square boundaries reward smart middle-overs strike rotation and wrist-spin control.
+            
+            - **Rajkot, Cuttack & Pune (T20Is, Dec 22–27):** Expect high-scoring powerplays in Rajkot and Pune, while Barabati Stadium in Cuttack often tests batters with slightly two-paced bounce.
+            
+            Track live match coverage, squad updates, and ball-by-ball scorecards anytime on [CricApp Live Scores](/live-scores) or browse more previews on [CricApp Articles](/articles).
+            
+            ### FAQ: India vs Sri Lanka December 2026 Series
+            
+            - **When does the India vs Sri Lanka 2026 series start?** The white-ball tour begins with the **1st ODI on December 13, 2026**, in Visakhapatnam at 2:00 PM IST.
+            
+            - **Who is expected to captain India in the IND vs SL ODIs?** **Shubman Gill** is tipped to lead India in the ODI series, while **Kusal Mendis** captains Sri Lanka.
+            
+            - **Why was the 1st ODI moved to Visakhapatnam?** Originally slated for Delhi, the series opener was shifted to Visakhapatnam’s ACA–VDCA Cricket Stadium for the December 13 day-night fixture.
+            
+            - **Who are the key returning players in Sri Lanka\'s squad?** **Wanindu Hasaranga** and **Pathum Nissanka** return to strengthen Sri Lanka’s white-ball lineup under Kusal Mendis.
+            
+            - **How many matches will India and Sri Lanka play in December 2026?** Six matches in total: **3 ODIs** (Visakhapatnam, Bengaluru, Ahmedabad) and **3 T20Is** (Rajkot, Cuttack, Pune).',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796365475_TTRvfC32_kc7aLtNfw.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 5,
+                            'published_at' => Carbon::create(2026, 12, 4, 6, 24, 39, 'UTC'),
+                        ],
+            [
+              'title' => 'R Ashwin Slams Gautam Gambhir Over "bizarre" Nz Test Selection (siraj & Kuldeep) — Gambhir Hits Back',
+              'slug' => 'r-ashwin-slams-gautam-gambhir-over-bizarre-nz-test-selection-siraj-kuldeep-gambhir-hits-back',
+              'category' => 'Opinion & Analysis',
+              'excerpt' => 'Veteran spinner R Ashwin questioned Gautam Gambhir and India\'s team management over "bizarre" Test selection calls involving Mohammed Siraj and Kuldeep Yadav after the 0-0 draw in New Zealand. Here is what Ashwin said and how Gambhir responded.',
+              'content' => 'India’s **0–0 Test series draw in New Zealand** has triggered one of the sharpest selection debates in recent Indian cricket memory. Following the tour, former India off-spinner **Ravichandran Ashwin** openly criticized head coach **Gautam Gambhir** and the team management over what he called **"bizarre" selection calls**—especially regarding fast bowler **Mohammed Siraj** and wrist-spinner **Kuldeep Yadav**.
+            
+            While India remained undefeated across two Tests in Wellington and Christchurch, the drawn series cost valuable **World Test Championship (WTC)** points and put fresh scrutiny on India\'s tactical direction under Gambhir and young Test captain **Shubman Gill**.
+            
+            ### What Did R Ashwin Say About Mohammed Siraj\'s NZ Test Snub?
+            
+            Speaking candidly after the series, **R Ashwin** expressed serious concern over **Mohammed Siraj** sitting on the bench for both Test matches on seam-friendly New Zealand pitches:
+            
+            - **Questioning the "Bizarre" Call:** Ashwin wondered why a proven overseas match-winner with strong red-ball credentials in SENA conditions was overlooked for both Wellington and Christchurch.
+            
+            - **Impact on Confidence & Rhythm:** Ashwin warned that repeatedly sidelining an established strike bowler sends mixed signals and can hurt a fast bowler\'s mental space and bowling rhythm.
+            
+            - **Earlier Debate at Hagley Oval:** Many fans had already raised similar questions during the second Test—a selection call we analyzed closely in our [breakdown of Mohammed Siraj\'s absence at Hagley Oval](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test).
+            
+            ### Why Ashwin Was Also Unhappy Over Kuldeep Yadav\'s Handling
+            
+            Ashwin did not stop at fast bowling. He also pointed to how **Kuldeep Yadav** was managed across the tour:
+            
+            - **Disjointed Communication:** Ashwin noted that Kuldeep spent long stretches on the bench across formats and featured in an ODI only after already being informed he would return home.
+            
+            - **Dressing Room Insecurity:** Expanding his concern to senior players as well, Ashwin cautioned that frequent chopping and changing creates anxiety in the dressing room, leaving players unsure about their roles and worried about when they might suddenly be left out.
+            
+            ### How Gautam Gambhir Responded to the Criticism
+            
+            Head coach **Gautam Gambhir** strongly defended both his coaching setup and captain **Shubman Gill** against the growing scrutiny:
+            
+            - **Pointing to SENA Context:** Gambhir reminded critics that remaining undefeated in both **England (2–2)** and **New Zealand (0–0)** with a young, transitioning squad after senior retirements is an achievement even several celebrated past teams struggled to manage.
+            
+            - **Backing Tactical Balance:** From the management\'s perspective, selection choices were made to balance batting depth and manage multi-format bowling workloads ahead of a packed international and [IPL 2027 auction calendar](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule).
+            
+            ### What This Means for India\'s Test Setup Going Forward
+            
+            The **R Ashwin vs Gautam Gambhir selection debate** highlights a classic dilemma in Indian Test cricket: backing long-term squad rotation and youth versus giving proven match-winners like Siraj and Kuldeep clear, consistent backing overseas.
+            
+            With crucial WTC series ahead, how India balances communication inside the dressing room will be watched just as closely as on-field results. Follow upcoming fixtures and ball-by-ball updates anytime on [CricApp Live Scores](/live-scores) or read more tactical breakdowns on [CricApp Articles](/articles).
+            
+            ### FAQ: R Ashwin & Gautam Gambhir NZ Test Debate
+            
+            - **Why did R Ashwin criticize Gautam Gambhir after the New Zealand tour?** Ashwin questioned the "bizarre" handling of Mohammed Siraj (benched for both Tests) and Kuldeep Yadav, warning that unclear communication creates insecurity in the dressing room.
+            
+            - **Did Mohammed Siraj play any Test in India\'s 2026 NZ tour?** No, Siraj did not feature in the playing XI in either the Wellington or Christchurch Test, as the two-match series ended 0–0.
+            
+            - **How did Gautam Gambhir respond?** Gambhir defended the team\'s approach and backed captain Shubman Gill, highlighting that staying undefeated in both England and New Zealand with a transitioning side deserves credit.',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796293763_UwXWzwk4_a9p4M9WT8.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 4,
+                            'published_at' => Carbon::create(2026, 12, 3, 10, 29, 26, 'UTC'),
+                        ],
+            [
+              'title' => 'When & Where Was The World\'s First Cricket Match Played? 1646 Coxheath, 1844 Usa Vs Canada & 1877 First Test',
+              'slug' => 'when-where-was-the-worlds-first-cricket-match-played-1646-coxheath-1844-usa-vs-canada-1877-first-test',
+              'category' => 'Match Report',
+              'excerpt' => 'When and where was the world\'s first cricket match played? Explore the three historic milestones: the 1646 Coxheath match in Kent, the 1844 USA vs Canada international clash in New York, and the 1877 MCG first Test.',
+              'content' => 'Ask **"When and where was the world\'s first cricket match played?"** and the answer actually depends on which milestone you mean: the first recorded village match, the first international cricket match, or the very first official Test match.
+            
+            Right after [John Derrick\'s 1598 testimony proving cricket was played as early as 1550](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history), three landmark fixtures shaped cricket from an English pasture pastime into a global sport.
+            
+            ### 1. First Recorded Cricket Match: May 1646 at Coxheath Common, Kent
+            
+            The earliest specific cricket match documented in surviving records took place on **May 29, 1646**, on **Coxheath Common near Maidstone in Kent, England**—and it was uncovered only because of a legal dispute over unpaid wagers.
+            
+            - **An Uneven Odds Match:** Two players from Coxheath took on—and defeated—four players from Maidstone in a wagered contest.
+            
+            - **Why It Survived in History:** When the losing side refused to pay the agreed wager (12 candles or equivalent stakes), the case went to court, accidentally preserving the date, venue, and result of **cricket\'s earliest recorded match**.
+            
+            - **First Major 11-a-Side County Reference:** By the late 1600s and **1709 (Kent vs Surrey at Dartford Brent)**, organized county matches with 11-player sides and newspaper coverage had begun.
+            
+            ### 2. First International Cricket Match: September 1844 (USA vs Canada, New York)
+            
+            Surprise for most modern fans: the **first-ever international cricket match**—and in fact the **first official international sporting event in modern history**—did not involve England or Australia.
+            
+            - **Date & Venue:** Played on **September 24–26, 1844**, at the **St. George\'s Cricket Club** ground (Bloomingdale Park, Manhattan, New York).
+            
+            - **The Teams & Result:** **Canada** defeated the **United States** by **23 runs** in front of thousands of spectators, with massive wagers riding on the outcome across North America.
+            
+            - **Why It Matters:** Long before the Ashes or World Cups, New York hosted international cricket more than 30 years before Test cricket officially began.
+            
+            ### 3. First Official Test Match: March 1877 (Australia vs England at MCG)
+            
+            When cricket fans talk about the birth of international Test cricket, everything begins in Melbourne:
+            
+            - **Date & Venue:** **March 15–19, 1877**, at the **Melbourne Cricket Ground (MCG)**, Australia.
+            
+            - **First Ball & First Century:** England\'s Alfred Shaw bowled the first ball to Australia\'s **Charles Bannerman**, who scored the first run and smashed **165 retired hurt**—still one of the greatest Test debut innings ever.
+            
+            - **Historic Result:** **Australia defeated England by 45 runs**, launching a rivalry that would later become The Ashes and pave the way for modern [World Test Championship cricket](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test).
+            
+            ### Follow Modern Cricket Today
+            
+            From 1646 village meadows in Kent to packed stadiums under lights, cricket has evolved dramatically over four centuries. Track live fixtures and ball-by-ball updates anytime on [CricApp Live Scores](/live-scores) or browse more stories on [CricApp Articles](/articles).
+            
+            ### FAQ: World\'s First Cricket Match
+            
+            - **When was the very first cricket match played?** The earliest recorded match took place on **May 29, 1646**, at **Coxheath Common in Kent, England**, though [John Derrick\'s 1598 testimony](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history) proves boys were playing *creckett* by 1550.
+            
+            - **Which two countries played the first international cricket match?** **USA and Canada** played the first international cricket match in **September 1844** in New York, which Canada won by 23 runs.
+            
+            - **Where was the first Test cricket match played?** At the **Melbourne Cricket Ground (MCG)** between **Australia and England** from **March 15–19, 1877** (Australia won by 45 runs).',
+              'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796207510_zBBGBd7A_vTYKYKZAn.webp',
+              'author_name' => 'Shubham Thakur',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 3,
+                            'published_at' => Carbon::create(2026, 12, 2, 10, 31, 54, 'UTC'),
+                        ],
+        ];
+
+        foreach ($articles as $data) {
+            $data['user_id'] = $userId;
+            Article::firstOrCreate(
+                ['slug' => $data['slug']],
+                $data
+            );
+        }
+    }
+}

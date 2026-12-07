@@ -1985,6 +1985,744 @@ Cricket kisi ek insaan ne invent nahi kiya, par **John Derrick** history ke **fi
                 'reading_time' => 5,
                 'published_at' => Carbon::create(2026, 11, 30, 8, 15, 0, 'UTC'),
             ],
+            [
+                'title' => 'Marco Jansen Retires From IPL Ahead Of 2027 Season: Full Career Stats & Impact On Punjab Kings',
+                'title_hi' => 'IPL 2027 से पहले मार्को यानसेन का संन्यास: पूरा IPL करियर रिकॉर्ड और पंजाब किंग्स पर असर',
+                'title_hinglish' => 'IPL 2027 Se Pehle Marco Jansen Ka Retirement: Full Career Stats aur PBKS Par Asar',
+                'slug' => 'marco-jansen-retires-from-ipl-ahead-of-2027-season-full-career-stats-impact-on-punjab-kings-1',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'South African all-rounder Marco Jansen has announced his immediate retirement from the IPL ahead of the 2027 season to prioritize international cricket and mental well-being.',
+                'excerpt_hi' => 'दक्षिण अफ्रीका के ऑलराउंडर मार्को यानसेन ने अंतर्राष्ट्रीय क्रिकेट और मानसिक स्वास्थ्य को प्राथमिकता देने के लिए IPL 2027 सीज़न से पहले तत्काल संन्यास की घोषणा की है।',
+                'excerpt_hinglish' => 'South African all-rounder Marco Jansen ne international cricket aur mental well-being ke liye IPL 2027 se pehle immediate retirement announce kiya hai.',
+                'content' => 'In a major surprise for cricket fans ahead of the 2027 auction, South Africa\'s towering fast-bowling all-rounder **Marco Jansen** has announced his immediate retirement from the Indian Premier League (IPL). At just 26 years old, Jansen becomes one of the rare active international stars to step away from the world\'s biggest T20 league while continuing to represent his country across all three formats.
+
+Fans following the latest updates and [Live Cricket Scores](/live-scores) were caught off guard by the timing, as Jansen was among the players retained by **Punjab Kings (PBKS)** ahead of the IPL 2027 mini-auction.
+
+### Why Did Marco Jansen Retire from the IPL?
+
+Managing workloads across a packed international calendar has become increasingly demanding for all-format fast bowlers. In his official statement, **Marco Jansen** explained that stepping away from the IPL was a personal decision aimed at prioritizing:
+
+- **International Commitments:** Focusing fully on representing South Africa in Test, ODI, and T20I cricket.
+- **Mental Well-Being:** Taking necessary breaks from continuous franchise travel to maintain peak physical and mental balance.
+- **Time at Home:** Spending quality time away from the road after six consecutive IPL seasons.
+
+### Marco Jansen’s IPL Career Stats and Highlights
+
+Jansen made his IPL debut in 2021 with **Mumbai Indians (MI)** before representing **Sunrisers Hyderabad (SRH)** and **Punjab Kings (PBKS)**. Standing at 6 feet 8 inches, he troubled top-order batters with steep bounce and sharp new-ball swing while offering handy lower-order hitting.
+
+Across six IPL seasons (2021–2026), his overall numbers include:
+
+- **Matches Played:** 48
+- **Total Wickets:** 45 (Average: 36.26, Economy: 9.62)
+- **Total Runs:** 192 (Highest Score: 34*)
+- **Best Season:** IPL 2025, where he picked up 16 wickets to help Punjab Kings reach the final.
+
+You can track more player records and [recent IPL auction updates](/live-scores) right here on CricApp.
+
+### What This Means for Punjab Kings Ahead of IPL 2027
+
+Jansen’s sudden exit leaves **Punjab Kings** with a significant gap in their pace attack. Retained for **₹7 crore** ahead of the December 16 mini-auction in Goa, his departure forces PBKS to rethink their overseas combination.
+
+The franchise is currently awaiting guidance from the BCCI on whether Jansen’s ₹7 crore retention fee will be refunded to their auction purse—a move that would boost Punjab Kings\' remaining budget from **₹18.60 crore to ₹25.60 crore** as they search for a reliable left-arm seamer replacement.
+
+### What’s Next for Marco Jansen?
+
+While IPL fans will miss watching **Marco Jansen** in action, stepping back from the two-month league allows him to enter upcoming ICC events and bilateral series fresher and injury-free. For more match coverage, fixtures, and [live cricket match scorecards](/live-scores), stay tuned to CricApp.',
+                'content_hi' => 'IPL 2027 ऑक्शन से पहले दक्षिण अफ्रीका के तेज़ गेंदबाज़ ऑलराउंडर **मार्को यानसेन** ने इंडियन प्रीमियर लीग (IPL) से तत्काल संन्यास की घोषणा कर सबको चौंका दिया। सिर्फ़ 26 साल की उम्र में वे तीनों फ़ॉर्मेट में देश के लिए खेलते हुए IPL छोड़ने वाले चुनिंदा सक्रिय सितारों में शामिल हो गए हैं।
+
+[लाइव क्रिकेट स्कोर्स](/live-scores) फॉलो करने वाले फ़ैंस इसलिए भी हैरान रह गए क्योंकि **पंजाब किंग्स (PBKS)** ने उन्हें IPL 2027 मिनी-ऑक्शन से पहले ₹7 करोड़ में रिटेन किया था।
+
+### मार्को यानसेन ने IPL से संन्यास क्यों लिया?
+
+- **अंतर्राष्ट्रीय क्रिकेट पर पूरा ध्यान:** दक्षिण अफ्रीका के लिए टेस्ट, वनडे और टी20 तीनों फ़ॉर्मेट में फिट रहना।
+- **मानसिक व शारीरिक संतुलन:** लगातार फ्रेंचाइज़ी ट्रैवल से ब्रेक लेकर रिकवरी पर ध्यान देना।
+- **परिवार के साथ समय:** लगातार छह IPL सीज़न के बाद घर पर समय बिताना।
+
+### मार्को यानसेन का IPL करियर रिकॉर्ड (2021–2026)
+
+2021 में **मुंबई इंडियंस (MI)** से डेब्यू करने के बाद यानसेन ने **सनराइजर्स हैदराबाद (SRH)** और **पंजाब किंग्स (PBKS)** का प्रतिनिधित्व किया:
+
+- **कुल मैच:** 48
+- **कुल विकेट:** 45 (औसत: 36.26, इकॉनमी: 9.62)
+- **कुल रन:** 192 (सर्वोच्च स्कोर: 34*)
+- **सर्वश्रेष्ठ सीज़न:** IPL 2025, जब उन्होंने 16 विकेट लेकर पंजाब किंग्स को फ़ाइनल तक पहुंचाया।
+
+### पंजाब किंग्स और ऑक्शन पर्स पर असर
+
+16 दिसंबर को गोवा में होने वाले मिनी-ऑक्शन से पहले यानसेन के हटने से पंजाब किंग्स को नया विदेशी पेस ऑलराउंडर ढूंढना होगा। टीम अब BCCI के फैसले का इंतज़ार कर रही है कि क्या ₹7 करोड़ की रिटेंशन राशि उनके पर्स में वापस जुड़ेगी—जिससे PBKS का बचा हुआ बजट **₹18.60 करोड़ से बढ़कर ₹25.60 करोड़** हो जाएगा। ताज़ा अपडेट्स [CricApp लाइव स्कोर्स](/live-scores) पर देखते रहें।',
+                'content_hinglish' => 'IPL 2027 auction se pehle South Africa ke tall pacer all-rounder **Marco Jansen** ne sirf 26 saal ki umr mein IPL se immediate retirement announce karke sabko shock kar diya. **Punjab Kings (PBKS)** ne unhe **₹7 crore** mein retain kiya tha.
+
+### Marco Jansen Ne IPL Kyun Chhoda?
+
+- **International Focus:** South Africa ke liye Test, ODI aur T20I teeno formats mein fit rehna.
+- **Mental & Physical Well-Being:** Lagatar travel aur 10–12 week ke IPL grind se break lena.
+
+### Marco Jansen IPL Career Stats (2021–2026)
+
+- **Matches:** 48 | **Wickets:** 45 (Avg: 36.26, Econ: 9.62)
+- **Runs:** 192 (Highest: 34*)
+- **Best Season:** IPL 2025 (16 wickets, PBKS finalists).
+
+Agar BCCI PBKS ka ₹7 crore retention purse wapas refund karta hai, toh unka budget **₹18.60 crore se ₹25.60 crore** ho jayega. Live updates [CricApp Live Scores](/live-scores) par check karein.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796099476_4gvkL3WK_5qpzGXBqM.webp',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Marco Jansen, IPL 2027, Punjab Kings, PBKS, IPL Retirement, Cricket Stats, IPL Auction',
+                'status' => 'published',
+                'is_featured' => false,
+                'reading_time' => 4,
+                'published_at' => Carbon::create(2026, 12, 1, 4, 29, 25, 'UTC'),
+            ],
+            [
+                'title' => 'Jasprit Bumrah Run-up Length: Exact Steps, Meters & How He Generates 145+ Km/h Pace',
+                'title_hi' => 'जसप्रीत बुमराह का रन-अप: सटीक कदम, मीटर और छोटे रन-अप से 145+ km/h रफ़्तार का राज़',
+                'title_hinglish' => 'Jasprit Bumrah Run-Up Length: Steps, Meters aur 145+ km/h Pace Kaise Banti Hai',
+                'slug' => 'jasprit-bumrah-run-up-length-exact-steps-meters-how-he-generates-145-kmh-pace',
+                'category' => 'Opinion & Analysis',
+                'category_hi' => 'विशेषज्ञ राय व विश्लेषण',
+                'category_hinglish' => 'Opinion & Tactical Analysis',
+                'excerpt' => 'Ever wondered why Jasprit Bumrah has such a short run-up compared to other fast bowlers? Discover Jasprit Bumrah\'s exact run-up length in steps and meters, and how he clocks 145+ km/h.',
+                'excerpt_hi' => 'क्या आपने कभी सोचा है कि अन्य तेज़ गेंदबाज़ों की तुलना में जसप्रीत बुमराह का रन-अप इतना छोटा क्यों है? जानिए उनके कदम, मीटर और 145+ km/h रफ़्तार का पूरा साइंस।',
+                'excerpt_hinglish' => 'Jasprit Bumrah ka run-up dusre fast bowlers se itna chhota kyun hai? Janiye steps, meters aur 145+ km/h pace nikalne ka poora secret.',
+                'content' => 'When fans watch India play while checking [Live Cricket Scores](/live-scores), one thing immediately stands out about **Jasprit Bumrah**: his remarkably short bowling run-up. While traditional express pacers sprint in from 20 to 25 meters away to build momentum, Bumrah glides in off just a handful of strides and still regularly clocks 140 to 145+ km/h.
+
+Understanding **Jasprit Bumrah’s run-up length** reveals how modern fast-bowling biomechanics rely more on elastic energy and timing than raw sprinting distance.
+
+### What is Jasprit Bumrah’s Run-Up Length?
+
+**Jasprit Bumrah’s run-up length** is typically around **13 to 15 meters (roughly 45 to 50 feet)**, which takes him only **8 to 9 controlled steps** to reach the bowling crease.
+
+To put that into perspective, most international fast bowlers use a run-up between 18 and 24 meters (14 to 18 strides). Bumrah’s approach is closer in length to a medium-pacer or spinner, yet his ball speed matches the fastest bowlers in world cricket.
+
+### How Does Bumrah Generate Pace With a Short Run-Up?
+
+Instead of relying on horizontal sprint speed, Bumrah generates ball velocity through his upper body, core, and unique release mechanics during the final two strides:
+
+- **Explosive Final Impulse Stride:** Bumrah starts with a calm, walking-jog rhythm and accelerates sharply only in his last two steps before the crease, transferring all momentum directly into the delivery.
+- **Stiff Front-Leg Brace:** When his front foot lands, his knee stays remarkably firm, acting like a catapult that whips his upper torso forward without energy leaks.
+- **Arm Hyperextension:** Combined with [Jasprit Bumrah\'s hyperextension mechanics](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained), his bowling arm releases the ball slightly closer to the batter, creating a slingshot effect that adds extra zip off the pitch.
+- **Consistent Hard-Length Accuracy:** Because his approach is short and repeatable, he maintains pinpoint control when targeting [the hard length in cricket](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) even in high-pressure death overs.
+
+### Advantages of a Short Run-Up in Modern Cricket
+
+Bumrah’s compact run-up gives him several tactical edges across Tests, ODIs, and T20s:
+
+- **Reduced Energy Drain:** Covering less ground per ball helps him stay fresh during long Test spells and hot subcontinental conditions.
+- **Less Time for Batters to Settle:** Batters have a shorter visual rhythm to time their trigger movements before the ball leaves his hand.
+- **Easier Pace Variations:** With a controlled approach, he can disguise yorkers and slower deliveries without giving away obvious changes in run-up speed.
+
+### Final Thoughts
+
+**Jasprit Bumrah’s run-up length** proves that fast bowling is about biomechanical efficiency rather than running in from the boundary rope. By combining an 8-to-9-step approach with an explosive final stride, he remains one of the hardest bowlers to face in world cricket. Follow more bowling breakdowns and [live cricket match scorecards](/live-scores) right here on CricApp.',
+                'content_hi' => 'जब फ़ैंस [लाइव क्रिकेट स्कोर्स](/live-scores) देखते हुए भारत का मैच देखते हैं, तो **जसप्रीत बुमराह** की एक बात तुरंत ध्यान खींचती है: उनका बेहद छोटा रन-अप। जहाँ पारंपरिक तेज़ गेंदबाज़ 20 से 25 मीटर दूर से दौड़ते हैं, वहीं बुमराह सिर्फ़ कुछ कदमों में 140 से 145+ km/h की रफ़्तार निकाल देते हैं।
+
+### जसप्रीत बुमराह के रन-अप की लंबाई कितनी है?
+
+बुमराह का मुख्य पेस अप्रोच लगभग **13 से 15 मीटर (45 से 50 फ़ीट)** का होता है, जिसमें वे **8 से 9 कंट्रोल्ड कदम** लेते हैं (जबकि अन्य इंटरनेशनल पेसर्स 18 से 24 मीटर और 14–18 स्ट्राइड्स लेते हैं)।
+
+### छोटे रन-अप से इतनी तेज़ रफ़्तार कैसे बनती है?
+
+- **आख़िरी दो कदमों में तेज़ एक्सिलरेशन:** बुमराह शांत शुरुआत के बाद क्रीज़ के ठीक पहले आखिरी दो कदमों में अचानक गति बढ़ाते हैं।
+- **मज़बूत फ्रंट-लेग ब्रेस:** उनका अगला घुटना ज़मीन पर पड़ते ही पूरी तरह सीधा लॉक रहता है, जिससे शरीर गुलेल की तरह आगे झटकता है।
+- **आर्म हाइपरएक्सटेंशन:** [बुमराह के हाइपरएक्सटेंशन बायोमैकेनिक्स](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained) और सटीक [हार्ड लेंथ गेंदबाज़ी](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) की वजह से बल्लेबाज़ को रिएक्शन का समय कम मिलता है।
+
+### आधुनिक क्रिकेट में छोटे रन-अप के फ़ायदे
+
+- लंबे टेस्ट स्पेल में कम थकान और बेहतर एनर्जी सेविंग।
+- बल्लेबाज़ों को ट्रिगर मूवमेंट सेट करने का कम समय।
+- यॉर्कर और स्लोअर बॉल आसानी से छिपाने की क्षमता। ताज़ा अपडेट्स के लिए [CricApp लाइव स्कोर्स](/live-scores) देखें।',
+                'content_hinglish' => 'Jab fans [Live Cricket Scores](/live-scores) par Team India ka match dekhte hain, toh **Jasprit Bumrah** ka short run-up sabse pehle notice hota hai. Traditional pacers 20–25 meters se daudte hain, lekin Bumrah sirf **13–15 meters (8–9 controlled pacing steps)** mein 145+ km/h pace nikal lete hain.
+
+### Short Run-Up Se Pace Kaise Banti Hai?
+
+- **Explosive Final Stride:** Aakhiri 2 steps mein sharp acceleration aur stiff front-leg brace se torso catapult jaisa whip hota hai.
+- **Arm Hyperextension:** Unke [hyperextension mechanics](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained) aur [hard-length control](/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it) se ball batter tak tez pahunchti hai.
+
+Isse Test matches mein stamina bachta hai aur variations disguise karna aasan hota hai. Live match cards [CricApp Live Scores](/live-scores) par dekhein.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796103767_9xzBNwuH_EKTV32jvc.webp',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Jasprit Bumrah, Bumrah Run Up Length, Fast Bowling, Pace Mechanics, Hard Length, Indian Cricket',
+                'status' => 'published',
+                'is_featured' => false,
+                'reading_time' => 4,
+                'published_at' => Carbon::create(2026, 12, 1, 5, 33, 43, 'UTC'),
+            ],
+            [
+                'title' => 'Why Marco Jansen Retired From IPL 2027 at Age 26 After ₹7 Cr PBKS Retention — Ness Wadia, Dale Steyn & R Ashwin React',
+                'title_hi' => '26 साल की उम्र में मार्को यानसेन ने IPL 2027 से क्यों लिया संन्यास? ₹7 करोड़ रिटेंशन के बाद नेस वाडिया, डेल स्टेन और अश्विन के रिएक्शन',
+                'title_hinglish' => '26 Ki Umr Mein Marco Jansen Ne IPL 2027 Se Retirement Kyun Liya? ₹7 Cr PBKS Retention Par Ness Wadia, Steyn & Ashwin Ke Reactions',
+                'slug' => 'why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'South African all-rounder Marco Jansen stunned the cricket world by retiring from the IPL at just 26 despite a ₹7 crore Punjab Kings retention for IPL 2027. Here is why he stepped away and how Ness Wadia, Dale Steyn, and R Ashwin reacted.',
+                'excerpt_hi' => 'दक्षिण अफ्रीका के ऑलराउंडर मार्को यानसेन ने IPL 2027 के लिए पंजाब किंग्स के ₹7 करोड़ रिटेंशन के बावजूद सिर्फ़ 26 की उम्र में IPL से संन्यास लेकर सबको चौंका दिया। जानिए नेस वाडिया, डेल स्टेन और आर अश्विन के रिएक्शन।',
+                'excerpt_hinglish' => 'Marco Jansen ne IPL 2027 ke liye ₹7 crore PBKS retention ke bawajood sirf 26 ki age mein IPL retirement le liya. Janiye Ness Wadia, Dale Steyn aur R Ashwin ke reactions.',
+                'content' => 'Just days before the **IPL 2027 mini-auction** in Goa on December 16, 2026, South African pace-bowling all-rounder **Marco Jansen** delivered one of the biggest shocks of the off-season by announcing his **retirement from the Indian Premier League at age 26**.
+
+What made the timing even more dramatic is that **Punjab Kings (PBKS)** had already retained Jansen for **₹7 crore** ahead of the 2027 cycle—leaving the franchise scrambling for a tall, left-arm pace all-rounder right before auction day.
+
+### Why Did Marco Jansen Retire From the IPL at 26?
+
+In his statement, Jansen made it clear that the decision was driven by **workload, mental health, and international cricket priorities** rather than any fallout with his franchise:
+
+- **Managing the 10-to-12-Week IPL Grind:** Playing all three formats for South Africa alongside a demanding IPL season left almost zero recovery time across the year.
+- **Physical & Mental Well-Being:** At 26, Jansen chose to protect his long-term bowling fitness and spend more time at home with family.
+- **Last-Minute Timing:** Punjab Kings co-owner **Ness Wadia** revealed that Jansen informed the franchise just a day before making his retirement public.
+
+### Ness Wadia Demands BCCI Accountability
+
+While Wadia respected Jansen\'s personal decision, he did not hide his frustration over how sudden overseas pullouts disrupt franchise retention plans:
+
+- **Late Pullouts Hurt Retention Strategy:** Retaining a player at ₹7 crore locks a franchise\'s purse and overseas balance weeks before the auction.
+- **Call for Stricter Rules:** Wadia urged the **BCCI** and international cricket boards to establish clearer accountability rules so franchises are protected when retained stars withdraw abruptly.
+
+Earlier, the BCCI had already tightened rules around overseas mega-auction pullouts—a policy spotlighted in our look at [how Ben Stokes entered the IPL 2027 auction despite the BCCI ban rule](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained).
+
+### Dale Steyn & R Ashwin React to Jansen\'s Exit
+
+Two of modern cricket\'s sharpest bowling minds offered distinct perspectives on Jansen\'s call:
+
+- **Dale Steyn Backs Personal Choice:** The South African pace legend defended Jansen, noting that multi-format quicks carry enormous physical loads—and added that India and the IPL would welcome Jansen back with **"open arms"** if he ever decides to return in a few years.
+- **R Ashwin Calls It a "Big Miss":** Former India spinner **Ravichandran Ashwin** said Jansen\'s absence is a major loss for the IPL, while echoing concerns that franchises need stronger structural protection against sudden post-retention exits.
+
+### What Happens Next for Punjab Kings Ahead of Goa Auction?
+
+With **66 open slots** and **₹297.95 crore** in combined franchise purses on the table on **December 16 at ITC Grand, Goa**, PBKS will now look for a dynamic seam-bowling all-rounder replacement—and could even target domestic value picks, including experienced names in our [IPL 2027 uncapped Indian players breakdown](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule).
+
+Follow all auction updates and live match coverage anytime on [CricApp Live Scores](/live-scores).
+
+### FAQ: Marco Jansen IPL 2027 Retirement
+
+- **Why did Marco Jansen retire from the IPL?** Marco Jansen stepped away from the IPL at age 26 to manage his multi-format workload, protect his physical and mental well-being, and prioritize South Africa international cricket.
+- **How much did PBKS retain Marco Jansen for in IPL 2027?** Punjab Kings had retained Jansen for **₹7 crore** before his sudden retirement announcement.
+- **Can Marco Jansen return to the IPL in the future?** Yes, if he reverses his decision later and registers under BCCI eligibility rules, franchises and former stars like Dale Steyn expect he would be welcomed back.',
+                'content_hi' => 'गोवा में **16 दिसंबर 2026** को होने वाले **IPL 2027 मिनी-ऑक्शन** से ठीक पहले दक्षिण अफ्रीका के तेज़ गेंदबाज़ ऑलराउंडर **मार्को यानसेन** ने सिर्फ़ **26 साल की उम्र में IPL से संन्यास** लेकर सबको हैरान कर दिया। **पंजाब किंग्स (PBKS)** ने उन्हें **₹7 करोड़** में रिटेन किया था।
+
+### मार्को यानसेन ने 26 की उम्र में IPL क्यों छोड़ा?
+
+- **10–12 हफ़्तों के IPL लोड से ब्रेक:** दक्षिण अफ्रीका के लिए तीनों फ़ॉर्मेट खेलने के साथ IPL का लंबा सीज़न रिकवरी का समय नहीं छोड़ता।
+- **फ़िटनेस और मानसिक स्वास्थ्य:** यानसेन ने अपनी लॉन्ग-टर्म बॉलिंग फ़िटनेस और परिवार के साथ समय को प्राथमिकता दी।
+- **आखिरी समय पर फ़ैसला:** PBKS सह-मालिक **नेस वाडिया** के अनुसार यानसेन ने सार्वजनिक घोषणा से सिर्फ़ एक दिन पहले टीम को सूचना दी।
+
+### नेस वाडिया, डेल स्टेन और आर अश्विन के रिएक्शन
+
+- **नेस वाडिया ने मांगे सख्त नियम:** वाडिया ने BCCI से मांग की कि रिटेंशन के बाद अचानक हटने वाले विदेशी खिलाड़ियों के खिलाफ़ स्पष्ट नियम बनें। (इससे पहले BCCI ने [बेन स्टोक्स और ऑक्शन बैन नियम](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained) भी लागू किया था।)
+- **डेल स्टेन का समर्थन:** स्टेन ने कहा कि मल्टी-फ़ॉर्मेट पेसर्स पर भारी दबाव होता है, और यदि यानसेन कुछ साल बाद लौटना चाहें तो IPL उन्हें खुले दिल से अपनाएगा।
+- **आर अश्विन की राय:** अश्विन ने यानसेन के जाने को IPL के लिए बड़ा नुकसान बताया और फ्रेंचाइज़ियों के लिए बेहतर सुरक्षा नियमों की बात कही।
+
+16 दिसंबर को गोवा में **66 खाली स्लॉट्स** के लिए होने वाले ऑक्शन में PBKS अब नया ऑलराउंडर ढूंढेगी—साथ ही [IPL 2027 के अनकैप्ड भारतीय खिलाड़ियों](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) पर भी नज़र रहेगी। लाइव अपडेट्स [CricApp लाइव स्कोर्स](/live-scores) पर देखें।',
+                'content_hinglish' => '**16 December 2026** ko Goa mein hone wale **IPL 2027 mini-auction** se pehle South Africa ke pace all-rounder **Marco Jansen** ne **26 ki age mein IPL retirement** announce kar diya, jabki **PBKS** ne unhe **₹7 crore** mein retain kiya tha.
+
+### Retirement Ke Reasons & Reactions
+
+- **Workload & Mental Health:** Teeno formats ke saath 10–12 week ke IPL grind ko manage karne ke liye Jansen ne yeh step liya.
+- **Ness Wadia:** PBKS co-owner ne BCCI se late overseas pullouts ke khilaf stricter rules ki demand ki ([Ben Stokes IPL auction rule](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained) ki tarah).
+- **Dale Steyn & R Ashwin:** Steyn ne Jansen ke decision ko back kiya, jabki Ashwin ne ise IPL ke liye "big miss" batate hue franchise protection par zor diya.
+
+Ab Goa auction mein PBKS naya all-rounder aur [IPL 2027 uncapped Indian options](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) par focus karegi. Live coverage [CricApp Live Scores](/live-scores) par dekhein.',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/art_1796189413_781WnP8y_ESazSalHb.webp',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Marco Jansen, IPL 2027, Punjab Kings, PBKS, Ness Wadia, Dale Steyn, R Ashwin, IPL Auction',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 12, 2, 5, 30, 16, 'UTC'),
+            ],
+            [
+                'title' => 'When & Where Was the World\'s First Cricket Match Played? 1646 Coxheath, 1844 USA vs Canada & 1877 First Test',
+                'title_hi' => 'दुनिया का पहला क्रिकेट मैच कब और कहाँ खेला गया था? 1646 कॉक्सहीथ, 1844 USA बनाम कनाडा और 1877 पहला टेस्ट',
+                'title_hinglish' => 'Duniya Ka Pehla Cricket Match Kab Aur Kahan Khela Gaya? 1646 Coxheath, 1844 USA vs Canada & 1877 First Test',
+                'slug' => 'when-and-where-was-the-worlds-first-cricket-match-played-1646-1844-1877',
+                'category' => 'Opinion & Analysis',
+                'category_hi' => 'विशेषज्ञ राय व विश्लेषण',
+                'category_hinglish' => 'Opinion & Tactical Analysis',
+                'excerpt' => 'When and where was the world\'s first cricket match played? Explore the three historic milestones: the 1646 Coxheath match in Kent, the 1844 USA vs Canada international clash in New York, and the 1877 MCG first Test.',
+                'excerpt_hi' => 'दुनिया का पहला क्रिकेट मैच कब और कहाँ खेला गया था? जानें इतिहास के 3 सबसे बड़े पड़ाव: 1646 कॉक्सहीथ (केंट) का पहला दर्ज मैच, 1844 न्यूयॉर्क में पहला अंतर्राष्ट्रीय मैच (USA बनाम कनाडा) और 1877 MCG पहला टेस्ट।',
+                'excerpt_hinglish' => 'Duniya ka pehla cricket match kab aur kahan khela gaya tha? Janiye 3 historic milestones: 1646 Coxheath Kent ka pehla recorded match, 1844 USA vs Canada first international match, aur 1877 MCG first Test.',
+                'content' => 'Ask **"When and where was the world\'s first cricket match played?"** and the answer actually depends on which milestone you mean: the first recorded village match, the first international cricket match, or the very first official Test match.
+
+Right after [John Derrick\'s 1598 testimony proving cricket was played as early as 1550](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history), three landmark fixtures shaped cricket from an English pasture pastime into a global sport.
+
+### 1. First Recorded Cricket Match: May 1646 at Coxheath Common, Kent
+
+The earliest specific cricket match documented in surviving records took place on **May 29, 1646**, on **Coxheath Common near Maidstone in Kent, England**—and it was uncovered only because of a legal dispute over unpaid wagers.
+
+- **An Uneven Odds Match:** Two players from Coxheath took on—and defeated—four players from Maidstone in a wagered contest.
+- **Why It Survived in History:** When the losing side refused to pay the agreed wager (12 candles or equivalent stakes), the case went to court, accidentally preserving the date, venue, and result of **cricket\'s earliest recorded match**.
+- **First Major 11-a-Side County Reference:** By the late 1600s and **1709 (Kent vs Surrey at Dartford Brent)**, organized county matches with 11-player sides and newspaper coverage had begun.
+
+### 2. First International Cricket Match: September 1844 (USA vs Canada, New York)
+
+Surprise for most modern fans: the **first-ever international cricket match**—and in fact the **first official international sporting event in modern history**—did not involve England or Australia.
+
+- **Date & Venue:** Played on **September 24–26, 1844**, at the **St. George\'s Cricket Club** ground (Bloomingdale Park, Manhattan, New York).
+- **The Teams & Result:** **Canada** defeated the **United States** by **23 runs** in front of thousands of spectators, with massive wagers riding on the outcome across North America.
+- **Why It Matters:** Long before the Ashes or World Cups, New York hosted international cricket more than 30 years before Test cricket officially began.
+
+### 3. First Official Test Match: March 1877 (Australia vs England at MCG)
+
+When cricket fans talk about the birth of international Test cricket, everything begins in Melbourne:
+
+- **Date & Venue:** **March 15–19, 1877**, at the **Melbourne Cricket Ground (MCG)**, Australia.
+- **First Ball & First Century:** England\'s Alfred Shaw bowled the first ball to Australia\'s **Charles Bannerman**, who scored the first run and smashed **165 retired hurt**—still one of the greatest Test debut innings ever.
+- **Historic Result:** **Australia defeated England by 45 runs**, launching a rivalry that would later become The Ashes and pave the way for modern [World Test Championship cricket](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test).
+
+### Follow Modern Cricket Today
+
+From 1646 village meadows in Kent to packed stadiums under lights, cricket has evolved dramatically over four centuries. Track live fixtures and ball-by-ball updates anytime on [CricApp Live Scores](/live-scores) or browse more stories on [CricApp Articles](/articles).
+
+### FAQ: World\'s First Cricket Match
+
+- **When was the very first cricket match played?** The earliest recorded match took place on **May 29, 1646**, at **Coxheath Common in Kent, England**, though [John Derrick\'s 1598 testimony](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history) proves boys were playing *creckett* by 1550.
+- **Which two countries played the first international cricket match?** **USA and Canada** played the first international cricket match in **September 1844** in New York, which Canada won by 23 runs.
+- **Where was the first Test cricket match played?** At the **Melbourne Cricket Ground (MCG)** between **Australia and England** from **March 15–19, 1877** (Australia won by 45 runs).',
+                'content_hi' => 'अगर आप पूछें कि **"दुनिया का पहला क्रिकेट मैच कब और कहाँ खेला गया था?"**, तो इसके तीन ऐतिहासिक पड़ाव हैं—पहला दर्ज गांव का मैच, पहला अंतर्राष्ट्रीय मैच, और पहला आधिकारिक टेस्ट मैच।
+
+[1598 में जॉन डेरिक की गवाही](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history) से साबित हुआ था कि 1550 के आसपास इंग्लैंड में क्रिकेट खेला जाता था, लेकिन उसके बाद इन तीन मुक़ाबलों ने इतिहास रच दिया:
+
+### 1. पहला दर्ज क्रिकेट मैच: 29 मई 1646 (कॉक्सहीथ कॉमन, केंट)
+
+क्रिकेट इतिहास का सबसे पहला लिखित रूप से दर्ज मैच **29 मई 1646** को इंग्लैंड के **कॉक्सहीथ कॉमन (मेडस्टोन, केंट)** में खेला गया था:
+
+- **2 बनाम 4 खिलाड़ियों का मैच:** कॉक्सहीथ के 2 खिलाड़ियों ने मेडस्टोन के 4 खिलाड़ियों को हराया था।
+- **अदालत में रिकॉर्ड कैसे बचा?** हारने वाली टीम द्वारा शर्त की रकम न चुकाने पर मामला अदालत पहुंचा, जिससे इस पहले मैच की तारीख़ और जगह हमेशा के लिए दर्ज हो गई।
+
+### 2. पहला अंतर्राष्ट्रीय क्रिकेट मैच: सितंबर 1844 (USA बनाम कनाडा, न्यूयॉर्क)
+
+बहुत कम लोग जानते हैं कि दुनिया का **पहला अंतर्राष्ट्रीय क्रिकेट मैच** इंग्लैंड या ऑस्ट्रेलिया के बीच नहीं, बल्कि अमेरिका और कनाडा के बीच हुआ था:
+
+- **तारीख़ और मैदान:** **24–26 सितंबर 1844** को **सेंट जॉर्ज क्रिकेट क्लब, न्यूयॉर्क** में खेला गया।
+- **नतीजा:** **कनाडा ने USA को 23 रनों से हराया**—और यह आधुनिक खेल इतिहास का सबसे पहला अंतर्राष्ट्रीय मुक़ाबला भी माना जाता है।
+
+### 3. पहला आधिकारिक टेस्ट मैच: मार्च 1877 (ऑस्ट्रेलिया बनाम इंग्लैंड, MCG)
+
+- **तारीख़ और मैदान:** **15–19 मार्च 1877** को **मेलबर्न क्रिकेट ग्राउंड (MCG)** में।
+- **पहली गेंद और शतक:** इंग्लैंड के अल्फ्रेड शॉ ने पहली गेंद ऑस्ट्रेलिया के **चार्ल्स बैनरमैन** को फेंकी, जिन्होंने **165* (रिटायर्ड हर्ट)** की ऐतिहासिक पारी खेली।
+- **नतीजा:** **ऑस्ट्रेलिया ने इंग्लैंड को 45 रनों से हराया**, जिससे [वर्ल्ड टेस्ट चैंपियनशिप](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) तक का सफ़र शुरू हुआ।
+
+ताज़ा मुक़ाबलों के लिए [CricApp लाइव स्कोर्स](/live-scores) और कहानियों के लिए [CricApp आर्टिकल्स](/articles) देखें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **दुनिया का सबसे पहला दर्ज क्रिकेट मैच कब हुआ?** **29 मई 1646** को केंट, इंग्लैंड के कॉक्सहीथ कॉमन में।
+- **पहला अंतर्राष्ट्रीय क्रिकेट मैच किन देशों के बीच हुआ?** **USA और कनाडा** के बीच सितंबर 1844 में न्यूयॉर्क में (कनाडा 23 रन से जीता)।
+- **पहला टेस्ट मैच कहाँ खेला गया?** **15–19 मार्च 1877** को MCG, मेलबर्न में ऑस्ट्रेलिया और इंग्लैंड के बीच।',
+                'content_hinglish' => 'Agar koi poochhe **"Duniya ka pehla cricket match kab aur kahan khela gaya tha?"**, toh cricket history mein iske **3 historic milestones** hain—[1598 John Derrick ki gawahi](/articles/who-was-the-worlds-first-cricket-player-john-derrick-1598-history) ke baad:
+
+### 1. First Recorded Match: 29 May 1646 (Coxheath Common, Kent)
+
+Duniya ka sabse pehla recorded cricket match **29 May 1646** ko England ke **Coxheath Common (Kent)** mein hua tha. Coxheath ke 2 players ne Maidstone ke 4 players ko haraya, aur wager dispute court mein jaane ki wajah se yeh match history mein save ho gaya.
+
+### 2. First International Match: September 1844 (USA vs Canada, New York)
+
+Duniya ka **pehla international cricket match** England ya Australia ke beech nahi, balki **USA aur Canada** ke beech **24–26 September 1844** ko **New York** mein khela gaya tha, jisme **Canada 23 runs se jeeta**.
+
+### 3. First Official Test Match: March 1877 (Australia vs England, MCG)
+
+**15–19 March 1877** ko **MCG, Melbourne** mein pehla Test match khela gaya. Charles Bannerman ne pehli ball kheli aur **165* runs** banaye, aur **Australia ne England ko 45 runs se haraya**—yahin se aaj ke [WTC Test cricket](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) ki shuruat hui. Live scores [CricApp Live Scores](/live-scores) par dekhein!',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/first_cricket_matches_editorial_1796206894838_2xhBntnug.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'First Cricket Match, 1646 Coxheath, 1844 USA vs Canada, 1877 First Test, MCG, Cricket History, Charles Bannerman',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 12, 2, 10, 20, 0, 'UTC'),
+            ],
+            [
+                'title' => 'Inaugural ICC Women\'s Champions Trophy 2027 Schedule: Dates (Feb 14–28), Mumbai & Vadodara Venues & Format',
+                'title_hi' => 'पहली ICC महिला चैंपियंस ट्रॉफी 2027 का पूरा शेड्यूल: तारीख़ें (14–28 फ़रवरी), मुंबई और वडोदरा वेन्यू व फ़ॉर्मेट',
+                'title_hinglish' => 'Inaugural ICC Women\'s Champions Trophy 2027 Schedule: Dates (Feb 14–28), Mumbai & Vadodara Venues aur Format',
+                'slug' => 'inaugural-icc-womens-champions-trophy-2027-schedule-dates-feb-14-28-mumbai-vadodara-venues-format',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'The inaugural ICC Women\'s Champions Trophy 2027 runs from February 14 to 28 across Mumbai and Vadodara. Check the full 16-match T20I schedule, India\'s fixtures, venues, and the no-semifinal format.',
+                'excerpt_hi' => 'पहली ICC महिला चैंपियंस ट्रॉफी 2027 का आयोजन 14 से 28 फ़रवरी तक मुंबई और वडोदरा में होगा। जानिए 16 T20I मैचों का पूरा शेड्यूल, भारत के मुक़ाबले, वेन्यू और बिना सेमीफाइनल वाला नया फ़ॉर्मेट।',
+                'excerpt_hinglish' => 'Inaugural ICC Women\'s Champions Trophy 2027 14 se 28 February tak Mumbai aur Vadodara mein hogi. Dekhein 16 T20I matches ka full schedule, India ke fixtures, venues aur no-semifinal format.',
+                'content' => 'Women\'s international cricket is set for a brand-new global spectacle as India hosts the **inaugural ICC Women\'s Champions Trophy 2027** from **February 14 to February 28, 2027**. Announced by the International Cricket Council (ICC), the 15-day tournament brings together the world\'s top six T20I sides for **16 high-stakes matches** across two iconic Indian venues.
+
+With **no semi-finals** and every single league game carrying direct qualification weight, the inaugural edition promises nonstop intensity from the opening Valentine\'s Day double-header to the grand finale in Mumbai.
+
+### Tournament Overview: Teams, Format & Venues
+
+Unlike the 50-over men\'s Champions Trophy, the women\'s edition debuts in the **T20I format** with a streamlined, high-pressure structure:
+
+- **Dates:** **February 14 – February 28, 2027** (15 days, 16 matches)
+- **Participating Teams (6):** **India, Australia, England, New Zealand, South Africa, and Sri Lanka**
+- **Format:** Single round-robin group stage (15 matches, where every team plays the other five once), followed **directly by the Final** between the **top two teams on the points table**—meaning there are **no semi-finals**.
+- **Host Venues (2):**
+  1. **Brabourne Stadium, Mumbai** (Hosts key league clashes, four of India\'s five group games, and the February 28 Final)
+  2. **BCA Stadium, Vadodara** (Hosts seven group-stage fixtures, including the tournament opener and India vs South Africa)
+
+### India\'s Group-Stage Fixtures (All Times IST)
+
+Home fans will see India play four of their five league matches at Mumbai\'s historic Brabourne Stadium, starting with a blockbuster opener against England:
+
+- **Feb 14, 2027:** **India vs England** — Brabourne Stadium, Mumbai (**7:30 PM IST**)
+- **Feb 16, 2027:** **India vs New Zealand** — Brabourne Stadium, Mumbai (**7:30 PM IST**)
+- **Feb 20, 2027:** **India vs South Africa** — BCA Stadium, Vadodara (**7:30 PM IST**)
+- **Feb 23, 2027:** **India vs Australia** — Brabourne Stadium, Mumbai (**7:30 PM IST**)
+- **Feb 25, 2027:** **India vs Sri Lanka** — Brabourne Stadium, Mumbai (**7:30 PM IST**)
+
+### Complete ICC Women\'s Champions Trophy 2027 Schedule
+
+Here is the full 16-match itinerary across Mumbai and Vadodara:
+
+- **Feb 14 (Sunday):** Australia vs New Zealand — Vadodara (**4:30 PM IST**) | **India vs England** — Mumbai (**7:30 PM IST**)
+- **Feb 15:** South Africa vs Sri Lanka — Vadodara (**7:30 PM IST**)
+- **Feb 16:** **India vs New Zealand** — Mumbai (**7:30 PM IST**)
+- **Feb 17:** Australia vs Sri Lanka — Vadodara (**7:30 PM IST**)
+- **Feb 18:** England vs South Africa — Vadodara (**7:30 PM IST**)
+- **Feb 19:** New Zealand vs Sri Lanka — Mumbai (**7:30 PM IST**)
+- **Feb 20:** **India vs South Africa** — Vadodara (**7:30 PM IST**)
+- **Feb 21:** Australia vs England — Mumbai (**7:30 PM IST**)
+- **Feb 22:** New Zealand vs South Africa — Vadodara (**7:30 PM IST**)
+- **Feb 23:** England vs Sri Lanka — Vadodara (**4:30 PM IST**) | **India vs Australia** — Mumbai (**7:30 PM IST**)
+- **Feb 25:** England vs New Zealand — Vadodara (**4:30 PM IST**) | **India vs Sri Lanka** — Mumbai (**7:30 PM IST**)
+- **Feb 26:** Australia vs South Africa — Mumbai (**7:30 PM IST**)
+- **Feb 28 (Sunday) — FINAL:** 1st Place vs 2nd Place — Brabourne Stadium, Mumbai (**7:30 PM IST**)
+
+### Why the Format & Venues Matter
+
+With only **two spots** available in the February 28 Final, Net Run Rate (NRR) and early momentum will be decisive—teams cannot afford a slow start in a five-match sprint. Mumbai\'s **Brabourne Stadium** traditionally offers true bounce and fast outfields ideal for stroke-makers, while **Vadodara\'s BCA Stadium** provides a fresh, high-scoring stage under lights.
+
+Stay updated with all match previews, points table scenarios, and ball-by-ball coverage on [CricApp Live Scores](/live-scores) or explore more tournament breakdowns on [CricApp Articles](/articles).
+
+### FAQ: ICC Women\'s Champions Trophy 2027
+
+- **When and where will the ICC Women\'s Champions Trophy 2027 be held?** It will be played in **India** from **February 14 to February 28, 2027**, across **Brabourne Stadium (Mumbai)** and **BCA Stadium (Vadodara)**.
+- **What is the format of the Women\'s Champions Trophy 2027?** It is a **6-team T20I tournament** played in a single round-robin format (15 group matches), with the **top two teams advancing directly to the Final** on February 28—there are no semi-finals.
+- **Which teams are playing in the 2027 Women\'s Champions Trophy?** **India, Australia, England, New Zealand, South Africa, and Sri Lanka**.
+- **Where is the Women\'s Champions Trophy 2027 Final?** The Final will be held at the **Brabourne Stadium in Mumbai** on **Sunday, February 28, 2027**.',
+                'content_hi' => 'महिला अंतर्राष्ट्रीय क्रिकेट एक नए वैश्विक टूर्नामेंट के लिए तैयार है। भारत **14 से 28 फ़रवरी 2027** तक **पहली ICC महिला चैंपियंस ट्रॉफी 2027** की मेज़बानी करेगा। ICC द्वारा घोषित इस 15-दिवसीय टूर्नामेंट में दुनिया की शीर्ष 6 T20I टीमें **16 रोमांचक मुक़ाबलों** में भिड़ेंगी।
+
+इस टूर्नामेंट की सबसे बड़ी ख़ासियत यह है कि इसमें **कोई सेमीफ़ाइनल नहीं होगा**—ग्रुप स्टेज की शीर्ष दो टीमें सीधे फ़ाइनल में पहुंचेंगी।
+
+### टूर्नामेंट का फ़ॉर्मेट, टीमें और वेन्यू
+
+- **तारीख़ें:** **14 फ़रवरी – 28 फ़रवरी 2027** (15 दिन, 16 मैच)
+- **टीमें (6):** **भारत, ऑस्ट्रेलिया, इंग्लैंड, न्यूज़ीलैंड, दक्षिण अफ्रीका और श्रीलंका**
+- **फ़ॉर्मेट:** **T20I फ़ॉर्मेट** में सिंगल राउंड-रॉबिन लीग (15 मैच, हर टीम 5 मैच खेलेगी), जिसके बाद पॉइंट्स टेबल की **शीर्ष 2 टीमें सीधे फ़ाइनल** खेलेंगी।
+- **वेन्यू (2):**
+  1. **ब्रेबोर्न स्टेडियम, मुंबई** (भारत के 5 में से 4 लीग मैच और 28 फ़रवरी का फ़ाइनल)
+  2. **BCA स्टेडियम, वडोदरा** (टूर्नामेंट का पहला मैच और भारत बनाम दक्षिण अफ्रीका सहित 7 लीग मैच)
+
+### भारत के ग्रुप-स्टेज मुक़ाबले (भारतीय समयानुसार)
+
+- **14 फ़रवरी 2027:** **भारत बनाम इंग्लैंड** — ब्रेबोर्न स्टेडियम, मुंबई (**शाम 7:30 बजे**)
+- **16 फ़रवरी 2027:** **भारत बनाम न्यूज़ीलैंड** — ब्रेबोर्न स्टेडियम, मुंबई (**शाम 7:30 बजे**)
+- **20 फ़रवरी 2027:** **भारत बनाम दक्षिण अफ्रीका** — BCA स्टेडियम, वडोदरा (**शाम 7:30 बजे**)
+- **23 फ़रवरी 2027:** **भारत बनाम ऑस्ट्रेलिया** — ब्रेबोर्न स्टेडियम, मुंबई (**शाम 7:30 बजे**)
+- **25 फ़रवरी 2027:** **भारत बनाम श्रीलंका** — ब्रेबोर्न स्टेडियम, मुंबई (**शाम 7:30 बजे**)
+
+### पूरा शेड्यूल (14–28 फ़रवरी 2027)
+
+- **14 फ़रवरी (रविवार):** ऑस्ट्रेलिया बनाम न्यूज़ीलैंड — वडोदरा (4:30 PM) | **भारत बनाम इंग्लैंड** — मुंबई (7:30 PM)
+- **15 फ़रवरी:** दक्षिण अफ्रीका बनाम श्रीलंका — वडोदरा (7:30 PM)
+- **16 फ़रवरी:** **भारत बनाम न्यूज़ीलैंड** — मुंबई (7:30 PM)
+- **17 फ़रवरी:** ऑस्ट्रेलिया बनाम श्रीलंका — वडोदरा (7:30 PM)
+- **18 फ़रवरी:** इंग्लैंड बनाम दक्षिण अफ्रीका — वडोदरा (7:30 PM)
+- **19 फ़रवरी:** न्यूज़ीलैंड बनाम श्रीलंका — मुंबई (7:30 PM)
+- **20 फ़रवरी:** **भारत बनाम दक्षिण अफ्रीका** — वडोदरा (7:30 PM)
+- **21 फ़रवरी:** ऑस्ट्रेलिया बनाम इंग्लैंड — मुंबई (7:30 PM)
+- **22 फ़रवरी:** न्यूज़ीलैंड बनाम दक्षिण अफ्रीका — वडोदरा (7:30 PM)
+- **23 फ़रवरी:** इंग्लैंड बनाम श्रीलंका — वडोदरा (4:30 PM) | **भारत बनाम ऑस्ट्रेलिया** — मुंबई (7:30 PM)
+- **25 फ़रवरी:** इंग्लैंड बनाम न्यूज़ीलैंड — वडोदरा (4:30 PM) | **भारत बनाम श्रीलंका** — मुंबई (7:30 PM)
+- **26 फ़रवरी:** ऑस्ट्रेलिया बनाम दक्षिण अफ्रीका — मुंबई (7:30 PM)
+- **28 फ़रवरी (रविवार) — फ़ाइनल:** नंबर 1 बनाम नंबर 2 — ब्रेबोर्न स्टेडियम, मुंबई (**7:30 PM IST**)
+
+ताज़ा स्कोर और मैच अपडेट्स के लिए [CricApp लाइव स्कोर्स](/live-scores) और अन्य क्रिकेट विश्लेषण के लिए [CricApp आर्टिकल्स](/articles) देखें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **ICC महिला चैंपियंस ट्रॉफी 2027 कब और कहाँ होगी?** **14 से 28 फ़रवरी 2027** तक भारत के **मुंबई (ब्रेबोर्न स्टेडियम)** और **वडोदरा (BCA स्टेडियम)** में।
+- **क्या इसमें सेमीफ़ाइनल होंगे?** नहीं, 6 टीमों के सिंगल राउंड-रॉबिन के बाद टॉप-2 टीमें **सीधे 28 फ़रवरी को फ़ाइनल** खेलेंगी।',
+                'content_hinglish' => 'Women\'s cricket ke liye ek naya global chapter shuru hone ja raha hai—India **14 se 28 February 2027** tak **inaugural ICC Women\'s Champions Trophy 2027** host karega. 15 din ke is tournament mein duniya ki top 6 T20I teams **16 matches** khelegi, aur khaas baat yeh hai ki ismein **koi semi-finals nahi honge**.
+
+### Tournament Overview: Format, Teams & Venues
+
+- **Dates:** **14 Feb – 28 Feb 2027** (15 days, 16 T20I matches)
+- **Teams (6):** **India, Australia, England, New Zealand, South Africa aur Sri Lanka**
+- **Format:** Single round-robin group stage (15 matches), jiske baad points table ki **top 2 teams seedhe Final** khelegi.
+- **Venues:** **Brabourne Stadium (Mumbai)** aur **BCA Stadium (Vadodara)**.
+
+### India ke Matches (IST)
+
+- **14 Feb:** **India vs England** — Mumbai (7:30 PM)
+- **16 Feb:** **India vs New Zealand** — Mumbai (7:30 PM)
+- **20 Feb:** **India vs South Africa** — Vadodara (7:30 PM)
+- **23 Feb:** **India vs Australia** — Mumbai (7:30 PM)
+- **25 Feb:** **India vs Sri Lanka** — Mumbai (7:30 PM)
+
+### Full 16-Match Schedule Highlights
+
+- **14 Feb (Sun):** AUS vs NZ (Vadodara, 4:30 PM) | **IND vs ENG (Mumbai, 7:30 PM)**
+- **15 Feb:** SA vs SL (Vadodara, 7:30 PM)
+- **16 Feb:** **IND vs NZ (Mumbai, 7:30 PM)**
+- **17 Feb:** AUS vs SL (Vadodara, 7:30 PM)
+- **18 Feb:** ENG vs SA (Vadodara, 7:30 PM)
+- **19 Feb:** NZ vs SL (Mumbai, 7:30 PM)
+- **20 Feb:** **IND vs SA (Vadodara, 7:30 PM)**
+- **21 Feb:** AUS vs ENG (Mumbai, 7:30 PM)
+- **22 Feb:** NZ vs SA (Vadodara, 7:30 PM)
+- **23 Feb:** ENG vs SL (Vadodara, 4:30 PM) | **IND vs AUS (Mumbai, 7:30 PM)**
+- **25 Feb:** ENG vs NZ (Vadodara, 4:30 PM) | **IND vs SL (Mumbai, 7:30 PM)**
+- **26 Feb:** AUS vs SA (Mumbai, 7:30 PM)
+- **28 Feb (Sun) — FINAL:** 1st vs 2nd — **Brabourne Stadium, Mumbai (7:30 PM IST)**
+
+Har match ke live updates aur points table ke liye [CricApp Live Scores](/live-scores) aur aur stories ke liye [CricApp Articles](/articles) check karte rahein!
+
+### FAQ
+
+- **Women\'s Champions Trophy 2027 kab aur kahan hogi?** **14 se 28 Feb 2027** tak **Mumbai (Brabourne Stadium)** aur **Vadodara (BCA Stadium)** mein.
+- **Format kya hai?** **T20I format** mein 6 teams ka single round-robin hoga, aur top 2 teams seedhe **28 Feb ko Final** khelegi (no semi-finals).',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'ICC Women\'s Champions Trophy 2027, Women\'s Cricket, India Women, Brabourne Stadium Mumbai, BCA Stadium Vadodara, T20I Schedule',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 12, 3, 4, 15, 0, 'UTC'),
+            ],
+            [
+                'title' => 'IND vs SL 2026 Squad Selection Today: Shubman Gill Captaincy, Ishan Kishan vs Shreyas Iyer ODI Spot & Dec 13 Series Schedule',
+                'title_hi' => 'IND vs SL 2026 स्क्वाड सिलेक्शन आज: शुभमन गिल की कप्तानी, ईशान किशन बनाम श्रेयस अय्यर ODI स्थान और 13 दिसंबर सीरीज़ शेड्यूल',
+                'title_hinglish' => 'IND vs SL 2026 Squad Selection Today: Shubman Gill Captaincy, Ishan Kishan vs Shreyas Iyer ODI Spot aur Dec 13 Schedule',
+                'slug' => 'ind-vs-sl-2026-squad-selection-shubman-gill-ishan-kishan-shreyas-iyer-schedule',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'The BCCI selection committee meets on December 4, 2026 to finalize India\'s ODI and T20I squads against Sri Lanka starting December 13 in Visakhapatnam. Here is the full schedule, Shubman Gill captaincy update, and the Ishan Kishan vs Shreyas Iyer ODI spot debate.',
+                'excerpt_hi' => 'बीसीसीआई चयन समिति 4 दिसंबर 2026 को श्रीलंका के ख़िलाफ़ 13 दिसंबर से शुरू होने वाली ODI और T20I सीरीज़ के लिए टीम इंडिया का ऐलान करेगी। जानें पूरा शेड्यूल, शुभमन गिल की कप्तानी और ईशान किशन बनाम श्रेयस अय्यर की चर्चा।',
+                'excerpt_hinglish' => 'BCCI selection committee 4 December 2026 ko Sri Lanka ke khilaf 13 December se shuru hone wali ODI & T20I series ke liye India squad final karegi. Janiye full schedule, Shubman Gill captaincy aur Ishan Kishan vs Shreyas Iyer ODI debate.',
+                'content' => 'All eyes in Indian cricket are on the **BCCI senior selection committee meeting on December 4, 2026**, as selectors finalize India’s white-ball squads for the **3-match ODI and 3-match T20I home series against Sri Lanka** starting **December 13 in Visakhapatnam**.
+
+With **Sri Lanka** already naming a strong touring party led by **Kusal Mendis**—bolstered by the returns of **Wanindu Hasaranga** and **Pathum Nissanka**—India\'s selection calls carry major clues for both the 2027 white-ball roadmap and leadership transitions.
+
+### Shubman Gill\'s White-Ball Captaincy & Shreyas Iyer\'s Role
+
+After navigating tough red-ball tours in England and New Zealand, **Shubman Gill** is tipped to lead India’s ODI side from the front in the series opener at Visakhapatnam:
+
+- **Gill Leads the ODI Reset:** With senior stars rotating workloads, Gill’s tactical backing in 50-over cricket signals long-term continuity at the top of the order.
+- **Shreyas Iyer in Leadership Contention:** **Shreyas Iyer**—who was also confirmed as Punjab Kings captain ahead of IPL 2027—remains a central figure in India’s middle-order and T20I/vice-captaincy discussions.
+
+### Ishan Kishan vs Shreyas Iyer: The Biggest ODI Selection Debate
+
+One of the sharpest talking points entering today’s meeting is the balance of India’s ODI middle order and wicketkeeping depth:
+
+- **Ishan Kishan\'s Strong Case:** Dynamic left-hander **Ishan Kishan** has pushed hard for a white-ball recall after strong domestic and limited-overs form, offering explosive powerplay and middle-overs scoring alongside wicketkeeping cover.
+- **Evaluating Shreyas Iyer\'s ODI Slot:** With India testing batting flexibility and all-round balance ahead of next year’s calendar, selectors are weighing whether both Iyer and Kishan can fit into the same XI—or if team balance forces a tough call at No. 4/5.
+
+### Full India vs Sri Lanka 2026 Schedule, Dates & Venues
+
+**ODI Series (3 Matches — Starts 2:00 PM IST)**
+
+- **1st ODI:** December 13, 2026 – Dr. Y.S. Rajasekhara Reddy ACA–VDCA Cricket Stadium, Visakhapatnam *(shifted from Delhi)*
+- **2nd ODI:** December 16, 2026 – M. Chinnaswamy Stadium, Bengaluru *(coinciding with the [IPL 2027 mini-auction in Goa](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule))*
+- **3rd ODI:** December 19, 2026 – Narendra Modi Stadium, Ahmedabad
+
+**T20I Series (3 Matches — Starts 7:00 PM IST)**
+
+- **1st T20I:** December 22, 2026 – Niranjan Shah Stadium, Rajkot
+- **2nd T20I:** December 24, 2026 – Barabati Stadium, Cuttack
+- **3rd T20I:** December 27, 2026 – Maharashtra Cricket Association Stadium, Pune
+
+### What Else Selectors Will Watch: Bowling Workload & All-Round Depth
+
+Beyond the top-order and wicketkeeping debate, today’s selection meeting will focus heavily on managing India’s multi-format bowling resources:
+
+- **Fast-Bowling Workload Management:** With marquee pace spearhead [Jasprit Bumrah\'s workload](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained) carefully monitored across formats and senior quicks like [Mohammed Siraj](/articles/no-siraj-again-hagley-oval-india-vs-new-zealand-wtc-test) returning from overseas Test duties, selectors must decide how aggressively to rotate frontline pacers across six white-ball games inside 15 days.
+- **All-Rounder Fitness & IPL 2027 Overlap:** Senior all-rounders like Hardik Pandya—who recently made headlines after trading to Punjab Kings ahead of the [IPL 2027 season](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade)—are under close fitness observation so they enter both international fixtures and the domestic T20 calendar at peak intensity.
+- **Spin Combinations for Indian Surfaces:** With dew playing a decisive role during December night fixtures in Cuttack, Rajkot, and Bengaluru, finger-spinners who can bowl tight overs with a wet ball alongside a wrist-spinner like Kuldeep Yadav will be vital.
+
+### Sri Lanka\'s Touring Challenge: Hasaranga & Nissanka Return
+
+While India finalizes its combinations, **Sri Lanka** arrives with a settled, dangerous white-ball squad led by **Kusal Mendis**. The biggest boost for the visitors is the return of match-winning leg-spinner **Wanindu Hasaranga** and prolific opener **Pathum Nissanka**.
+
+- **Hasaranga vs India\'s Middle Order:** On batting-friendly Indian pitches, Hasaranga’s googly and middle-overs wicket-taking ability will directly test India’s left-right combinations—making the **Ishan Kishan vs Shreyas Iyer** call even more significant tactically.
+- **New-Ball Threat Under Lights:** In Visakhapatnam and Ahmedabad, early swing under floodlights during the 2:00 PM IST day-night ODIs will reward disciplined top-order batting before conditions flatten out later in the chase.
+
+### Venue & Pitch Guide Across All 6 Matches
+
+Each host city on this December 2026 tour brings a distinct tactical test for captains **Shubman Gill** and **Kusal Mendis**:
+
+- **Visakhapatnam (1st ODI, Dec 13):** Traditionally offers true bounce and carry early on, while high coastal humidity brings evening dew into play—chasing captains usually hold an advantage.
+- **Bengaluru (2nd ODI, Dec 16):** Short boundaries and a fast outfield at M. Chinnaswamy Stadium almost always produce 320+ totals, turning the match into a batting shootout on the exact same day as the IPL 2027 Goa auction.
+- **Ahmedabad (3rd ODI, Dec 19):** Narendra Modi Stadium’s larger square boundaries reward smart middle-overs strike rotation and wrist-spin control.
+- **Rajkot, Cuttack & Pune (T20Is, Dec 22–27):** Expect high-scoring powerplays in Rajkot and Pune, while Barabati Stadium in Cuttack often tests batters with slightly two-paced bounce.
+
+Track live match coverage, squad updates, and ball-by-ball scorecards anytime on [CricApp Live Scores](/live-scores) or browse more previews on [CricApp Articles](/articles).
+
+### FAQ: India vs Sri Lanka December 2026 Series
+
+- **When does the India vs Sri Lanka 2026 series start?** The white-ball tour begins with the **1st ODI on December 13, 2026**, in Visakhapatnam at 2:00 PM IST.
+- **Who is expected to captain India in the IND vs SL ODIs?** **Shubman Gill** is tipped to lead India in the ODI series, while **Kusal Mendis** captains Sri Lanka.
+- **Why was the 1st ODI moved to Visakhapatnam?** Originally slated for Delhi, the series opener was shifted to Visakhapatnam’s ACA–VDCA Cricket Stadium for the December 13 day-night fixture.
+- **Who are the key returning players in Sri Lanka\'s squad?** **Wanindu Hasaranga** and **Pathum Nissanka** return to strengthen Sri Lanka’s white-ball lineup under Kusal Mendis.
+- **How many matches will India and Sri Lanka play in December 2026?** Six matches in total: **3 ODIs** (Visakhapatnam, Bengaluru, Ahmedabad) and **3 T20Is** (Rajkot, Cuttack, Pune).',
+                'content_hi' => '**4 दिसंबर 2026** को होने वाली **BCCI सीनियर सिलेक्शन कमेटी** की बैठक पर पूरे भारतीय क्रिकेट की नज़रें टिकी हैं, जहां **13 दिसंबर से विशाखापत्तनम में शुरू होने वाली श्रीलंका के ख़िलाफ़ 3 ODI और 3 T20I सीरीज़** के लिए टीम इंडिया का ऐलान होगा।
+
+**कुसल मेंडिस** की कप्तानी वाली श्रीलंका टीम पहले ही घोषित हो चुकी है, जिसमें **वानिंदु हसरंगा** और **पथुम निसांका** की वापसी हुई है।
+
+### शुभमन गिल की कप्तानी और ईशान किशन बनाम श्रेयस अय्यर की बहस
+
+- **शुभमन गिल ODI कप्तान:** विशाखापत्तनम में 13 दिसंबर को होने वाले पहले ODI में **शुभमन गिल** के टीम की अगुवाई करने की पूरी संभावना है।
+- **ईशान किशन की मजबूत दावेदारी:** घरेलू और व्हाइट-बॉल क्रिकेट में शानदार प्रदर्शन के बाद **ईशान किशन** ने ODI और T20I स्क्वाड के लिए मजबूत दावा ठोका है।
+- **श्रेयस अय्यर का ODI स्थान:** रिपोर्ट्स के मुताबिक नंबर 4/5 पर टीम कॉम्बिनेशन को देखते हुए **श्रेयस अय्यर** और ईशान किशन के बीच कड़ी टक्कर चल रही है, जबकि अय्यर T20I लीडरशिप चर्चा में भी बने हुए हैं।
+
+### भारत बनाम श्रीलंका 2026 पूरा शेड्यूल, तारीख़ें और वेन्यू
+
+**ODI सीरीज़ (दोपहर 2:00 बजे IST से)**
+
+- **पहला ODI:** 13 दिसंबर 2026 – विशाखापत्तनम (ACA–VDCA स्टेडियम)
+- **दूसरा ODI:** 16 दिसंबर 2026 – बेंगलुरु (एम. चिन्नास्वामी स्टेडियम — [IPL 2027 गोवा ऑक्शन](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) वाले दिन)
+- **तीसरा ODI:** 19 दिसंबर 2026 – अहमदाबाद (नरेंद्र मोदी स्टेडियम)
+
+**T20I सीरीज़ (शाम 7:00 बजे IST से)**
+
+- **पहला T20I:** 22 दिसंबर 2026 – राजकोट (निरंजन शाह स्टेडियम)
+- **दूसरा T20I:** 24 दिसंबर 2026 – कटक (बाराबती स्टेडियम)
+- **तीसरा T20I:** 27 दिसंबर 2026 – पुणे (MCA स्टेडियम)
+
+[जसप्रीत बुमराह के वर्कलोड](/articles/jasprit-bumrah-run-up-length-steps-meters-speed-explained) और तेज़ गेंदबाज़ों के रोटेशन पर भी सिलेक्टर्स की ख़ास नज़र रहेगी। ताज़ा अपडेट्स और लाइव स्कोरकार्ड के लिए [CricApp लाइव स्कोर्स](/live-scores) देखें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **IND vs SL 2026 सीरीज़ कब से शुरू होगी?** पहला ODI **13 दिसंबर 2026** को दोपहर 2 बजे विशाखापत्तनम में खेला जाएगा।
+- **भारत और श्रीलंका के बीच कुल कितने मैच होंगे?** कुल 6 मैच: **3 ODI** और **3 T20I**।',
+                'content_hinglish' => '**4 December 2026** ko **BCCI selection committee** ki meeting mein **Sri Lanka ke khilaf 13 December se shuru hone wali 3 ODI aur 3 T20I series** ke liye India squad final hone wala hai. Sri Lanka apni squad pehle hi announce kar chuki hai jisme **Kusal Mendis** captain hain aur **Wanindu Hasaranga** wapas aaye hain.
+
+### Shubman Gill Captaincy & Ishan Kishan vs Shreyas Iyer Debate
+
+- **Shubman Gill** ODI series mein Team India ko lead karne ke liye ready hain.
+- **Ishan Kishan vs Shreyas Iyer:** Strong white-ball form ke baad **Ishan Kishan** ne wapsi ke liye bada claim kiya hai, jabki selectors ODI middle order mein **Shreyas Iyer** aur team balance ko evaluate kar rahe hain.
+
+### Full IND vs SL December 2026 Schedule
+
+- **1st ODI:** Dec 13 – Visakhapatnam (2:00 PM IST)
+- **2nd ODI:** Dec 16 – Bengaluru (2:00 PM IST — same day as [IPL 2027 Goa Auction](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule))
+- **3rd ODI:** Dec 19 – Ahmedabad (2:00 PM IST)
+- **1st T20I:** Dec 22 – Rajkot (7:00 PM IST)
+- **2nd T20I:** Dec 24 – Cuttack (7:00 PM IST)
+- **3rd T20I:** Dec 27 – Pune (7:00 PM IST)
+
+Live scores aur ball-by-ball updates [CricApp Live Scores](/live-scores) par track karein!
+
+### FAQ
+
+- **IND vs SL 2026 series kab start hogi?** **13 December 2026** ko Visakhapatnam mein 1st ODI ke saath.
+- **Total kitne matches honge?** **3 ODIs** aur **3 T20Is** (Dec 13 se Dec 27 tak).',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/ind_vs_sl_cover_drive_1796360635919_DWDHTpU1ls.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IND vs SL 2026, Shubman Gill, Ishan Kishan, Shreyas Iyer, BCCI Squad Selection, India vs Sri Lanka Schedule, Visakhapatnam ODI',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::create(2026, 12, 4, 5, 30, 0, 'UTC'),
+            ],
+            [
+                'title' => 'IPL 2027 Auction Final List Locked: 282 Players Shortlisted for Dec 16 Goa Auction & Hardik Pandya Under Shreyas Iyer at PBKS',
+                'title_hi' => 'IPL 2027 ऑक्शन फाइनल लिस्ट जारी: 16 दिसंबर गोवा ऑक्शन के लिए 282 खिलाड़ी शॉर्टलिस्ट, PBKS में श्रेयस अय्यर की कप्तानी में खेलेंगे हार्दिक पांड्या',
+                'title_hinglish' => 'IPL 2027 Auction Final List Locked: Dec 16 Goa Auction Ke Liye 282 Players Shortlisted & PBKS Mein Shreyas Iyer Ke Under Hardik Pandya',
+                'slug' => 'ipl-2027-auction-final-list-282-players-goa-hardik-pandya-shreyas-iyer-pbks',
+                'category' => 'Tournament News',
+                'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+                'category_hinglish' => 'Tournament & IPL News',
+                'excerpt' => 'The BCCI has trimmed 1,220 registrations down to 282 shortlisted players for the IPL 2027 mini-auction on December 16 in Goa. Here is the full capped/uncapped split, ₹2 crore bracket stars, and how Hardik Pandya teams up under Shreyas Iyer at Punjab Kings.',
+                'excerpt_hi' => 'BCCI ने 16 दिसंबर को गोवा में होने वाले IPL 2027 मिनी-ऑक्शन के लिए 1,220 में से 282 खिलाड़ियों की फाइनल लिस्ट जारी कर दी है। जानें कैप्ड-अनकैप्ड ब्रेकअप, ₹2 करोड़ ब्रैकेट के सितारे और PBKS में श्रेयस अय्यर-हार्दिक पांड्या का नया समीकरण।',
+                'excerpt_hinglish' => 'BCCI ne Dec 16 Goa mein hone wale IPL 2027 mini-auction ke liye 1,220 mein se 282 players ki final shortlist lock kar di hai. Janiye poora breakup, ₹2 crore stars aur PBKS mein Shreyas Iyer ki captaincy mein Hardik Pandya ka naya role.',
+                'content' => 'The stage is officially set for the **IPL 2027 mini-auction in Goa**. Ahead of the **December 16, 2026** bidding war at **ITC Grand, Goa** (starting at 11:00 AM IST), the **BCCI** has trimmed the massive initial pool of 1,220 registered cricketers down to a razor-sharp **final shortlist of 282 players**.
+
+With all ten franchises competing for just **66 remaining squad slots** (including **25 overseas slots**), every rupee from the **₹297.95 crore** combined auction purse will count. Alongside the final list, one major storyline dominates pre-auction chatter: **Hardik Pandya** joining **Punjab Kings (PBKS)** to play under captain **Shreyas Iyer**.
+
+### Complete Breakdown of the 282 Shortlisted Players
+
+Franchise scouting sheets and BCCI pruning produced a balanced yet fiercely competitive auction pool across four brackets:
+
+- **Capped Indian Players (12):** A select group of established Indian internationals—including pace options like **Deepak Chahar** and **Avesh Khan**—who will spark intense bidding wars among teams needing ready-made domestic starters.
+- **Capped Overseas Stars (64):** Featuring marquee names such as **Ben Stokes**, **Trent Boult**, and **Matheesha Pathirana**, giving teams high-impact T20 specialists across batting, new-ball swing, and death bowling.
+- **Uncapped Indian Players (196):** By far the largest slice of the shortlist, blending rising domestic performers with seven former India internationals—highlighted in our breakdown of [why Ishant Sharma and Nitish Rana entered IPL 2027 as uncapped players](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule).
+- **Uncapped Overseas Talents (10):** High-upside international prospects looking for breakthrough IPL contracts.
+
+### Who Is in the ₹2 Crore Top Base Price Bracket?
+
+A total of **25 players** have placed themselves in the highest **₹2 crore reserve price tier** for December 16 in Goa:
+
+- **Key Overseas Marquee Names:** **Ben Stokes** (back in the auction pool as explained in our [BCCI ban rule analysis](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained)), left-arm strike pacer **Trent Boult**, and Sri Lankan sling-arm specialist **Matheesha Pathirana**.
+- **Top Indian Pacers:** **Deepak Chahar** and **Avesh Khan** headline the Indian ₹2 crore list, as franchises with tight remaining slots prioritize proven powerplay and death bowlers.
+
+### Hardik Pandya Under Shreyas Iyer at Punjab Kings (PBKS)
+
+While auction tables prepare for Goa, **Punjab Kings** have already reshaped the IPL 2027 narrative through one of the boldest trades in league history:
+
+- **The ₹18 Crore Blockbuster Trade:** **Hardik Pandya** parted ways with Mumbai Indians in a landmark trade to **Punjab Kings** at an **₹18 crore** valuation, with left-arm pacer **Arshdeep Singh** moving the other way to MI—covered closely in our [MI & PBKS IPL 2027 trade analysis](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade).
+- **Shreyas Iyer Confirmed as PBKS Captain:** Franchise co-owner **Ness Wadia** confirmed that **Shreyas Iyer** will continue leading Punjab Kings in IPL 2027 alongside head coach **Ricky Ponting**, meaning Hardik Pandya will operate as a premier all-round lieutenant under Iyer’s captaincy.
+- **Why PBKS Still Faces an Auction Headache:** Despite retaining a formidable core featuring **Yuzvendra Chahal**, **Marcus Stoinis**, and **Shashank Singh**, Punjab suffered an unexpected setback when **Marco Jansen** announced his [shock IPL retirement at age 26](/articles/why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react). Replacing a tall left-arm pace all-rounder now sits right at the top of Ponting and Iyer’s Goa shopping list.
+
+### Purse Dynamics & What to Expect on December 16 in Goa
+
+With **Lucknow Super Giants (LSG)** holding the biggest remaining purse (**₹47.45 crore**) and defending champions **Royal Challengers Bengaluru (RCB)** operating with a tighter **₹14.15 crore**, strategy in Goa will revolve around patience and smart timing across different auction sets:
+
+- **Pace & Death Bowling Premium:** With only 25 overseas slots across 10 teams, proven fast bowlers like Trent Boult, Matheesha Pathirana, Deepak Chahar, and Avesh Khan could cross ₹10–₹15 crore quickly once the marquee and fast-bowling sets open.
+- **Middle-Order & All-Rounder Battles:** Franchises missing finishers or seam-bowling all-rounders after late withdrawals and trades will duel aggressively for Ben Stokes and multi-utility overseas stars.
+- **Smart Uncapped Bargains:** Franchises with smaller purses like RCB and Mumbai Indians will lean heavily on the 196 uncapped Indians to build domestic bench depth without blowing their remaining budget early in the afternoon.
+- **Accelerated Round Value:** Because only 66 slots are open out of 282 shortlisted players, several big-name veterans could go unsold in Round 1 before returning at base price during the afternoon accelerated round—often where smart franchises steal match-winners for ₹1–₹2 crore.
+
+### Key Dates & Broadcast Window for Fans
+
+- **Auction Date:** Wednesday, December 16, 2026 (coinciding with the [2nd India vs Sri Lanka ODI in Bengaluru](/articles/ind-vs-sl-2026-squad-selection-shubman-gill-ishan-kishan-shreyas-iyer-schedule)).
+- **Start Time & Venue:** 11:00 AM IST at ITC Grand, Goa—marking the IPL auction\'s return to India after three consecutive overseas editions.
+
+Follow all auction picks, live squads, and upcoming India international fixtures anytime on [CricApp Live Scores](/live-scores) or browse more previews on [CricApp Articles](/articles).
+
+### FAQ: IPL 2027 Final Auction Shortlist
+
+- **How many players are in the final IPL 2027 auction list?** **282 players** made the final shortlist out of 1,220 initial registrations: 12 capped Indians, 64 capped overseas, 196 uncapped Indians, and 10 uncapped overseas players.
+- **When and where is the IPL 2027 mini-auction?** On **December 16, 2026**, at **ITC Grand, Goa**, starting at **11:00 AM IST**.
+- **How many slots are available in the IPL 2027 auction?** Franchises will bid to fill **66 total slots**, including **25 overseas slots**.
+- **Who will captain Punjab Kings with Hardik Pandya in IPL 2027?** **Shreyas Iyer** remains Punjab Kings captain under coach Ricky Ponting, with Hardik Pandya joining via the ₹18 crore trade from Mumbai Indians.',
+                'content_hi' => '**16 दिसंबर 2026** को **ITC Grand, गोवा** में होने वाले **IPL 2027 मिनी-ऑक्शन** (सुबह 11:00 बजे IST से) के लिए BCCI ने 1,220 रजिस्टर्ड खिलाड़ियों में से **282 खिलाड़ियों की फाइनल शॉर्टलिस्ट** जारी कर दी है।
+
+10 फ्रेंचाइज़ियां **₹297.95 करोड़** के कुल बचे हुए पर्स के साथ सिर्फ़ **66 खाली स्लॉट** (जिनमें **25 विदेशी स्लॉट** शामिल हैं) भरने उतरेंगी।
+
+### 282 शॉर्टलिस्ट खिलाड़ियों का पूरा ब्रेकअप
+
+- **कैप्ड भारतीय (12):** दीपक चाहर और आवेश खान जैसे अनुभवी भारतीय नाम।
+- **कैप्ड विदेशी (64):** बेन स्टोक्स, ट्रेंट बोल्ट और मथीशा पथिराना जैसे बड़े सितारे।
+- **अनकैप्ड भारतीय (196):** सबसे बड़ा पूल, जिसमें घरेलू टैलेंट के साथ [ईशांत शर्मा और नीतीश राणा जैसे 7 पूर्व भारतीय खिलाड़ी](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) भी शामिल हैं।
+- **अनकैप्ड विदेशी (10):** उभरते हुए विदेशी टी20 खिलाड़ी।
+
+### PBKS में श्रेयस अय्यर की कप्तानी में खेलेंगे हार्दिक पांड्या
+
+**पंजाब किंग्स (PBKS)** ने मुंबई इंडियंस के साथ **₹18 करोड़ के बड़े ट्रेड** में **हार्दिक पांड्या** को शामिल किया है (अर्शदीप सिंह MI गए हैं)। सह-मालिक नेस वाडिया ने स्पष्ट किया है कि **श्रेयस अय्यर** ही कोच रिकी पोंटिंग के साथ PBKS के कप्तान रहेंगे और हार्दिक पांड्या उनकी कप्तानी में खेलेंगे।
+
+हालांकि युज़वेंद्र चहल, मार्कस स्टोइनिस और शशांक सिंह जैसे मज़बूत कोर के बावजूद [मार्को यानसेन के अचानक IPL संन्यास](/articles/why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react) ने PBKS के लिए गोवा ऑक्शन में नए पेस ऑलराउंडर की तलाश ज़रूरी बना दी है। लाइव अपडेट्स के लिए [CricApp लाइव स्कोर्स](/live-scores) देखें।
+
+### अक्सर पूछे जाने वाले सवाल (FAQ)
+
+- **IPL 2027 ऑक्शन में कुल कितने खिलाड़ी शॉर्टलिस्ट हुए हैं?** 1,220 में से **282 खिलाड़ी**।
+- **ऑक्शन कब और कहाँ होगा?** **16 दिसंबर 2026** को गोवा में सुबह 11 बजे से।',
+                'content_hinglish' => '**16 December 2026** ko **ITC Grand, Goa** mein hone wale **IPL 2027 mini-auction** ke liye BCCI ne 1,220 players mein se **282 players ki final shortlist** lock kar di hai. 10 teams **₹297.95 crore** combined purse ke saath **66 slots** (25 overseas) bharne utrengi.
+
+### 282 Players Ka Final Breakup
+
+- **Capped Indians (12)** | **Capped Overseas (64)**
+- **Uncapped Indians (196)** — ismein [Ishant Sharma aur Nitish Rana jaise 7 veterans](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) bhi hain.
+- **Uncapped Overseas (10)**
+
+### PBKS Mein Shreyas Iyer Ke Under Hardik Pandya
+
+₹18 crore trade mein MI se **PBKS** aane ke baad ab confirm hai ki **Hardik Pandya**, captain **Shreyas Iyer** aur coach Ricky Ponting ke under khelenge. Lekin [Marco Jansen ke sudden IPL retirement](/articles/why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react) ke baad PBKS ko Goa auction mein ek naya pace all-rounder zaroor lena hoga. Live updates [CricApp Live Scores](/live-scores) par dekhein!',
+                'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/uncapped_auction_cover_v2_1796011929612_BywW5wOpt.jpg',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Auction, 282 Players, Goa Auction, Hardik Pandya, Shreyas Iyer, Punjab Kings, PBKS, Ben Stokes',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::create(2026, 12, 4, 9, 40, 0, 'UTC'),
+            ],
         ];
     }
 }
