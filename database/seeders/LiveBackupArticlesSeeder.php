@@ -469,6 +469,89 @@ class LiveBackupArticlesSeeder extends Seeder
               'reading_time' => 3,
                             'published_at' => Carbon::create(2026, 12, 2, 10, 31, 54, 'UTC'),
                         ],
+            [
+              'title' => 'IPL 2027 Auction: All 25 Marquee ₹2 Crore Base Price Players, 10-Team Remaining Purse & 66 Slots Breakdown',
+              'slug' => 'ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots',
+              'category' => 'Tournament News',
+              'excerpt' => 'The BCCI has locked 25 marquee stars in the ₹2 crore bracket for the December 16 IPL 2027 mini-auction in Goa. Check the complete ₹2 crore players list, all 10 teams\' remaining purses (LSG ₹47.45 Cr vs GT ₹8.75 Cr), and 66 open slots on CricApp.',
+              'content' => 'With the **IPL 2027 mini-auction** scheduled for **December 16, 2026**, at the ITC Grand in **Goa** (starting early at **11:00 AM IST** to avoid overlapping with the India vs Sri Lanka 2nd ODI in Bengaluru), all 10 franchises are finalizing their bidding blueprints. From an initial pool of 1,220 registrations, the BCCI trimmed the final shortlist to **282 players**—208 Indians and 74 overseas cricketers—who will compete for **66 available squad slots** (including 25 overseas spots) with a combined purse of **₹295.60 crore**.
+
+At the very top of that shortlist sit **25 marquee players** who have entered the highest **₹2 crore base price bracket**. Remarkably, **23 of those 25 stars are overseas players**, while only **two Indian capped pacers**—Deepak Chahar and Avesh Khan—command the top reserve price.
+
+For fans tracking every auction twist alongside [Live Cricket Scores & Match Updates](https://www.cricapp.in/live-scores), here is the complete breakdown of the ₹2 crore marquee pool, every franchise\'s remaining budget, and the key bidding wars expected in Goa.
+
+## Complete List of ₹2 Crore Base Price Players in IPL 2027 Auction
+
+The ₹2 crore bracket blends returning match-winners, express fast bowlers, and proven T20 all-rounders. Here is how the **25-player marquee pool** breaks down by country:
+
+### India (2 Players)
+- **Deepak Chahar:** A proven powerplay swing specialist with new-ball wicket-taking ability—always in high demand among franchises needing an Indian opening bowler.
+- **Avesh Khan:** Experienced middle-over and death-bowling Indian quick who adds immediate domestic pace depth without consuming an overseas slot.
+
+### New Zealand (7 Players)
+- **Trent Boult:** One of the deadliest left-arm powerplay pacers in IPL history.
+- **Rachin Ravindra & Daryl Mitchell:** High-impact top-order and middle-order batters who also offer crucial overs.
+- **Michael Bracewell, Adam Milne, Will O\'Rourke & Bevon Jacobs:** Adding spin-all-round flexibility, express pace, and hard-hitting lower-order depth.
+
+### England (4+ Players)
+- **Ben Stokes:** Making a headline IPL return after clarifying his availability—read [how Ben Stokes entered the IPL 2027 auction despite the BCCI ban rule](/articles/ben-stokes-ipl-auction-bcci-ban-rule-explained).
+- **Dan Lawrence, Tom Curran & Richard Gleeson:** Versatile white-ball utility options across batting and death bowling.
+
+### Sri Lanka, Australia, South Africa & West Indies Stars
+- **Sri Lanka:** Slinging death-over specialist **Matheesha Pathirana**, leg-spinning all-rounder **Wanindu Hasaranga**, and young all-rounder **Dunith Wellalage**.
+- **Australia:** Explosive young opener **Jake Fraser-McGurk**.
+- **South Africa:** Express quick **Anrich Nortje** and pace all-rounder **Wiaan Mulder**.
+- **West Indies & Afghanistan:** Power-hitters **Shimron Hetmyer** and **Shai Hope**, alongside mystery spinner **Mujeeb Ur Rahman**.
+
+## All 10 Teams Remaining Purse & Vacant Slots (Goa Auction)
+
+After pre-auction retentions and blockbuster trades—including [Hardik Pandya moving to PBKS under Shreyas Iyer](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks)—the financial firepower across the 10 auction tables looks vastly different:
+
+### Big-Budget Buyers (₹39+ Crore Purse)
+- **Lucknow Super Giants (LSG):** **₹47.45 crore** remaining | **7 slots** left — The biggest wallet in Goa, giving LSG room to outbid rivals for a headline overseas pacer or Ben Stokes.
+- **Kolkata Knight Riders (KKR):** **₹41.65 crore** remaining | **8 slots** left — Plenty of cash to rebuild bowling depth and explosive overseas firepower.
+- **Sunrisers Hyderabad (SRH):** **₹40.15 crore** remaining | **7 slots** left — Strong flexibility to target death-overs specialists like Matheesha Pathirana or Anrich Nortje.
+- **Delhi Capitals (DC):** **₹39.50 crore** remaining | **9 slots** left (**4 overseas**) — With 4 overseas openings and nearly ₹40 crore, DC will be active in almost every marquee set.
+
+### Mid-Purse Tactical Franchises (₹27–31 Crore)
+- **Mumbai Indians (MI):** **₹30.25 crore** remaining | **9 slots** left (**2 overseas**) — Plenty of slots to fill, making value buys and [uncapped Indian veterans like Ishant Sharma and Nitish Rana](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) key targets alongside a marquee pacer.
+- **Chennai Super Kings (CSK):** **₹28.05 crore** remaining | **6 slots** left (**2 overseas**) — Expected to chase spin-all-rounders and familiar names like Pathirana or Rachin Ravindra.
+- **Rajasthan Royals (RR):** **₹27.05 crore** remaining | **6 slots** left (**3 overseas**) — Strong scope to target top-order overseas power and pace.
+
+### Tight-Budget Teams (Under ₹19 Crore)
+- **Punjab Kings (PBKS):** **₹18.60 crore** remaining | **6 slots** left (**2 overseas**) — After [Marco Jansen\'s surprise IPL retirement at age 26](/articles/why-marco-jansen-retired-from-ipl-2027-at-age-26-after-rs7-cr-pbks-retention-ness-wadia-dale-steyn-r-ashwin-react), PBKS desperately need a pace-bowling all-rounder within a tighter budget.
+- **Royal Challengers Bengaluru (RCB):** **₹14.15 crore** remaining | **5 slots** left (**1 overseas**) — With just one overseas spot left, RCB will likely put most of their focus on one impactful overseas signing plus domestic backups.
+- **Gujarat Titans (GT):** **₹8.75 crore** remaining | **3 slots** left (**2 overseas**) — The tightest purse at the table, meaning GT must hunt smartly in lower base-price brackets rather than ₹2 crore bidding wars.
+
+## 3 Bidding Wars That Will Define the Goa Auction
+
+- **Indian Pace Scarcity (Deepak Chahar vs Avesh Khan):** Because only two Indian bowlers sit in the ₹2 crore pool, teams with ₹39+ crore purses like LSG, KKR, and DC are expected to drive prices up rapidly.
+- **Death-Bowling Gold (Matheesha Pathirana & Trent Boult):** Franchises like CSK, MI, and SRH will battle hard for proven 4-over bankable quicks.
+- **All-Rounder Hunt (Ben Stokes vs Wanindu Hasaranga vs Rachin Ravindra):** With PBKS, LSG, and KKR needing multi-skill balance, top all-rounders could easily cross the ₹10–15 crore mark.
+
+Explore more pre-auction breakdowns and squad analyses on [CricApp News & Cricket Articles](https://www.cricapp.in/articles), or stay updated with [Live Match Scorecards](https://www.cricapp.in/live-scores).
+
+## Frequently Asked Questions (FAQs)
+
+### How many players are in the ₹2 crore base price bracket for IPL 2027?
+- There are **25 players** in the highest ₹2 crore base price bracket for the IPL 2027 mini-auction, comprising **23 overseas players** and **2 Indian players** (Deepak Chahar and Avesh Khan).
+
+### Which team has the highest remaining purse in the IPL 2027 auction?
+- **Lucknow Super Giants (LSG)** enter the December 16 Goa auction with the highest remaining purse at **₹47.45 crore** to fill 7 slots, followed closely by KKR (₹41.65 crore) and SRH (₹40.15 crore).
+
+### Which team has the lowest budget for the IPL 2027 mini-auction?
+- **Gujarat Titans (GT)** have the smallest remaining purse at **₹8.75 crore** with 3 slots to fill, followed by Royal Challengers Bengaluru (₹14.15 crore).
+
+### What time does the IPL 2027 auction start on December 16?
+- The IPL 2027 auction starts early at **11:00 AM IST** on December 16, 2026, in Goa so it wraps up before India\'s 2nd ODI against Sri Lanka in Bengaluru.',
+              'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+              'author_name' => 'Shubham Thakur',
+              'tags' => 'IPL 2027 Auction, 2 Crore Players, Ben Stokes, Rachin Ravindra, Remaining Purse, Goa Auction',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 6,
+              'published_at' => Carbon::create(2026, 12, 8, 5, 0, 0, 'UTC'),
+            ],
         ];
 
         foreach ($articles as $data) {
