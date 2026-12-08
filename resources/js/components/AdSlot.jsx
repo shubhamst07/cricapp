@@ -7,13 +7,20 @@ export default function AdSlot({
 }) {
     const [isDismissed, setIsDismissed] = useState(false);
     const [adsenseClientId, setAdsenseClientId] = useState('');
+    const [resolvedSlot, setResolvedSlot] = useState('');
 
     useEffect(() => {
-        // Read client ID from window if configured in Blade/Env
         if (typeof window !== 'undefined') {
             const id = window.ADSENSE_CLIENT_ID || document.querySelector('meta[name="adsense-client"]')?.getAttribute('content') || '';
+            const fallbackBannerSlot = document.querySelector('meta[name="adsense-banner-slot"]')?.getAttribute('content') || '';
+            const numericSlot = /^\d+$/.test(String(slotId || '').trim())
+                ? String(slotId).trim()
+                : (/^\d+$/.test(fallbackBannerSlot.trim()) ? fallbackBannerSlot.trim() : '');
+
             setAdsenseClientId(id);
-            if (id && window.adsbygoogle) {
+            setResolvedSlot(numericSlot);
+
+            if (id && numericSlot && window.adsbygoogle) {
                 try {
                     (window.adsbygoogle = window.adsbygoogle || []).push({});
                 } catch (e) {
@@ -23,12 +30,11 @@ export default function AdSlot({
         }
     }, [type, slotId]);
 
-    if (isDismissed) return null;
-
-    // ONLY display ad container if real Google AdSense publisher ID is configured
-    if (!adsenseClientId || !slotId) {
+    if (isDismissed || !adsenseClientId || !resolvedSlot) {
         return null;
     }
+
+    const adFormat = (type === 'leaderboard' || type === 'sticky-bottom') ? 'horizontal' : 'auto';
 
     return (
         <div className={`overflow-hidden text-center my-3 ${className}`}>
@@ -39,8 +45,8 @@ export default function AdSlot({
                 className="adsbygoogle block"
                 style={{ display: 'block' }}
                 data-ad-client={adsenseClientId}
-                data-ad-slot={slotId}
-                data-ad-format="auto"
+                data-ad-slot={resolvedSlot}
+                data-ad-format={adFormat}
                 data-full-width-responsive="true"
             ></ins>
         </div>

@@ -321,6 +321,19 @@
                 {!! $renderMarkdown($article->content) !!}
             </div>
 
+            @if(config('services.adsense.client_id') && config('services.adsense.banner_slot'))
+                <div class="my-6 overflow-hidden text-center">
+                    <span class="block text-[9px] uppercase tracking-wider text-slate-500 font-bold mb-1">Advertisement</span>
+                    <ins class="adsbygoogle block"
+                         style="display:block"
+                         data-ad-client="{{ config('services.adsense.client_id') }}"
+                         data-ad-slot="{{ config('services.adsense.banner_slot') }}"
+                         data-ad-format="horizontal"
+                         data-full-width-responsive="true"></ins>
+                    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+                </div>
+            @endif
+
             <!-- Clickable SEO Tags Section -->
             @if($article->tags)
                 <div class="pt-6 border-t border-slate-200 dark:border-white/10 flex items-center gap-2 flex-wrap text-xs">

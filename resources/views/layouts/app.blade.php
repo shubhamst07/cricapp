@@ -76,6 +76,9 @@
         <!-- Google AdSense Tag (cached safely via config/services.php) -->
         @if($adsenseClientId)
             <meta name="adsense-client" content="{{ $adsenseClientId }}">
+            @if(config('services.adsense.banner_slot'))
+                <meta name="adsense-banner-slot" content="{{ config('services.adsense.banner_slot') }}">
+            @endif
             <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClientId }}" crossorigin="anonymous"></script>
         @endif
 

@@ -63,6 +63,7 @@ return [
 
     'adsense' => [
         'client_id' => env('ADSENSE_CLIENT_ID', 'ca-pub-7211778841091994'),
+        'banner_slot' => env('ADSENSE_BANNER_SLOT'),
     ],
 
     'google' => [
