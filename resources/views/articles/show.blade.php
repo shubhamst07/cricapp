@@ -79,10 +79,52 @@
                 ],
             ],
         ];
+        $faqEntities = [];
+        $rawContent = str_replace(["\r\n", "\r"], "\n", (string) $article->content);
+        if (preg_match('/^#{2,3}\s+.*?(?:Frequently Asked Questions|FAQ)[^\n]*\n(.*?)(?=\n#{1,2}\s|\z)/ims', $rawContent, $faqMatch)) {
+            $faqBlock = trim($faqMatch[1]);
+            $faqLines = explode("\n", $faqBlock);
+            $pendingQ = null;
+            foreach ($faqLines as $fLine) {
+                $fTrim = trim($fLine);
+                if ($fTrim === '') {
+                    continue;
+                }
+                if (preg_match('/^-\s+\*\*([^*]+\?)\*\*\s*(.+)$/u', $fTrim, $m)) {
+                    $faqEntities[] = [
+                        '@type' => 'Question',
+                        'name' => trim($m[1]),
+                        'acceptedAnswer' => ['@type' => 'Answer', 'text' => trim(strip_tags(preg_replace('/\[([^\]]+)\]\([^)]+\)/', '$1', $m[2])))],
+                    ];
+                    $pendingQ = null;
+                } elseif (preg_match('/^#{3,4}\s+(.+\?)\s*$/u', $fTrim, $m)) {
+                    $pendingQ = trim(str_replace('**', '', $m[1]));
+                } elseif ($pendingQ !== null) {
+                    $ansText = ltrim($fTrim, '- ');
+                    $ansText = trim(strip_tags(preg_replace(['/\[([^\]]+)\]\([^)]+\)/', '/\*\*([^*]+)\*\*/'], ['$1', '$1'], $ansText)));
+                    if ($ansText !== '') {
+                        $faqEntities[] = [
+                            '@type' => 'Question',
+                            'name' => $pendingQ,
+                            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $ansText],
+                        ];
+                    }
+                    $pendingQ = null;
+                }
+            }
+        }
+
+        $graphNodes = [$articleNode, $breadcrumbNode];
+        if (!empty($faqEntities)) {
+            $graphNodes[] = [
+                '@type' => 'FAQPage',
+                'mainEntity' => $faqEntities,
+            ];
+        }
     @endphp
     <script type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
-        '@graph' => [$articleNode, $breadcrumbNode],
+        '@graph' => $graphNodes,
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 

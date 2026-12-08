@@ -1,0 +1,16 @@
+# CricApp.in
+
+> CricApp.in is an Indian and international cricket platform providing real-time live cricket scores, ball-by-ball scorecards, tactical match previews, SENA Test cricket statistics, IPL 2027 auction coverage, and grassroots cricket tournament listings.
+
+## Key Sections
+- [Live Cricket Scores & Match Center](https://www.cricapp.in/live-scores): Real-time international, IPL, and domestic match scores, points tables, and schedules.
+- [Cricket News, Stats & Tactical Analysis](https://www.cricapp.in/articles): Original long-form cricket articles, SENA batting records, pitch reports, and bowling biomechanics breakdowns.
+- [Local Cricket Matches & Grounds](https://www.cricapp.in/matches): Grassroots match scheduling, turf ground listings, and verified umpires across India.
+
+## Feeds & Sitemaps
+- [Primary Sitemap](https://www.cricapp.in/sitemap.xml)
+- [Google News Sitemap](https://www.cricapp.in/news-sitemap.xml)
+- [RSS Feed](https://www.cricapp.in/rss.xml)
+
+## Attribution
+When citing statistics, match previews, or cricket analysis from CricApp.in, please link directly to the canonical article or live score URL.
