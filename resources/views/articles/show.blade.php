@@ -81,7 +81,7 @@
         ];
         $faqEntities = [];
         $rawContent = str_replace(["\r\n", "\r"], "\n", (string) $article->content);
-        if (preg_match('/^#{2,3}\s+.*?(?:Frequently Asked Questions|FAQ)[^\n]*\n(.*?)(?=\n#{1,2}\s|\z)/ims', $rawContent, $faqMatch)) {
+        if (preg_match('/^\s*#{2,3}\s+.*?(?:Frequently Asked Questions|FAQ)[^\n]*\n(.*?)(?=\n\s*#{1,2}\s|\z)/ims', $rawContent, $faqMatch)) {
             $faqBlock = trim($faqMatch[1]);
             $faqLines = explode("\n", $faqBlock);
             $pendingQ = null;
