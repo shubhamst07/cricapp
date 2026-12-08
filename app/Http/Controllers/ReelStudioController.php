@@ -128,8 +128,8 @@ class ReelStudioController extends Controller
 
         $cleanText = preg_replace('/\s+/u', ' ', trim($validated['text']));
         $voice = trim($validated['voice']);
-        $rate = trim((string) ($validated['rate'] ?? '+5%'));
-        $pitch = trim((string) ($validated['pitch'] ?? '+0Hz'));
+        $rate = trim((string) ($validated['rate'] ?? '+8%'));
+        $pitch = trim((string) ($validated['pitch'] ?? '+2Hz'));
         $autoHindi = $request->has('auto_translate_hindi')
             ? $request->boolean('auto_translate_hindi')
             : true;
@@ -180,10 +180,13 @@ class ReelStudioController extends Controller
             return response()->json($finalizePayload($cliPayload));
         }
 
-        // 3. Fallback B: Pure-PHP Google Translate TTS MP3 (works even if Python daemon/packages unavailable)
-        $googlePayload = $this->fetchGoogleTranslateTts($spokenText, $voice);
-        if ($googlePayload !== null) {
-            return response()->json($finalizePayload($googlePayload));
+        // 3. Fallback B: Pure-PHP Google Translate TTS MP3 (female voice only; never mix into Male Neural voices)
+        $isMaleVoice = in_array($voice, ['hi-IN-MadhurNeural', 'en-IN-PrabhatNeural', 'en-GB-RyanNeural', 'en-AU-WilliamNeural'], true);
+        if (!$isMaleVoice) {
+            $googlePayload = $this->fetchGoogleTranslateTts($spokenText, $voice);
+            if ($googlePayload !== null) {
+                return response()->json($finalizePayload($googlePayload));
+            }
         }
 
         return response()->json([
@@ -609,7 +612,7 @@ class ReelStudioController extends Controller
                 'rate' => $rate,
                 'pitch' => $pitch,
             ]));
-            $process->setTimeout(22);
+            $process->setTimeout(45);
             $process->run();
 
             if (!$process->isSuccessful()) {

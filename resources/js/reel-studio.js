@@ -222,6 +222,7 @@ export function initReelStudio(root) {
     const shuffleBgBtn = document.getElementById('btn-shuffle-bg');
     const addSlideBtn = document.getElementById('btn-add-slide');
     const themeSelect = document.getElementById('reel-theme');
+    const animationSelect = document.getElementById('reel-animation-style');
     const voiceSelect = document.getElementById('reel-voice');
     const voiceRateSelect = document.getElementById('reel-voice-rate');
     const beatSelect = document.getElementById('reel-beat-style');
@@ -261,6 +262,7 @@ export function initReelStudio(root) {
         bgShuffleStep: 0,
         title: initialProject.title || 'CricApp Reel',
         theme: initialProject.theme || 'stadium',
+        animationStyle: initialProject.animation_style || '2d',
         voice: initialProject.voice || 'hi-IN-MadhurNeural',
         rate: '+5%',
         beatStyle: 'pulse',
@@ -295,6 +297,7 @@ export function initReelStudio(root) {
     };
 
     if (themeSelect) themeSelect.value = state.theme;
+    if (animationSelect) animationSelect.value = state.animationStyle;
     if (voiceSelect) voiceSelect.value = state.voice;
     if (autoVoiceToggle) autoVoiceToggle.checked = state.autoVoice;
     if (captionTextarea && initialProject.social_caption) {
@@ -441,6 +444,21 @@ export function initReelStudio(root) {
         };
     }
 
+    // Clean subtle stadium light sweep without blocking cover images or adding cartoon overlays.
+    function drawAnimatedScene(seg, localSec, theme) {
+        const threeD = state.animationStyle === "3d";
+        ctx.save();
+        ctx.globalAlpha = threeD ? 0.14 : 0.08;
+        for (let i = 0; i < 3; i++) {
+            const lx = ((i * 250 + localSec * 36) % (CANVAS_W + 180)) - 90;
+            const glow = ctx.createRadialGradient(lx, 175, 4, lx, 175, 130);
+            glow.addColorStop(0, "#ffffff");
+            glow.addColorStop(1, "rgba(255,255,255,0)");
+            ctx.fillStyle = glow;
+            ctx.fillRect(lx - 130, 45, 260, 270);
+        }
+        ctx.restore();
+    }
     function renderAt(timeSec) {
         const timeline = getTimeline();
         const t = clamp(timeSec, 0, timeline.total);
@@ -482,6 +500,8 @@ export function initReelStudio(root) {
             ctx.fillStyle = rad;
             ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
         }
+
+        drawAnimatedScene(seg, localSec, theme);
 
         // 3. Cinematic Top + Bottom Vignette Gradients
         const topGrad = ctx.createLinearGradient(0, 0, 0, 420);
@@ -879,11 +899,11 @@ export function initReelStudio(root) {
                 }
                 if (data.spoken_text && voice.startsWith('hi-')) {
                     slide.narration_hi = data.spoken_text;
+                    slide.narration = data.spoken_text;
+                    slide._hinglishBase = data.spoken_text;
                 }
                 if (data.hinglish_text && voice.startsWith('hi-')) {
-                    slide.narration = data.hinglish_text;
                     slide.narration_hinglish = data.hinglish_text;
-                    slide._hinglishBase = data.hinglish_text;
                 }
 
                 const finalCaption = String(slide.narration || captionScript).trim();
@@ -926,7 +946,8 @@ export function initReelStudio(root) {
             return true;
         }
         const voice = voiceSelect?.value || 'hi-IN-MadhurNeural';
-        const rate = voiceRateSelect?.value || '+5%';
+        const rate = voiceRateSelect?.value || '+8%';
+        const pitch = voice.startsWith('hi-') ? '+2Hz' : '+0Hz';
         const allReady = state.slides.length > 0 && state.slides.every((slide, idx) => {
             const captionScript = String(slide.narration || slide.headline || '').trim();
             const isEditedHinglish = Boolean(slide._hinglishBase && captionScript !== slide._hinglishBase);
@@ -935,7 +956,7 @@ export function initReelStudio(root) {
                 : captionScript;
             if (!speechToSend) return true;
             const prev = state.slideVoiceBuffers[idx];
-            return prev && prev.buffer && prev.cacheKey === `${voice}|${rate}|${captionScript}|${speechToSend}`;
+            return prev && prev.buffer && prev.engine !== 'gtts' && prev.engine !== 'google-tts' && prev.cacheKey === `${voice}|${rate}|${pitch}|${captionScript}|${speechToSend}`;
         });
         if (allReady) {
             return true;
@@ -1540,12 +1561,12 @@ export function initReelStudio(root) {
 
         if (allCachedLocally) {
             state.slides.forEach((s) => {
-                s.narration = wantsHinglish ? s.narration_hinglish : s.narration_en;
-                if (wantsHinglish) s._hinglishBase = s.narration_hinglish;
+                s.narration = wantsHinglish ? (s.narration_hi || s.narration_hinglish) : s.narration_en;
+                if (wantsHinglish) s._hinglishBase = s.narration;
             });
             renderSlidesEditor();
             renderAt(state.playhead);
-            updateVoiceBadge(wantsHinglish ? 'Hinglish Script Ready (Hindi Voice)' : 'English Script Ready', false);
+            updateVoiceBadge(wantsHinglish ? 'Hindi Script Ready (Hindi Voice)' : 'English Script Ready', false);
             return;
         }
 
@@ -1559,12 +1580,12 @@ export function initReelStudio(root) {
             if (ok && Array.isArray(data.slides)) {
                 data.slides.forEach((res, idx) => {
                     if (!state.slides[idx]) return;
-                    state.slides[idx].narration = res.narration || state.slides[idx].narration;
-                    if (res.narration_hinglish !== undefined) {
-                        state.slides[idx].narration_hinglish = res.narration_hinglish;
-                        if (wantsHinglish && res.narration_hinglish) state.slides[idx]._hinglishBase = res.narration_hinglish;
-                    }
                     if (res.narration_hi !== undefined) state.slides[idx].narration_hi = res.narration_hi;
+                    if (res.narration_hinglish !== undefined) state.slides[idx].narration_hinglish = res.narration_hinglish;
+                    state.slides[idx].narration = wantsHinglish
+                        ? (state.slides[idx].narration_hi || res.narration || state.slides[idx].narration)
+                        : (res.narration_en || res.narration || state.slides[idx].narration);
+                    if (wantsHinglish && state.slides[idx].narration) state.slides[idx]._hinglishBase = state.slides[idx].narration;
                     if (res.narration_en) state.slides[idx].narration_en = res.narration_en;
                 });
             }
@@ -1760,7 +1781,7 @@ export function initReelStudio(root) {
             badge: `SLIDE ${state.slides.length + 1}`,
             headline: 'Add Key Cricket Moment Headline',
             subtext: 'Short match insight or batting/bowling stat line.',
-            narration: isHindi ? hinglishLine : enLine,
+            narration: isHindi ? hiLine : enLine,
             narration_hinglish: hinglishLine,
             narration_hi: hiLine,
             narration_en: enLine,
@@ -1786,6 +1807,12 @@ export function initReelStudio(root) {
 
     themeSelect?.addEventListener('change', () => {
         state.theme = themeSelect.value;
+        invalidateExportedVideo();
+        renderAt(state.playhead);
+    });
+
+    animationSelect?.addEventListener('change', () => {
+        state.animationStyle = animationSelect.value === '3d' ? '3d' : '2d';
         invalidateExportedVideo();
         renderAt(state.playhead);
     });

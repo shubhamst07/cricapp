@@ -128,25 +128,27 @@ async def synthesize_best(text: str, voice: str = "hi-IN-MadhurNeural", rate: st
 
     errors = []
     if edge_tts is not None:
-        try:
-            audio_bytes, boundaries, engine = await asyncio.wait_for(
-                synthesize_edge(clean_text, safe_voice, safe_rate, safe_pitch),
-                timeout=6.0,
-            )
-            return {
-                "status": "success",
-                "engine": engine,
-                "voice": safe_voice,
-                "spoken_text": clean_text,
-                "translated": was_translated,
-                "mime_type": "audio/mpeg",
-                "audio_base64": base64.b64encode(audio_bytes).decode("ascii"),
-                "boundaries": boundaries,
-            }
-        except Exception as exc:
-            errors.append(f"edge: {exc}")
+        for attempt in range(2):
+            try:
+                audio_bytes, boundaries, engine = await asyncio.wait_for(
+                    synthesize_edge(clean_text, safe_voice, safe_rate, safe_pitch),
+                    timeout=12.0,
+                )
+                return {
+                    "status": "success",
+                    "engine": engine,
+                    "voice": safe_voice,
+                    "spoken_text": clean_text,
+                    "translated": was_translated,
+                    "mime_type": "audio/mpeg",
+                    "audio_base64": base64.b64encode(audio_bytes).decode("ascii"),
+                    "boundaries": boundaries,
+                }
+            except Exception as exc:
+                errors.append(f"edge#{attempt + 1}: {exc}")
 
-    if gTTS is not None:
+    is_male = safe_voice in {"hi-IN-MadhurNeural", "en-IN-PrabhatNeural", "en-GB-RyanNeural", "en-AU-WilliamNeural"}
+    if gTTS is not None and not is_male:
         try:
             audio_bytes, boundaries, engine = await asyncio.to_thread(synthesize_gtts, clean_text, safe_voice)
             return {

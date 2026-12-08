@@ -123,6 +123,8 @@
                                 <option value="+5%" selected>Crisp (+5%)</option>
                                 <option value="+12%">Fast Reel (+12%)</option>
                                 <option value="+20%">Rapid (+20%)</option>
+                                <option value="+30%">Turbo (+30%)</option>
+                                <option value="+40%">Ultra Fast (+40%)</option>
                             </select>
                         </div>
                     </div>
@@ -231,6 +233,11 @@
                                 <option value="stadium">Stadium Night (Emerald)</option>
                                 <option value="crimson">Matchday Red (High Contrast)</option>
                                 <option value="pitch">Gold &amp; Turf</option>
+                            </select>
+                            <label for="reel-animation-style" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-1">Scene Animation</label>
+                            <select id="reel-animation-style" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                <option value="2d">2D Motion Graphics</option>
+                                <option value="3d">3D Depth Scene</option>
                             </select>
                         </div>
 
