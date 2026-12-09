@@ -229,6 +229,14 @@ class GrowthAgentService
         $matches = $this->discoverTargetMatches($limit * 4);
         $processed = [];
 
+        if ($broadcast) {
+            try {
+                $this->broadcastLiveMilestoneAlerts($matches, 2);
+            } catch (\Throwable $e) {
+                Log::warning('GrowthAgent milestone alerts skipped: ' . $e->getMessage());
+            }
+        }
+
         foreach ($matches as $match) {
             if (count($processed) >= $limit) {
                 break;
@@ -406,13 +414,7 @@ class GrowthAgentService
         };
 
         $category = $phase === 'report' ? 'Match Report' : 'Tournament News';
-        $generated = $this->articleGen->generate($cleanTopic, $category, 'Analytical & Engaging');
-
-        $title = trim((string) ($generated['title'] ?? ''));
-        if ($title === '' || stripos($title, 'write an ') === 0 || mb_strlen($title) > 190) {
-            $title = $cleanTopic;
-        }
-        $title = Str::limit($title, 220, '');
+        $title = Str::limit($cleanTopic, 220, '');
 
         $baseSlug = rtrim(Str::limit(Str::slug($title), 160, ''), '-');
         if ($baseSlug === '') {
@@ -424,18 +426,12 @@ class GrowthAgentService
             $slug = $baseSlug . '-' . $counter++;
         }
 
-        $content = trim((string) ($generated['content'] ?? ''));
-        if ($content === '') {
-            $content = "{$matchName} in **{$series}** at **{$venue}** brings a high-stakes {$matchType} clash for cricket fans.\n\n### Match Snapshot\n\n- **Fixture:** {$matchName}\n- **Venue:** {$venue}\n- **Current Status:** {$status}\n\nFollow ball-by-ball updates anytime on [CricApp Live Scores](/live-scores).";
-        }
+        $built = $this->buildUniqueMatchArticleBody($match, $phase, $cleanTopic);
+        $content = $built['content'];
+        $excerpt = Str::limit($built['excerpt'], 240, '');
+        $coverImage = $built['image'];
 
-        $excerpt = trim((string) ($generated['excerpt'] ?? ''));
-        if ($excerpt === '') {
-            $excerpt = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($content))), 160);
-        }
-        $excerpt = Str::limit($excerpt, 240, '');
-
-        $tags = Str::limit(trim((string) ($generated['tags'] ?? "{$matchName}, {$series}, {$matchType}, Live Cricket Score, CricApp")), 240, '');
+        $tags = Str::limit("{$matchName}, {$series}, {$matchType}, Live Cricket Score, Pitch Report, CricApp", 240, '');
 
         $article = Article::create([
             'user_id' => $userId,
@@ -446,7 +442,7 @@ class GrowthAgentService
             'category_hinglish' => $category === 'Match Report' ? 'Match Report & Analysis' : 'Tournament & IPL News',
             'excerpt' => $excerpt,
             'content' => $content,
-            'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/ind_vs_sl_cover_drive_1796360635919_DWDHTpU1ls.jpg',
+            'featured_image' => $coverImage,
             'author_name' => 'CricApp Desk',
             'tags' => $tags,
             'status' => 'published',
@@ -459,6 +455,169 @@ class GrowthAgentService
         Cache::forget('match_preview_articles_map_v1');
 
         return $article;
+    }
+
+    /**
+     * Build a 100% match-specific, format-specific, and venue-specific article body (no boilerplate duplication).
+     */
+    protected function buildUniqueMatchArticleBody(array $match, string $phase, string $headline): array
+    {
+        $matchId = (string) ($match['id'] ?? $match['match_id'] ?? 'live');
+        $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
+        $series = trim((string) ($match['series'] ?? 'International & T20 Cricket'));
+        $venue = trim((string) ($match['venue'] ?? 'International Cricket Ground'));
+        $status = trim((string) ($match['status'] ?? 'Match scheduled'));
+        $matchType = strtoupper(trim((string) ($match['matchType'] ?? 'T20')));
+
+        $teams = preg_split('/\s+vs\.?\s+/i', $matchName) ?: [];
+        $team1 = trim((string) ($teams[0] ?? 'Home Side'));
+        $team2 = trim((string) ($teams[1] ?? 'Visitors'));
+
+        $scoreLines = [];
+        if (!empty($match['score']) && is_array($match['score'])) {
+            foreach ($match['score'] as $sc) {
+                $inning = trim((string) ($sc['inning'] ?? 'Innings'));
+                $runs = $sc['r'] ?? 0;
+                $wkts = $sc['w'] ?? 0;
+                $overs = $sc['o'] ?? 0;
+                $scoreLines[] = "- **{$inning}:** {$runs}/{$wkts} ({$overs} overs)";
+            }
+        }
+        $scoreBlock = !empty($scoreLines)
+            ? "\n\n### Current Scorecard Snapshot\n\n" . implode("\n", $scoreLines)
+            : '';
+
+        $pitchNote = $this->describeVenueConditions($venue, $matchType);
+        $formatPlan = match ($matchType) {
+            'TEST' => "In red-ball cricket between **{$team1}** and **{$team2}**, session management decides the contest. The opening 20 overs with the new ball test top-order leave discipline, while middle sessions reward patience, reverse swing, and spin control as the surface wears.",
+            'ODI' => "Across 50 overs, **{$team1}** and **{$team2}** will look to balance Powerplay 1 wicket preservation with middle-over strike rotation (overs 11–40) before unleashing death-over hitting in the final 10 overs.",
+            default => "In this high-tempo **{$matchType}** fixture, the first six Powerplay overs and death-over execution (overs 16–20) carry maximum weight. Whichever side between **{$team1}** and **{$team2}** controls dot-ball pressure in the middle overs will dictate the chase.",
+        };
+
+        $liveUrl = $matchId !== 'live' ? "/live-scores/{$matchId}" : '/live-scores';
+        $matchSnapshot = "- **Fixture:** {$matchName}\n- **Tournament / Series:** {$series}\n- **Format:** {$matchType}\n- **Venue:** {$venue}\n- **Match Status:** {$status}";
+
+        if ($phase === 'report') {
+            $content = "**{$matchName}** in **{$series}** concluded at **{$venue}** with the official status: **{$status}**. Here is a complete tactical breakdown of how the contest unfolded between **{$team1}** and **{$team2}**.\n\n"
+                . "### 1. Match Snapshot & Final Scorecard\n\n{$matchSnapshot}{$scoreBlock}\n\n"
+                . "### 2. Pitch Behavior & Conditions at {$venue}\n\n{$pitchNote}\n\n"
+                . "### 3. How {$team1} vs {$team2} Was Decided\n\n{$formatPlan} Execution during key momentum swings ultimately separated the two sides in this **{$series}** clash.\n\n"
+                . "### Frequently Asked Questions (FAQ)\n\n"
+                . "**Q1: What was the final result of {$matchName}?**\n{$status}.\n\n"
+                . "**Q2: Where was {$matchName} played?**\nThe match was played at **{$venue}** as part of **{$series}**.\n\n"
+                . "**Q3: Where can I check the full scorecard for {$team1} vs {$team2}?**\nView ball-by-ball commentary, batting cards, and bowling figures on [CricApp Match Center]({$liveUrl}) or explore more stories on [CricApp Articles](/articles).";
+            $excerpt = "{$matchName} ({$series}) at {$venue}: {$status}. Full match report, pitch analysis, and scorecard breakdown on CricApp.in.";
+        } elseif ($phase === 'live') {
+            $content = "Action is underway in **{$matchName}** (**{$series}**) at **{$venue}**, where the latest match update reads: **{$status}**. Follow every tactical shift as **{$team1}** and **{$team2}** battle for control.\n\n"
+                . "### 1. Live Match Snapshot\n\n{$matchSnapshot}{$scoreBlock}\n\n"
+                . "### 2. Pitch & Surface Read at {$venue}\n\n{$pitchNote}\n\n"
+                . "### 3. Key Battles to Watch Next\n\n{$formatPlan} Both captains will rely on disciplined bowling changes and smart matchup calls in the upcoming phase of play.\n\n"
+                . "### Frequently Asked Questions (FAQ)\n\n"
+                . "**Q1: What is the current status of {$matchName}?**\nLive update: **{$status}**.\n\n"
+                . "**Q2: What format is {$team1} vs {$team2} in {$series}?**\nThis fixture is a **{$matchType}** match hosted at **{$venue}**.\n\n"
+                . "**Q3: Where can I follow {$matchName} live ball-by-ball?**\nFollow real-time scores and over-by-over updates on [CricApp Live Match Center]({$liveUrl}) and read our latest [Cricket News & Analysis](/articles).";
+            $excerpt = "LIVE: {$matchName} ({$series}) at {$venue} — {$status}. Pitch behavior, key battles, and ball-by-ball scorecard on CricApp.in.";
+        } else {
+            $content = "**{$team1}** and **{$team2}** face off in **{$series}** at **{$venue}** ({$status}). Before the first ball is bowled, here is everything you need to know about the surface, format strategy, and key matchups.\n\n"
+                . "### 1. Pre-Match Snapshot\n\n{$matchSnapshot}\n\n"
+                . "### 2. Pitch Report & Venue Guide: {$venue}\n\n{$pitchNote}\n\n"
+                . "### 3. {$matchType} Tactical Preview: {$team1} vs {$team2}\n\n{$formatPlan} Expect both **{$team1}** and **{$team2}** to finalize their bowling combinations based on toss conditions and overhead weather.\n\n"
+                . "### Frequently Asked Questions (FAQ)\n\n"
+                . "**Q1: When and where is {$matchName} being played?**\n{$matchName} takes place at **{$venue}** ({$status}) in **{$series}**.\n\n"
+                . "**Q2: What kind of pitch is expected at {$venue}?**\n{$pitchNote}\n\n"
+                . "**Q3: Where can I watch live score updates for {$team1} vs {$team2}?**\nFollow live scores, toss updates, and full scorecards on [CricApp Live Scores]({$liveUrl}) or browse [CricApp Cricket Articles](/articles).";
+            $excerpt = "{$matchName} Preview ({$series}) at {$venue}: Pitch report, {$matchType} tactical guide, and live score link on CricApp.in.";
+        }
+
+        $covers = [
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=1200&q=80',
+            'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+            'https://ik.imagekit.io/muuqkim6d/cricapp/articles/ind_vs_sl_cover_drive_1796360635919_DWDHTpU1ls.jpg',
+        ];
+        $idx = abs(crc32($matchId . '_' . $phase . '_' . $matchName)) % count($covers);
+
+        return [
+            'content' => $content,
+            'excerpt' => $excerpt,
+            'image' => $covers[$idx],
+        ];
+    }
+
+    protected function describeVenueConditions(string $venue, string $matchType): string
+    {
+        $v = strtolower($venue);
+        if (str_contains($v, 'perth') || str_contains($v, 'gqeberha') || str_contains($v, 'durban') || str_contains($v, 'cape town') || str_contains($v, 'lord') || str_contains($v, 'melbourne')) {
+            return "Conditions at **{$venue}** traditionally offer extra carry, bounce, and early seam movement for fast bowlers, especially with the new ball. Once batters survive the opening spell, true pace onto the bat allows fluent strokeplay across the square.";
+        }
+        if (str_contains($v, 'kathmandu') || str_contains($v, 'mulpani') || str_contains($v, 'gelephu') || str_contains($v, 'mumbai') || str_contains($v, 'wankhede') || str_contains($v, 'dubai') || str_contains($v, 'sharjah')) {
+            return "The surface at **{$venue}** generally favors stroke-makers once set, while wrist-spinners and variations into the pitch come into play through the middle overs. Evening dew or breeze can make chasing a preferred option after winning the toss.";
+        }
+        return "At **{$venue}**, early moisture and overhead conditions can assist seamers in the opening overs before the track settles into a competitive {$matchType} batting surface where spin and cutters play a key role later on.";
+    }
+
+    /**
+     * Send rate-limited Toss, Innings Break, and Final Result alerts to Telegram (0 extra DB queries).
+     */
+    public function broadcastLiveMilestoneAlerts(array $matches, int $maxPerCycle = 2): int
+    {
+        if (!$this->telegramConfigured()) {
+            return 0;
+        }
+
+        $sent = 0;
+        foreach ($matches as $match) {
+            if ($sent >= $maxPerCycle) {
+                break;
+            }
+
+            $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+            $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
+            $rawStatus = trim((string) ($match['status'] ?? ''));
+            $status = strtolower($rawStatus);
+            if ($matchId === '' || $rawStatus === '') {
+                continue;
+            }
+
+            $milestone = null;
+            $label = '';
+            if (!empty($match['matchEnded']) || str_contains($status, ' won by ') || str_contains($status, 'match tied') || str_contains($status, 'match drawn')) {
+                $milestone = 'result';
+                $label = '🏆 FINAL RESULT';
+            } elseif (str_contains($status, 'innings break') || str_contains($status, 'tea break') || str_contains($status, 'lunch') || str_contains($status, 'stumps')) {
+                $milestone = 'break';
+                $label = '⏸️ MATCH BREAK UPDATE';
+            } elseif (str_contains($status, 'opt to') || str_contains($status, 'elected to') || str_contains($status, 'chose to')) {
+                $milestone = 'toss';
+                $label = '🪙 TOSS UPDATE';
+            }
+
+            if (!$milestone) {
+                continue;
+            }
+
+            $cacheKey = "tg_milestone_{$matchId}_{$milestone}";
+            if (Cache::has($cacheKey)) {
+                continue;
+            }
+
+            $series = trim((string) ($match['series'] ?? 'Cricket'));
+            $matchUrl = url('/live-scores/' . $matchId);
+            $html = "<b>{$label}: " . e($matchName) . "</b>\n"
+                . "<i>" . e($series) . "</i>\n\n"
+                . "📌 " . e($rawStatus) . "\n\n"
+                . "🔴 Live Scorecard &amp; Commentary: {$matchUrl}";
+
+            $res = $this->broadcastToTelegram($html);
+            if (!empty($res['ok'])) {
+                Cache::put($cacheKey, true, now()->addHours(18));
+                $sent++;
+            }
+        }
+
+        return $sent;
     }
 
     /**

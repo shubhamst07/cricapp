@@ -62,6 +62,9 @@ class LiveScoreController extends Controller
             try {
                 $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 120, function () {
                     return \App\Models\Article::published()
+                        ->where(function ($q) {
+                            $q->whereNull('author_name')->orWhere('author_name', '!=', 'CricApp Desk');
+                        })
                         ->select(['id', 'title', 'slug', 'category', 'excerpt', 'featured_image', 'author_name', 'reading_time', 'published_at', 'is_featured'])
                         ->latest('published_at')
                         ->take(3)
