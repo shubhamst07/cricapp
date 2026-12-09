@@ -329,16 +329,30 @@ class GrowthAgentService
                 return null;
             }
             $url = url('/articles/' . $article->slug);
-            $pingOk = $this->indexNow->pingUrls([$url, url('/sitemap.xml')]);
+            try {
+                $pingOk = $this->indexNow->pingUrls([$url, url('/sitemap.xml')]);
+            } catch (\Throwable $e) {
+                Log::warning('GrowthAgent IndexNow ping failed: ' . $e->getMessage());
+            }
             if ($broadcast) {
-                $broadcastResult = $this->broadcastArticle($article);
+                try {
+                    $broadcastResult = $this->broadcastArticle($article);
+                } catch (\Throwable $e) {
+                    Log::warning('GrowthAgent broadcast failed: ' . $e->getMessage());
+                    $broadcastResult = ['error' => $e->getMessage()];
+                }
             }
         }
 
         $reelResult = null;
         if ($doReel) {
-            $reelSource = $article ?: $this->buildEphemeralMatchArticle($match, $phase);
-            $reelResult = $this->serverReel->generateAndPublishForArticle($reelSource, 4);
+            try {
+                $reelSource = $article ?: $this->buildEphemeralMatchArticle($match, $phase);
+                $reelResult = $this->serverReel->generateAndPublishForArticle($reelSource, 4);
+            } catch (\Throwable $e) {
+                Log::warning('GrowthAgent auto-reel failed: ' . $e->getMessage());
+                $reelResult = ['ok' => false, 'reason' => $e->getMessage()];
+            }
         }
 
         return [

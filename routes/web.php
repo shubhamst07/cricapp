@@ -253,19 +253,28 @@ Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Req
         return response()->json(['ok' => false, 'message' => 'Unauthorized cron token.'], 403);
     }
 
-    $results = $agent->runMatchCycle(
-        broadcast: true,
-        limit: 2,
-        userId: null,
-        autoReel: (bool) config('services.growth_agent.auto_reel', false),
-        strictPreMatch: true
-    );
+    try {
+        $results = $agent->runMatchCycle(
+            broadcast: true,
+            limit: 2,
+            userId: null,
+            autoReel: (bool) config('services.growth_agent.auto_reel', false),
+            strictPreMatch: true
+        );
 
-    return response()->json([
-        'ok' => true,
-        'processed' => count($results),
-        'items' => $results,
-    ]);
+        return response()->json([
+            'ok' => true,
+            'processed' => count($results),
+            'items' => $results,
+        ]);
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Growth cron error: ' . $e->getMessage());
+        return response()->json([
+            'ok' => false,
+            'message' => $e->getMessage(),
+            'file' => basename($e->getFile()) . ':' . $e->getLine(),
+        ], 500);
+    }
 })->name('growth.cron');
 
 require __DIR__.'/auth.php';
