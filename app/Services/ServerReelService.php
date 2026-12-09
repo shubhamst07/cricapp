@@ -105,6 +105,19 @@ class ServerReelService
                 }
             }
 
+            if (!$results['ok'] && empty($results['reason'])) {
+                $errParts = [];
+                if (!empty($results['youtube']['message'])) {
+                    $errParts[] = 'YT: ' . $results['youtube']['message'];
+                }
+                if (!empty($results['instagram']['message'])) {
+                    $errParts[] = 'IG: ' . $results['instagram']['message'];
+                }
+                if (!empty($errParts)) {
+                    $results['reason'] = implode(' | ', $errParts);
+                }
+            }
+
             if ($results['ok']) {
                 Cache::put($dailyKey, $todayCount + 1, now()->endOfDay());
             }
@@ -172,14 +185,14 @@ class ServerReelService
             return false;
         }
 
-        // Low-RAM 720x1280 portrait render with smooth zoompan for Render 512MB container safety
-        $vf = 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,zoompan=z=\'min(zoom+0.0007,1.12)\':d=1:x=\'iw/2-(iw/zoom/2)\':y=\'ih/2-(ih/zoom/2)\':s=720x1280:fps=24,format=yuv420p';
-        $res = Process::timeout(90)->run([
+        // Ultra-fast low-RAM 720x1280 portrait render (2fps stillimage) for Render 512MB / 0.1 CPU safety
+        $vf = 'scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,format=yuv420p';
+        $res = Process::timeout(60)->run([
             $ffmpeg, '-y',
-            '-loop', '1', '-i', $imgPath,
+            '-loop', '1', '-r', '2', '-i', $imgPath,
             '-i', $mp3Path,
             '-vf', $vf,
-            '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '28', '-threads', '1',
+            '-c:v', 'libx264', '-preset', 'ultrafast', '-tune', 'stillimage', '-crf', '28', '-threads', '1',
             '-c:a', 'aac', '-b:a', '96k',
             '-movflags', '+faststart',
             '-shortest',
