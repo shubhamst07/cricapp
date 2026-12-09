@@ -149,6 +149,34 @@ class GrowthAgentService
     }
 
     /**
+     * Describe what the next automated cron run will do for a given match.
+     */
+    public function describeMatchScheduleStatus(array $match): array
+    {
+        $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+        $isLive = !empty($match['matchStarted']) && empty($match['matchEnded']);
+        $isEnded = !empty($match['matchEnded']);
+        $phase = $isEnded ? 'report' : ($isLive ? 'live' : 'preview');
+        $alreadyGenerated = $matchId !== '' && Cache::has("growth_agent_match_{$matchId}_{$phase}");
+        $mins = $this->minutesUntilStart($match);
+
+        if ($alreadyGenerated) {
+            return ['badge' => '✅ Already Generated (' . $phase . ')', 'tone' => 'emerald', 'will_run_next' => false];
+        }
+        if (!$isLive && !$isEnded && $mins !== null && $mins >= 10 && $mins <= 95) {
+            return ['badge' => '🔥 Next Cron Target (Article + Reel • ' . (int) round($mins) . 'm)', 'tone' => 'amber', 'will_run_next' => true];
+        }
+        if ($isLive) {
+            return ['badge' => '⚡ Live Target (Article)', 'tone' => 'rose', 'will_run_next' => true];
+        }
+        if ($isEnded) {
+            return ['badge' => '📝 Result Report Target', 'tone' => 'slate', 'will_run_next' => true];
+        }
+        $waitLabel = ($mins !== null && $mins > 95) ? ('Starts in ' . (int) round($mins) . 'm — waits for 95m window') : 'Waiting for start time';
+        return ['badge' => '⏳ ' . $waitLabel, 'tone' => 'slate', 'will_run_next' => false];
+    }
+
+    /**
      * Generate & optionally broadcast SEO articles (and optional auto-reel) for target matches.
      */
     public function runMatchCycle(

@@ -29,6 +29,10 @@
                         <input type="checkbox" name="broadcast" value="1" class="rounded text-emerald-500 bg-slate-950 border-white/20">
                         <span>Auto-Broadcast</span>
                     </label>
+                    <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-300 px-2.5 py-2 rounded-xl bg-slate-900 border border-white/10 cursor-pointer">
+                        <input type="checkbox" name="auto_reel" value="1" class="rounded text-amber-500 bg-slate-950 border-white/20">
+                        <span>Auto-Reel (YT/IG)</span>
+                    </label>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow-lg transition cursor-pointer">
                         ⚡ Scan &amp; Generate Now
                     </button>
@@ -71,9 +75,9 @@
                 </div>
             </div>
             <div class="p-4 rounded-2xl bg-slate-900/90 border border-white/10">
-                <div class="text-[11px] font-bold uppercase text-slate-400">30-Min Cron</div>
+                <div class="text-[11px] font-bold uppercase text-slate-400">Cron &amp; Auto-Reel</div>
                 <div class="text-sm font-black {{ $autoEnabled ? 'text-emerald-400' : 'text-slate-400' }} mt-1">
-                    {{ $autoEnabled ? '🟢 Enabled (GROWTH_AGENT_ENABLED=true)' : '⏸️ Manual Mode (Set GROWTH_AGENT_ENABLED=true)' }}
+                    {{ $autoEnabled ? '🟢 Cron Active' : '⏸️ Manual Mode' }} {{ !empty($autoReelEnabled) ? '• 🎬 Auto-Reel ON' : '' }}
                 </div>
             </div>
         </div>
@@ -91,6 +95,9 @@
                                 <div class="text-xs font-black text-white truncate">{{ $m['name'] ?? 'Cricket Match' }}</div>
                                 <div class="text-[11px] text-slate-400 truncate">{{ $m['series'] ?? '' }} • {{ $m['venue'] ?? '' }}</div>
                                 <div class="text-[11px] font-semibold text-amber-300 mt-0.5 truncate">{{ $m['status'] ?? '' }}</div>
+                                @if(!empty($m['agent_schedule']['badge']))
+                                    <div class="text-[10px] font-bold text-emerald-300 mt-1 truncate">{{ $m['agent_schedule']['badge'] }}</div>
+                                @endif
                             </div>
                             <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase {{ !empty($m['matchStarted']) && empty($m['matchEnded']) ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300' }}">
                                 {{ !empty($m['matchEnded']) ? 'Result' : (!empty($m['matchStarted']) ? 'LIVE' : 'Upcoming') }}
