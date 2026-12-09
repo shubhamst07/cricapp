@@ -36,21 +36,27 @@ class ArticleController extends Controller
         $page = max(1, (int) $request->input('page', 1));
 
         try {
+            $regularOnly = function ($q) {
+                $q->whereNull('author_name')->orWhere('author_name', '!=', 'CricApp Desk');
+            };
+
             if ($isDefaultBrowse) {
-                $bundle = Cache::remember("articles_index_page_{$page}", 120, function () use ($indexColumns, $request) {
+                $bundle = Cache::remember("articles_index_v2_page_{$page}", 120, function () use ($indexColumns, $regularOnly) {
                     $feat = Article::published()
+                        ->where($regularOnly)
                         ->select($indexColumns)
                         ->where('is_featured', true)
                         ->latest('published_at')
                         ->first();
                     if (!$feat) {
                         $feat = Article::published()
+                            ->where($regularOnly)
                             ->select($indexColumns)
                             ->latest('published_at')
                             ->first();
                     }
 
-                    $listQuery = Article::published()->select($indexColumns)->latest('published_at');
+                    $listQuery = Article::published()->where($regularOnly)->select($indexColumns)->latest('published_at');
                     if ($feat) {
                         $listQuery->where('id', '!=', $feat->id);
                     }
@@ -68,8 +74,13 @@ class ArticleController extends Controller
             } else {
                 $query = Article::published()->select($indexColumns)->latest('published_at');
 
-                if (!empty($category) && strtolower($category) !== 'all') {
-                    $query->where('category', $category);
+                if ($category === 'Match Previews') {
+                    $query->where('author_name', 'CricApp Desk');
+                } else {
+                    $query->where($regularOnly);
+                    if (!empty($category) && strtolower($category) !== 'all') {
+                        $query->where('category', $category);
+                    }
                 }
 
                 if (!empty($search)) {
@@ -89,6 +100,7 @@ class ArticleController extends Controller
         }
 
         $categories = [
+            'Match Previews',
             'Match Report',
             'Tournament News',
             'Cricket Tips',
@@ -167,6 +179,7 @@ class ArticleController extends Controller
         $this->ensureDatabaseReady();
 
         $categories = [
+            'Match Previews',
             'Match Report',
             'Tournament News',
             'Cricket Tips',
@@ -303,6 +316,7 @@ class ArticleController extends Controller
         $this->authorizeAdmin();
 
         $categories = [
+            'Match Previews',
             'Match Report',
             'Tournament News',
             'Cricket Tips',
