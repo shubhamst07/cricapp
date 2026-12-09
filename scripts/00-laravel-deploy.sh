@@ -29,15 +29,15 @@ echo "Seeding starter articles and admin users if needed..."
 php artisan db:seed --class="Database\\Seeders\\DatabaseSeeder" --database=pgsql --force 2>&1 || true
 php artisan db:seed --class="Database\\Seeders\\DatabaseSeeder" --database=sqlite --force 2>&1 || true
 
-echo "Ensuring full Hindi and Hinglish translations for all articles..."
-php artisan articles:fix-translations 2>&1 || true
-
 chmod -R 777 /var/www/html/database /var/www/html/storage /var/www/html/bootstrap/cache 2>/dev/null || true
 
 echo "Caching configuration and routes..."
 php artisan config:cache || true
 php artisan route:cache || true
 php artisan view:cache || true
+
+echo "Scheduling Hindi and Hinglish article translations in background..."
+nohup sh -c 'sleep 10 && php /var/www/html/artisan articles:fix-translations' </dev/null >/var/www/html/storage/logs/translations.log 2>&1 &
 
 echo "Starting Cricbuzz Live Score Engine on port 6020..."
 nohup sh -c 'cd /var/www/html/score-engine && exec python3 -m uvicorn app:app --host 127.0.0.1 --port 6020 --workers 1' </dev/null >/var/www/html/storage/logs/score-engine.log 2>&1 &
