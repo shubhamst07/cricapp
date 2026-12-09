@@ -15,8 +15,52 @@ class GrowthAgentService
     public function __construct(
         protected CricketDataService $cricketData,
         protected ArticleGeneratorService $articleGen,
-        protected IndexNowService $indexNow
+        protected IndexNowService $indexNow,
+        protected ServerReelService $serverReel
     ) {
+    }
+
+    /**
+     * Allow only International, Major T20 Leagues (IPL/WPL/ILT20/BBL/SA20/PSL/ICC),
+     * and Domestic Knockouts (Final, Semi-Final, Qualifier, Eliminator).
+     */
+    public function isHighValueMatch(array $match): bool
+    {
+        $text = strtolower(trim(
+            ($match['name'] ?? '') . ' ' .
+            ($match['series'] ?? '') . ' ' .
+            ($match['matchType'] ?? '')
+        ));
+
+        if ($text === '') {
+            return false;
+        }
+
+        return (bool) preg_match(
+            '/\b(india|ind|australia|aus|england|eng|south africa|sa|new zealand|nz|pakistan|pak|sri lanka|sl|west indies|wi|bangladesh|ban|afghanistan|afg|ipl|indian premier league|wpl|ilt20|bbl|big bash|sa20|psl|cpl|the hundred|mlc|icc|world cup|champions trophy|wtc|t20i|odi|test|final|semi[- ]final|qualifier|eliminator)\b/i',
+            $text
+        );
+    }
+
+    /**
+     * Minutes remaining until match starts (negative if already started), or null if unknown.
+     */
+    public function minutesUntilStart(array $match): ?float
+    {
+        $raw = $match['startDateMs'] ?? $match['dateTimeGMT'] ?? $match['date'] ?? null;
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        try {
+            $start = is_numeric($raw)
+                ? Carbon::createFromTimestampMs((int) $raw, 'UTC')
+                : Carbon::parse((string) $raw, 'UTC');
+
+            return (float) now('UTC')->diffInMinutes($start, false);
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
@@ -74,23 +118,27 @@ class GrowthAgentService
             }
             $id = (string) ($match['id'] ?? $match['match_id'] ?? '');
             $name = trim((string) ($match['name'] ?? ''));
-            if ($id === '' || $name === '' || isset($merged[$id])) {
+            if ($id === '' || $name === '' || isset($merged[$id]) || !$this->isHighValueMatch($match)) {
                 continue;
             }
             $merged[$id] = $match;
         }
 
-        // Prioritize live/international/major league matches
+        // Prioritize pre-match (15-95m window), live, and India/IPL fixtures
         $list = array_values($merged);
         usort($list, function (array $a, array $b) {
-            $score = static function (array $m): int {
+            $score = function (array $m): int {
                 $s = 0;
+                $mins = $this->minutesUntilStart($m);
+                if ($mins !== null && $mins >= 15 && $mins <= 95) {
+                    $s += 75;
+                }
                 if (!empty($m['matchStarted']) && empty($m['matchEnded'])) {
                     $s += 50;
                 }
                 $text = strtolower((string) (($m['name'] ?? '') . ' ' . ($m['series'] ?? '') . ' ' . ($m['matchType'] ?? '')));
-                if (preg_match('/\b(india|ind|australia|aus|england|eng|ipl|world cup|wtc|sri lanka|pakistan|new zealand|south africa)\b/', $text)) {
-                    $s += 30;
+                if (preg_match('/\b(india|ind|ipl|world cup|champions trophy|wtc|final)\b/', $text)) {
+                    $s += 35;
                 }
                 return $s;
             };
@@ -101,11 +149,16 @@ class GrowthAgentService
     }
 
     /**
-     * Generate & optionally broadcast SEO articles for live/upcoming matches.
+     * Generate & optionally broadcast SEO articles (and optional auto-reel) for target matches.
      */
-    public function runMatchCycle(bool $broadcast = false, int $limit = 2, ?int $userId = null): array
-    {
-        $matches = $this->discoverTargetMatches($limit * 3);
+    public function runMatchCycle(
+        bool $broadcast = false,
+        int $limit = 2,
+        ?int $userId = null,
+        bool $autoReel = false,
+        bool $strictPreMatch = false
+    ): array {
+        $matches = $this->discoverTargetMatches($limit * 4);
         $processed = [];
 
         foreach ($matches as $match) {
@@ -114,9 +167,18 @@ class GrowthAgentService
             }
 
             $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
-            $phase = !empty($match['matchEnded'])
-                ? 'report'
-                : (!empty($match['matchStarted']) ? 'live' : 'preview');
+            $isLive = !empty($match['matchStarted']) && empty($match['matchEnded']);
+            $isEnded = !empty($match['matchEnded']);
+            $mins = $this->minutesUntilStart($match);
+
+            // In automated cron mode, trigger previews ~30-90m before start (or active live/ended matches)
+            if ($strictPreMatch && !$isLive && !$isEnded) {
+                if ($mins === null || $mins < 10 || $mins > 95) {
+                    continue;
+                }
+            }
+
+            $phase = $isEnded ? 'report' : ($isLive ? 'live' : 'preview');
 
             $dedupeKey = "growth_agent_match_{$matchId}_{$phase}";
             if (Cache::has($dedupeKey)) {
@@ -138,6 +200,11 @@ class GrowthAgentService
                 $broadcastResult = $this->broadcastArticle($article);
             }
 
+            $reelResult = null;
+            if ($autoReel && $phase === 'preview') {
+                $reelResult = $this->serverReel->generateAndPublishForArticle($article, 2);
+            }
+
             $processed[] = [
                 'match_id' => $matchId,
                 'match_name' => $match['name'] ?? 'Match',
@@ -147,6 +214,7 @@ class GrowthAgentService
                 'url' => $url,
                 'indexnow' => $pingOk,
                 'broadcast' => $broadcastResult,
+                'auto_reel' => $reelResult,
             ];
         }
 

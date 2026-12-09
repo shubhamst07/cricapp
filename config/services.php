@@ -98,6 +98,8 @@ return [
 
     'growth_agent' => [
         'enabled' => env('GROWTH_AGENT_ENABLED', false),
+        'auto_reel' => env('GROWTH_AUTO_REEL', false),
+        'cron_secret' => env('GROWTH_CRON_SECRET'),
     ],
 
 ];

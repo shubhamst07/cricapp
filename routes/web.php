@@ -244,4 +244,26 @@ Route::middleware('auth')->group(function () {
     Route::post('/admin/growth-agent/broadcast/{article}', [GrowthAgentController::class, 'broadcastArticle'])->name('growth.broadcast');
 });
 
+Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Request $request, \App\Services\GrowthAgentService $agent) {
+    $expected = trim((string) config('services.growth_agent.cron_secret', ''));
+    $provided = trim((string) ($request->query('token') ?: $request->header('X-Growth-Token', '')));
+    if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
+        return response()->json(['ok' => false, 'message' => 'Unauthorized cron token.'], 403);
+    }
+
+    $results = $agent->runMatchCycle(
+        broadcast: true,
+        limit: 2,
+        userId: null,
+        autoReel: (bool) config('services.growth_agent.auto_reel', false),
+        strictPreMatch: true
+    );
+
+    return response()->json([
+        'ok' => true,
+        'processed' => count($results),
+        'items' => $results,
+    ]);
+})->name('growth.cron');
+
 require __DIR__.'/auth.php';
