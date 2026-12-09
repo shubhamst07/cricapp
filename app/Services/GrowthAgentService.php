@@ -252,9 +252,10 @@ class GrowthAgentService
             $isEnded = !empty($match['matchEnded']);
             $mins = $this->minutesUntilStart($match);
 
-            // In automated cron mode, trigger previews ~30-90m before start (or active live/ended matches)
-            if ($strictPreMatch && !$isLive && !$isEnded) {
-                if ($mins === null || $mins < 10 || $mins > 95) {
+            // In automated cron mode, ONLY generate Pre-Match Previews (10-95m before start).
+            // Live/Ended matches receive Scoreboard/Toss/Wicket/Break/Result alerts on Telegram instead.
+            if ($strictPreMatch) {
+                if ($isLive || $isEnded || $mins === null || $mins < 10 || $mins > 95) {
                     continue;
                 }
             }
@@ -559,9 +560,9 @@ class GrowthAgentService
     }
 
     /**
-     * Send rate-limited Toss, Innings Break, and Final Result alerts to Telegram (0 extra DB queries).
+     * Send rate-limited Toss, Wicket/Scoreboard, Innings Break, and Final Result alerts to Telegram (0 extra DB queries).
      */
-    public function broadcastLiveMilestoneAlerts(array $matches, int $maxPerCycle = 2): int
+    public function broadcastLiveMilestoneAlerts(array $matches, int $maxPerCycle = 3): int
     {
         if (!$this->telegramConfigured()) {
             return 0;
@@ -581,38 +582,65 @@ class GrowthAgentService
                 continue;
             }
 
+            $isLive = !empty($match['matchStarted']) && empty($match['matchEnded']);
+            $scoreLines = [];
+            $totalWkts = 0;
+            if (!empty($match['score']) && is_array($match['score'])) {
+                foreach ($match['score'] as $sc) {
+                    $inn = trim((string) ($sc['inning'] ?? 'Innings'));
+                    $r = (int) ($sc['r'] ?? 0);
+                    $w = (int) ($sc['w'] ?? 0);
+                    $o = $sc['o'] ?? 0;
+                    $totalWkts += $w;
+                    $scoreLines[] = "🏏 <b>" . e($inn) . ":</b> {$r}/{$w} ({$o} ov)";
+                }
+            }
+
+            $wktCacheKey = "tg_last_wkts_{$matchId}";
+            $prevWkts = Cache::get($wktCacheKey);
+
             $milestone = null;
             $label = '';
+            $dedupeKey = null;
+
             if (!empty($match['matchEnded']) || str_contains($status, ' won by ') || str_contains($status, 'match tied') || str_contains($status, 'match drawn')) {
                 $milestone = 'result';
                 $label = '🏆 FINAL RESULT';
+                $dedupeKey = "tg_milestone_{$matchId}_result";
             } elseif (str_contains($status, 'innings break') || str_contains($status, 'tea break') || str_contains($status, 'lunch') || str_contains($status, 'stumps')) {
                 $milestone = 'break';
-                $label = '⏸️ MATCH BREAK UPDATE';
+                $label = '⏸️ INNINGS / BREAK UPDATE';
+                $dedupeKey = "tg_milestone_{$matchId}_break_" . md5($rawStatus);
             } elseif (str_contains($status, 'opt to') || str_contains($status, 'elected to') || str_contains($status, 'chose to')) {
                 $milestone = 'toss';
                 $label = '🪙 TOSS UPDATE';
+                $dedupeKey = "tg_milestone_{$matchId}_toss";
+            } elseif ($isLive && $prevWkts !== null && $totalWkts > (int) $prevWkts) {
+                $milestone = 'wicket';
+                $label = '☝️ WICKET &amp; LIVE SCOREBOARD';
+                $dedupeKey = "tg_milestone_{$matchId}_wkt_{$totalWkts}";
             }
 
-            if (!$milestone) {
-                continue;
+            if ($isLive && $totalWkts >= 0) {
+                Cache::put($wktCacheKey, $totalWkts, now()->addHours(18));
             }
 
-            $cacheKey = "tg_milestone_{$matchId}_{$milestone}";
-            if (Cache::has($cacheKey)) {
+            if (!$milestone || !$dedupeKey || Cache::has($dedupeKey)) {
                 continue;
             }
 
             $series = trim((string) ($match['series'] ?? 'Cricket'));
             $matchUrl = url('/live-scores/' . $matchId);
+            $scoreBlock = !empty($scoreLines) ? ("\n" . implode("\n", $scoreLines) . "\n") : '';
             $html = "<b>{$label}: " . e($matchName) . "</b>\n"
-                . "<i>" . e($series) . "</i>\n\n"
+                . "<i>" . e($series) . "</i>\n"
+                . $scoreBlock . "\n"
                 . "📌 " . e($rawStatus) . "\n\n"
                 . "🔴 Live Scorecard &amp; Commentary: {$matchUrl}";
 
             $res = $this->broadcastToTelegram($html);
             if (!empty($res['ok'])) {
-                Cache::put($cacheKey, true, now()->addHours(18));
+                Cache::put($dedupeKey, true, now()->addHours(18));
                 $sent++;
             }
         }
