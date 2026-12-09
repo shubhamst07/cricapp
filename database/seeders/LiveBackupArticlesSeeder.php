@@ -613,6 +613,50 @@ Stay tuned to [CricApp Cricket News & Articles](https://www.cricapp.in/articles)
               'reading_time' => 6,
               'published_at' => Carbon::create(2026, 12, 9, 4, 30, 0, 'UTC'),
             ],
+            [
+              'title' => '7 Days to IPL 2027 Goa Auction (Dec 16): 5 Biggest Bidding Wars & Team Purse Power Rankings',
+              'slug' => '7-days-to-ipl-2027-goa-auction-dec-16-5-biggest-bidding-wars-team-purse-power-rankings',
+              'category' => 'Tournament News',
+              'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+              'category_hinglish' => 'Tournament & IPL News',
+              'excerpt' => 'With just one week left until the IPL 2027 mini-auction in Goa on December 16, 282 players are chasing 88 slots. Here is where the biggest bidding wars will erupt and which franchises hold the strongest purse advantage.',
+              'content' => 'With the **IPL 2027 trade window wrapping up on December 9**, the countdown to the **December 16 mini-auction in Goa** has officially entered its final seven days. Across 10 franchises, **282 shortlisted players** are competing for **88 remaining squad slots**, setting up one of the fiercest tactical auctions in recent memory.
+
+### 1. The Purse Power Equation Heading Into Goa
+Unlike mega-auctions, mini-auctions reward teams with deep cash reserves targeting scarce skill sets—specifically **quality Indian fast bowlers, death-over specialists, and explosive pace-bowling all-rounders**.
+
+- **High-Purse Spoilers (LSG — ₹47.45 Cr & KKR):** With massive financial cushion left, **Lucknow Super Giants** and **Kolkata Knight Riders** can easily outbid rivals for ₹2 crore marquee stars without breaking their squad balance.
+- **Targeted Rebuilders (MI — ₹30.25 Cr | 9 Slots):** Mumbai Indians have nine gaps to plug, meaning smart value buys and [uncapped Indian options like Ishant Sharma and Nitish Rana](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) will be crucial alongside one marquee overseas strike bowler.
+- **Tight-Budget Tacticians (PBKS — ₹18.60 Cr | 6 Slots):** After landing **Hardik Pandya** in an ₹18 crore trade under captain **Shreyas Iyer** and coach Ricky Ponting, Punjab Kings suffered a late jolt with **Marco Jansen\'s IPL retirement at age 26**—forcing PBKS to hunt smartly for a tall pace all-rounder within a tighter budget.
+
+### 2. Five Areas Where ₹10+ Crore Bidding Wars Will Erupt
+1. **Overseas Pace-Bowling All-Rounders:** Always the scarcest category in mini-auctions; teams like PBKS, MI, and LSG all need balance at No. 6–7.
+2. **Express Death-Over Quicks:** Bowlers who consistently nail yorkers at 140+ kmph in overs 17–20 regularly cross the ₹12 crore mark in Goa-style mini-auctions.
+3. **Indian Top-Order Powerplay Hitters:** Uncapped domestic stars coming off strong Syed Mushtaq Ali Trophy runs often trigger multi-team bidding wars.
+4. **Wrist-Spinners Who Turn It Both Ways:** Middle-over wicket-takers remain worth their weight in gold on flat Indian decks.
+5. **Experienced Indian Backups:** Veteran seamers and finishers entering the [282-player Goa shortlist](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks) at lower base prices give contenders cheap insurance.
+
+### 3. What Happens Next Before December 16?
+Expect franchise scouting rooms to finalize their Plan A and Plan B targets over the next five days. Follow live squad trackers, auction updates, and ball-by-ball match coverage anytime on [CricApp Live Scores](/live-scores).
+
+### Frequently Asked Questions (FAQ)
+
+**Q1: When and where is the IPL 2027 mini-auction taking place?**
+The IPL 2027 mini-auction will be held in **Goa on December 16, 2026**.
+
+**Q2: How many players are shortlisted for the IPL 2027 Goa Auction?**
+A total of **282 players** are shortlisted to fill **88 available slots** across all 10 franchises.
+
+**Q3: Which team has the biggest purse advantage before the Goa auction?**
+Franchises like **Lucknow Super Giants (₹47.45 crore)** enter Goa with the strongest financial flexibility to dominate marquee bidding wars.',
+              'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+              'author_name' => 'Shubham Thakur',
+              'tags' => 'IPL 2027, IPL Auction Goa, Cricket News, Hardik Pandya, LSG Purse, CricApp',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 5,
+              'published_at' => Carbon::create(2026, 12, 9, 10, 45, 0, 'UTC'),
+            ],
         ];
 
         foreach ($articles as $data) {

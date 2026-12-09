@@ -377,6 +377,25 @@
                         @endif
 
                         <div id="reel-social-results" class="hidden space-y-1.5 text-xs"></div>
+
+                        <!-- Upload & Publish Pre-Made Reel (MP4/MOV/WebM) -->
+                        <div class="pt-3 mt-2 border-t border-white/10 space-y-2">
+                            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                                📤 Or Upload Existing Reel Video (MP4 / MOV / WebM)
+                            </div>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                                <input type="file" id="direct-reel-file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
+                                       class="flex-1 text-[11px] text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 bg-slate-900 border border-white/10 rounded-xl p-1 cursor-pointer">
+                                <button type="button" id="btn-upload-direct-reel"
+                                        @disabled(!$igConnected && !$ytConnected)
+                                        class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-[11px] font-black uppercase tracking-wider transition cursor-pointer shrink-0">
+                                    📤 Upload &amp; Post
+                                </button>
+                            </div>
+                            <p class="text-[10px] text-slate-400">
+                                Pehle se bani hui reel upload karein (max 60MB) — upar wale Caption, YT Privacy aur selected platforms par seedha post hogi.
+                            </p>
+                        </div>
                     </div>
 
                     <!-- Status Notification -->
@@ -400,4 +419,78 @@
         </div>
     </div>
 </div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const uploadBtn = document.getElementById('btn-upload-direct-reel');
+    const fileInput = document.getElementById('direct-reel-file');
+    const resultsBox = document.getElementById('reel-social-results');
+    if (!uploadBtn || !fileInput || !resultsBox) return;
+
+    uploadBtn.addEventListener('click', async () => {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+            resultsBox.classList.remove('hidden');
+            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Pehle koi MP4 / MOV / WebM video file select karein.</div>';
+            return;
+        }
+
+        const platforms = [];
+        if (document.getElementById('pub-check-instagram')?.checked) platforms.push('instagram');
+        if (document.getElementById('pub-check-youtube')?.checked) platforms.push('youtube');
+        if (platforms.length === 0) {
+            resultsBox.classList.remove('hidden');
+            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Instagram Reels ya YouTube Shorts mein se kam se kam ek select karein.</div>';
+            return;
+        }
+
+        const caption = document.getElementById('reel-social-caption')?.value || '';
+        const privacy = document.getElementById('pub-youtube-privacy')?.value || 'public';
+        const title = (caption.split('\n')[0] || file.name.replace(/\.[^.]+$/, '') || 'CricApp Cricket Reel').slice(0, 100);
+
+        const fd = new FormData();
+        fd.append('_token', '{{ csrf_token() }}');
+        fd.append('video', file);
+        platforms.forEach((p) => fd.append('platforms[]', p));
+        fd.append('title', title);
+        fd.append('caption', caption);
+        fd.append('privacy', privacy);
+
+        const origText = uploadBtn.textContent;
+        uploadBtn.disabled = true;
+        uploadBtn.textContent = '⏳ Uploading...';
+        resultsBox.classList.remove('hidden');
+        resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-200 font-bold">⏳ Video upload & publish ho rahi hai, 15–45 sec wait karein...</div>';
+
+        try {
+            const resp = await fetch('{{ route("reels.publish") }}', {
+                method: 'POST',
+                headers: { 'Accept': 'application/json' },
+                body: fd,
+            });
+            const data = await resp.json().catch(() => ({}));
+            const rows = [];
+            if (data.results) {
+                for (const [plat, info] of Object.entries(data.results)) {
+                    if (info && info.ok) {
+                        const link = info.url ? ` — <a href="${info.url}" target="_blank" class="underline text-emerald-200">View Post ↗</a>` : '';
+                        rows.push(`<div class="p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold">✅ ${plat.toUpperCase()} published!${link}</div>`);
+                    } else {
+                        rows.push(`<div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold">❌ ${plat.toUpperCase()}: ${(info && info.message) || 'Failed'}</div>`);
+                    }
+                }
+            }
+            if (!rows.length) {
+                rows.push(`<div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold">❌ ${data.message || 'Upload failed.'}</div>`);
+            }
+            resultsBox.innerHTML = rows.join('');
+        } catch (err) {
+            resultsBox.innerHTML = `<div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-300 font-bold">❌ Network error: ${err.message}</div>`;
+        } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = origText;
+        }
+    });
+});
+</script>
 @endsection

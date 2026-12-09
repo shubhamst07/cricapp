@@ -79,15 +79,17 @@ class ServerReelService
             $results = ['ok' => false, 'youtube' => null, 'instagram' => null];
             if ($ytConn) {
                 try {
-                    $results['youtube'] = $this->socialPublish->publishYouTubeShort(
+                    $ytRes = $this->socialPublish->publishYouTubeShort(
                         $mp4Path,
                         $title . ' #Shorts',
                         $caption,
                         ['Cricket', 'LiveCricket', 'CricApp', 'Shorts'],
                         'public'
                     );
-                    if (!empty($results['youtube']['ok'])) {
+                    $results['youtube'] = $ytRes;
+                    if (!empty($ytRes['ok']) || ($ytRes['status'] ?? '') === 'published' || !empty($ytRes['id'])) {
                         $results['ok'] = true;
+                        $results['url'] = $ytRes['url'] ?? null;
                     }
                 } catch (\Throwable $e) {
                     $results['youtube'] = ['ok' => false, 'message' => $e->getMessage()];
@@ -96,8 +98,9 @@ class ServerReelService
 
             if ($igConn) {
                 try {
-                    $results['instagram'] = $this->socialPublish->publishInstagramReel($mp4Path, $caption);
-                    if (!empty($results['instagram']['ok'])) {
+                    $igRes = $this->socialPublish->publishInstagramReel($mp4Path, $caption);
+                    $results['instagram'] = $igRes;
+                    if (!empty($igRes['ok']) || ($igRes['status'] ?? '') === 'published' || !empty($igRes['id'])) {
                         $results['ok'] = true;
                     }
                 } catch (\Throwable $e) {
