@@ -42,7 +42,7 @@ class ServerReelService
         }
 
         try {
-            $project = $this->scriptService->buildFromArticle($article, 'hindi_viral', 'hi-IN-MadhurNeural');
+            $project = $this->scriptService->buildFromArticle($article, 0, 'hi-IN-MadhurNeural');
             $slides = array_slice($project['slides'] ?? [], 0, 4);
             $lines = [];
             foreach ($slides as $s) {
