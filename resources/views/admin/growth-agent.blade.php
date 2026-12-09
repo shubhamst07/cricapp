@@ -90,18 +90,64 @@
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     @foreach($matches as $m)
-                        <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 flex items-center justify-between gap-3">
-                            <div class="min-w-0">
-                                <div class="text-xs font-black text-white truncate">{{ $m['name'] ?? 'Cricket Match' }}</div>
-                                <div class="text-[11px] text-slate-400 truncate">{{ $m['series'] ?? '' }} • {{ $m['venue'] ?? '' }}</div>
-                                <div class="text-[11px] font-semibold text-amber-300 mt-0.5 truncate">{{ $m['status'] ?? '' }}</div>
-                                @if(!empty($m['agent_schedule']['badge']))
-                                    <div class="text-[10px] font-bold text-emerald-300 mt-1 truncate">{{ $m['agent_schedule']['badge'] }}</div>
-                                @endif
+                        @php($mId = (string) ($m['id'] ?? $m['match_id'] ?? ''))
+                        @php($mMode = $m['agent_schedule']['mode'] ?? 'auto')
+                        <div class="p-3.5 rounded-2xl bg-slate-950/80 border border-white/10 space-y-2.5">
+                            <div class="flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-xs font-black text-white truncate">{{ $m['name'] ?? 'Cricket Match' }}</div>
+                                    <div class="text-[11px] text-slate-400 truncate">{{ $m['series'] ?? '' }} • {{ $m['venue'] ?? '' }}</div>
+                                    <div class="text-[11px] font-semibold text-amber-300 mt-0.5 truncate">{{ $m['status'] ?? '' }}</div>
+                                    @if(!empty($m['agent_schedule']['badge']))
+                                        <div class="text-[10px] font-bold text-emerald-300 mt-1 truncate">{{ $m['agent_schedule']['badge'] }}</div>
+                                    @endif
+                                </div>
+                                <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase {{ !empty($m['matchStarted']) && empty($m['matchEnded']) ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300' }}">
+                                    {{ !empty($m['matchEnded']) ? 'Result' : (!empty($m['matchStarted']) ? 'LIVE' : 'Upcoming') }}
+                                </span>
                             </div>
-                            <span class="shrink-0 px-2.5 py-1 rounded-full text-[10px] font-black uppercase {{ !empty($m['matchStarted']) && empty($m['matchEnded']) ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40' : 'bg-slate-800 text-slate-300' }}">
-                                {{ !empty($m['matchEnded']) ? 'Result' : (!empty($m['matchStarted']) ? 'LIVE' : 'Upcoming') }}
-                            </span>
+
+                            @if($mId !== '')
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/5">
+                                    <form method="POST" action="{{ route('growth.match.mode') }}" class="flex items-center gap-1.5">
+                                        @csrf
+                                        <input type="hidden" name="match_id" value="{{ $mId }}">
+                                        <span class="text-[10px] text-slate-400 font-bold">Cron:</span>
+                                        <select name="mode" onchange="this.form.submit()" class="bg-slate-900 border border-white/15 rounded-lg px-2 py-1 text-[10px] font-bold text-slate-200 cursor-pointer">
+                                            <option value="auto" {{ $mMode === 'auto' ? 'selected' : '' }}>Auto (Article+Reel)</option>
+                                            <option value="article_only" {{ $mMode === 'article_only' ? 'selected' : '' }}>Article Only</option>
+                                            <option value="reel_only" {{ $mMode === 'reel_only' ? 'selected' : '' }}>Reel Only</option>
+                                            <option value="skip" {{ $mMode === 'skip' ? 'selected' : '' }}>Skip</option>
+                                        </select>
+                                    </form>
+                                    <div class="flex items-center gap-1.5">
+                                        <form method="POST" action="{{ route('growth.match.run') }}">
+                                            @csrf
+                                            <input type="hidden" name="match_id" value="{{ $mId }}">
+                                            <input type="hidden" name="action" value="article_only">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-300 text-[10px] font-bold cursor-pointer" title="Generate & Broadcast Article Only">
+                                                📝 Article
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('growth.match.run') }}">
+                                            @csrf
+                                            <input type="hidden" name="match_id" value="{{ $mId }}">
+                                            <input type="hidden" name="action" value="reel_only">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-[10px] font-bold cursor-pointer" title="Generate & Upload Reel Only (no article)">
+                                                🎬 Reel
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ route('growth.match.run') }}">
+                                            @csrf
+                                            <input type="hidden" name="match_id" value="{{ $mId }}">
+                                            <input type="hidden" name="action" value="both">
+                                            <button type="submit" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/40 text-indigo-300 text-[10px] font-bold cursor-pointer" title="Generate Article + Reel Now">
+                                                ⚡ Both
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endforeach
                 </div>

@@ -149,31 +149,71 @@ class GrowthAgentService
     }
 
     /**
+     * Get/Set per-match automation mode in Cache (zero DB queries): auto | article_only | reel_only | skip
+     */
+    public function getMatchMode(string $matchId): string
+    {
+        if ($matchId === '') {
+            return 'auto';
+        }
+        $mode = (string) Cache::get("growth_match_mode_{$matchId}", 'auto');
+        return in_array($mode, ['auto', 'article_only', 'reel_only', 'skip'], true) ? $mode : 'auto';
+    }
+
+    public function setMatchMode(string $matchId, string $mode): void
+    {
+        if ($matchId === '') {
+            return;
+        }
+        $clean = in_array($mode, ['auto', 'article_only', 'reel_only', 'skip'], true) ? $mode : 'auto';
+        if ($clean === 'auto') {
+            Cache::forget("growth_match_mode_{$matchId}");
+        } else {
+            Cache::put("growth_match_mode_{$matchId}", $clean, now()->addHours(48));
+        }
+    }
+
+    /**
      * Describe what the next automated cron run will do for a given match.
      */
     public function describeMatchScheduleStatus(array $match): array
     {
         $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+        $mode = $this->getMatchMode($matchId);
         $isLive = !empty($match['matchStarted']) && empty($match['matchEnded']);
         $isEnded = !empty($match['matchEnded']);
         $phase = $isEnded ? 'report' : ($isLive ? 'live' : 'preview');
         $alreadyGenerated = $matchId !== '' && Cache::has("growth_agent_match_{$matchId}_{$phase}");
         $mins = $this->minutesUntilStart($match);
 
-        if ($alreadyGenerated) {
-            return ['badge' => '✅ Already Generated (' . $phase . ')', 'tone' => 'emerald', 'will_run_next' => false];
+        if ($mode === 'skip') {
+            return ['badge' => '⏭️ Skipped by Admin', 'tone' => 'slate', 'will_run_next' => false, 'mode' => $mode];
         }
+        if ($alreadyGenerated) {
+            return ['badge' => '✅ Already Generated (' . $phase . ')', 'tone' => 'emerald', 'will_run_next' => false, 'mode' => $mode];
+        }
+
+        $modeTag = match ($mode) {
+            'article_only' => 'Article Only',
+            'reel_only' => 'Reel Only',
+            default => 'Article + Reel',
+        };
+
         if (!$isLive && !$isEnded && $mins !== null && $mins >= 10 && $mins <= 95) {
-            return ['badge' => '🔥 Next Cron Target (Article + Reel • ' . (int) round($mins) . 'm)', 'tone' => 'amber', 'will_run_next' => true];
+            return ['badge' => "🔥 Next Cron Target ({$modeTag} • " . (int) round($mins) . 'm)', 'tone' => 'amber', 'will_run_next' => true, 'mode' => $mode];
         }
         if ($isLive) {
-            return ['badge' => '⚡ Live Target (Article)', 'tone' => 'rose', 'will_run_next' => true];
+            $liveLabel = $mode === 'reel_only' ? 'Reel Only' : 'Article';
+            return ['badge' => "⚡ Live Target ({$liveLabel})", 'tone' => 'rose', 'will_run_next' => true, 'mode' => $mode];
         }
         if ($isEnded) {
-            return ['badge' => '📝 Result Report Target', 'tone' => 'slate', 'will_run_next' => true];
+            return ['badge' => '📝 Result Report Target', 'tone' => 'slate', 'will_run_next' => true, 'mode' => $mode];
         }
         $waitLabel = ($mins !== null && $mins > 95) ? ('Starts in ' . (int) round($mins) . 'm — waits for 95m window') : 'Waiting for start time';
-        return ['badge' => '⏳ ' . $waitLabel, 'tone' => 'slate', 'will_run_next' => false];
+        if ($mode !== 'auto') {
+            $waitLabel .= " ({$modeTag})";
+        }
+        return ['badge' => '⏳ ' . $waitLabel, 'tone' => 'slate', 'will_run_next' => false, 'mode' => $mode];
     }
 
     /**
@@ -195,6 +235,11 @@ class GrowthAgentService
             }
 
             $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+            $mode = $this->getMatchMode($matchId);
+            if ($mode === 'skip') {
+                continue;
+            }
+
             $isLive = !empty($match['matchStarted']) && empty($match['matchEnded']);
             $isEnded = !empty($match['matchEnded']);
             $mins = $this->minutesUntilStart($match);
@@ -213,40 +258,120 @@ class GrowthAgentService
                 continue;
             }
 
-            $article = $this->generateMatchArticle($match, $phase, $userId);
-            if (!$article) {
-                continue;
+            $doArticle = $mode !== 'reel_only';
+            $doReel = match ($mode) {
+                'article_only' => false,
+                'reel_only' => true,
+                default => ($autoReel && $phase === 'preview'),
+            };
+
+            $result = $this->executeMatchAction($match, $phase, $doArticle, $doReel, $broadcast, $userId);
+            if ($result) {
+                Cache::put($dedupeKey, $result['article_id'] ?: ('reel_' . now()->timestamp), now()->addHours(18));
+                $processed[] = $result;
             }
-
-            Cache::put($dedupeKey, $article->id, now()->addHours(18));
-
-            $url = url('/articles/' . $article->slug);
-            $pingOk = $this->indexNow->pingUrls([$url, url('/sitemap.xml')]);
-
-            $broadcastResult = ['telegram' => null, 'facebook' => null];
-            if ($broadcast) {
-                $broadcastResult = $this->broadcastArticle($article);
-            }
-
-            $reelResult = null;
-            if ($autoReel && $phase === 'preview') {
-                $reelResult = $this->serverReel->generateAndPublishForArticle($article, 2);
-            }
-
-            $processed[] = [
-                'match_id' => $matchId,
-                'match_name' => $match['name'] ?? 'Match',
-                'phase' => $phase,
-                'article_id' => $article->id,
-                'slug' => $article->slug,
-                'url' => $url,
-                'indexnow' => $pingOk,
-                'broadcast' => $broadcastResult,
-                'auto_reel' => $reelResult,
-            ];
         }
 
         return $processed;
+    }
+
+    /**
+     * Manually trigger Article Only, Reel Only, or Both for a single match ID.
+     */
+    public function runSingleMatch(string $matchId, string $action = 'both', bool $broadcast = true, ?int $userId = null): array
+    {
+        $matches = $this->discoverTargetMatches(24);
+        $target = null;
+        foreach ($matches as $m) {
+            if ((string) ($m['id'] ?? $m['match_id'] ?? '') === $matchId) {
+                $target = $m;
+                break;
+            }
+        }
+
+        if (!$target) {
+            return ['ok' => false, 'message' => 'Match not found in current feed.'];
+        }
+
+        $isLive = !empty($target['matchStarted']) && empty($target['matchEnded']);
+        $isEnded = !empty($target['matchEnded']);
+        $phase = $isEnded ? 'report' : ($isLive ? 'live' : 'preview');
+
+        $doArticle = in_array($action, ['article_only', 'both'], true);
+        $doReel = in_array($action, ['reel_only', 'both'], true);
+
+        $res = $this->executeMatchAction($target, $phase, $doArticle, $doReel, $broadcast, $userId);
+        if (!$res) {
+            return ['ok' => false, 'message' => 'Could not execute action for this match.'];
+        }
+
+        Cache::put("growth_agent_match_{$matchId}_{$phase}", $res['article_id'] ?: ('reel_' . now()->timestamp), now()->addHours(18));
+        return ['ok' => true, 'item' => $res];
+    }
+
+    protected function executeMatchAction(
+        array $match,
+        string $phase,
+        bool $doArticle,
+        bool $doReel,
+        bool $broadcast,
+        ?int $userId
+    ): ?array {
+        $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
+        $article = null;
+        $url = url('/live-scores');
+        $pingOk = false;
+        $broadcastResult = ['telegram' => null, 'facebook' => null];
+
+        if ($doArticle) {
+            $article = $this->generateMatchArticle($match, $phase, $userId);
+            if (!$article) {
+                return null;
+            }
+            $url = url('/articles/' . $article->slug);
+            $pingOk = $this->indexNow->pingUrls([$url, url('/sitemap.xml')]);
+            if ($broadcast) {
+                $broadcastResult = $this->broadcastArticle($article);
+            }
+        }
+
+        $reelResult = null;
+        if ($doReel) {
+            $reelSource = $article ?: $this->buildEphemeralMatchArticle($match, $phase);
+            $reelResult = $this->serverReel->generateAndPublishForArticle($reelSource, 4);
+        }
+
+        return [
+            'match_id' => $matchId,
+            'match_name' => $match['name'] ?? 'Match',
+            'phase' => $phase,
+            'article_id' => $article?->id,
+            'slug' => $article?->slug,
+            'url' => $url,
+            'indexnow' => $pingOk,
+            'broadcast' => $broadcastResult,
+            'auto_reel' => $reelResult,
+        ];
+    }
+
+    /**
+     * Build an unsaved in-memory Article object for Reel-Only generation (zero DB writes).
+     */
+    protected function buildEphemeralMatchArticle(array $match, string $phase): Article
+    {
+        $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
+        $series = trim((string) ($match['series'] ?? 'Cricket'));
+        $venue = trim((string) ($match['venue'] ?? 'Stadium'));
+        $status = trim((string) ($match['status'] ?? 'Match update'));
+
+        return new Article([
+            'title' => "{$matchName} ({$series}) — {$phase} & Pitch Report",
+            'slug' => Str::slug($matchName . '-' . $phase),
+            'category' => 'Tournament News',
+            'excerpt' => "{$matchName} at {$venue}. {$status}. Follow live scores on CricApp.in.",
+            'content' => "{$matchName} in {$series} at {$venue}. Status: {$status}. Check live scores and match preview on CricApp.in.",
+            'featured_image' => 'https://ik.imagekit.io/muuqkim6d/cricapp/articles/ind_vs_sl_cover_drive_1796360635919_DWDHTpU1ls.jpg',
+        ]);
     }
 
     /**
@@ -317,6 +442,7 @@ class GrowthAgentService
         ]);
 
         Cache::forget('home_top_articles');
+        Cache::forget('match_preview_articles_map_v1');
 
         return $article;
     }

@@ -241,6 +241,8 @@ Route::middleware('auth')->group(function () {
     // CricApp Auto-Growth Agent Dashboard
     Route::get('/admin/growth-agent', [GrowthAgentController::class, 'index'])->name('growth.index');
     Route::post('/admin/growth-agent/run', [GrowthAgentController::class, 'runNow'])->name('growth.run');
+    Route::post('/admin/growth-agent/match-mode', [GrowthAgentController::class, 'setMatchMode'])->name('growth.match.mode');
+    Route::post('/admin/growth-agent/match-run', [GrowthAgentController::class, 'runMatchAction'])->name('growth.match.run');
     Route::post('/admin/growth-agent/broadcast/{article}', [GrowthAgentController::class, 'broadcastArticle'])->name('growth.broadcast');
 });
 

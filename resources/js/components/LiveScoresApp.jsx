@@ -3034,6 +3034,17 @@ function MatchCard({ match, type, onSelectSeries, onQuickScorecard, onOpenPoints
                 </a>
 
                 <div className="flex items-center gap-3">
+                    {match.preview_url ? (
+                        <a
+                            href={match.preview_url}
+                            onClick={(e) => e.stopPropagation()}
+                            className="text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 transition-colors font-extrabold"
+                            title="Read Match Preview & Pitch Report"
+                        >
+                            PREVIEW
+                        </a>
+                    ) : null}
+
                     {match.is_local && match.stream_url ? (
                         <a
                             href={`/matches/${match.local_id || (match.id ? String(match.id).replace('local_', '') : '')}/broadcast`}

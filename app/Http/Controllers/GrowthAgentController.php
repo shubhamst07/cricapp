@@ -106,4 +106,59 @@ class GrowthAgentController extends Controller
             ->route('growth.index')
             ->with('agent_status', "Broadcast result for \"{$article->title}\": {$summary}");
     }
+
+    public function setMatchMode(Request $request, GrowthAgentService $agent): RedirectResponse
+    {
+        $this->authorizeAdmin();
+
+        $matchId = trim((string) $request->input('match_id', ''));
+        $mode = trim((string) $request->input('mode', 'auto'));
+        if ($matchId !== '') {
+            $agent->setMatchMode($matchId, $mode);
+        }
+
+        $label = match ($mode) {
+            'article_only' => 'Article Only 📝',
+            'reel_only' => 'Reel Only 🎬',
+            'skip' => 'Skipped ⏭️',
+            default => 'Auto (Article + Reel) ⚡',
+        };
+
+        return redirect()
+            ->route('growth.index')
+            ->with('agent_status', "Match cron preference updated to: {$label}");
+    }
+
+    public function runMatchAction(Request $request, GrowthAgentService $agent): RedirectResponse
+    {
+        $this->authorizeAdmin();
+
+        $matchId = trim((string) $request->input('match_id', ''));
+        $action = trim((string) $request->input('action', 'both'));
+        if (!in_array($action, ['article_only', 'reel_only', 'both'], true)) {
+            $action = 'both';
+        }
+
+        $res = $agent->runSingleMatch($matchId, $action, true, Auth::id());
+        if (empty($res['ok'])) {
+            return redirect()
+                ->route('growth.index')
+                ->with('agent_status', '⚠️ ' . ($res['message'] ?? 'Match action failed.'));
+        }
+
+        $item = $res['item'];
+        $parts = [];
+        if (!empty($item['article_id'])) {
+            $parts[] = 'Article ✅';
+        }
+        if (!empty($item['auto_reel'])) {
+            $parts[] = !empty($item['auto_reel']['ok'])
+                ? 'Reel ✅'
+                : ('Reel ⚠️ ' . ($item['auto_reel']['reason'] ?? 'skipped'));
+        }
+
+        return redirect()
+            ->route('growth.index')
+            ->with('agent_status', "{$item['match_name']}: " . implode(' | ', $parts));
+    }
 }

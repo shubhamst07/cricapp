@@ -45,9 +45,9 @@ class LiveScoreController extends Controller
                 }
             }
 
-            $live = collect($bundle['live'] ?? []);
-            $scheduled = collect($bundle['scheduled'] ?? []);
-            $completed = collect($bundle['completed'] ?? []);
+            $live = $this->attachMatchPreviewUrls(collect($bundle['live'] ?? []));
+            $scheduled = $this->attachMatchPreviewUrls(collect($bundle['scheduled'] ?? []));
+            $completed = $this->attachMatchPreviewUrls(collect($bundle['completed'] ?? []));
             $matches = is_array($bundle['matches'] ?? null) ? $bundle['matches'] : (isset($bundle['all']) && is_array($bundle['all']) ? $bundle['all'] : []);
 
             $cacheTtl = $cricket->getCacheTtl();
@@ -306,5 +306,65 @@ class LiveScoreController extends Controller
         $seriesName = $request->query('series_name');
         $data = $cricket->getSeriesSchedule($seriesId, $seriesName);
         return response()->json($data);
+    }
+
+    /**
+     * Attach matching preview article URLs to match cards using a single 5-minute cached query.
+     */
+    protected function attachMatchPreviewUrls(\Illuminate\Support\Collection $items): \Illuminate\Support\Collection
+    {
+        if ($items->isEmpty()) {
+            return $items;
+        }
+
+        $articles = [];
+        try {
+            $articles = \Illuminate\Support\Facades\Cache::remember('match_preview_articles_map_v1', 300, function () {
+                return \App\Models\Article::published()
+                    ->select(['slug', 'title'])
+                    ->latest('published_at')
+                    ->take(25)
+                    ->get()
+                    ->map(fn ($a) => [
+                        'slug' => (string) $a->slug,
+                        'haystack' => strtolower($a->title . ' ' . str_replace('-', ' ', (string) $a->slug)),
+                    ])
+                    ->all();
+            });
+        } catch (\Throwable $e) {
+            return $items;
+        }
+
+        if (empty($articles)) {
+            return $items;
+        }
+
+        return $items->map(function ($item) use ($articles) {
+            $m = is_array($item) ? $item : (array) $item;
+            $name = trim((string) ($m['name'] ?? ''));
+            $teams = preg_split('/\s+vs\.?\s+/i', $name) ?: [];
+            $t1 = strtolower(trim((string) ($teams[0] ?? ($m['t1'] ?? ''))));
+            $t2 = strtolower(trim((string) ($teams[1] ?? ($m['t2'] ?? ''))));
+
+            if ($t1 !== '' && $t2 !== '') {
+                $t1Clean = preg_replace('/\b(women|men|u19|a|xi)\b/i', '', $t1);
+                $t2Clean = preg_replace('/\b(women|men|u19|a|xi)\b/i', '', $t2);
+                $k1 = trim(preg_replace('/\s+/', ' ', $t1Clean ?: $t1));
+                $k2 = trim(preg_replace('/\s+/', ' ', $t2Clean ?: $t2));
+
+                foreach ($articles as $art) {
+                    $hay = $art['haystack'];
+                    if (
+                        ($t1 !== '' && str_contains($hay, $t1) && str_contains($hay, $t2)) ||
+                        ($k1 !== '' && $k2 !== '' && strlen($k1) >= 3 && strlen($k2) >= 3 && str_contains($hay, $k1) && str_contains($hay, $k2))
+                    ) {
+                        $m['preview_url'] = '/articles/' . $art['slug'];
+                        break;
+                    }
+                }
+            }
+
+            return is_array($item) ? $m : (object) $m;
+        });
     }
 }
