@@ -399,25 +399,24 @@ class GrowthAgentService
         $status = trim((string) ($match['status'] ?? 'Match scheduled'));
         $matchType = strtoupper(trim((string) ($match['matchType'] ?? 'T20')));
 
-        $prompt = match ($phase) {
-            'report' => "Write an 800-word AdSense-safe cricket match report for {$matchName} ({$series}) played at {$venue}. Final status: {$status}. Include key turning points, tactical takeaways, internal links to /live-scores and /articles, and a 3-question FAQ.",
-            'live' => "Write an 800-word AdSense-safe live cricket match update & tactical breakdown for {$matchName} ({$series}) at {$venue}. Current status: {$status}. Include pitch behavior, key battles, internal links to /live-scores and /articles, and a 3-question FAQ.",
-            default => "Write an 800-word AdSense-safe pre-match preview, pitch report, and key players guide for {$matchName} ({$series}, {$matchType}) at {$venue}. Status: {$status}. Include probable team balance, venue conditions, internal links to /live-scores and /articles, and a 3-question FAQ.",
+        $cleanTopic = match ($phase) {
+            'report' => "{$matchName} Match Report, Turning Points & Analysis ({$series})",
+            'live' => "{$matchName} Live Match Update, Pitch Report & Key Battles ({$series})",
+            default => "{$matchName} Preview, Pitch Report & Live Score Guide ({$series})",
         };
 
         $category = $phase === 'report' ? 'Match Report' : 'Tournament News';
-        $generated = $this->articleGen->generate($prompt, $category, 'Analytical & Engaging');
+        $generated = $this->articleGen->generate($cleanTopic, $category, 'Analytical & Engaging');
 
         $title = trim((string) ($generated['title'] ?? ''));
-        if ($title === '') {
-            $title = $phase === 'report'
-                ? "{$matchName} Match Report & Key Turning Points ({$series})"
-                : "{$matchName} Preview, Pitch Report & Live Score Guide ({$series})";
+        if ($title === '' || stripos($title, 'write an ') === 0 || mb_strlen($title) > 190) {
+            $title = $cleanTopic;
         }
+        $title = Str::limit($title, 220, '');
 
-        $baseSlug = Str::slug($title);
+        $baseSlug = rtrim(Str::limit(Str::slug($title), 160, ''), '-');
         if ($baseSlug === '') {
-            $baseSlug = Str::slug($matchName . '-' . $phase . '-' . now()->format('Y-m-d'));
+            $baseSlug = rtrim(Str::limit(Str::slug($matchName . '-' . $phase . '-' . now()->format('Y-m-d')), 160, ''), '-');
         }
         $slug = $baseSlug;
         $counter = 1;
@@ -434,8 +433,9 @@ class GrowthAgentService
         if ($excerpt === '') {
             $excerpt = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($content))), 160);
         }
+        $excerpt = Str::limit($excerpt, 240, '');
 
-        $tags = trim((string) ($generated['tags'] ?? "{$matchName}, {$series}, {$matchType}, Live Cricket Score, CricApp"));
+        $tags = Str::limit(trim((string) ($generated['tags'] ?? "{$matchName}, {$series}, {$matchType}, Live Cricket Score, CricApp")), 240, '');
 
         $article = Article::create([
             'user_id' => $userId,
