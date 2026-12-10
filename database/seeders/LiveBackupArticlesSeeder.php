@@ -657,6 +657,72 @@ Franchises like **Lucknow Super Giants (₹47.45 crore)** enter Goa with the str
               'reading_time' => 5,
               'published_at' => Carbon::create(2026, 12, 9, 10, 45, 0, 'UTC'),
             ],
+            [
+              'title' => 'IPL 2027 Trade Window Closed? Complete Trade Summary, BCCI Rules & 6 Days to Goa Auction',
+              'title_hi' => 'IPL 2027 ट्रेड विंडो बंद? अंतिम तिथि, ट्रेड नियमों और 16 दिसंबर गोवा ऑक्शन का पूरा अपडेट',
+              'title_hinglish' => 'IPL 2027 Trade Window Closed? Final Date, Trade Rules & 16 Dec Goa Auction Update',
+              'slug' => 'ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction',
+              'category' => 'Tournament News',
+              'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+              'category_hinglish' => 'Tournament & IPL News',
+              'excerpt' => 'Is the IPL 2027 trade window closed after the December 9 last date? Check the final trade status, BCCI freeze rules, Yashasvi Jaiswal & Hardik Pandya updates, and what happens next before the Dec 16 Goa auction.',
+              'excerpt_hi' => 'क्या 9 दिसंबर की अंतिम तिथि के बाद IPL 2027 ट्रेड विंडो बंद हो गई है? जानिए BCCI के नियम, हार्दिक पांड्या ट्रेड, और 16 दिसंबर गोवा ऑक्शन से पहले का पूरा प्लान।',
+              'excerpt_hinglish' => 'Kya 9 December ki last date ke baad IPL 2027 trade window close ho gayi hai? Jaaniye BCCI freeze rules, Hardik Pandya trade aur 16 Dec Goa auction ka poora breakdown.',
+              'content' => 'With the **IPL 2027 trade window last date (December 9, 2026)** now behind us, fans across India are asking one big question: **is the IPL 2027 trade window closed**, and can franchises still swap players before the **December 16 mini-auction in Goa**?
+
+### 1. Is the IPL 2027 Trade Window Closed?
+Under BCCI IPL trading regulations, the pre-auction trading window **officially freezes one week before the auction** so that the **282-player shortlist** and each team\'s **remaining auction purse** stay locked for the bidding room. That means no new last-minute trades can be registered until after the [IPL 2027 Goa Auction on December 16](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks).
+
+### 2. Biggest Confirmed Moves & Deadline-Day Buzz Recap
+- **Confirmed Blockbuster — Hardik Pandya to PBKS & Arshdeep Singh to MI:** The headline move of the window remains **Hardik Pandya** joining **Punjab Kings** at an **₹18 crore** valuation under captain **Shreyas Iyer** and coach Ricky Ponting, while **Arshdeep Singh** moved to **Mumbai Indians**—covered in our [MI & PBKS IPL 2027 trade breakdown](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade).
+- **Yashasvi Jaiswal Deadline Rumors:** Despite heavy deadline chatter linking **Yashasvi Jaiswal** with KKR, MI, and LSG—which we tracked in our [Dec 9 IPL 2027 trade window deadline report](/articles/ipl-2027-trade-window-deadline-dec-9-yashasvi-jaiswal-trade-buzz-kkr-mi-lsg)—marquee Indian openers rarely switch camps without mutual captaincy alignment.
+
+### 3. What Happens in the Final 6 Days Before Goa (Dec 16)?
+All 10 franchises now shift 100% of their focus to the **88 available auction slots** in Goa:
+- **Purse Leaders:** Teams like **LSG (₹47.45 crore)** and **KKR** hold massive leverage in the [₹2 crore marquee player bracket](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots).
+- **Smart Value Targets:** With [uncapped Indian veterans like Ishant Sharma and Nitish Rana](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) in the pool and **Marco Jansen** retired, franchises will prioritize Indian death-bowling depth and pace all-rounders.
+- Follow live match scores, domestic clashes, and daily IPL auction updates anytime on [CricApp Live Scores](/live-scores).
+
+### Frequently Asked Questions (FAQ)
+
+**Q1: What was the IPL 2027 trade window last date?**
+The pre-auction IPL 2027 trade window closed on **December 9, 2026**, seven days before the Goa mini-auction.
+
+**Q2: Can franchises trade players again after the IPL 2027 auction?**
+Yes, under BCCI rules, a short post-auction trading window reopens briefly after the December 16 auction before locking for the season.
+
+**Q3: When is the IPL 2027 mini-auction in Goa?**
+The IPL 2027 mini-auction begins on **December 16, 2026**, in Goa.',
+              'content_hi' => '**IPL 2027 ट्रेड विंडो की अंतिम तिथि (9 दिसंबर 2026)** बीत चुकी है और अब क्रिकेट फैंस के मन में सबसे बड़ा सवाल यही है कि **क्या IPL 2027 ट्रेड विंडो बंद हो गई है** और **16 दिसंबर गोवा ऑक्शन** से पहले क्या कोई और बदलाव हो सकता है?
+
+### 1. क्या IPL 2027 ट्रेड विंडो बंद हो गई है?
+BCCI के नियमों के अनुसार, मिनी-ऑक्शन से ठीक 7 दिन पहले प्री-ऑक्शन ट्रेड विंडो **फ्रीज़ (बंद)** हो जाती है ताकि सभी 10 फ्रेंचाइज़ी का बचा हुआ पर्स और **282 खिलाड़ियों की शॉर्टलिस्ट** तय रहे। अब [16 दिसंबर 2026 को गोवा ऑक्शन](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks) के बाद ही पोस्ट-ऑक्शन विंडो खुलेगी।
+
+### 2. डेडलाइन तक के सबसे बड़े ट्रेड और चर्चा
+- **हार्दिक पांड्या (PBKS) और अर्शदीप सिंह (MI):** इस विंडो का सबसे बड़ा कन्फर्म ट्रेड ₹18 करोड़ में हार्दिक पांड्या का पंजाब किंग्स जाना और अर्शदीप सिंह का मुंबई इंडियंस आना रहा, जिसकी पूरी जानकारी हमारे [MI-PBKS ट्रेड विश्लेषण](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade) में है।
+- **यशस्वी जायसवाल ट्रेड बज़:** [9 दिसंबर ट्रेड डेडलाइन रिपोर्ट](/articles/ipl-2027-trade-window-deadline-dec-9-yashasvi-jaiswal-trade-buzz-kkr-mi-lsg) में KKR, MI और LSG से जुड़ी चर्चाएं रहीं, लेकिन बड़े भारतीय ओपनर्स का ट्रेड बिना आपसी सहमति के नहीं होता।
+
+### 3. गोवा ऑक्शन से पहले आखिरी 6 दिन
+अब सभी टीमें **88 खाली स्लॉट** भरने पर ध्यान देंगी। [सभी 10 टीमों का बचा हुआ पर्स और ₹2 करोड़ मार्की प्लेयर्स](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots) और [अनकैप्ड भारतीय नियम](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) गोवा में बड़ी बोली तय करेंगे। लाइव स्कोर के लिए [CricApp लाइव स्कोर्स](/live-scores) देखें।',
+              'content_hinglish' => '**IPL 2027 trade window ki last date (9 December 2026)** nikal chuki hai aur ab fans pooch rahe hain ki **kya IPL 2027 trade window close ho gayi hai** aur **16 December Goa Auction** se pehle kya hoga?
+
+### 1. Kya IPL 2027 Trade Window Band Ho Gayi Hai?
+BCCI ke rules ke mutabik, mini-auction se 7 din pehle pre-auction trade window **freeze** ho jaati hai taaki **282 players ki shortlist** aur har team ka remaining purse lock rahe. Ab seedha [16 December Goa Auction](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks) mein hi naye players kharide jayenge.
+
+### 2. Confirmed Trades & Deadline Buzz Recap
+- **Hardik Pandya to PBKS & Arshdeep Singh to MI:** Is window ka sabse bada confirmed swap ₹18 crore mein Hardik Pandya (PBKS) aur Arshdeep Singh (MI) ka raha — poori detail [MI & PBKS trade analysis](/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade) mein padhein.
+- **Yashasvi Jaiswal Buzz:** [9 Dec deadline report](/articles/ipl-2027-trade-window-deadline-dec-9-yashasvi-jaiswal-trade-buzz-kkr-mi-lsg) mein KKR, MI aur LSG ke rumors the, par marquee Indian openers bina player consent ke trade nahi hote.
+
+### 3. Goa Auction (Dec 16) ke Aakhri 6 Din
+Ab 10 teams **88 slots** ke liye ladengi — [all 10 teams purse & ₹2 crore marquee list](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots) aur [uncapped Indian veterans](/articles/ishant-sharma-nitish-rana-uncapped-players-ipl-2027-bcci-rule) par sabki nazar rahegi. Live scores [CricApp Live Scores](/live-scores) par dekhein!',
+              'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+              'author_name' => 'Shubham Thakur',
+              'tags' => 'IPL 2027 Trade Window Closed, IPL Trade Window Last Date, IPL 2027 Goa Auction, Hardik Pandya, Yashasvi Jaiswal, CricApp',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 5,
+              'published_at' => Carbon::create(2026, 12, 10, 3, 45, 0, 'UTC'),
+            ],
         ];
 
         foreach ($articles as $data) {

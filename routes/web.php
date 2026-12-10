@@ -258,7 +258,7 @@ Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Req
             broadcast: true,
             limit: 2,
             userId: null,
-            autoReel: (bool) config('services.growth_agent.auto_reel', false),
+            autoReel: false,
             strictPreMatch: true
         );
 
