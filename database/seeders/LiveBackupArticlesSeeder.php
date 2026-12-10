@@ -649,7 +649,7 @@ A total of **282 players** are shortlisted to fill **88 available slots** across
 
 **Q3: Which team has the biggest purse advantage before the Goa auction?**
 Franchises like **Lucknow Super Giants (₹47.45 crore)** enter Goa with the strongest financial flexibility to dominate marquee bidding wars.',
-              'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+              'featured_image' => '/uploads/articles/kl-rahul-sanju-samson-ind-vs-sl-1200x675.jpg',
               'author_name' => 'Shubham Thakur',
               'tags' => 'IPL 2027, IPL Auction Goa, Cricket News, Hardik Pandya, LSG Purse, CricApp',
               'status' => 'published',
@@ -781,7 +781,7 @@ Selectors opted for fresh young wicketkeeping and top-order options like **Prabh
 Sabse bada surprise yeh raha ki **Sanju Samson** ko T20I team se drop kar diya gaya hai. Selectors ne young aggressive options **Prabhsimran Singh** (wicketkeeper) aur [Vaibhav Suryavanshi](/articles/vaibhav-suryavanshi-15-year-old-bihar-cricket-record-books) ko mauka diya hai.
 
 Live scores aur [IPL 2027 Goa Auction updates](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction) dekhte rahein [CricApp Live Scores](/live-scores) par!',
-              'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+              'featured_image' => '/uploads/articles/kl-rahul-sanju-samson-ind-vs-sl-1200x675.jpg',
               'author_name' => 'Shubham Thakur',
               'tags' => 'Shreyas Iyer, KL Rahul, Sanju Samson Dropped, India T20 Squad, Tilak Varma, Vaibhav Sooryavanshi, IND vs SL 2026, CricApp',
               'status' => 'published',
@@ -793,10 +793,14 @@ Live scores aur [IPL 2027 Goa Auction updates](/articles/ipl-2027-trade-window-c
 
         foreach ($articles as $data) {
             $data['user_id'] = $userId;
-            Article::firstOrCreate(
+            $article = Article::firstOrCreate(
                 ['slug' => $data['slug']],
                 $data
             );
+            if ($data['slug'] === 'shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl'
+                && $article->featured_image !== $data['featured_image']) {
+                $article->update(['featured_image' => $data['featured_image']]);
+            }
         }
     }
 }
