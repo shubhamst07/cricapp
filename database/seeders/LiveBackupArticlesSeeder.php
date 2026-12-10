@@ -723,6 +723,72 @@ Ab 10 teams **88 slots** ke liye ladengi — [all 10 teams purse & ₹2 crore ma
               'reading_time' => 5,
               'published_at' => Carbon::create(2026, 12, 10, 3, 45, 0, 'UTC'),
             ],
+            [
+              'title' => 'Shreyas Iyer Replaced by KL Rahul as ODI Vice-Captain, Sanju Samson Dropped from India T20I Squad vs Sri Lanka',
+              'title_hi' => 'श्रेयस अय्यर से छीनी गई ODI उप-कप्तानी, KL राहुल बने उप-कप्तान और संजू सैमसन T20 टीम से बाहर!',
+              'title_hinglish' => 'Shreyas Iyer se Chhini ODI Vice-Captaincy, KL Rahul Bane VC aur Sanju Samson T20 Squad se Bahar!',
+              'slug' => 'shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl',
+              'category' => 'Tournament News',
+              'category_hi' => 'टूर्नामेंट व आईपीएल न्यूज़',
+              'category_hinglish' => 'Tournament & IPL News',
+              'excerpt' => 'BCCI selectors made bold leadership and squad calls for IND vs SL 2026: KL Rahul replaces Shreyas Iyer as ODI vice-captain, while Sanju Samson misses out on the T20I squad as Vaibhav Sooryavanshi and Prabhsimran Singh earn spots.',
+              'excerpt_hi' => 'भारत बनाम श्रीलंका सीरीज़ के लिए BCCI ने लिए बड़े फैसले: ODI में श्रेयस अय्यर की जगह KL राहुल उप-कप्तान बने, वहीं T20 टीम से संजू सैमसन बाहर और वैभव सूर्यवंशी व प्रभसिमरन सिंह को मौका मिला।',
+              'excerpt_hinglish' => 'IND vs SL series ke liye BCCI ne liye bade faisle: ODI mein Shreyas Iyer ki jagah KL Rahul bane vice-captain, aur T20I squad se Sanju Samson bahar, Vaibhav Sooryavanshi & Prabhsimran Singh ko mila mauka.',
+              'content' => 'The BCCI selection committee delivered major talking points in India\'s white-ball squad announcement for the **India vs Sri Lanka 2026 home series**, shaking up both the **ODI leadership group** and the **T20I batting core**.
+
+### 1. KL Rahul Replaces Shreyas Iyer as ODI Vice-Captain
+While **Shreyas Iyer** continues to lead India in the **T20I format** (with **Tilak Varma** as T20I vice-captain), selectors handed the **ODI vice-captaincy to KL Rahul**—moving Shreyas Iyer out of the 50-over leadership role after recent selection debates covered in our [IND vs SL 2026 squad selection breakdown](/articles/ind-vs-sl-2026-squad-selection-today-shubman-gill-captaincy-ishan-kishan-shreyas-iyer-odi-spot-dec-13-series-schedule).
+
+- **Why KL Rahul?** Selectors appear to favor Rahul\'s calm middle-order experience and wicketkeeping flexibility as the primary leadership deputy in 50-over cricket.
+- **What It Means for Shreyas:** Iyer remains the **T20I captain** heading into the Sri Lanka series and also leads PBKS alongside Hardik Pandya ahead of the [IPL 2027 Goa Auction](/articles/ipl-2027-auction-final-list-locked-282-players-shortlisted-for-dec-16-goa-auction-hardik-pandya-under-shreyas-iyer-at-pbks).
+
+### 2. Why Was Sanju Samson Dropped from the T20I Squad?
+In the biggest surprise of the T20I list, **Sanju Samson** was left out despite his explosive pedigree. Instead, selectors backed aggressive young top-order talent:
+- **Vaibhav Sooryavanshi:** Rewarded for fearless powerplay striking—read more about [Vaibhav Suryavanshi\'s meteoric rise](/articles/vaibhav-suryavanshi-15-year-old-bihar-cricket-record-books).
+- **Prabhsimran Singh:** Preferred as the wicketkeeper-batter option to pair with **Tilak Varma** (T20I VC) and **Shreyas Iyer** (T20I Captain).
+
+### 3. Fan Debate & What Comes Next
+Cricket fans are sharply divided on social media—many questioning why Samson was axed ahead of a home series while backing Rahul\'s ODI promotion. Follow the full **IND vs SL** series schedule, live ball-by-ball scorecards, and [IPL 2027 trade & auction updates](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction) on [CricApp Live Scores](/live-scores).
+
+### Frequently Asked Questions (FAQ)
+
+**Q1: Who replaced Shreyas Iyer as India\'s ODI vice-captain?**
+**KL Rahul** replaced Shreyas Iyer as the vice-captain of India\'s ODI squad for the Sri Lanka series, while Iyer remains T20I captain.
+
+**Q2: Who is India\'s T20I vice-captain against Sri Lanka?**
+**Tilak Varma** is serving as the vice-captain of the Indian T20I squad under captain Shreyas Iyer.
+
+**Q3: Why was Sanju Samson left out of the India T20I squad?**
+Selectors opted for fresh young wicketkeeping and top-order options like **Prabhsimran Singh** and **Vaibhav Sooryavanshi** for the Sri Lanka T20Is.',
+              'content_hi' => '**भारत बनाम श्रीलंका 2026** वाइट-बॉल सीरीज़ के लिए BCCI चयनकर्ताओं ने दो बड़े और चौंकाने वाले फैसले लिए हैं—एक तरफ ODI लीडरशिप में बदलाव हुआ है, तो दूसरी तरफ T20I टीम से एक बड़े स्टार की छुट्टी हो गई है।
+
+### 1. श्रेयस अय्यर से छिनी ODI उप-कप्तानी, KL राहुल को मिली जिम्मेदारी
+हालांकि **श्रेयस अय्यर** T20I टीम के **कप्तान** बने हुए हैं (जहाँ **तिलक वर्मा** उप-कप्तान हैं), लेकिन ODI सेटअप में चयनकर्ताओं ने **KL राहुल को नया उप-कप्तान** बनाया है। इससे पहले भी [IND vs SL 2026 स्क्वॉड सिलेक्शन](/articles/ind-vs-sl-2026-squad-selection-today-shubman-gill-captaincy-ishan-kishan-shreyas-iyer-odi-spot-dec-13-series-schedule) को लेकर काफी चर्चा चल रही थी।
+
+### 2. संजू सैमसन T20 टीम से बाहर क्यों हुए?
+सबसे बड़ा झटका **संजू सैमसन** के फैंस को लगा, जिन्हें श्रीलंका के खिलाफ T20I स्क्वॉड से बाहर कर दिया गया है। उनकी जगह युवा और आक्रामक खिलाड़ियों को मौका मिला है:
+- **वैभव सूर्यवंशी:** [15 साल की उम्र में रिकॉर्ड तोड़ने वाले वैभव सूर्यवंशी](/articles/vaibhav-suryavanshi-15-year-old-bihar-cricket-record-books) पर चयनकर्ताओं ने बड़ा भरोसा जताया है।
+- **प्रभसिमरन सिंह:** विकेटकीपर-बल्लेबाज के तौर पर प्रभसिमरन को संजू के ऊपर तरजीह दी गई।
+
+### 3. आगे क्या होगा?
+अब सभी की निगाहें [IPL 2027 गोवा ऑक्शन (16 दिसंबर)](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction) और भारत-श्रीलंका सीरीज़ पर हैं। लाइव स्कोर और हर अपडेट [CricApp लाइव स्कोर्स](/live-scores) पर देखें।',
+              'content_hinglish' => '**IND vs SL 2026** white-ball series ke liye BCCI selectors ne 2 bade faisle liye hain—ODI leadership change aur T20I squad se bada drop!
+
+### 1. KL Rahul Bane ODI Vice-Captain, Shreyas Iyer Hataaye Gaye
+**Shreyas Iyer** abhi bhi **T20I Captain** hain (aur **Tilak Varma** T20I vice-captain hain), lekin ODI mein selectors ne **KL Rahul** ko naya vice-captain banaya hai. Poori squad detail aap hamare [IND vs SL 2026 squad selection article](/articles/ind-vs-sl-2026-squad-selection-today-shubman-gill-captaincy-ishan-kishan-shreyas-iyer-odi-spot-dec-13-series-schedule) mein padh sakte hain.
+
+### 2. Sanju Samson T20I Squad se Bahar Kyu Hue?
+Sabse bada surprise yeh raha ki **Sanju Samson** ko T20I team se drop kar diya gaya hai. Selectors ne young aggressive options **Prabhsimran Singh** (wicketkeeper) aur [Vaibhav Suryavanshi](/articles/vaibhav-suryavanshi-15-year-old-bihar-cricket-record-books) ko mauka diya hai.
+
+Live scores aur [IPL 2027 Goa Auction updates](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction) dekhte rahein [CricApp Live Scores](/live-scores) par!',
+              'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+              'author_name' => 'Shubham Thakur',
+              'tags' => 'Shreyas Iyer, KL Rahul, Sanju Samson Dropped, India T20 Squad, Tilak Varma, Vaibhav Sooryavanshi, IND vs SL 2026, CricApp',
+              'status' => 'published',
+              'is_featured' => true,
+              'reading_time' => 5,
+              'published_at' => Carbon::create(2026, 12, 10, 4, 35, 0, 'UTC'),
+            ],
         ];
 
         foreach ($articles as $data) {
