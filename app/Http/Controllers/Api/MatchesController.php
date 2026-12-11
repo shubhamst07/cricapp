@@ -332,7 +332,7 @@ class MatchesController extends Controller
         return response()->json($scorecard);
     }
 
-    public function commentary(string $matchId, CricketDataService $cricket): JsonResponse
+    public function commentary(string $matchId, Request $request, CricketDataService $cricket): JsonResponse
     {
         try {
             if (CricketMatch::isLocalMatchId($matchId)) {
@@ -353,6 +353,9 @@ class MatchesController extends Controller
         }
 
         $commentary = $cricket->getMatchCommentary($matchId);
+        if (!$request->boolean('history')) {
+            $commentary['data'] = array_slice($commentary['data'] ?? [], 0, 30);
+        }
         return response()->json($commentary);
     }
 

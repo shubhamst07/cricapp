@@ -273,6 +273,17 @@ class LiveScoreController extends Controller
                 $commentary = ['status' => 'success', 'data' => []];
             }
         }
+        $commentary = $cricket->sanitizePublicCommentary(is_array($commentary) ? $commentary : []);
+        $inlineCommentary = $commentary;
+        $inlineCommentary['data'] = array_slice(array_values(array_filter(
+            $commentary['data'] ?? [],
+            fn ($item) => ($item['type'] ?? '') === 'ball'
+        )), 0, 30);
+        $serverCommentary = array_values(array_filter(
+            $commentary['data'] ?? [],
+            fn ($item) => ($item['type'] ?? '') === 'ball'
+        ));
+        $serverCommentary = array_slice($serverCommentary, 0, 15);
 
         if (empty($match['player_of_the_match']) && !empty($scorecard['data']['player_of_the_match'])) {
             $match['player_of_the_match'] = $scorecard['data']['player_of_the_match'];
@@ -292,7 +303,7 @@ class LiveScoreController extends Controller
             }
         }
 
-        return view('live.show', compact('match', 'scorecard', 'commentary', 'forceRefresh'));
+        return view('live.show', compact('match', 'scorecard', 'inlineCommentary', 'serverCommentary', 'forceRefresh'));
     }
 
     public function pointsTable(Request $request, CricketDataService $cricket)

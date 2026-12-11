@@ -170,14 +170,6 @@ class StructuredDataService
             'location' => $location,
             'performer' => $performers,
             'homeTeam' => $performers[0],
-            'offers' => [
-                '@type' => 'Offer',
-                'url' => $url,
-                'price' => '0',
-                'priceCurrency' => 'INR',
-                'availability' => 'https://schema.org/InStock',
-                'validFrom' => $startIso,
-            ],
             'organizer' => [
                 '@type' => 'Organization',
                 'name' => 'CricApp.in',

@@ -104,20 +104,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
     // Ball-by-Ball Live Commentary State
     const [commentaryFilter, setCommentaryFilter] = useState('all'); // 'all', 'boundaries', 'wickets', 'notes'
-    const [commLanguage, setCommLanguage] = useState(() => {
-        try {
-            return localStorage.getItem('comm_language') || 'en';
-        } catch {
-            return 'en';
-        }
-    }); // 'en' (English), 'hi' (Pure Devanagari Hindi), or 'hinglish' (Roman Hindi)
-
-    const handleSetLanguage = (lang) => {
-        setCommLanguage(lang);
-        try {
-            localStorage.setItem('comm_language', lang);
-        } catch {}
-    };
+    const [hasFullCommentary, setHasFullCommentary] = useState(false);
+    const commLanguage = 'en';
     const [selectedCommInning, setSelectedCommInning] = useState('live'); // 'live' or specific inning number/id
     const [selectedOverTab, setSelectedOverTab] = useState('all'); // 'all' or specific over key e.g. '102'
     const [expandedOvers, setExpandedOvers] = useState({}); // { [overKey]: boolean }
@@ -268,17 +256,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         }
     };
 
-    const fetchCommentary = async (isSilent = false) => {
+    const fetchCommentary = async (isSilent = false, history = false) => {
         if (!matchId) return;
         if (!isSilent) setIsCommentaryLoading(true);
         try {
-            const res = await fetch(`/api/matches/${matchId}/commentary`, {
+            const res = await fetch(`/api/matches/${matchId}/commentary${history ? '?history=1' : ''}`, {
                 headers: { 'Accept': 'application/json' }
             });
             if (res.ok) {
                 const json = await res.json();
                 if (json.status === 'success' && Array.isArray(json.data)) {
-                    setRealCommentary(json.data);
+                    if (history) {
+                        setRealCommentary(json.data);
+                        setHasFullCommentary(true);
+                    } else {
+                        setRealCommentary(prev => {
+                            if (!hasFullCommentary) return json.data;
+                            const freshIds = new Set(json.data.map(item => String(item.id || '')));
+                            const olderOrUpdated = prev
+                                .map(item => json.data.find(fresh => String(fresh.id || '') === String(item.id || '')) || item)
+                                .filter(item => !freshIds.has(String(item.id || '')));
+                            return [...json.data, ...olderOrUpdated];
+                        });
+                    }
                     if (json.miniscore) {
                         setMiniscore(json.miniscore);
                     }
@@ -326,23 +326,22 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         }
     };
 
-    // Live Ball-by-Ball Commentary Polling (Every 12 seconds)
+    // Keep the latest 30 deliveries current while the commentary tab is open.
     useEffect(() => {
-        if (matchId && (!realCommentary || realCommentary.length === 0)) {
-            fetchCommentary();
-        }
+        if (!matchId || activeTab !== 'commentary') return;
+        fetchCommentary(true);
 
         const pollTimer = setInterval(() => {
-            fetchCommentary(true);
+            fetchCommentary(true, false);
             const isMatchLive = match?.status === 'live' ||
                 (match?.status_text && (match.status_text.toLowerCase().includes('need') || match.status_text.toLowerCase().includes('batting') || match.status_text.toLowerCase().includes('trail') || match.status_text.toLowerCase().includes('lead') || match.status_text.toLowerCase().includes('progress')));
-            if (isMatchLive || activeTab === 'commentary') {
+            if (isMatchLive) {
                 fetchMatchScore();
             }
         }, 12000);
 
         return () => clearInterval(pollTimer);
-    }, [matchId, match?.status, match?.status_text, activeTab]);
+    }, [matchId, match?.status, match?.status_text, activeTab, hasFullCommentary]);
 
     // On mount or tab switch: fetch scorecard asynchronously so full innings data is always ready
     useEffect(() => {
@@ -682,8 +681,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     title: author,
                     desc: rawContent,
                     rawText: rawContent,
-                    ai_hindi: cp.content_hi || rawContent,
-                    ai_hinglish: cp.content_hn || rawContent,
+                    ai_hindi: rawContent,
+                    ai_hinglish: rawContent,
                     tag: cp.team_tag || 'Live Comm 🎙️',
                     time: cp.created_at ? new Date(cp.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Live',
                     timestamp: new Date(cp.created_at || Date.now()).getTime(),
@@ -696,6 +695,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         // Clean out raw Cricbuzz tokens like $2b, $B0$, or corrupted short notes
         const cleanedReal = (realCommentary || []).filter(item => {
             if (!item) return false;
+            if (String(item.id || '').toLowerCase().includes('synth')) return false;
+            if (!['ball', 'over-separator'].includes(item.type)) return false;
             const desc = String(item.desc || item.rawText || '').trim();
             if (desc === '$2b' || desc.includes('$2b') || /^\$[a-zA-Z0-9]+/.test(desc)) {
                 return false;
@@ -2324,7 +2325,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         commentaryFilter === 'admin_blog' ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
                                     }`}
                                 >
-                                    🎙️ Admin Blog ({fanCommentaryList.length})
+                                    💬 Community Posts ({fanCommentaryList.length})
                                 </button>
                                 <button
                                     type="button"
@@ -2360,10 +2361,21 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         commentaryFilter === 'notes' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-white'
                                     }`}
                                 >
-                                    Speeches & Notes 🎙️ ({allCommentaryList.filter(i => i.type !== 'ball').length})
+                                    Over summaries & community posts ({allCommentaryList.filter(i => i.type !== 'ball').length})
                                 </button>
                             </div>
                         </div>
+
+                        {!hasFullCommentary && (
+                            <button
+                                type="button"
+                                onClick={() => fetchCommentary(false, true)}
+                                disabled={isCommentaryLoading}
+                                className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-slate-300 hover:bg-white/10 disabled:opacity-50"
+                            >
+                                {isCommentaryLoading ? 'Loading commentary history…' : 'Load full commentary history'}
+                            </button>
+                        )}
 
                         {/* Innings Selector & AI Commentary Language Controls */}
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-gradient-to-r from-slate-900 via-black to-slate-900 rounded-2xl border border-white/10 shadow-lg">
@@ -2407,42 +2419,9 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 )}
                             </div>
 
-                            {/* Commentary Language Switcher - 3 distinct language options */}
-                            <div className="flex items-center justify-center sm:justify-start gap-1 p-1 bg-black/60 rounded-xl border border-white/10 shrink-0 w-full sm:w-auto">
-                                <button
-                                    type="button"
-                                    onClick={() => handleSetLanguage('en')}
-                                    className={`flex-1 sm:flex-none px-2.5 py-1 rounded-lg text-xs font-black transition text-center ${
-                                        commLanguage === 'en'
-                                            ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                                            : 'text-slate-400 hover:text-white'
-                                    }`}
-                                >
-                                    English
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleSetLanguage('hi')}
-                                    className={`flex-1 sm:flex-none px-2.5 py-1 rounded-lg text-xs font-black transition flex items-center justify-center gap-1 ${
-                                        commLanguage === 'hi'
-                                            ? 'bg-rose-600 text-white shadow-md shadow-rose-600/30 font-black'
-                                            : 'text-slate-400 hover:text-white'
-                                    }`}
-                                >
-                                    <span>🇮🇳</span> हिंदी
-                                </button>
-                                <button
-                                    type="button"
-                                    onClick={() => handleSetLanguage('hinglish')}
-                                    className={`flex-1 sm:flex-none px-2.5 py-1 rounded-lg text-xs font-black transition text-center ${
-                                        commLanguage === 'hinglish'
-                                            ? 'bg-amber-600 text-white shadow-md shadow-amber-600/30 font-black'
-                                            : 'text-slate-400 hover:text-white'
-                                    }`}
-                                >
-                                    Hinglish
-                                </button>
-                            </div>
+                            <span className="rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-[11px] font-bold text-slate-400">
+                                English · Delivery facts only
+                            </span>
                         </div>
 
                         {/* Over Selector Bar & Group Controls */}

@@ -851,7 +851,7 @@ class CricketDataService
     public function getMatchCommentary(string $matchId): array
     {
         $cacheKey = $this->cacheKey("commentary_{$matchId}");
-        return Cache::remember($cacheKey, 10, function () use ($matchId) {
+        $commentary = Cache::remember($cacheKey, 10, function () use ($matchId) {
             $fresh = null;
 
             // 1. Try local service first
@@ -877,6 +877,72 @@ class CricketDataService
             // 3. Accumulate over-wise data into TiDB / MySQL and persistent storage
             return $this->accumulateAndReturnAllOvers($matchId, $fresh);
         });
+
+        return $this->sanitizePublicCommentary(is_array($commentary) ? $commentary : []);
+    }
+
+    /**
+     * Keep only real delivery metadata for public commentary. Descriptive prose from
+     * external feeds, generated placeholder balls, notes, and unattributed quotes
+     * are intentionally excluded from the public response.
+     */
+    public function sanitizePublicCommentary(array $commentary): array
+    {
+        $items = $commentary['data'] ?? [];
+        if (!is_array($items)) {
+            $items = [];
+        }
+
+        $commentary['data'] = array_values(array_filter(array_map(function ($item) {
+            if (!is_array($item)) {
+                return null;
+            }
+
+            $id = strtolower((string) ($item['id'] ?? ''));
+            $type = (string) ($item['type'] ?? '');
+            if ($id !== '' && str_contains($id, 'synth')) {
+                return null;
+            }
+
+            if ($type === 'over-separator') {
+                $over = trim((string) ($item['over'] ?? ''));
+                $runs = max(0, (int) ($item['overRuns'] ?? 0));
+                $item['title'] = $over !== '' ? "End of {$over}" : 'End of over';
+                $item['desc'] = "{$runs} runs recorded in this over.";
+                unset($item['rawText'], $item['overSummary']);
+            } elseif ($type === 'ball' && isset($item['ballMetric']) && is_numeric($item['ballMetric'])) {
+                $badge = strtoupper(trim((string) ($item['badge'] ?? '0')));
+                $item['desc'] = match ($badge) {
+                    'W' => 'Wicket recorded on this delivery.',
+                    '4' => 'Four runs recorded from this delivery.',
+                    '6' => 'Six runs recorded from this delivery.',
+                    'WD' => 'Wide recorded on this delivery.',
+                    'NB' => 'No ball recorded on this delivery.',
+                    default => is_numeric($badge)
+                        ? ((int) $badge === 1 ? 'One run recorded from this delivery.' : "{$badge} runs recorded from this delivery.")
+                        : 'Delivery recorded.',
+                };
+
+                $bowler = trim((string) ($item['bowler'] ?? ''));
+                $batter = trim((string) ($item['batsman'] ?? ''));
+                $item['title'] = $bowler !== '' && $batter !== ''
+                    ? "{$bowler} to {$batter}"
+                    : 'Ball ' . (string) $item['ballMetric'];
+
+                unset($item['rawText'], $item['ai_hindi'], $item['ai_hinglish'], $item['title_hi'], $item['title_hinglish'], $item['tag_hi'], $item['tag_hinglish'], $item['is_ai']);
+            } else {
+                // Notes and interviews are not sourced/attributed consistently.
+                return null;
+            }
+
+            $allowed = $type === 'ball'
+                ? ['id', 'type', 'inningsId', 'inning', 'over', 'ballMetric', 'badge', 'badgeType', 'title', 'desc', 'batsman', 'bowler', 'tag', 'timestamp', 'time']
+                : ['id', 'type', 'inningsId', 'inning', 'batTeam', 'over', 'overNumber', 'badge', 'badgeType', 'title', 'desc', 'overRuns', 'timestamp', 'time', 'tag'];
+
+            return array_intersect_key($item, array_flip($allowed));
+        }, $items), fn ($item) => is_array($item)));
+
+        return $commentary;
     }
 
     /**
@@ -1052,13 +1118,6 @@ class CricketDataService
             } catch (\Throwable $e) {
                 // Silently continue if database is currently offline
             }
-        }
-
-        // Backfill early overs if missing (e.g. user opened match mid-innings, or server was idle during overs 1-4)
-        $countBeforeBackfill = count($storedOvers);
-        $this->backfillMissingOversFromHighlights($matchId, $storedOvers, $minisInning);
-        if (count($storedOvers) !== $countBeforeBackfill) {
-            $anyChanged = true;
         }
 
         // 2. Persist to storage/app/overs/{matchId}.json only when overs actually changed
@@ -2804,7 +2863,8 @@ class CricketDataService
 
     public function getCachedCommentary(string $matchId): ?array
     {
-        return Cache::get($this->cacheKey("commentary_{$matchId}"));
+        $commentary = Cache::get($this->cacheKey("commentary_{$matchId}"));
+        return is_array($commentary) ? $this->sanitizePublicCommentary($commentary) : null;
     }
 
     public function clearMatchCache(?string $matchId = null): void
