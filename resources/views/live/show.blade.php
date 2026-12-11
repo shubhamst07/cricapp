@@ -102,7 +102,7 @@
                 [
                     '@type' => 'Question',
                     'name' => 'When and where is ' . $teamsName . ' played?',
-                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => trim(($match['venue'] ?? 'Venue TBD') . '. ' . ($seriesName ?: 'Live cricket match') . ' ' . $matchYear . '.'],
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => trim(($match['venue'] ?? 'Venue TBD') . '. ' . ($seriesName ?: 'Live cricket match') . ' ' . $matchYear . '.')],
                 ],
             ],
         ]],
