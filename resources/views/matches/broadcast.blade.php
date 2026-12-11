@@ -54,6 +54,7 @@
     isConnectingAudience: false,
     streamActive: {{ $isCameraLive ? 'true' : 'false' }},
     isBroadcasting: false,
+    isStartingBroadcast: false,
 
     // WebRTC Direct P2P States (Zero-Token Fallback for Phone Camera Broadcast)
     viewerId: 'v_' + Math.random().toString(36).substring(2, 9) + '_' + Date.now().toString(36),
@@ -407,6 +408,8 @@
     async startCamera() {
         try {
             if (this.isBroadcasting) return;
+            if (this.isStartingBroadcast) return;
+            this.isStartingBroadcast = true;
 
             // 1. Try Agora WebRTC Live Broadcast (ONLY if BOTH App ID and Token are configured)
             if (typeof AgoraRTC !== 'undefined' && this.agoraAppId && this.agoraToken) {
@@ -497,6 +500,8 @@
         } catch(err) {
             console.error('Camera access error:', err);
             this.showToast('⚠️ Camera permission denied or device not found.');
+        } finally {
+            this.isStartingBroadcast = false;
         }
     },
 
@@ -1470,12 +1475,18 @@
                         Broadcast this match directly from your phone camera with live TV scoreboard overlay.
                     </p>
 
+                    <div class="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-1.5 text-[10px] sm:text-[11px] text-slate-300 w-full max-w-lg">
+                        <div class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2">1. Allow camera permission</div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2">2. Set rear camera toward the ground</div>
+                        <div class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2">3. Check mic and stable internet</div>
+                    </div>
+
                     <!-- ONE PROMINENT, UNMISSABLE ACTION BUTTON -->
                     <div class="mt-3 sm:mt-4 flex flex-col items-center gap-2.5 w-full max-w-xs">
-                        <button type="button" @click="startCamera()" 
-                                class="w-full py-3 sm:py-3.5 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-2xl shadow-red-600/50 transition transform active:scale-95 flex items-center justify-center gap-2 border border-white/20">
-                            <span class="w-2.5 h-2.5 rounded-full bg-white animate-ping"></span>
-                            <span>Start Live Broadcast 🔴</span>
+                        <button type="button" @click="startCamera()" :disabled="isStartingBroadcast"
+                                class="w-full min-h-14 py-3 sm:py-3.5 px-6 rounded-2xl bg-gradient-to-r from-red-600 via-rose-600 to-red-600 hover:from-red-500 hover:to-rose-500 disabled:opacity-70 disabled:cursor-wait text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-2xl shadow-red-600/50 transition transform active:scale-95 flex items-center justify-center gap-2 border border-white/20">
+                            <span class="w-2.5 h-2.5 rounded-full bg-white" :class="isStartingBroadcast ? 'animate-ping' : ''"></span>
+                            <span x-text="isStartingBroadcast ? 'Connecting camera and starting…' : 'Start Live Broadcast 🔴'"></span>
                         </button>
 
                         <!-- Quick Pre-Stream Camera Settings -->

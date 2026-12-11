@@ -970,7 +970,7 @@
         <!-- CRICHEROES AUTHENTIC LIVE SCORING ARENA (PITCH & KEYPAD) -->
         <!-- ============================================================== -->
         @if($isOwner)
-            <div class="bg-white dark:bg-[#131b2e] border-2 border-emerald-500/30 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-2xl space-y-6 relative overflow-hidden">
+            <div class="bg-white dark:bg-[#131b2e] border-2 border-emerald-500/30 rounded-3xl p-4 sm:p-8 shadow-sm dark:shadow-2xl space-y-5 sm:space-y-6 relative overflow-hidden">
                 <!-- Top Status Header -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/10">
                     <div class="flex items-center gap-3">
@@ -988,16 +988,24 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <button type="button" @click="openersModalOpen = true"
-                                class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+                                class="min-h-11 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
                             <span>🏏 Change Lineup / Openers</span>
                         </button>
-                        <button type="button" @click="recordBallAction('undo')"
-                                class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1">
+                        <button type="button" @click="recordBallAction('undo')" :disabled="isProcessingBall"
+                                class="min-h-11 px-3 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 disabled:opacity-50 text-rose-300 border border-rose-500/30 text-xs font-bold transition flex items-center gap-1">
                             <span>↩️ Undo Last Ball</span>
                         </button>
                     </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-3 py-2.5">
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="h-2 w-2 rounded-full" :class="isProcessingBall ? 'bg-amber-400 animate-pulse' : 'bg-emerald-400'"></span>
+                        <span class="font-bold text-slate-200" x-text="isProcessingBall ? 'Saving ball… please wait' : 'Ready to score' "></span>
+                    </div>
+                    <div class="font-mono text-sm font-black text-amber-300" x-text="scoreRuns + '/' + scoreWickets + '  •  ' + scoreOvers + ' ov'"></div>
                 </div>
 
                 <!-- CricHeroes 22-Yards Active Pitch & Crease View -->
@@ -1279,34 +1287,34 @@
                     </div>
 
                     <!-- Row 1: Primary Runs (Big Rounded Buttons) -->
-                    <div class="grid grid-cols-6 gap-2 sm:gap-3 text-base sm:text-lg font-black font-mono">
-                        <button type="button" @click="recordBallAction('run', { runs: 0 })"
-                                class="py-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
+                    <div class="grid grid-cols-3 sm:grid-cols-6 gap-2 sm:gap-3 text-base sm:text-lg font-black font-mono">
+                        <button type="button" @click="recordBallAction('run', { runs: 0 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>0</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">DOT</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 1 })"
-                                class="py-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
+                        <button type="button" @click="recordBallAction('run', { runs: 1 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>1</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">SINGLE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 2 })"
-                                class="py-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
+                        <button type="button" @click="recordBallAction('run', { runs: 2 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>2</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">DOUBLE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 3 })"
-                                class="py-4 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
+                        <button type="button" @click="recordBallAction('run', { runs: 3 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>3</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">THREE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 4 })"
-                                class="py-4 rounded-2xl bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-blue-600/30">
+                        <button type="button" @click="recordBallAction('run', { runs: 4 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-blue-600/30">
                             <span>4</span>
                             <span class="text-[9px] font-sans font-black text-blue-200">FOUR 🏏</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 6 })"
-                                class="py-4 rounded-2xl bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-purple-600/30">
+                        <button type="button" @click="recordBallAction('run', { runs: 6 })" :disabled="isProcessingBall"
+                                class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-purple-600/30">
                             <span>6</span>
                             <span class="text-[9px] font-sans font-black text-purple-200">SIX 💥</span>
                         </button>
@@ -1314,33 +1322,33 @@
 
                     <!-- Row 2: Extras & Wicket Keypad -->
                     <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 sm:gap-3 text-xs sm:text-sm font-bold">
-                        <button type="button" @click="recordBallAction('wide', { runs: 1 })"
-                                class="py-3.5 rounded-2xl bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 active:scale-95 transition flex flex-col items-center justify-center">
+                        <button type="button" @click="recordBallAction('wide', { runs: 1 })" :disabled="isProcessingBall"
+                                class="min-h-[64px] py-3 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 active:scale-95 transition flex flex-col items-center justify-center">
                             <span>WD (Wide)</span>
                             <span class="text-[9px] text-amber-400/80">+1 Run (Ball Not Counted)</span>
                         </button>
-                        <button type="button" @click="recordBallAction('no_ball', { runs: 1 })"
-                                class="py-3.5 rounded-2xl bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 text-orange-300 active:scale-95 transition flex flex-col items-center justify-center">
+                        <button type="button" @click="recordBallAction('no_ball', { runs: 1 })" :disabled="isProcessingBall"
+                                class="min-h-[64px] py-3 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-orange-600/20 hover:bg-orange-600/30 border border-orange-500/40 text-orange-300 active:scale-95 transition flex flex-col items-center justify-center">
                             <span>NB (No Ball)</span>
                             <span class="text-[9px] text-orange-400/80">+1 Run (Free Hit)</span>
                         </button>
-                        <button type="button" @click="recordBallAction('bye', { runs: 1 })"
-                                class="py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-white active:scale-95 transition flex flex-col items-center justify-center">
+                        <button type="button" @click="recordBallAction('bye', { runs: 1 })" :disabled="isProcessingBall"
+                                class="min-h-[64px] py-3 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 border border-white/10 text-white active:scale-95 transition flex flex-col items-center justify-center">
                             <span>Bye (1B)</span>
                             <span class="text-[9px] text-slate-400">Team run only</span>
                         </button>
-                        <button type="button" @click="recordBallAction('leg_bye', { runs: 1 })"
-                                class="py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 border border-white/10 text-white active:scale-95 transition flex flex-col items-center justify-center">
+                        <button type="button" @click="recordBallAction('leg_bye', { runs: 1 })" :disabled="isProcessingBall"
+                                class="min-h-[64px] py-3 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 border border-white/10 text-white active:scale-95 transition flex flex-col items-center justify-center">
                             <span>Leg Bye (1LB)</span>
                             <span class="text-[9px] text-slate-400">Team run only</span>
                         </button>
-                        <button type="button" @click="wicketNextBatterId = '{{ $defaultNextBatterId }}'; wicketModalOpen = true"
-                                class="col-span-2 sm:col-span-1 py-3.5 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 hover:from-rose-400 hover:to-rose-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-rose-600/40">
+                        <button type="button" @click="wicketNextBatterId = '{{ $defaultNextBatterId }}'; wicketModalOpen = true" :disabled="isProcessingBall"
+                                class="col-span-2 sm:col-span-1 min-h-[64px] py-3 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-700 hover:from-rose-400 hover:to-rose-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-rose-600/40">
                             <span class="text-sm font-black">☝️ WICKET</span>
                             <span class="text-[9px] font-bold text-rose-200">Fall of Wicket</span>
                         </button>
                     </div>
-                </div>
+                    </div>
                 @endif
             </div>
         @endif
