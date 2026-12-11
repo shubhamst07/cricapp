@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <title>{{TEAM1}} vs {{TEAM2}} Live Score, Scorecard & Commentary - {{TOURNAMENT}} {{YEAR}}</title>
+  <meta name="description" content="{{TEAM1}} vs {{TEAM2}} live score, full scorecard and ball-by-ball commentary. {{TOURNAMENT}} {{YEAR}} match updates, playing XI and result." />
+  <meta name="robots" content="index, follow" />
+
+  <link rel="canonical" href="{{CANONICAL_URL}}" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="{{TEAM1}} vs {{TEAM2}} Live Score, Scorecard & Commentary - {{TOURNAMENT}} {{YEAR}}" />
+  <meta property="og:description" content="{{TEAM1}} vs {{TEAM2}} live score, full scorecard and ball-by-ball commentary. {{TOURNAMENT}} {{YEAR}}." />
+  <meta property="og:url" content="{{CANONICAL_URL}}" />
+  <meta property="og:image" content="{{OG_IMAGE}}" />
+  <meta property="og:site_name" content="{{SITE_NAME}}" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="{{TEAM1}} vs {{TEAM2}} Live Score, Scorecard & Commentary - {{TOURNAMENT}} {{YEAR}}" />
+  <meta name="twitter:description" content="{{TEAM1}} vs {{TEAM2}} live score, full scorecard and ball-by-ball commentary." />
+  <meta name="twitter:image" content="{{OG_IMAGE}}" />
+
+  <!-- Structured Data: SportsEvent -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SportsEvent",
+    "name": "{{TEAM1}} vs {{TEAM2}}",
+    "startDate": "{{START_DATETIME}}",
+    "location": {
+      "@type": "Place",
+      "name": "{{VENUE}}",
+      "address": "{{VENUE_ADDRESS}}"
+    },
+    "competitor": [
+      { "@type": "SportsTeam", "name": "{{TEAM1}}" },
+      { "@type": "SportsTeam", "name": "{{TEAM2}}" }
+    ],
+    "description": "{{MATCH_SUMMARY}}",
+    "url": "{{CANONICAL_URL}}"
+  }
+  </script>
+
+  <!-- Structured Data: Breadcrumb -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "Home", "item": "{{SITE_URL}}" },
+      { "@type": "ListItem", "position": 2, "name": "Matches", "item": "{{SITE_URL}}/matches" },
+      { "@type": "ListItem", "position": 3, "name": "{{TEAM1}} vs {{TEAM2}}", "item": "{{CANONICAL_URL}}" }
+    ]
+  }
+  </script>
+
+  <!-- Structured Data: FAQ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Who won {{TEAM1}} vs {{TEAM2}}?",
+        "acceptedAnswer": { "@type": "Answer", "text": "{{MATCH_RESULT}}" }
+      },
+      {
+        "@type": "Question",
+        "name": "What was the scorecard of {{TEAM1}} vs {{TEAM2}}?",
+        "acceptedAnswer": { "@type": "Answer", "text": "{{SCORECARD_SUMMARY}}" }
+      },
+      {
+        "@type": "Question",
+        "name": "When and where was {{TEAM1}} vs {{TEAM2}} played?",
+        "acceptedAnswer": { "@type": "Answer", "text": "{{MATCH_DATETIME_VENUE}}" }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <main>
+    <h1>{{TEAM1}} vs {{TEAM2}} Live Score, Scorecard & Commentary - {{TOURNAMENT}} {{YEAR}}</h1>
+
+    <section id="live-score">
+      <h2>Live Score</h2>
+      {{LIVE_SCORE_BLOCK}}
+    </section>
+
+    <section id="summary">
+      <h2>Match Summary</h2>
+      <p>{{MATCH_SUMMARY}}</p>
+    </section>
+
+    <section id="scorecard">
+      <h2>Scorecard</h2>
+      {{SCORECARD_BLOCK}}
+    </section>
+
+    <section id="commentary">
+      <h2>Commentary</h2>
+      {{COMMENTARY_BLOCK}}
+    </section>
+
+    <section id="playing-xi">
+      <h2>Playing XI</h2>
+      {{PLAYING_XI_BLOCK}}
+    </section>
+
+    <section id="faq">
+      <h2>Frequently Asked Questions</h2>
+      <div class="faq-item">
+        <h3>Who won {{TEAM1}} vs {{TEAM2}}?</h3>
+        <p>{{MATCH_RESULT}}</p>
+      </div>
+      <div class="faq-item">
+        <h3>What was the scorecard?</h3>
+        <p>{{SCORECARD_SUMMARY}}</p>
+      </div>
+    </section>
+
+    <section id="related-links">
+      <h2>Related Links</h2>
+      {{RELATED_LINKS_BLOCK}}
+    </section>
+  </main>
+
+  <!-- Pre-publish checklist (remove before deploy) -->
+  <!--
+  [ ] Title & meta description auto-filled from data
+  [ ] Canonical, OG, Twitter tags present
+  [ ] SportsEvent, Breadcrumb, FAQ schema valid
+  [ ] Single h1, live score, summary, scorecard, commentary, playing XI, FAQ, related links
+  [ ] Score, scorecard, summary server-side rendered
+  [ ] Unique summary per match
+  [ ] Validated in Search Console URL Inspection "View crawled page"
+  -->
+</body>
+</html>

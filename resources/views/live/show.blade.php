@@ -86,7 +86,26 @@
     @endphp
     <script type="application/ld+json">{!! json_encode([
         '@context' => 'https://schema.org',
-        '@graph' => [$eventNode, $matchBreadcrumb],
+        '@graph' => [$eventNode, $matchBreadcrumb, [
+            '@type' => 'FAQPage',
+            'mainEntity' => [
+                [
+                    '@type' => 'Question',
+                    'name' => 'Who won ' . $teamsName . '?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $match['status_text'] ?? ($match['match_result'] ?? 'Match in progress')],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'What is the current score of ' . $teamsName . '?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => $scoreSnippet ?: 'Score updating live.'],
+                ],
+                [
+                    '@type' => 'Question',
+                    'name' => 'When and where is ' . $teamsName . ' played?',
+                    'acceptedAnswer' => ['@type' => 'Answer', 'text' => trim(($match['venue'] ?? 'Venue TBD') . '. ' . ($seriesName ?: 'Live cricket match') . ' ' . $matchYear . '.'],
+                ],
+            ],
+        ]],
     ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
 @endsection
 
