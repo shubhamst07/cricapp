@@ -55,6 +55,7 @@ class RegisteredUserController extends Controller
             event(new Registered($user));
 
             Auth::login($user);
+            $request->session()->flash('ga_event', 'sign_up');
 
             return redirect(route('dashboard', absolute: false));
         } catch (ValidationException $e) {

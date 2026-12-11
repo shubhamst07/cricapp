@@ -9,5 +9,9 @@
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
         gtag('config', @json($gaMeasurementId));
+        @php($gaEvent = session()->pull('ga_event'))
+        @if(in_array($gaEvent, ['login', 'sign_up'], true))
+            gtag('event', @json($gaEvent), { method: 'email' });
+        @endif
     </script>
 @endif

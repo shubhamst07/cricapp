@@ -45,19 +45,21 @@
     }
 
     $teamsName = $match['name'] ?? trim(($match['team1_name'] ?? '') . ' vs ' . ($match['team2_name'] ?? ''));
-    if ($scoreSnippet) {
-        $pageTitle = "{$scoreSnippet} - {$teamsName} | CricApp.in";
-    } elseif ($teamsName) {
-        $pageTitle = "{$teamsName} Live Score & Scorecard | CricApp.in";
-    } else {
-        $pageTitle = "Live Cricket Match Scorecard | CricApp.in";
+    $seriesName = trim((string) ($match['series_name'] ?? $match['tournament_name'] ?? $match['series'] ?? ''));
+    try {
+        $matchYear = \Illuminate\Support\Carbon::parse($match['dateTimeGMT'] ?? $match['date'] ?? now())->timezone('Asia/Kolkata')->year;
+    } catch (\Throwable $e) {
+        $matchYear = now('Asia/Kolkata')->year;
     }
+    $pageTitle = trim(($teamsName ?: 'Cricket Match') . ' Live Score, Scorecard & Commentary'
+        . ($seriesName ? ' – ' . $seriesName : '') . ' ' . $matchYear . ' | CricApp.in');
 
     $pageDesc = trim(
         ($teamsName ?: 'Cricket Match') . ' live score' .
         ($scoreSnippet ? " ({$scoreSnippet})" : '') .
         (!empty($match['status_text']) ? ' - ' . $match['status_text'] . '.' : '.') .
-        ' Full scorecard, ball-by-ball commentary, squad stats, and match updates on CricApp.in.'
+        ($seriesName ? " in {$seriesName}" : '') . ' ' . $matchYear .
+        '. Full scorecard, ball-by-ball commentary, squad stats, and match updates on CricApp.in.'
     );
 @endphp
 
@@ -95,6 +97,31 @@
          data-commentary='@json($commentary ?? [])'
          data-match-id='{{ $match["id"] ?? "" }}'
          data-is-admin='{{ $isAdmin ? "true" : "false" }}'>
+        {{-- Crawlable match summary remains useful before the interactive scorecard hydrates. --}}
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8" aria-labelledby="match-seo-heading">
+            <div class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/70 p-5 sm:p-7">
+                <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">{{ $seriesName ?: 'Live Cricket Score' }} · {{ $matchYear }}</p>
+                <h1 id="match-seo-heading" class="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{{ $teamsName }} Live Score, Scorecard &amp; Commentary</h1>
+                <p class="mt-2 text-sm text-slate-600 dark:text-slate-300">
+                    {{ $teamsName }}{{ $seriesName ? ' in ' . $seriesName : '' }} — {{ $match['status_text'] ?? $match['status'] ?? 'Match updates' }}.
+                    @if(!empty($match['venue'])) Venue: {{ $match['venue'] }}. @endif
+                    Score page checked {{ now('Asia/Kolkata')->format('d M Y, h:i A') }} IST.
+                </p>
+                @if($scoreSnippet)
+                    <p class="mt-4 text-lg font-black text-slate-900 dark:text-white">Current score: {{ $scoreSnippet }}</p>
+                @endif
+                @if(!empty($scorecard['data']['innings']) && is_array($scorecard['data']['innings']))
+                    <ul class="mt-3 space-y-1 text-sm text-slate-700 dark:text-slate-200">
+                        @foreach($scorecard['data']['innings'] as $inning)
+                            @php $inningTeam = $inning['team'] ?? $inning['short_name'] ?? $inning['inning'] ?? 'Innings'; @endphp
+                            @if(!empty($inning['score']))
+                                <li><strong>{{ $inningTeam }}:</strong> {{ \App\Services\CricketDataService::normalizeScoreString($inning['score']) }}{{ !empty($inning['overs']) ? ' (' . \App\Services\CricketDataService::normalizeCricketOvers($inning['overs']) . ' overs)' : '' }}</li>
+                            @endif
+                        @endforeach
+                    </ul>
+                @endif
+            </div>
+        </section>
         {{-- Animated Bat & Ball Loader while React mounts --}}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
             <x-cricket-loader inline="true" label="Loading live match scorecard & ball-by-ball commentary..." />

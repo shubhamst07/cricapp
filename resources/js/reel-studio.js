@@ -1241,6 +1241,9 @@ export function initReelStudio(root) {
 
             const durationCeil = Math.ceil(timeline.total + 2);
             state.exportedVideo = { blob: finalBlob, ext: finalExt, duration: durationCeil };
+            if (typeof window.gtag === 'function') {
+                window.gtag('event', 'reel_create', { format: finalExt, export_method: 'browser_renderer' });
+            }
 
             // Trigger immediate download for convenience when Export button clicked directly
             if (shouldDownload) {
@@ -1348,6 +1351,9 @@ export function initReelStudio(root) {
             }
 
             const anyOk = Object.values(results).some((r) => r && r.ok);
+            if (anyOk && typeof window.gtag === 'function') {
+                window.gtag('event', 'reel_publish', { platforms: Object.keys(results).filter((platform) => results[platform]?.ok).join(',') });
+            }
             setStatus(
                 anyOk ? 'Auto-Post complete! Links niche Social results me ready hain.' : (data.message || 'Auto-Post failed — error details niche dekhein.'),
                 anyOk ? 'success' : 'error'

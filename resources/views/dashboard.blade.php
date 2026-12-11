@@ -83,6 +83,7 @@
         },
         sharePost(id, matchName) {
             const url = window.location.origin + '/live-scores/' + id + '?tab=buzz';
+            if (typeof window.gtag === 'function') window.gtag('event', 'share', { method: navigator.share ? 'native' : 'clipboard', content_type: 'match_post', item_id: String(id) });
             if (navigator.share) {
                 navigator.share({
                     title: 'Cricket Buzz - ' + matchName,

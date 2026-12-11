@@ -36,6 +36,7 @@ class AuthenticatedSessionController extends Controller
             $request->authenticate();
 
             $request->session()->regenerate();
+            $request->session()->flash('ga_event', 'login');
 
             return redirect()->intended(route('dashboard', absolute: false));
         } catch (ValidationException $e) {
