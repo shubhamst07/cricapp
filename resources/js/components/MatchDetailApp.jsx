@@ -40,6 +40,13 @@ import { formatCricketOvers, normalizeScoreString, parseOversToDecimal } from '.
 // Ball-by-ball commentary is loaded live directly from Cricbuzz API
 
 export default function MatchDetailApp({ initialMatch, initialScorecard, initialCommentary, matchId, initialIsAdmin = false }) {
+    useEffect(() => {
+        const serverRenderedScorecard = document.getElementById('match-server-rendered-scorecard');
+        serverRenderedScorecard?.setAttribute('hidden', 'hidden');
+
+        return () => serverRenderedScorecard?.removeAttribute('hidden');
+    }, []);
+
     const [match, setMatch] = useState(initialMatch || {});
     const [scorecard, setScorecard] = useState(initialScorecard || {});
     const [isAdmin, setIsAdmin] = useState(() => {

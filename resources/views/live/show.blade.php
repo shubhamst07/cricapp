@@ -171,7 +171,7 @@
 
 @section('content')
     {{-- Keep useful match data in the original HTML; the interactive app mounts separately below. --}}
-    <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6" aria-labelledby="match-seo-heading">
+    <main id="match-server-rendered-scorecard" class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8 space-y-6" aria-labelledby="match-seo-heading">
         <section class="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-slate-900/70 p-5 sm:p-7">
             <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">{{ $seriesName ?: $format }} · {{ $matchYear }}</p>
             <h1 id="match-seo-heading" class="mt-2 text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">{{ $teamsName }} Live Score, Scorecard &amp; Commentary</h1>
