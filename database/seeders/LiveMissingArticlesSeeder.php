@@ -16,6 +16,46 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Delhi Capitals Appoint KL Rahul as Captain Ahead of IPL 2027: Axar Patel Steps Down, Sourav Ganguly Backs Move',
+                'slug' => 'delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Delhi Capitals officially named KL Rahul as captain ahead of IPL 2027 on December 14, replacing Axar Patel just two days before the Goa mini-auction under head coach Sourav Ganguly.',
+                'content' => 'In a major leadership announcement just two days before the **IPL 2027 Mini-Auction** in Goa, **Delhi Capitals (DC)** have officially appointed **KL Rahul** as their new men’s team captain on **December 14, 2026**. Rahul takes over from **Axar Patel**, who led the franchise across the 2025 and 2026 seasons before stepping down to focus purely on his all-round game.
+
+For complete IPL 2027 auction coverage, squad updates, and live match scores, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Why Delhi Capitals Chose KL Rahul Over Axar Patel
+
+Since joining **Delhi Capitals** ahead of IPL 2025, **KL Rahul** has been the backbone of their batting order, piling up **over 1,100 runs** for the franchise. With **Sourav Ganguly** returning as head coach, DC’s management opted for an experienced Indian leader to steer the side into the 2027 cycle.
+
+- **Third IPL Franchise as Captain:** Delhi Capitals become the third IPL team Rahul will lead on a permanent basis, after previous stints with **Punjab Kings (PBKS)** and **Lucknow Super Giants (LSG)**.
+- **Axar Patel’s Focus:** Stepping away from captaincy allows Axar to operate freely as DC’s premier spin-bowling all-rounder without added tactical pressure.
+
+## What This Means for DC at the IPL 2027 Goa Auction
+
+Announcing the captaincy two days before the **December 16 Goa auction** gives Rahul and Ganguly complete clarity at the bidding table. With overseas stars like [Jake Fraser-McGurk pulling out of the IPL 2027 auction](https://www.cricapp.in/articles/jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl), DC can target specific middle-order finishers and death bowlers around Rahul’s top-order anchor role.
+
+You can also check the full list of marquee players in our [IPL 2027 Auction ₹2 Crore Base Price Players Breakdown](https://www.cricapp.in/articles/ipl-2027-auction-all-25-marquee-rs2-crore-base-price-players-10-team-remaining-purse-66-slots-breakdown) or follow official updates on [Delhi Capitals Official](https://www.delhicapitals.in/) and the [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who is the new captain of Delhi Capitals for IPL 2027?
+- **KL Rahul** has been appointed as the new captain of **Delhi Capitals** ahead of **IPL 2027**, replacing **Axar Patel**.
+
+### Why did Axar Patel step down as Delhi Capitals captain?
+- **Axar Patel** led DC in IPL 2025 and 2026 and opted to step down from leadership duties to focus purely on his batting and bowling.
+
+### How many IPL teams has KL Rahul captained?
+- **Delhi Capitals** is the third IPL franchise KL Rahul will captain permanently, after **Punjab Kings (PBKS)** and **Lucknow Super Giants (LSG)**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'KL Rahul, Delhi Capitals, IPL 2027, Axar Patel, Sourav Ganguly, DC Captain, IPL 2027 Auction',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-14T10:20:00+00:00'),
+            ],
+            [
                 'title' => 'Jake Fraser-McGurk Pulls Out of IPL 2027 Auction Ahead of Goa Bidding: Signs With Multan Sultans in PSL',
                 'slug' => 'jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl',
                 'category' => 'IPL 2027',
