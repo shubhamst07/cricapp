@@ -16,6 +16,50 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Jake Fraser-McGurk Pulls Out of IPL 2027 Auction Ahead of Goa Bidding: Signs With Multan Sultans in PSL',
+                'slug' => 'jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Australian opener Jake Fraser-McGurk has withdrawn from the IPL 2027 mini-auction in Goa (₹2 crore base price) after signing a one-year direct deal with PSL franchise Multan Sultans.',
+                'content' => 'Just two days before the **IPL 2027 Mini-Auction** in Goa on **December 16, 2026**, explosive Australian batter **Jake Fraser-McGurk** has officially pulled out of the auction pool. Originally registered at the top **₹2 crore base price**, Fraser-McGurk has opted instead to sign a one-year direct contract with Pakistan Super League (PSL) franchise **Multan Sultans**.
+
+For complete auction coverage, remaining team purses, and live match updates, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Why Did Jake Fraser-McGurk Pull Out of the IPL 2027 Auction?
+
+Rather than entering the competitive 66-slot Goa bidding room, **Jake Fraser-McGurk** accepted a guaranteed **one-year direct signing** with **Multan Sultans** under the PSL’s provision allowing franchises to sign overseas stars outside the standard draft.
+
+- **Base Price Dropped:** Fraser-McGurk had been listed among the [25 marquee ₹2 crore base price players](https://www.cricapp.in/articles/ipl-2027-auction-all-25-marquee-rs2-crore-base-price-players-10-team-remaining-purse-66-slots-breakdown) for the Goa auction.
+- **Guaranteed Role:** A direct PSL deal offers assured playing time and salary certainty compared to the unpredictability of a mini-auction where only **25 overseas slots** are available across all 10 franchises.
+
+## Growing Overseas Exodus: Marsh, Mendis, Jansen & Now Fraser-McGurk
+
+Fraser-McGurk’s exit is the latest in a string of high-profile withdrawals ahead of the December 16 auction, as tracked on the [IPL Official Website](https://www.iplt20.com/) and [BCCI Official Portal](https://www.bcci.tv/). Earlier, **Mitchell Marsh**, **Kusal Mendis**, and **Marco Jansen** also stepped away from the IPL 2027 pool—prompting **R Ashwin** to demand stricter BCCI rules on last-minute pullouts.
+
+You can read the full breakdown of how those exits affect franchise strategies in our earlier report: [Mitchell Marsh & Kusal Mendis Pull Out of IPL 2027 for PSL](https://www.cricapp.in/articles/mitchell-marsh-kusal-mendis-pull-out-of-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change-what-it-means-for-teams).
+
+## Impact on IPL 2027 Franchises in Goa
+
+With Fraser-McGurk out of the **IPL 2027 auction**, teams hunting for an aggressive Powerplay overseas opener will now have to pivot toward other available top-order hitters. Franchises with big purses—led by **Lucknow Super Giants (₹47.45 crore)**—will have fewer explosive overseas openers to bid on, likely driving up the price for the remaining marquee batters.
+
+## Frequently Asked Questions (FAQ)
+
+### Why did Jake Fraser-McGurk withdraw from the IPL 2027 auction?
+- **Jake Fraser-McGurk** pulled out of the IPL 2027 mini-auction after signing a one-year direct contract with PSL franchise **Multan Sultans**.
+
+### What was Jake Fraser-McGurk’s base price for the IPL 2027 auction?
+- He had initially registered at the **₹2 crore** base price bracket for the December 16 auction in Goa.
+
+### How many overseas slots are available in the IPL 2027 mini-auction?
+- Across all 10 franchises, **25 overseas slots** (out of 66 total slots) are up for grabs in Goa.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Jake Fraser-McGurk, IPL 2027 Auction, Multan Sultans, PSL, Goa IPL Auction, Cricket News',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-14T08:25:00+00:00'),
+            ],
+            [
                 'title' => 'Vijay Hazare Trophy 2026-27 Starts Today: 15-Year-Old Captain Vaibhav Sooryavanshi, Rishabh Pant & Sarfaraz Khan Headline Day 1',
                 'slug' => 'vijay-hazare-trophy-2026-27-starts-today-vaibhav-sooryavanshi-rishabh-pant-sarfaraz-khan-day-1',
                 'category' => 'Tournament News',
