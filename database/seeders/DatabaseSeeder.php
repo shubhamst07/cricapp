@@ -40,6 +40,7 @@ class DatabaseSeeder extends Seeder
         // 2. Seed starter articles
         $this->call(TrendingArticlesSeeder::class);
         $this->call(LiveBackupArticlesSeeder::class);
+        $this->call(LiveMissingArticlesSeeder::class);
     }
 }
 

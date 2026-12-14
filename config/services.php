@@ -64,6 +64,10 @@ return [
     'adsense' => [
         'client_id' => env('ADSENSE_CLIENT_ID', 'ca-pub-7211778841091994'),
         'banner_slot' => env('ADSENSE_BANNER_SLOT'),
+        'article_top_slot' => env('ADSENSE_ARTICLE_TOP_SLOT') ?: env('ADSENSE_BANNER_SLOT'),
+        'article_in_slot' => env('ADSENSE_ARTICLE_IN_SLOT') ?: env('ADSENSE_BANNER_SLOT'),
+        'article_in_is_fluid' => (bool) env('ADSENSE_ARTICLE_IN_SLOT'),
+        'article_bottom_slot' => env('ADSENSE_ARTICLE_BOTTOM_SLOT') ?: env('ADSENSE_BANNER_SLOT'),
     ],
 
     'google' => [

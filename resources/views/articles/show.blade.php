@@ -179,11 +179,71 @@
         return $escaped;
     };
 
-    $renderMarkdown = function($contentStr) use ($formatInline) {
+    $inArticleAdHtml = trim(view('articles.partials.ad-unit', [
+        'slot' => config('services.adsense.article_in_slot'),
+        'placement' => 'in-article',
+        'isFluid' => config('services.adsense.article_in_is_fluid', false),
+    ])->render());
+
+    $bottomAdHtml = trim(view('articles.partials.ad-unit', [
+        'slot' => config('services.adsense.article_bottom_slot'),
+        'placement' => 'pre-faq',
+        'isFluid' => false,
+    ])->render());
+
+    $bottomAdInserted = false;
+
+    $renderMarkdown = function($contentStr) use ($formatInline, $inArticleAdHtml, $bottomAdHtml, &$bottomAdInserted) {
         $lines = explode("\n", (string) $contentStr);
+        $isFaqHeading = static fn (string $trimmed): bool => (bool) preg_match('/^#{2,3}\s+.*?(?:Frequently Asked Questions|FAQ)/i', $trimmed);
+        $isHeading = static fn (string $trimmed): bool => str_starts_with($trimmed, '### ') || str_starts_with($trimmed, '## ') || str_starts_with($trimmed, '# ');
+
+        $totalNonFaqHeadings = 0;
+        $totalParagraphs = 0;
+        foreach ($lines as $line) {
+            $t = trim($line);
+            if ($t === '') {
+                continue;
+            }
+            if ($isHeading($t)) {
+                if (!$isFaqHeading($t)) {
+                    $totalNonFaqHeadings++;
+                }
+            } elseif (!str_starts_with($t, '- ')) {
+                $totalParagraphs++;
+            }
+        }
+
+        // Target heading index for in-article ad: before 3rd heading (between 2nd & 3rd), or before 2nd if only 2 headings exist
+        $targetHeadingIndex = $totalNonFaqHeadings >= 3 ? 3 : ($totalNonFaqHeadings === 2 ? 2 : 0);
+        $targetParagraphFallback = $targetHeadingIndex === 0 ? max(1, (int) ceil($totalParagraphs / 2)) : 0;
+
         $html = '';
+        $headingCount = 0;
+        $paragraphCount = 0;
+        $inAdInserted = false;
+
         foreach ($lines as $line) {
             $trimmed = trim($line);
+            if ($trimmed === '') {
+                continue;
+            }
+
+            if ($isHeading($trimmed)) {
+                if ($isFaqHeading($trimmed)) {
+                    if (!$bottomAdInserted && $bottomAdHtml !== '') {
+                        $html .= $bottomAdHtml;
+                        $bottomAdInserted = true;
+                    }
+                } else {
+                    $headingCount++;
+                    if (!$inAdInserted && $targetHeadingIndex > 0 && $headingCount === $targetHeadingIndex && $inArticleAdHtml !== '') {
+                        $html .= $inArticleAdHtml;
+                        $inAdInserted = true;
+                    }
+                }
+            }
+
             if (str_starts_with($trimmed, '### ')) {
                 $html .= '<h3 class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white pt-5 pb-1.5 border-b border-slate-200 dark:border-white/10 flex items-center gap-2"><span>🏏</span><span>' . $formatInline(substr($trimmed, 4)) . '</span></h3>';
             } elseif (str_starts_with($trimmed, '## ')) {
@@ -192,8 +252,13 @@
                 $html .= '<h1 class="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white pt-7 pb-3">' . $formatInline(substr($trimmed, 2)) . '</h1>';
             } elseif (str_starts_with($trimmed, '- ')) {
                 $html .= '<li class="ml-5 list-disc text-slate-700 dark:text-slate-300 leading-relaxed">' . $formatInline(substr($trimmed, 2)) . '</li>';
-            } elseif (!empty($trimmed)) {
+            } else {
+                $paragraphCount++;
                 $html .= '<p class="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">' . nl2br($formatInline($trimmed)) . '</p>';
+                if (!$inAdInserted && $targetParagraphFallback > 0 && $paragraphCount === $targetParagraphFallback && $inArticleAdHtml !== '') {
+                    $html .= $inArticleAdHtml;
+                    $inAdInserted = true;
+                }
             }
         }
         return $html;
@@ -316,22 +381,21 @@
                      class="w-full h-full object-cover max-h-[460px]" />
             </div>
 
-            <!-- Article Formatted Content -->
+            <!-- Ad Placement 1: Above the fold (below title & featured image) -->
+            @include('articles.partials.ad-unit', [
+                'slot' => config('services.adsense.article_top_slot'),
+                'placement' => 'above-the-fold',
+                'isFluid' => false,
+            ])
+
+            <!-- Article Formatted Content (includes In-Article & Pre-FAQ Ad Placements) -->
             <div class="max-w-none text-slate-800 dark:text-slate-200 leading-relaxed space-y-5 pt-2" id="article-content">
                 {!! $renderMarkdown($article->content) !!}
             </div>
 
-            @if(config('services.adsense.client_id') && config('services.adsense.banner_slot'))
-                <div class="my-6 overflow-hidden text-center">
-                    <span class="block text-[9px] uppercase tracking-wider text-slate-500 font-bold mb-1">Advertisement</span>
-                    <ins class="adsbygoogle block"
-                         style="display:block"
-                         data-ad-client="{{ config('services.adsense.client_id') }}"
-                         data-ad-slot="{{ config('services.adsense.banner_slot') }}"
-                         data-ad-format="horizontal"
-                         data-full-width-responsive="true"></ins>
-                    <script>(adsbygoogle = window.adsbygoogle || []).push({});</script>
-                </div>
+            <!-- Ad Placement 3 Fallback: End of article (when no FAQ heading is present) -->
+            @if(!$bottomAdInserted && $bottomAdHtml !== '')
+                {!! $bottomAdHtml !!}
             @endif
 
             <!-- Clickable SEO Tags Section -->
