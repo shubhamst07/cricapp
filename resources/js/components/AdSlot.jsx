@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 export default function AdSlot({
     type = 'leaderboard', // 'leaderboard', 'infeed', 'sticky-bottom', 'sidebar'
@@ -8,6 +8,7 @@ export default function AdSlot({
     const [isDismissed, setIsDismissed] = useState(false);
     const [adsenseClientId, setAdsenseClientId] = useState('');
     const [resolvedSlot, setResolvedSlot] = useState('');
+    const pushedRef = useRef(false);
 
     useEffect(() => {
         if (typeof window !== 'undefined') {
@@ -19,16 +20,21 @@ export default function AdSlot({
 
             setAdsenseClientId(id);
             setResolvedSlot(numericSlot);
-
-            if (id && numericSlot && window.adsbygoogle) {
-                try {
-                    (window.adsbygoogle = window.adsbygoogle || []).push({});
-                } catch (e) {
-                    // ignore
-                }
-            }
+            pushedRef.current = false;
         }
     }, [type, slotId]);
+
+    useEffect(() => {
+        if (typeof window === 'undefined' || isDismissed || !adsenseClientId || !resolvedSlot || pushedRef.current) {
+            return;
+        }
+        try {
+            (window.adsbygoogle = window.adsbygoogle || []).push({});
+            pushedRef.current = true;
+        } catch (e) {
+            // ignore
+        }
+    }, [isDismissed, adsenseClientId, resolvedSlot]);
 
     if (isDismissed || !adsenseClientId || !resolvedSlot) {
         return null;

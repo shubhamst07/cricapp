@@ -16,6 +16,59 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Vijay Hazare Trophy 2026-27 Starts Today: 15-Year-Old Captain Vaibhav Sooryavanshi, Rishabh Pant & Sarfaraz Khan Headline Day 1',
+                'slug' => 'vijay-hazare-trophy-2026-27-starts-today-vaibhav-sooryavanshi-rishabh-pant-sarfaraz-khan-day-1',
+                'category' => 'Tournament News',
+                'excerpt' => 'Vijay Hazare Trophy 2026-27 kicked off on December 14 with 15-year-old Vaibhav Sooryavanshi captaining Bihar vs Tamil Nadu, Rishabh Pant leading Delhi against Goa, and Sarfaraz Khan skippering Mumbai.',
+                'content' => 'India’s premier domestic 50-over competition, the **Vijay Hazare Trophy 2026–27**, officially got underway on **December 14, 2026**, featuring **38 teams** battling across the country. While every domestic season brings fresh talent, Day 1 of this edition has captured nationwide headlines thanks to a mix of **Indian Test stars** and a **historic 15-year-old captain**.
+
+For real-time match coverage, ball-by-ball updates, and domestic tournament trackers, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and browse [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## 15-Year-Old Vaibhav Sooryavanshi Makes History as Bihar Captain
+
+The biggest talking point of Day 1 is **15-year-old batting prodigy Vaibhav Sooryavanshi**, who stepped out to captain **Bihar** in their opening clash against **Tamil Nadu**. By leading a senior men’s state side in a 50-over List A fixture at just 15, Sooryavanshi has become one of the youngest captains in senior Indian domestic cricket history.
+
+With IPL 2027 auction buzz already peaking just two days away on December 16 in Goa, every run Sooryavanshi scores against a strong Tamil Nadu bowling attack will be closely watched by scouts and fans alike.
+
+## Rishabh Pant Leads Delhi Against Goa for White-Ball Comeback
+
+**Rishabh Pant** has committed to playing the **entire Vijay Hazare Trophy 2026–27** as he pushes for a strong return to India’s white-ball setup. Leading **Delhi** in their tournament opener against **Goa**, Pant won the toss and opted to bowl first.
+
+- **Why It Matters:** With India’s white-ball middle order and wicketkeeper spots under heavy competition, consistent 50-over knocks and sharp captaincy from Pant could quickly put him back in the selectors’ plans.
+- **Delhi’s Strategy:** Bowling first gives Delhi’s seamers a chance to exploit early morning movement before Pant’s aggressive batting takes centre stage in the chase.
+
+## Sarfaraz Khan Captures Mumbai Leadership Against Services
+
+**Mumbai**, one of the strongest contenders in the tournament, opened their campaign against **Services** under the leadership of **Sarfaraz Khan**. With regular white-ball skipper **Suryakumar Yadav** sidelined at the start of the tournament due to a minor injury, Sarfaraz stepped up to guide a star-studded lineup featuring **Yashasvi Jaiswal** and **Shivam Dube**.
+
+Other marquee Elite fixtures on Day 1 include [Railways vs Uttarakhand](https://www.cricapp.in/articles/railways-vs-uttarakhand-preview-pitch-report-live-score-guide-vijay-hazare-trophy-elite-2026-27) and [Baroda vs Vidarbha](https://www.cricapp.in/articles/baroda-vs-vidarbha-preview-pitch-report-live-score-guide-vijay-hazare-trophy-elite-2026-27), while you can also track grassroots and local tournaments on [CricApp Matches](https://www.cricapp.in/matches).
+
+## What to Watch Next in Vijay Hazare Trophy 2026–27
+
+Over the next few weeks, the group stage will test squad depth across all 38 teams before the knockouts begin. Keep an eye on how **Vaibhav Sooryavanshi** handles senior captaincy pressure, whether **Rishabh Pant** converts starts into big List A hundreds, and how **Mumbai’s** batting heavyweights set the early pace.
+
+## Frequently Asked Questions (FAQ)
+
+### When did the Vijay Hazare Trophy 2026–27 start?
+- The **Vijay Hazare Trophy 2026–27** started on **December 14, 2026**, with 38 domestic teams competing in the 50-over List A format.
+
+### Who is the youngest captain in Vijay Hazare Trophy 2026–27?
+- **15-year-old Vaibhav Sooryavanshi** is captaining **Bihar** in their opening match against Tamil Nadu, making him one of the youngest captains in senior men’s List A cricket.
+
+### Why is Sarfaraz Khan captaining Mumbai in Vijay Hazare Trophy 2026–27?
+- **Sarfaraz Khan** is leading **Mumbai** against Services because regular white-ball captain **Suryakumar Yadav** missed the opening phase due to a minor injury.
+
+### Which team is Rishabh Pant playing for in Vijay Hazare Trophy 2026–27?
+- **Rishabh Pant** is captaining **Delhi** in the Vijay Hazare Trophy 2026–27, starting against Goa.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Vijay Hazare Trophy 2026-27, Vaibhav Sooryavanshi, Rishabh Pant, Sarfaraz Khan, Bihar vs Tamil Nadu, Delhi vs Goa, Mumbai vs Services',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-14T04:15:00+00:00'),
+            ],
+            [
                 'title' => 'Abu Dhabi Knight Riders vs Desert Vipers Preview, Pitch Report & Live Score Guide (ILT20 026)',
                 'slug' => 'abu-dhabi-knight-riders-vs-desert-vipers-preview-pitch-report-live-score-guide-ilt20-026',
                 'category' => 'Tournament News',

@@ -1353,6 +1353,12 @@
             </div>
         @endif
 
+        @include('articles.partials.ad-unit', [
+            'slot' => config('services.adsense.banner_slot'),
+            'placement' => 'match-scorecard',
+            'isFluid' => false,
+        ])
+
         <!-- ============================================================== -->
         <!-- MASTER NAVIGATION TABS: SCORECARD | LIVE COMMENTARY | SQUADS -->
         <!-- ============================================================== -->

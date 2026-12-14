@@ -2067,6 +2067,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 </div>
                             )}
 
+                            {(currentBatting.length > 0 || currentBowling.length > 0) && (
+                                <AdSlot type="infeed" slotId="scorecard-mid" />
+                            )}
+
                             {currentBowling.length > 0 && (
                                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                                     <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/70">
