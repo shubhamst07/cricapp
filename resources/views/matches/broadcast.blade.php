@@ -1961,6 +1961,10 @@
                     <span class="px-1.5 py-0.2 rounded-full bg-black/40 text-[10px] font-mono" x-text="commentaryList.length"></span>
                 </button>
                 @if($isOwner)
+                    <button type="button" @click="showKeypadDrawer = !showKeypadDrawer"
+                            class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-emerald-600/30 cursor-pointer">
+                        <span>⚡ Update Score</span>
+                    </button>
                     <button type="button" @click="editStreamModal = true" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
                         <span>🔗 Stream Link</span>
                     </button>

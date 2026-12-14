@@ -210,9 +210,11 @@ function matchEditData() {
 
             this.syncPlayerOfMatchOptions();
 
-            // Reset
+            // Reset (keep manual add form open when adding manually)
+            if (this.searchedPlayer) {
+                this.searchNotFound = false;
+            }
             this.searchedPlayer = null;
-            this.searchNotFound = false;
             this.playerSearchQuery = '';
             this.newPlayerName = '';
             this.newPlayerPhone = '';

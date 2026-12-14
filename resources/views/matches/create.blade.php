@@ -193,8 +193,10 @@ function matchCreateData() {
 
             this.syncPlayerOfMatchOptions();
 
+            if (this.searchedPlayer) {
+                this.searchNotFound = false;
+            }
             this.searchedPlayer = null;
-            this.searchNotFound = false;
             this.playerSearchQuery = '';
             this.newPlayerName = '';
             this.newPlayerPhone = '';

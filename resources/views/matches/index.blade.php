@@ -200,9 +200,11 @@
             this.showToast(name + ' added to ' + (this.matchTeam2Name || 'Team 2') + ' squad! 🏏');
         }
 
-        // Reset search
+        // Reset search (keep manual add form open when adding manually)
+        if (this.searchedPlayer) {
+            this.searchNotFound = false;
+        }
         this.searchedPlayer = null;
-        this.searchNotFound = false;
         this.playerSearchQuery = '';
         this.newPlayerName = '';
         this.newPlayerPhone = '';

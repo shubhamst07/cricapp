@@ -177,6 +177,18 @@
         return url;
     },
 
+    getEmbedUrl(url) {
+        if (!url) return null;
+        const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
+        if (ytMatch && ytMatch[1]) {
+            return 'https://www.youtube.com/embed/' + ytMatch[1] + '?rel=0&playsinline=1';
+        }
+        if (url.includes('facebook.com') || url.includes('fb.watch')) {
+            return 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(url) + '&show_text=false&t=0';
+        }
+        return null;
+    },
+
     selectAndPlayVideo(video) {
         const url = this.fixVideoUrl(video.url);
         this.activeVideoUrl = url;
@@ -795,7 +807,15 @@
                 <!-- 1. Active Video Replay Player with TV Scoreboard Overlay & App Watermark -->
                 <template x-if="activeVideoUrl">
                     <div class="relative w-full aspect-video rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl group">
-                        <video id="scorecardMatchVideoPlayer" :src="fixVideoUrl(activeVideoUrl)" controls playsinline class="w-full h-full object-contain"></video>
+                        <template x-if="getEmbedUrl(activeVideoUrl)">
+                            <iframe :src="getEmbedUrl(activeVideoUrl)"
+                                    class="w-full h-full border-0"
+                                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                    allowfullscreen></iframe>
+                        </template>
+                        <template x-if="!getEmbedUrl(activeVideoUrl)">
+                            <video id="scorecardMatchVideoPlayer" :src="fixVideoUrl(activeVideoUrl)" controls playsinline class="w-full h-full object-contain"></video>
+                        </template>
 
                         <!-- App Logo & TV Replay Watermark Overlay -->
                         <div class="absolute top-3 left-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 shadow-2xl pointer-events-none">
