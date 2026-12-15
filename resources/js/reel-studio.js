@@ -475,18 +475,39 @@ export function initReelStudio(root) {
         ctx.fillStyle = theme.bg;
         ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
 
-        // 2. Background Image with Ken Burns smooth zoom & pan
+        // 2. Background Image with dynamic motion effects (Zoom In, Zoom Out, Pan Left/Right, Pulse, Drift)
         const img = loadCanvasImage(seg.slide.image, seg.index);
         if (img && img.naturalWidth > 0) {
-            const zoom = 1.05 + slideProgress * 0.11;
-            const panDir = seg.index % 2 === 0 ? 1 : -1;
-            const panX = panDir * (slideProgress - 0.5) * 32;
+            const effects = ['zoom-in', 'zoom-out', 'pan-left', 'pan-right', 'pulse', 'drift'];
+            const effect = seg.slide.effect || effects[seg.index % effects.length];
+            let zoom = 1.08;
+            let panX = 0;
+            let panY = 0;
+
+            if (effect === 'zoom-in') {
+                zoom = 1.04 + slideProgress * 0.18;
+            } else if (effect === 'zoom-out') {
+                zoom = 1.22 - slideProgress * 0.18;
+            } else if (effect === 'pan-left') {
+                zoom = 1.14;
+                panX = (0.5 - slideProgress) * 60;
+            } else if (effect === 'pan-right') {
+                zoom = 1.14;
+                panX = (slideProgress - 0.5) * 60;
+            } else if (effect === 'pulse') {
+                zoom = 1.08 + Math.sin(slideProgress * Math.PI * 2) * 0.05;
+            } else {
+                // drift
+                zoom = 1.10 + slideProgress * 0.08;
+                panX = (seg.index % 2 === 0 ? 1 : -1) * (slideProgress - 0.5) * 40;
+                panY = (slideProgress - 0.5) * 28;
+            }
 
             const scale = Math.max(CANVAS_W / img.naturalWidth, CANVAS_H / img.naturalHeight) * zoom;
             const drawW = img.naturalWidth * scale;
             const drawH = img.naturalHeight * scale;
             const dx = (CANVAS_W - drawW) / 2 + panX;
-            const dy = (CANVAS_H - drawH) / 2;
+            const dy = (CANVAS_H - drawH) / 2 + panY;
 
             ctx.save();
             ctx.globalAlpha = 0.92;
