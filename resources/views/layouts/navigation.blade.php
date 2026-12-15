@@ -18,20 +18,10 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex items-center justify-between h-16 gap-3">
 
-            <!-- Signature Cricket Brand Emblem (Stumps + Leather Ball) -->
+            <!-- Signature Cricket Brand Emblem (CA Bat & Ball) -->
             <div class="shrink-0 flex items-center">
                 <a href="{{ route('live-scores.index') }}" class="flex items-center gap-2.5 group whitespace-nowrap">
-                    <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-emerald-500 p-[1px] shadow-md shadow-indigo-600/25 group-hover:scale-105 transition transform">
-                        <div class="w-full h-full rounded-[11px] bg-slate-950/90 flex items-center justify-center">
-                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-                                <!-- Cricket Stumps + Bails -->
-                                <path d="M8 20V6M12 20V6M16 20V6" stroke="#e2e8f0" stroke-width="1.8" stroke-linecap="round" />
-                                <path d="M7.2 5.5H11.5M12.5 5.5H16.8" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" />
-                                <!-- Crimson Cricket Ball -->
-                                <circle cx="17.5" cy="14.5" r="3.5" fill="#e11d48" stroke="#fff1f2" stroke-width="0.9" />
-                            </svg>
-                        </div>
-                    </div>
+                    <x-application-logo class="w-9 h-9 group-hover:scale-105 transition transform shrink-0" />
                     <div class="flex flex-col leading-none">
                         <div class="flex items-baseline">
                             <span class="font-black text-lg sm:text-xl text-slate-900 dark:text-white tracking-tight">Cric</span>
@@ -39,7 +29,7 @@
                             <span class="text-[11px] font-extrabold text-indigo-600 dark:text-indigo-400 ml-0.5">.in</span>
                         </div>
                         <span class="text-[8.5px] font-extrabold uppercase tracking-[0.22em] text-emerald-600 dark:text-emerald-400 mt-0.5">
-                            Cricket Arena
+                            LIVE SCORES
                         </span>
                     </div>
                 </a>
