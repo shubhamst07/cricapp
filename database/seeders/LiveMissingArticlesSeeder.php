@@ -16,6 +16,115 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IPL 2027 Mini-Auction Live: Date, Time (11 AM IST), Live Streaming, 66 Slots & All 10 Teams Remaining Purse',
+                'slug' => 'ipl-2027-mini-auction-live-date-time-11-am-ist-live-streaming-66-slots-remaining-purse',
+                'category' => 'IPL 2027',
+                'excerpt' => 'IPL 2027 Mini-Auction takes place on December 16, 2026 in Goa at 11:00 AM IST. Check live streaming details, 66 available slots (25 overseas), ₹295.60 crore total purse, and LSG\'s ₹47.45 crore budget.',
+                'content' => 'The **TATA IPL 2027 Player Mini-Auction** returns to Indian soil after four years, with all 10 franchises set to gather at the **ITC Grand Goa on Wednesday, December 16, 2026**. Following consecutive overseas editions in Dubai, Jeddah, and Abu Dhabi, the Goa bidding war promises high drama as teams compete for **66 remaining slots** with a combined purse of **₹295.60 crore**.
+
+For real-time cricket updates, squad trackers, and live match coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## IPL 2027 Mini-Auction Date, Time & Venue
+
+- **Date:** Wednesday, December 16, 2026
+- **Start Time:** **11:00 AM IST**
+- **Venue:** ITC Grand Goa, India
+
+The BCCI specifically scheduled the auction for **11:00 AM IST** so it wraps up cleanly before the **India vs Sri Lanka 2nd ODI** in Bengaluru later the same day.
+
+## Where to Watch IPL 2027 Mini-Auction Live Streaming in India
+
+Fans in India can follow every paddle raise live on **Star Sports Network** (TV) and **JioHotstar** (digital live streaming), with official squad updates also published on the [IPL Official Website](https://www.iplt20.com/) and [BCCI Official Portal](https://www.bcci.tv/).
+
+## 66 Slots & ₹295.60 Crore Purse: Key Numbers
+
+- **Total Available Slots:** 66
+- **Overseas Slots:** 25
+- **Combined Remaining Purse:** ₹295.60 Crore
+- **Biggest Purse:** **Lucknow Super Giants (LSG)** with **₹47.45 Crore**
+
+With only **25 overseas slots** up for grabs and several big names like **Jake Fraser-McGurk**, **Mitchell Marsh**, **Kusal Mendis**, and **Marco Jansen** pulling out, franchises will aggressively target the remaining marquee overseas stars and in-form uncapped Indian players.
+
+Read more on the overseas withdrawals here: [Why Overseas Players Are Leaving IPL 2027](https://www.cricapp.in/articles/why-overseas-players-are-leaving-ipl-2027-psl-direct-deals-bcci-rules) and [Delhi Capitals Appoint KL Rahul as Captain Ahead of IPL 2027](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly).
+
+## What to Watch in the Goa Bidding Room
+
+1. **LSG’s ₹47.45 Crore Firepower:** Lucknow enter with the largest budget and can outbid rivals for premier death bowlers and middle-order finishers.
+2. **CSK’s Post-Dhoni Transition:** Chennai Super Kings will look to strengthen their core around Ruturaj Gaikwad and Sanju Samson.
+3. **Uncapped Indian Gems:** After explosive knocks in the **Vijay Hazare Trophy 2026–27** (including [Vaibhav Sooryavanshi’s 102 off 42 balls](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27)), uncapped domestic stars are expected to trigger major bidding wars.
+
+## Frequently Asked Questions (FAQ)
+
+### What time does the IPL 2027 Mini-Auction start?
+- The **IPL 2027 Mini-Auction** starts at **11:00 AM IST** on **December 16, 2026**, in Goa.
+
+### How many slots are available in the IPL 2027 auction?
+- A total of **66 slots** (including **25 overseas slots**) are available across all 10 franchises.
+
+### Which team has the highest remaining purse for IPL 2027?
+- **Lucknow Super Giants (LSG)** enter the Goa auction with the highest remaining purse of **₹47.45 crore**.
+
+### Where can I watch the IPL 2027 auction live in India?
+- You can watch it live on **Star Sports Network** on TV and **JioHotstar** online.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Auction, IPL 2027 Mini Auction Live, IPL Auction Time, Goa IPL Auction, LSG Remaining Purse, IPL 2027 Live Streaming',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-15T07:40:00+00:00'),
+            ],
+            [
+                'title' => '5 Uncapped Indian Stars Who Could Spark Bidding Wars at IPL 2027 Goa Auction After Vijay Hazare Trophy Fireworks',
+                'slug' => '5-uncapped-indian-stars-ipl-2027-goa-auction-vijay-hazare-trophy',
+                'category' => 'IPL 2027',
+                'excerpt' => 'With the IPL 2027 Mini-Auction in Goa on December 16, franchises are eyeing explosive uncapped Indian performers from the Vijay Hazare Trophy 2026-27.',
+                'content' => 'Every IPL mini-auction produces surprise multi-crore paydays for uncapped Indian talent—and with the **IPL 2027 Goa Mini-Auction** set for **December 16, 2026**, scouts have been glued to the **Vijay Hazare Trophy 2026–27**. With overseas stars pulling out and only **25 overseas slots** available, franchises are ready to spend big on domestic match-winners.
+
+Follow all live auction updates and domestic scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Why Uncapped Indian Players Are in Huge Demand
+
+With teams like **Lucknow Super Giants (₹47.45 crore)** holding massive purses and limited overseas spots left, uncapped Indian batters and death bowlers offer the best value-for-money balance. A single standout knock in the Vijay Hazare Trophy can turn a ₹30 lakh base-price player into a crorepati overnight.
+
+## 1. Piyush Singh (Bihar) – Fearless Finisher
+
+After **Vaibhav Sooryavanshi’s** 102 off 42 balls against Tamil Nadu, **Piyush Singh** stunned scouts with an unbeaten **123*** that took Bihar within 4 runs of chasing 423. His ability to absorb pressure and accelerate in the death overs makes him a prime target for teams needing an Indian middle-order finisher.
+
+Read the full match thriller here: [Vaibhav Sooryavanshi 102 off 42 Balls vs TN](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27).
+
+## 2. Top-Order Powerplay Hitters
+
+Franchises like **CSK**, **RCB**, and **DC** (now led by [new captain KL Rahul](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly)) are actively scouting fearless domestic openers who can attack from ball one in the Powerplay.
+
+## 3. Uncapped Indian Death-Over Seamers
+
+With overseas fast bowlers pulling out, Indian seamers who can bowl yorkers and slower cutters at the death are expected to trigger the fiercest bidding wars in Goa.
+
+## 4. Spin-Bowling All-Rounders
+
+Teams playing on turning tracks in Chennai, Lucknow, and Kolkata always prioritize uncapped Indian spin all-rounders who can bat at No. 7 and deliver four economical overs.
+
+## 5. Domestic Wicketkeeper-Batters
+
+Backup Indian wicketkeepers who can double up as middle-order finishers remain a staple of every mini-auction, especially for franchises reshuffling their bench strength ahead of the 2027 season on [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### When is the IPL 2027 Mini-Auction?
+- The **IPL 2027 Mini-Auction** takes place on **December 16, 2026**, in Goa starting at **11:00 AM IST**.
+
+### Why are uncapped Indian players expected to get big bids in IPL 2027?
+- With only **25 overseas slots** available and several foreign stars withdrawing, franchises with large purses will target in-form domestic performers from the Vijay Hazare Trophy 2026–27.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Uncapped Players IPL 2027, IPL 2027 Goa Auction, Vijay Hazare Trophy 2026-27, Piyush Singh, IPL Bidding War',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-15T07:42:00+00:00'),
+            ],
+            [
                 'title' => 'Why Overseas Players Are Leaving IPL 2027: PSL Direct Deals, Workload & Mini-Auction Uncertainty Explained',
                 'slug' => 'why-overseas-players-are-leaving-ipl-2027-psl-direct-deals-bcci-rules',
                 'category' => 'IPL 2027',
