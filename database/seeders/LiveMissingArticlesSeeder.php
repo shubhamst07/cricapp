@@ -16,11 +16,70 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Why Overseas Players Are Leaving IPL 2027: PSL Direct Deals, Workload & Mini-Auction Uncertainty Explained',
+                'slug' => 'why-overseas-players-are-leaving-ipl-2027-psl-direct-deals-bcci-rules',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Why are overseas stars like Jake Fraser-McGurk, Mitchell Marsh, Kusal Mendis, and Marco Jansen pulling out of IPL 2027? Full analysis of PSL direct signings, BCCI rules, and auction impact.',
+                'content' => 'Just days before the **IPL 2027 Mini-Auction** in Goa on **December 16, 2026**, a growing trend has shaken Indian cricket: several high-profile overseas stars have pulled out of the IPL auction pool. From **Jake Fraser-McGurk** signing a direct deal with **Multan Sultans** to **Mitchell Marsh**, **Kusal Mendis**, and **Marco Jansen** stepping away, fans are asking one big question—**why are overseas players leaving the IPL?**
+
+For live auction updates, squad trackers, and match coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## 1. Guaranteed Money via PSL Direct-Signing Deals
+
+One of the biggest reasons behind the recent exits is the **Pakistan Super League (PSL)** introducing direct-signing provisions outside the standard draft. Instead of waiting in an unpredictable auction room, players like **Jake Fraser-McGurk** accepted assured one-year contracts with franchises such as **Multan Sultans**.
+
+You can read our full report on his withdrawal here: [Jake Fraser-McGurk Pulls Out of IPL 2027 Auction](https://www.cricapp.in/articles/jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl).
+
+- **Salary Certainty:** A direct contract guarantees a fixed fee and a defined role in the playing XI.
+- **No Auction Risk:** In a mini-auction, even marquee names can go unsold or settle for base price if team combinations don’t align.
+
+## 2. Only 25 Overseas Slots in the IPL 2027 Mini-Auction
+
+Unlike mega-auctions where franchises rebuild entire squads, the **IPL 2027 Goa Mini-Auction** has only **66 total slots**—and just **25 overseas slots** across all 10 teams. With most franchises already retaining their core overseas batters and fast bowlers, competition for those remaining 25 spots is fierce.
+
+For many international cricketers, entering the pool with a ₹2 crore base price carries a real risk of sitting on the bench or going unsold altogether.
+
+## 3. International Workload & Scheduling Clashes
+
+Modern cricket’s packed 12-month calendar is another major factor. Top all-rounders and fast bowlers from Australia, South Africa, and England face overlapping bilateral series, ICC events, and franchise leagues. Managing workload has forced players like **Marco Jansen** and **Mitchell Marsh** to prioritize specific windows rather than committing to a grueling two-month IPL season.
+
+## 4. R Ashwin’s Call for Stricter BCCI Rules
+
+The wave of last-minute pullouts has sparked heated debate among former Indian cricketers. **R Ashwin** recently urged the [BCCI Official Portal](https://www.bcci.tv/) and [IPL Official Website](https://www.iplt20.com/) to tighten regulations around late withdrawals, arguing that sudden exits disrupt franchise planning just days before the auction.
+
+Read our detailed breakdown of Ashwin’s reaction here: [Mitchell Marsh & Kusal Mendis Pull Out of IPL 2027 for PSL](https://www.cricapp.in/articles/mitchell-marsh-kusal-mendis-pull-out-of-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change-what-it-means-for-teams).
+
+## 5. What This Means for IPL 2027 Franchises in Goa
+
+With fewer marquee overseas openers and all-rounders available, franchises with big purses—led by **Lucknow Super Giants (₹47.45 crore)**—will have to pivot toward uncapped Indian talent and backup overseas specialists. While the IPL remains the richest T20 league in the world, the 2027 mini-auction proves that rival leagues and player workload are reshaping global T20 dynamics.
+
+## Frequently Asked Questions (FAQ)
+
+### Why are overseas players pulling out of the IPL 2027 auction?
+- Overseas players are withdrawing due to guaranteed direct-signing contracts in rival leagues like the PSL, limited overseas slots (only 25 in Goa), and heavy international workload.
+
+### Which overseas players have left IPL 2027?
+- **Jake Fraser-McGurk**, **Mitchell Marsh**, **Kusal Mendis**, and **Marco Jansen** are among the prominent overseas stars who stepped away ahead of the IPL 2027 mini-auction.
+
+### How many overseas slots are available in the IPL 2027 mini-auction?
+- Out of **66 total slots** across 10 franchises, only **25 overseas slots** are available in Goa on December 16, 2026.
+
+### What did R Ashwin say about overseas players leaving the IPL?
+- **R Ashwin** called on the BCCI to introduce stricter rules on last-minute player pullouts so franchises aren’t left scrambling right before the auction.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027, Overseas Players, Jake Fraser-McGurk, Mitchell Marsh, PSL Direct Signing, BCCI Rules, IPL 2027 Auction',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-15T06:15:00+00:00'),
+            ],
+            [
                 'title' => 'Vaibhav Sooryavanshi 102 off 42 Balls vs TN: VHT 2026-27',
                 'slug' => 'vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27',
                 'category' => 'Tournament News',
                 'excerpt' => 'Vaibhav Sooryavanshi smashed 102 off 42 balls as Bihar fell 4 runs short of Tamil Nadu\'s 422/6 after Sai Sudharsan\'s 231 in Vijay Hazare Trophy 2026-27.',
-                'content' => 'Day 1 of the **Vijay Hazare Trophy 2026–27** delivered an unforgettable 50-over spectacle as **Tamil Nadu** edged out **Bihar** by just **4 runs** in a breathtaking contest that produced **840 runs**.
+                'content' => 'Day 1 of the **Vijay Hazare Trophy 2026–27** delivered an unforgettable 50-over spectacle as **Tamil Nadu** edged out **Bihar** by just **4 runs** in a breathtaking contest that produced **840 runs**. In an era where domestic 50-over cricket often plays second fiddle to T20 leagues, this opening-day thriller reminded fans across India why List-A cricket remains a true test of skill, temperament, and endurance.
 
 ### Key Highlights
 - **Tamil Nadu:** 422/6 (B. Sai Sudharsan 231 off 153 balls, N. Jagadeesan 114)
@@ -32,21 +91,33 @@ For live match updates and domestic tournament coverage, follow [CricApp Live Sc
 
 ## Sai Sudharsan’s 231 Powers Tamil Nadu to 422/6
 
-Batting first, Tamil Nadu captain **B. Sai Sudharsan** produced a monumental innings, hammering **231 runs off just 153 balls** to dismantle Bihar’s bowling attack. He found strong support from **N. Jagadeesan**, who scored a fluent **114**, as the pair propelled Tamil Nadu to a massive total of **422/6**.
+Batting first, Tamil Nadu captain **B. Sai Sudharsan** produced a monumental innings, hammering **231 runs off just 153 balls** to dismantle Bihar’s bowling attack. From the opening Powerplay, Sai Sudharsan combined classical timing with relentless boundary-hitting, finding gaps on both sides of the wicket and punishing anything short or overpitched.
 
-With runs flowing freely across the innings, Tamil Nadu appeared firmly in control at the halfway stage—until Bihar’s teenage skipper stepped out to bat.
+He found strong support from **N. Jagadeesan**, who scored a fluent **114**, as the pair propelled Tamil Nadu to a massive total of **422/6** in their 50 overs. Their partnership ensured Tamil Nadu never lost momentum through the middle overs, setting up a daunting **423-run target** that looked completely out of reach for most domestic sides.
+
+With runs flowing freely across the innings and a bowling unit packed with experienced domestic campaigners, Tamil Nadu appeared firmly in control at the halfway stage—until Bihar’s teenage skipper stepped out to bat.
 
 ## Vaibhav Sooryavanshi Scripts History with 102 off 42 Balls
 
-Playing his first match as captain at just **15 years and 262 days old**, **Vaibhav Sooryavanshi** became the youngest-ever men’s List-A captain—and celebrated the milestone in explosive fashion.
+Playing his first match as captain at just **15 years and 262 days old**, **Vaibhav Sooryavanshi** became the youngest-ever men’s List-A captain—and celebrated the milestone in explosive fashion. Instead of playing cautiously under the weight of a 423-run chase, Sooryavanshi attacked from the very first over.
 
-Sooryavanshi tore into the Tamil Nadu attack, blasting **102 runs off just 42 balls**, studded with **13 towering sixes**. His fearless assault gave Bihar genuine belief in a 423-run chase that had looked out of reach, drawing attention across the [BCCI Official Portal](https://www.bcci.tv/) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+Sooryavanshi tore into the Tamil Nadu attack, blasting **102 runs off just 42 balls**, studded with **13 towering sixes**. His fearless assault shifted the momentum of the entire match, forcing Tamil Nadu’s bowlers onto the back foot and giving Bihar genuine belief in a chase that had looked impossible 30 minutes earlier.
+
+His knock immediately drew attention across the [BCCI Official Portal](https://www.bcci.tv/) and [CricApp Cricket Articles](https://www.cricapp.in/articles), especially with the **IPL 2027 Mini-Auction** in Goa just days away. While established stars often dominate headlines, performances like this underline why scouts closely track every round of the Vijay Hazare Trophy.
 
 ## Piyush Singh’s Unbeaten 123 Keeps Bihar Alive Until the End
 
-Following Sooryavanshi’s fireworks, **Piyush Singh** anchored the rest of the chase with a superb unbeaten **123***. Bihar pushed Tamil Nadu all the way to the wire, finishing on **418/8**—falling agonizingly short by just **4 runs**.
+Once Sooryavanshi’s blitz ended, many expected Bihar’s chase to collapse under the required run rate. Instead, **Piyush Singh** anchored the rest of the innings with a superb unbeaten **123***, mixing smart strike rotation with clean hitting in the death overs.
 
-Despite ending on the losing side, Bihar’s spirited chase—combined with Sai Sudharsan’s double century and Sooryavanshi’s record-breaking captaincy debut—made this one of the most memorable opening-day matches in Vijay Hazare Trophy history.
+Bihar pushed Tamil Nadu all the way to the final over, finishing on **418/8**—falling agonizingly short by just **4 runs**. For Tamil Nadu, holding their nerve in the closing overs proved decisive, while Bihar walked away with immense pride after nearly pulling off one of the greatest chases in Indian domestic cricket history.
+
+Even in defeat, Bihar’s batting depth and fearless approach sent a clear message to every other team in their group: no target is safe when Vaibhav Sooryavanshi and Piyush Singh are at the crease.
+
+## What This 840-Run Thriller Means for Vijay Hazare Trophy 2026–27
+
+Opening-day totals like **422/6** and **418/8** set a blistering tone for the rest of the **Vijay Hazare Trophy 2026–27** group stage. For **Tamil Nadu**, Sai Sudharsan’s form and Jagadeesan’s consistency make them early favourites to top their group. For **Bihar**, Vaibhav Sooryavanshi’s fearless leadership and Piyush Singh’s composure prove they can challenge any Elite-group powerhouse.
+
+You can track upcoming domestic fixtures, live scorecards, and tournament standings on [CricApp Matches](https://www.cricapp.in/matches) and [CricApp Live Scores](https://www.cricapp.in/live-scores).
 
 ## Frequently Asked Questions (FAQ)
 
@@ -60,13 +131,19 @@ Despite ending on the losing side, Bihar’s spirited chase—combined with Sai 
 - At **15 years and 262 days old**, Vaibhav Sooryavanshi became the youngest-ever men’s List-A captain.
 
 ### How much did B. Sai Sudharsan score against Bihar?
-- Tamil Nadu captain **B. Sai Sudharsan** scored **231 runs off 153 balls**.',
+- Tamil Nadu captain **B. Sai Sudharsan** scored **231 runs off 153 balls**, while **N. Jagadeesan** added **114**.
+
+### How many total runs were scored in the Tamil Nadu vs Bihar match?
+- A combined **840 runs** were scored across both innings (**422/6** by Tamil Nadu and **418/8** by Bihar).
+
+### Who top-scored for Bihar in the chase after Vaibhav Sooryavanshi?
+- **Piyush Singh** remained unbeaten on **123*** to take Bihar within 4 runs of victory.',
                 'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'Shubham Thakur',
                 'tags' => 'Vaibhav Sooryavanshi 102 off 42, Sai Sudharsan 231, Tamil Nadu vs Bihar, Vijay Hazare Trophy 2026-27, Youngest List A Captain',
                 'status' => 'published',
                 'is_featured' => true,
-                'reading_time' => 4,
+                'reading_time' => 5,
                 'published_at' => Carbon::parse('2026-12-15T04:15:00+00:00'),
             ],
             [
