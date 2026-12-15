@@ -74,6 +74,11 @@ class SocialPostController extends Controller
 
     private function publishToInstagram(string $version, string $igId, string $token, string $imageUrl, string $caption): array
     {
+        // Instagram Graph API rejects .webp; convert ImageKit URLs to JPEG on the fly
+        if (str_contains($imageUrl, 'ik.imagekit.io') && !str_contains($imageUrl, 'tr=')) {
+            $imageUrl .= (str_contains($imageUrl, '?') ? '&' : '?') . 'tr=f-jpg';
+        }
+
         $createRes = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$igId}/media", [
             'image_url' => $imageUrl,
             'caption' => $caption,
@@ -109,10 +114,20 @@ class SocialPostController extends Controller
 
     private function publishToFacebook(string $version, string $pageId, string $token, string $imageUrl, string $message): array
     {
+        // Fetch Page Access Token so Meta posts as the Page (avoids deprecated publish_actions error)
+        $pageToken = $token;
+        $pageRes = Http::timeout(15)->get("https://graph.facebook.com/{$version}/{$pageId}", [
+            'fields' => 'access_token',
+            'access_token' => $token,
+        ]);
+        if ($pageRes->successful() && !empty($pageRes->json('access_token'))) {
+            $pageToken = $pageRes->json('access_token');
+        }
+
         $res = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$pageId}/photos", [
             'url' => $imageUrl,
             'message' => $message,
-            'access_token' => $token,
+            'access_token' => $pageToken,
         ]);
 
         if (!$res->successful() || empty($res->json('id'))) {
