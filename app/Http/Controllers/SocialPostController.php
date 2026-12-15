@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Article;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+
+class SocialPostController extends Controller
+{
+    public function show(Article $article): View
+    {
+        abort_unless(Auth::check() && (Auth::user()->is_admin ?? false), 403);
+
+        $articleUrl = route('articles.show', $article->slug);
+        $autoCaption = $this->buildAutoCaption($article, $articleUrl);
+
+        $igConnected = !empty(config('services.meta.instagram_account_id')) && !empty(config('services.meta.instagram_access_token'));
+        $fbConnected = !empty(config('services.meta.facebook_page_id')) && !empty(config('services.meta.instagram_access_token'));
+
+        return view('articles.post-studio', compact(
+            'article',
+            'articleUrl',
+            'autoCaption',
+            'igConnected',
+            'fbConnected'
+        ));
+    }
+
+    public function publish(Request $request, Article $article): JsonResponse
+    {
+        abort_unless(Auth::check() && (Auth::user()->is_admin ?? false), 403);
+
+        $validated = $request->validate([
+            'caption' => 'required|string|max:2200',
+            'image_url' => 'required|url|max:2000',
+            'post_instagram' => 'boolean',
+            'post_facebook' => 'boolean',
+        ]);
+
+        $graphVersion = config('services.meta.graph_version', 'v22.0');
+        $token = config('services.meta.instagram_access_token');
+        $results = [];
+
+        if (!empty($validated['post_instagram'])) {
+            $igId = config('services.meta.instagram_account_id');
+            if (!$igId || !$token) {
+                $results['instagram'] = ['ok' => false, 'message' => 'Instagram account/token not configured.'];
+            } else {
+                $results['instagram'] = $this->publishToInstagram($graphVersion, $igId, $token, $validated['image_url'], $validated['caption']);
+            }
+        }
+
+        if (!empty($validated['post_facebook'])) {
+            $fbPageId = config('services.meta.facebook_page_id');
+            if (!$fbPageId || !$token) {
+                $results['facebook'] = ['ok' => false, 'message' => 'FACEBOOK_PAGE_ID or Meta token not configured.'];
+            } else {
+                $results['facebook'] = $this->publishToFacebook($graphVersion, $fbPageId, $token, $validated['image_url'], $validated['caption']);
+            }
+        }
+
+        $anySuccess = collect($results)->contains(fn ($r) => ($r['ok'] ?? false) === true);
+
+        return response()->json([
+            'ok' => $anySuccess,
+            'results' => $results,
+        ], $anySuccess ? 200 : 422);
+    }
+
+    private function publishToInstagram(string $version, string $igId, string $token, string $imageUrl, string $caption): array
+    {
+        $createRes = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$igId}/media", [
+            'image_url' => $imageUrl,
+            'caption' => $caption,
+            'access_token' => $token,
+        ]);
+
+        if (!$createRes->successful() || empty($createRes->json('id'))) {
+            return [
+                'ok' => false,
+                'message' => $createRes->json('error.message') ?? 'Failed to create Instagram media container.',
+            ];
+        }
+
+        $creationId = $createRes->json('id');
+        $pubRes = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$igId}/media_publish", [
+            'creation_id' => $creationId,
+            'access_token' => $token,
+        ]);
+
+        if (!$pubRes->successful() || empty($pubRes->json('id'))) {
+            return [
+                'ok' => false,
+                'message' => $pubRes->json('error.message') ?? 'Failed to publish Instagram post.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'id' => $pubRes->json('id'),
+            'message' => 'Published to Instagram Feed!',
+        ];
+    }
+
+    private function publishToFacebook(string $version, string $pageId, string $token, string $imageUrl, string $message): array
+    {
+        $res = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$pageId}/photos", [
+            'url' => $imageUrl,
+            'message' => $message,
+            'access_token' => $token,
+        ]);
+
+        if (!$res->successful() || empty($res->json('id'))) {
+            return [
+                'ok' => false,
+                'message' => $res->json('error.message') ?? 'Failed to publish Facebook Page post.',
+            ];
+        }
+
+        return [
+            'ok' => true,
+            'id' => $res->json('id'),
+            'message' => 'Published to Facebook Page!',
+        ];
+    }
+
+    private function buildAutoCaption(Article $article, string $articleUrl): string
+    {
+        $summary = Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags((string) ($article->excerpt ?: $article->content)))), 220);
+
+        $hashtags = collect(explode(',', (string) $article->tags))
+            ->map(fn ($t) => '#' . preg_replace('/[^A-Za-z0-9]/', '', trim($t)))
+            ->filter(fn ($t) => strlen($t) > 1)
+            ->take(6)
+            ->implode(' ');
+
+        if ($hashtags === '') {
+            $hashtags = '#Cricket #CricketNews #CricApp #IPL2027';
+        }
+
+        return "🏏 {$article->title}\n\n{$summary}\n\n👉 Full Story & Live Scores: {$articleUrl}\n\n{$hashtags}";
+    }
+}

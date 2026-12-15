@@ -307,6 +307,10 @@
                            class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-600 dark:text-amber-300 text-xs font-bold transition flex items-center gap-1.5">
                             <span>🎬 Make Reel</span>
                         </a>
+                        <a href="{{ route('articles.post', $article) }}" 
+                           class="px-3 py-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-500/30 text-pink-600 dark:text-pink-300 text-xs font-bold transition flex items-center gap-1.5">
+                            <span>📸 Make Post</span>
+                        </a>
                         <a href="{{ route('articles.edit', $article) }}" 
                            class="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-600 dark:text-blue-300 text-xs font-bold transition flex items-center gap-1.5">
                             <span>✏️ Edit</span>

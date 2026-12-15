@@ -86,6 +86,7 @@ return [
         'redirect_uri' => env('META_REDIRECT_URI'),
         'instagram_account_id' => env('INSTAGRAM_ACCOUNT_ID'),
         'instagram_access_token' => env('INSTAGRAM_ACCESS_TOKEN'),
+        'facebook_page_id' => env('FACEBOOK_PAGE_ID'),
     ],
 
     'youtube' => [

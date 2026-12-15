@@ -221,6 +221,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/admin/reels', [ReelStudioController::class, 'index'])->name('reels.index');
     Route::get('/admin/articles/{article}/reel', [ReelStudioController::class, 'forArticle'])->name('articles.reel');
+    Route::get('/admin/articles/{article}/post', [\App\Http\Controllers\SocialPostController::class, 'show'])->name('articles.post');
+    Route::post('/admin/articles/{article}/post/publish', [\App\Http\Controllers\SocialPostController::class, 'publish'])->name('articles.post.publish');
     Route::post('/admin/reels/refresh', [ReelStudioController::class, 'refreshScript'])->name('reels.refresh');
     Route::post('/admin/reels/tts', [ReelStudioController::class, 'generateTts'])->name('reels.tts');
     Route::post('/admin/reels/translate-script', [ReelStudioController::class, 'translateScript'])->name('reels.translate-script');

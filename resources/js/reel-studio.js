@@ -1407,7 +1407,16 @@ export function initReelStudio(root) {
                             <span class="w-6 h-6 rounded-lg bg-emerald-500/20 text-emerald-300 text-xs font-black flex items-center justify-center border border-emerald-500/30">${idx + 1}</span>
                             <span class="text-xs font-black uppercase tracking-wider text-slate-200">${escapeHtml(slide.badge || 'Slide')}</span>
                         </button>
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <select data-field="effect" class="px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-[11px] text-amber-300 font-bold">
+                                <option value="" ${!slide.effect ? 'selected' : ''}>Effect: Auto</option>
+                                <option value="zoom-in" ${slide.effect === 'zoom-in' ? 'selected' : ''}>Zoom In</option>
+                                <option value="zoom-out" ${slide.effect === 'zoom-out' ? 'selected' : ''}>Zoom Out</option>
+                                <option value="pan-left" ${slide.effect === 'pan-left' ? 'selected' : ''}>Pan Left</option>
+                                <option value="pan-right" ${slide.effect === 'pan-right' ? 'selected' : ''}>Pan Right</option>
+                                <option value="pulse" ${slide.effect === 'pulse' ? 'selected' : ''}>Pulse</option>
+                                <option value="drift" ${slide.effect === 'drift' ? 'selected' : ''}>Drift</option>
+                            </select>
                             <label class="text-[11px] text-slate-400 font-bold flex items-center gap-1">
                                 Sec:
                                 <input type="number" step="0.5" min="2" max="25" data-field="duration" value="${escapeHtml(slide.duration)}" class="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-xs text-white font-bold">
