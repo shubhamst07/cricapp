@@ -16,6 +16,60 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Vaibhav Sooryavanshi 102 off 42 Balls vs TN: VHT 2026-27',
+                'slug' => 'vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27',
+                'category' => 'Tournament News',
+                'excerpt' => 'Vaibhav Sooryavanshi smashed 102 off 42 balls as Bihar fell 4 runs short of Tamil Nadu\'s 422/6 after Sai Sudharsan\'s 231 in Vijay Hazare Trophy 2026-27.',
+                'content' => 'Day 1 of the **Vijay Hazare Trophy 2026–27** delivered an unforgettable 50-over spectacle as **Tamil Nadu** edged out **Bihar** by just **4 runs** in a breathtaking contest that produced **840 runs**.
+
+### Key Highlights
+- **Tamil Nadu:** 422/6 (B. Sai Sudharsan 231 off 153 balls, N. Jagadeesan 114)
+- **Bihar:** 418/8 (Vaibhav Sooryavanshi 102 off 42 balls with 13 sixes, Piyush Singh 123*)
+- **Result:** Tamil Nadu won by 4 runs in a record-filled 840-run Day 1 clash
+- **Record Alert:** At **15 years and 262 days**, Vaibhav Sooryavanshi became the youngest-ever men’s List-A captain
+
+For live match updates and domestic tournament coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [Vijay Hazare Trophy 2026-27 Day 1 Roundup](https://www.cricapp.in/articles/vijay-hazare-trophy-2026-27-starts-today-vaibhav-sooryavanshi-rishabh-pant-sarfaraz-khan-day-1).
+
+## Sai Sudharsan’s 231 Powers Tamil Nadu to 422/6
+
+Batting first, Tamil Nadu captain **B. Sai Sudharsan** produced a monumental innings, hammering **231 runs off just 153 balls** to dismantle Bihar’s bowling attack. He found strong support from **N. Jagadeesan**, who scored a fluent **114**, as the pair propelled Tamil Nadu to a massive total of **422/6**.
+
+With runs flowing freely across the innings, Tamil Nadu appeared firmly in control at the halfway stage—until Bihar’s teenage skipper stepped out to bat.
+
+## Vaibhav Sooryavanshi Scripts History with 102 off 42 Balls
+
+Playing his first match as captain at just **15 years and 262 days old**, **Vaibhav Sooryavanshi** became the youngest-ever men’s List-A captain—and celebrated the milestone in explosive fashion.
+
+Sooryavanshi tore into the Tamil Nadu attack, blasting **102 runs off just 42 balls**, studded with **13 towering sixes**. His fearless assault gave Bihar genuine belief in a 423-run chase that had looked out of reach, drawing attention across the [BCCI Official Portal](https://www.bcci.tv/) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Piyush Singh’s Unbeaten 123 Keeps Bihar Alive Until the End
+
+Following Sooryavanshi’s fireworks, **Piyush Singh** anchored the rest of the chase with a superb unbeaten **123***. Bihar pushed Tamil Nadu all the way to the wire, finishing on **418/8**—falling agonizingly short by just **4 runs**.
+
+Despite ending on the losing side, Bihar’s spirited chase—combined with Sai Sudharsan’s double century and Sooryavanshi’s record-breaking captaincy debut—made this one of the most memorable opening-day matches in Vijay Hazare Trophy history.
+
+## Frequently Asked Questions (FAQ)
+
+### Who won the Tamil Nadu vs Bihar Vijay Hazare Trophy 2026–27 match?
+- **Tamil Nadu** defeated **Bihar** by **4 runs** after posting **422/6** and restricting Bihar to **418/8**.
+
+### How many runs did Vaibhav Sooryavanshi score against Tamil Nadu?
+- **Vaibhav Sooryavanshi** scored **102 runs off 42 balls**, hitting **13 sixes**.
+
+### What record did Vaibhav Sooryavanshi break in this match?
+- At **15 years and 262 days old**, Vaibhav Sooryavanshi became the youngest-ever men’s List-A captain.
+
+### How much did B. Sai Sudharsan score against Bihar?
+- Tamil Nadu captain **B. Sai Sudharsan** scored **231 runs off 153 balls**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Vaibhav Sooryavanshi 102 off 42, Sai Sudharsan 231, Tamil Nadu vs Bihar, Vijay Hazare Trophy 2026-27, Youngest List A Captain',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-15T04:15:00+00:00'),
+            ],
+            [
                 'title' => 'Delhi Capitals Appoint KL Rahul as Captain Ahead of IPL 2027: Axar Patel Steps Down, Sourav Ganguly Backs Move',
                 'slug' => 'delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly',
                 'category' => 'IPL 2027',
@@ -88,6 +142,9 @@ With Fraser-McGurk out of the **IPL 2027 auction**, teams hunting for an aggress
 
 ### What was Jake Fraser-McGurk’s base price for the IPL 2027 auction?
 - He had initially registered at the **₹2 crore** base price bracket for the December 16 auction in Goa.
+
+### What is Jake Fraser-McGurk’s PSL salary with Multan Sultans?
+- Multan Sultans signed **Jake Fraser-McGurk** under the PSL’s direct-signing provision outside the standard draft; while the exact contract figure has not been publicly disclosed, direct marquee signings typically match or exceed top Platinum-tier PSL brackets.
 
 ### How many overseas slots are available in the IPL 2027 mini-auction?
 - Across all 10 franchises, **25 overseas slots** (out of 66 total slots) are up for grabs in Goa.',
