@@ -93,6 +93,7 @@ class SocialPostController extends Controller
         }
 
         $creationId = $createRes->json('id');
+        sleep(3);
         $pubRes = Http::timeout(25)->post("https://graph.facebook.com/{$version}/{$igId}/media_publish", [
             'creation_id' => $creationId,
             'access_token' => $token,
