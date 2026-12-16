@@ -23,12 +23,20 @@
         caption: @js($autoCaption),
         defaultCaption: @js($autoCaption),
         imageUrl: @js($article->cover_image_url),
+        previewUrl: @js($article->cover_image_url),
+        imageFile: null,
         postInstagram: {{ $igConnected ? 'true' : 'false' }},
         postFacebook: {{ $fbConnected ? 'true' : 'false' }},
         publishing: false,
         statusMsg: '',
         statusOk: false,
         results: null,
+        onFileSelected(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            this.imageFile = file;
+            this.previewUrl = URL.createObjectURL(file);
+        },
         resetCaption() {
             this.caption = this.defaultCaption;
         },
@@ -42,19 +50,22 @@
             this.statusMsg = '';
             this.results = null;
             try {
+                const formData = new FormData();
+                formData.append('caption', this.caption);
+                formData.append('post_instagram', this.postInstagram ? '1' : '0');
+                formData.append('post_facebook', this.postFacebook ? '1' : '0');
+                if (this.imageFile) {
+                    formData.append('image_file', this.imageFile);
+                } else if (this.imageUrl) {
+                    formData.append('image_url', this.imageUrl);
+                }
                 const res = await fetch('{{ route('articles.post.publish', $article) }}', {
                     method: 'POST',
                     headers: {
-                        'Content-Type': 'application/json',
                         'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content,
                         'Accept': 'application/json'
                     },
-                    body: JSON.stringify({
-                        caption: this.caption,
-                        image_url: this.imageUrl,
-                        post_instagram: this.postInstagram,
-                        post_facebook: this.postFacebook
-                    })
+                    body: formData
                 });
                 const data = await res.json();
                 this.statusOk = !!data.ok;
@@ -73,11 +84,16 @@
         <div class="p-5 rounded-3xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
             <h3 class="font-black text-sm uppercase tracking-wider text-slate-700 dark:text-slate-300">📸 Post Image Preview</h3>
             <div class="aspect-square rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
-                <img :src="imageUrl" alt="Post preview" class="w-full h-full object-cover" />
+                <img :src="previewUrl || imageUrl" alt="Post preview" class="w-full h-full object-cover" />
             </div>
             <div>
-                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Image URL (Auto-filled from article, or paste custom)</label>
-                <input type="url" x-model="imageUrl"
+                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Upload Photo from Device</label>
+                <input type="file" accept="image/*" @change="onFileSelected($event)"
+                       class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-pink-500/20 file:text-pink-300 hover:file:bg-pink-500/30 cursor-pointer" />
+            </div>
+            <div>
+                <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Or Image URL (Auto-filled from article)</label>
+                <input type="url" x-model="imageUrl" @input="imageFile = null; previewUrl = imageUrl"
                        class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 text-xs font-mono" />
             </div>
         </div>

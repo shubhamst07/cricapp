@@ -12,6 +12,22 @@ use Illuminate\View\View;
 
 class SocialPostController extends Controller
 {
+    public function index(): View
+    {
+        abort_unless(Auth::check() && (Auth::user()->is_admin ?? false), 403);
+
+        $article = Article::published()->latest('published_at')->first()
+            ?? Article::latest('id')->first()
+            ?? new Article([
+                'title' => 'CricApp.in Live Cricket Updates',
+                'slug' => 'live-scores',
+                'excerpt' => 'Follow live cricket scores, ball-by-ball commentary, and breaking cricket news on CricApp.in.',
+                'tags' => 'Cricket,IPL2027,CricApp',
+            ]);
+
+        return $this->show($article);
+    }
+
     public function show(Article $article): View
     {
         abort_unless(Auth::check() && (Auth::user()->is_admin ?? false), 403);
@@ -37,10 +53,30 @@ class SocialPostController extends Controller
 
         $validated = $request->validate([
             'caption' => 'required|string|max:2200',
-            'image_url' => 'required|url|max:2000',
+            'image_url' => 'nullable|url|max:2000',
+            'image_file' => 'nullable|image|max:8192',
             'post_instagram' => 'boolean',
             'post_facebook' => 'boolean',
         ]);
+
+        $imageUrl = $validated['image_url'] ?? null;
+        if ($request->hasFile('image_file')) {
+            $file = $request->file('image_file');
+            $dir = public_path('uploads/social-posts');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $filename = 'post_' . time() . '_' . Str::random(6) . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
+            $file->move($dir, $filename);
+            $imageUrl = url('uploads/social-posts/' . $filename);
+        }
+
+        if (empty($imageUrl)) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Please provide an Image URL or upload a photo from your device.',
+            ], 422);
+        }
 
         $graphVersion = config('services.meta.graph_version', 'v22.0');
         $token = config('services.meta.instagram_access_token');
@@ -51,7 +87,7 @@ class SocialPostController extends Controller
             if (!$igId || !$token) {
                 $results['instagram'] = ['ok' => false, 'message' => 'Instagram account/token not configured.'];
             } else {
-                $results['instagram'] = $this->publishToInstagram($graphVersion, $igId, $token, $validated['image_url'], $validated['caption']);
+                $results['instagram'] = $this->publishToInstagram($graphVersion, $igId, $token, $imageUrl, $validated['caption']);
             }
         }
 
@@ -60,7 +96,7 @@ class SocialPostController extends Controller
             if (!$fbPageId || !$token) {
                 $results['facebook'] = ['ok' => false, 'message' => 'FACEBOOK_PAGE_ID or Meta token not configured.'];
             } else {
-                $results['facebook'] = $this->publishToFacebook($graphVersion, $fbPageId, $token, $validated['image_url'], $validated['caption']);
+                $results['facebook'] = $this->publishToFacebook($graphVersion, $fbPageId, $token, $imageUrl, $validated['caption']);
             }
         }
 
