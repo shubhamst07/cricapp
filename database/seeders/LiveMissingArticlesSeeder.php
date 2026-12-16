@@ -16,6 +16,63 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IPL 2027 Mini-Auction Live Updates: Sold & Unsold Players List, Full Price & Remaining Purse in Goa',
+                'slug' => 'ipl-2027-mini-auction-live-updates-sold-unsold-players-list-price-purse-goa',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Follow IPL 2027 Mini-Auction live updates from Goa (Dec 16, 11 AM IST). Check the complete list of sold and unsold players, highest bids, and all 10 teams\' remaining purse on CricApp.in.',
+                'content' => 'Welcome to **CricApp.in’s Live Blog** for the **TATA IPL 2027 Player Mini-Auction** at the **ITC Grand Goa** on **Wednesday, December 16, 2026** (starting **11:00 AM IST**). All 10 franchises are competing for **66 slots** (including **25 overseas slots**) with a combined purse of **₹295.60 crore**.
+
+Bookmark this page and refresh for real-time **Sold & Unsold** player updates, or check [CricApp Live Scores](https://www.cricapp.in/live-scores) for today’s **India vs Sri Lanka 2nd ODI** in Bengaluru.
+
+## Live Auction Updates: Biggest Buys So Far
+
+- **Top Buy #1:** *Updating live from 11:00 AM IST...*
+- **Top Buy #2:** *Updating live...*
+- **Top Buy #3:** *Updating live...*
+
+## Sold Players List (Team & Price)
+
+- **Lucknow Super Giants (LSG):** *Updating live...*
+- **Chennai Super Kings (CSK):** *Updating live...*
+- **Royal Challengers Bengaluru (RCB):** *Updating live...*
+- **Mumbai Indians (MI):** *Updating live...*
+- **Delhi Capitals (DC):** *Updating live...*
+- **Kolkata Knight Riders (KKR):** *Updating live...*
+- **Sunrisers Hyderabad (SRH):** *Updating live...*
+- **Rajasthan Royals (RR):** *Updating live...*
+- **Punjab Kings (PBKS):** *Updating live...*
+- **Gujarat Titans (GT):** *Updating live...*
+
+## Notable Unsold Players
+
+- *Updating live as marquee and capped sets conclude...*
+
+## Key Auction Details & Related Coverage
+
+- **Total Slots:** 66 (25 Overseas) | **Total Purse:** ₹295.60 Crore
+- **Biggest Purse Entering Goa:** Lucknow Super Giants (₹47.45 Crore)
+- **Where to Watch:** Star Sports Network & JioHotstar | Official updates on [IPL Official Website](https://www.iplt20.com/)
+- **Read Also:** [IPL 2027 Mini-Auction Live Guide](https://www.cricapp.in/articles/ipl-2027-mini-auction-live-date-time-11-am-ist-live-streaming-66-slots-remaining-purse) | [5 Uncapped Indian Stars to Watch](https://www.cricapp.in/articles/5-uncapped-indian-stars-ipl-2027-goa-auction-vijay-hazare-trophy)
+
+## Frequently Asked Questions (FAQ)
+
+### What time does the IPL 2027 Mini-Auction start?
+- The **IPL 2027 Mini-Auction** starts at **11:00 AM IST** on **December 16, 2026**, in Goa.
+
+### Who is the most expensive player in the IPL 2027 Mini-Auction?
+- *Updating live once the marquee sets conclude in Goa.*
+
+### How many slots are available in the IPL 2027 auction?
+- All 10 franchises are bidding for **66 total slots**, including **25 overseas slots**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Auction Live, IPL 2027 Sold Players List, IPL Auction Live Updates, Goa IPL Auction, Unsold Players IPL 2027',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-16T04:10:00+00:00'),
+            ],
+            [
                 'title' => 'IPL 2027 Mini-Auction Live: Date, Time (11 AM IST), Live Streaming, 66 Slots & All 10 Teams Remaining Purse',
                 'slug' => 'ipl-2027-mini-auction-live-date-time-11-am-ist-live-streaming-66-slots-remaining-purse',
                 'category' => 'IPL 2027',
