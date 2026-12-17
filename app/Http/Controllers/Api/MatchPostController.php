@@ -277,18 +277,47 @@ class MatchPostController extends Controller
     /**
      * Admin Delete / Reject post.
      */
-    public function destroy(int $id, Request $request): JsonResponse
+    public function update(int $id, Request $request): JsonResponse
     {
-        if (!$this->checkIsAdmin($request)) {
-            return response()->json(['status' => 'error', 'message' => 'Unauthorized. Admin access required.'], 403);
+        $post = MatchPost::find($id);
+        if (!$post) {
+            return response()->json(['status' => 'error', 'message' => 'Post not found.'], 404);
         }
 
-        $post = MatchPost::find($id);
-        if ($post) {
-            $matchId = (string) $post->match_id;
-            $post->delete();
-            $this->forgetMatchPostsCache($matchId);
+        $isOwner = \Illuminate\Support\Facades\Auth::check() && (int) $post->user_id === (int) \Illuminate\Support\Facades\Auth::id();
+        if (!$isOwner && !$this->checkIsAdmin($request)) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized.'], 403);
         }
+
+        $validated = $request->validate([
+            'content' => 'required|string|max:2500',
+        ]);
+
+        $post->update(['content' => $validated['content']]);
+        $this->forgetMatchPostsCache((string) $post->match_id);
+
+        return response()->json([
+            'status' => 'success',
+            'content' => $post->content,
+            'message' => 'Post updated successfully.',
+        ]);
+    }
+
+    public function destroy(int $id, Request $request): JsonResponse
+    {
+        $post = MatchPost::find($id);
+        if (!$post) {
+            return response()->json(['status' => 'error', 'message' => 'Post not found.'], 404);
+        }
+
+        $isOwner = \Illuminate\Support\Facades\Auth::check() && (int) $post->user_id === (int) \Illuminate\Support\Facades\Auth::id();
+        if (!$isOwner && !$this->checkIsAdmin($request)) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized.'], 403);
+        }
+
+        $matchId = (string) $post->match_id;
+        $post->delete();
+        $this->forgetMatchPostsCache($matchId);
 
         return response()->json([
             'status' => 'success',

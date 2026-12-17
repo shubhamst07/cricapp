@@ -416,10 +416,12 @@
                         $isMeme = $post->post_type === 'meme' || !empty($post->media_url);
                         $isReel = $post->post_type === 'instagram' || !empty($post->insta_url);
                         $postSearchText = strtolower($post->content . ' ' . $post->user_name . ' ' . $post->match_name . ' ' . $post->series_name);
+                        $canManagePost = auth()->check() && ((int) auth()->id() === (int) $post->user_id || (bool) (auth()->user()->is_admin ?? false));
                     @endphp
 
                     <article
-                        x-show="(feedFilter === 'all' || '{{ $post->post_type }}' === feedFilter || (feedFilter === 'meme' && '{{ $isMeme ? '1' : '0' }}' === '1') || (feedFilter === 'instagram' && '{{ $isReel ? '1' : '0' }}' === '1')) && (selectedMatch === 'all' || selectedMatch === '{{ $post->match_id }}')"
+                        x-data="{ editingPost: false, editContent: @js($post->content), savingEdit: false, postDeleted: false }"
+                        x-show="!postDeleted && (feedFilter === 'all' || '{{ $post->post_type }}' === feedFilter || (feedFilter === 'meme' && '{{ $isMeme ? '1' : '0' }}' === '1') || (feedFilter === 'instagram' && '{{ $isReel ? '1' : '0' }}' === '1')) && (selectedMatch === 'all' || selectedMatch === '{{ $post->match_id }}')"
                         class="insta-card group"
                     >
                         <!-- 1. Post Header: User, Verified Badge, Match Tag, Options -->
@@ -448,19 +450,67 @@
                                 </div>
                             </a>
 
-                            <!-- Match Center Link / 3 dots -->
-                            <a
-                                href="{{ $post->match_id === 'general' ? route('live-scores.index') : route('live-scores.show', $post->match_id) }}"
-                                class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition text-xs font-bold"
-                                title="Open Live Match Center"
-                            >
-                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
-                            </a>
+                            <!-- Post Options Menu (3 dots) -->
+                            <div class="relative" x-data="{ menuOpen: false }" @click.outside="menuOpen = false">
+                                <button
+                                    type="button"
+                                    @click="menuOpen = !menuOpen"
+                                    class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition text-xs font-bold cursor-pointer"
+                                    title="Post Options"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+                                </button>
+                                <div x-show="menuOpen" x-transition
+                                     class="absolute right-0 mt-1 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl py-1 z-30 text-xs font-bold">
+                                    <a href="{{ $post->match_id === 'general' ? route('live-scores.index') : route('live-scores.show', $post->match_id) }}"
+                                       class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
+                                        🏏 Live Match Center
+                                    </a>
+                                    <button type="button"
+                                            @click="navigator.clipboard.writeText('{{ route('feed') }}'); menuOpen = false;"
+                                            class="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+                                        🔗 Copy Feed Link
+                                    </button>
+                                    <a href="{{ $post->user_id ? route('profile.user', $post->user_id) : route('profile.show') }}"
+                                       class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
+                                        👤 View Profile
+                                    </a>
+                                    @if($canManagePost)
+                                        <div class="my-1 border-t border-slate-200 dark:border-white/10"></div>
+                                        <button type="button"
+                                                @click="editingPost = true; menuOpen = false;"
+                                                class="w-full text-left px-3.5 py-2 text-amber-600 dark:text-amber-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+                                            ✏️ Edit Post
+                                        </button>
+                                        <button type="button"
+                                                @click="if (confirm('Delete this post?')) { fetch('/api/posts/{{ $post->id }}', { method: 'DELETE', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' } }).then(r => { if (r.ok) { postDeleted = true; } }); } menuOpen = false;"
+                                                class="w-full text-left px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
+                                            🗑️ Delete Post
+                                        </button>
+                                    @endif
+                                </div>
+                            </div>
                         </div>
 
-                        <!-- 2. Post Caption / Text -->
+                        <!-- 2. Post Caption / Text (with inline edit for owner/admin) -->
+                        <div x-show="editingPost" class="px-4 py-3 space-y-2">
+                            <textarea x-model="editContent" rows="4"
+                                      class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-white/15 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                            <div class="flex items-center gap-2">
+                                <button type="button"
+                                        :disabled="savingEdit"
+                                        @click="savingEdit = true; fetch('/api/posts/{{ $post->id }}', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: JSON.stringify({ content: editContent }) }).then(r => r.json()).then(d => { savingEdit = false; if (d.status === 'success') { editingPost = false; window.location.reload(); } });"
+                                        class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
+                                    Save
+                                </button>
+                                <button type="button" @click="editingPost = false"
+                                        class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">
+                                    Cancel
+                                </button>
+                            </div>
+                        </div>
                         @if(!empty($post->content))
-                            <div class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">{!! preg_replace('#(https?://[^\s<]+)#i', '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline font-semibold break-all">$1</a>', e($post->content)) !!}</div>
+                            <div x-show="!editingPost" class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">{!! preg_replace('#(https?://[^\s<]+)#i', '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline font-semibold break-all">$1</a>', e($post->content)) !!}</div>
                         @endif
 
                         <!-- 3. Post Media: Big Photo / Meme OR Instagram Reel Video Player -->

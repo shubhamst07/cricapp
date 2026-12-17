@@ -21,6 +21,7 @@ Route::delete('/match-players/{player}', [MatchesController::class, 'removeMatch
 Route::get('/matches/{matchId}/posts', [MatchPostController::class, 'index'])->name('api.match-posts.index');
 Route::post('/matches/{matchId}/posts', [MatchPostController::class, 'store'])->name('api.match-posts.store');
 Route::post('/posts/{id}/approve', [MatchPostController::class, 'approve'])->name('api.match-posts.approve');
+Route::put('/posts/{id}', [MatchPostController::class, 'update'])->name('api.match-posts.update');
 Route::delete('/posts/{id}', [MatchPostController::class, 'destroy'])->name('api.match-posts.destroy');
 Route::post('/posts/{id}/like', [MatchPostController::class, 'like'])->name('api.match-posts.like');
 Route::get('/posts/{id}/comments', [MatchPostController::class, 'getComments'])->name('api.match-posts.comments');
