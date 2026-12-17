@@ -2237,7 +2237,11 @@ class MatchController extends Controller
         ];
 
         \Illuminate\Support\Facades\Cache::put($cacheKey, $data, 60);
-        \Illuminate\Support\Facades\Cache::put($staleKey, $data, 600);
+        try {
+            \Illuminate\Support\Facades\Cache::put($staleKey, $data, 600);
+        } catch (\Throwable $e) {
+            // Ignore file-cache directory errors on ephemeral containers
+        }
 
         return view('dashboard', $data);
     }
