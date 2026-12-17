@@ -2125,13 +2125,31 @@ class MatchController extends Controller
             \Illuminate\Support\Facades\Cache::forget($staleKey);
         }
 
+        $freshPosts = function ($matches) {
+            try {
+                $posts = MatchPost::with('comments')->latest()->take(25)->get();
+                $posts->transform(function ($post) use ($matches) {
+                    $matched = $matches->firstWhere('id', (string) $post->match_id);
+                    $post->match_name = $matched ? $matched['title'] : ($post->team_tag ? $post->team_tag . ' Match' : 'Live Cricket Match');
+                    $post->series_name = $matched ? $matched['series'] : 'Cricket Series';
+                    $post->match_status = $matched ? $matched['status'] : 'Live';
+                    return $post;
+                });
+                return $posts;
+            } catch (\Throwable $e) {
+                return collect([]);
+            }
+        };
+
         $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
         if ($cached && !$force) {
+            $cached['allPosts'] = $freshPosts($cached['cricbuzzMatches'] ?? collect([]));
             return view('dashboard', $cached);
         }
 
         $stale = \Illuminate\Support\Facades\Cache::get($staleKey);
         if ($stale && !$force) {
+            $stale['allPosts'] = $freshPosts($stale['cricbuzzMatches'] ?? collect([]));
             return view('dashboard', $stale);
         }
 
@@ -2236,8 +2254,8 @@ class MatchController extends Controller
             'allPosts' => $allPosts,
         ];
 
-        \Illuminate\Support\Facades\Cache::put($cacheKey, $data, 60);
         try {
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $data, 60);
             \Illuminate\Support\Facades\Cache::put($staleKey, $data, 600);
         } catch (\Throwable $e) {
             // Ignore file-cache directory errors on ephemeral containers

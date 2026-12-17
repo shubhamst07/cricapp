@@ -511,7 +511,7 @@
                             <div class="flex items-center gap-2">
                                 <button type="button"
                                         :disabled="savingEdit"
-                                        @click="savingEdit = true; const fd = new FormData(); fd.append('_method', 'PUT'); fd.append('content', editContent); if (editMediaFile) { fd.append('media_file', editMediaFile); } else if (editMediaUrl) { fd.append('media_url', editMediaUrl); } if (editInstaUrl) { fd.append('insta_url', editInstaUrl); } fetch('/feed/posts/{{ $post->id }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: fd }).then(async r => { const d = await r.json().catch(() => ({})); savingEdit = false; if (r.ok && d.status === 'success') { editingPost = false; window.location.reload(); } else { alert(d.message || ('Save failed (' + r.status + ')')); } }).catch(() => { savingEdit = false; alert('Network error while saving.'); });"
+                                        @click="savingEdit = true; const fd = new FormData(); fd.append('_method', 'PUT'); fd.append('content', editContent); if (editMediaFile) { fd.append('media_file', editMediaFile); } else if (editMediaUrl) { fd.append('media_url', editMediaUrl); } if (editInstaUrl) { fd.append('insta_url', editInstaUrl); } fetch('/feed/posts/{{ $post->id }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: fd }).then(async r => { const d = await r.json().catch(() => ({})); savingEdit = false; if (r.ok && d.status === 'success') { editingPost = false; window.location.href = '{{ route('feed') }}?refresh=true'; } else { alert(d.message || ('Save failed (' + r.status + ')')); } }).catch(() => { savingEdit = false; alert('Network error while saving.'); });"
                                         class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
                                     <span x-text="savingEdit ? 'Saving...' : 'Save'"></span>
                                 </button>
@@ -525,20 +525,26 @@
                             <div x-show="!editingPost" class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">{!! preg_replace('#(https?://[^\s<]+)#i', '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline font-semibold break-all">$1</a>', e($post->content)) !!}</div>
                         @endif
 
-                        <!-- 3. Post Media: Big Photo / Meme OR Instagram Reel Video Player -->
+                        <!-- 3. Post Media: Big Photo / Meme / Video OR Instagram Reel Video Player -->
                         @if($post->media_url && empty($post->insta_url))
-                            <!-- Standard Meme / Photo -->
+                            @php
+                                $isVideoMedia = $post->post_type === 'video' || preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $post->media_url);
+                            @endphp
                             <div
                                 class="bg-black/90 relative overflow-hidden flex items-center justify-center"
                                 @dblclick="likePost({{ $post->id }})"
                             >
-                                <img
-                                    src="{{ $post->media_url }}"
-                                    alt="Cricket Meme"
-                                    class="w-full max-h-[500px] object-cover"
-                                    loading="lazy"
-                                    onerror="this.style.display='none'"
-                                />
+                                @if($isVideoMedia)
+                                    <video src="{{ $post->media_url }}" controls playsinline class="w-full max-h-[500px] bg-black"></video>
+                                @else
+                                    <img
+                                        src="{{ $post->media_url }}"
+                                        alt="Cricket Post Media"
+                                        class="w-full max-h-[500px] object-cover"
+                                        loading="lazy"
+                                        onerror="this.style.display='none'"
+                                    />
+                                @endif
                                 @if($post->post_type === 'meme')
                                     <div class="absolute top-3 left-3 px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-lg text-[10px] font-bold text-amber-300 border border-amber-300/30">
                                         😂 Match Meme

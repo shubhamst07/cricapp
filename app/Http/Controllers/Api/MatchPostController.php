@@ -39,6 +39,12 @@ class MatchPostController extends Controller
     protected function forgetMatchPostsCache(string $matchId): void
     {
         Cache::forget("match_posts_feed_{$matchId}");
+        Cache::forget('dashboard_view_data_guest');
+        Cache::forget('dashboard_view_data_guest_stale');
+        if ($uid = Auth::id()) {
+            Cache::forget("dashboard_view_data_{$uid}");
+            Cache::forget("dashboard_view_data_{$uid}_stale");
+        }
     }
 
     /**
