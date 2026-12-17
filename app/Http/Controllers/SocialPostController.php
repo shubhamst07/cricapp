@@ -62,13 +62,17 @@ class SocialPostController extends Controller
         $imageUrl = $validated['image_url'] ?? null;
         if ($request->hasFile('image_file')) {
             $file = $request->file('image_file');
-            $dir = public_path('uploads/social-posts');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
+            $cdnUrl = app(\App\Services\ImageKitService::class)->upload($file, '/cricapp/social-posts');
+            if (!$cdnUrl) {
+                $dir = public_path('uploads/social-posts');
+                if (!is_dir($dir)) {
+                    mkdir($dir, 0755, true);
+                }
+                $filename = 'post_' . time() . '_' . Str::random(6) . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
+                $file->move($dir, $filename);
+                $cdnUrl = url('uploads/social-posts/' . $filename);
             }
-            $filename = 'post_' . time() . '_' . Str::random(6) . '.' . ($file->getClientOriginalExtension() ?: 'jpg');
-            $file->move($dir, $filename);
-            $imageUrl = url('uploads/social-posts/' . $filename);
+            $imageUrl = $cdnUrl;
         }
 
         if (empty($imageUrl)) {

@@ -483,7 +483,7 @@
                                             ✏️ Edit Post
                                         </button>
                                         <button type="button"
-                                                @click="if (confirm('Delete this post?')) { fetch('/api/posts/{{ $post->id }}', { method: 'DELETE', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' } }).then(r => { if (r.ok) { postDeleted = true; } }); } menuOpen = false;"
+                                                @click="if (confirm('Delete this post?')) { fetch('/feed/posts/{{ $post->id }}', { method: 'DELETE', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' } }).then(r => { if (r.ok) { postDeleted = true; } else { alert('Delete failed (' + r.status + ')'); } }); } menuOpen = false;"
                                                 class="w-full text-left px-3.5 py-2 text-rose-600 dark:text-rose-400 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
                                             🗑️ Delete Post
                                         </button>
@@ -511,9 +511,9 @@
                             <div class="flex items-center gap-2">
                                 <button type="button"
                                         :disabled="savingEdit"
-                                        @click="savingEdit = true; const fd = new FormData(); fd.append('_method', 'PUT'); fd.append('content', editContent); if (editMediaUrl) fd.append('media_url', editMediaUrl); if (editInstaUrl) fd.append('insta_url', editInstaUrl); if (editMediaFile) fd.append('media_file', editMediaFile); fetch('/api/posts/{{ $post->id }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: fd }).then(r => r.json()).then(d => { savingEdit = false; if (d.status === 'success') { editingPost = false; window.location.reload(); } });"
+                                        @click="savingEdit = true; const fd = new FormData(); fd.append('_method', 'PUT'); fd.append('content', editContent); if (editMediaFile) { fd.append('media_file', editMediaFile); } else if (editMediaUrl) { fd.append('media_url', editMediaUrl); } if (editInstaUrl) { fd.append('insta_url', editInstaUrl); } fetch('/feed/posts/{{ $post->id }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: fd }).then(async r => { const d = await r.json().catch(() => ({})); savingEdit = false; if (r.ok && d.status === 'success') { editingPost = false; window.location.reload(); } else { alert(d.message || ('Save failed (' + r.status + ')')); } }).catch(() => { savingEdit = false; alert('Network error while saving.'); });"
                                         class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
-                                    Save
+                                    <span x-text="savingEdit ? 'Saving...' : 'Save'"></span>
                                 </button>
                                 <button type="button" @click="editingPost = false"
                                         class="px-3 py-1.5 rounded-lg bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-xs font-bold cursor-pointer">

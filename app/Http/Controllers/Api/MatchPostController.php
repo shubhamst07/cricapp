@@ -300,20 +300,27 @@ class MatchPostController extends Controller
 
         if ($request->hasFile('media_file')) {
             $file = $request->file('media_file');
-            $dir = public_path('uploads/feed-media');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
             $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
-            $filename = 'feed_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $ext;
-            $file->move($dir, $filename);
-            $updateData['media_url'] = url('uploads/feed-media/' . $filename);
-            $updateData['post_type'] = in_array($ext, ['mp4', 'mov', 'webm'], true) ? 'video' : 'image';
-        } elseif (array_key_exists('media_url', $validated)) {
+            $isVideo = in_array($ext, ['mp4', 'mov', 'webm'], true);
+
+            $cdnUrl = app(\App\Services\ImageKitService::class)->upload($file, '/cricapp/feed');
+            if (!$cdnUrl) {
+                $dir = public_path('uploads/feed-media');
+                if (!is_dir($dir)) {
+                    mkdir($dir, 0755, true);
+                }
+                $filename = 'feed_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $ext;
+                $file->move($dir, $filename);
+                $cdnUrl = url('uploads/feed-media/' . $filename);
+            }
+
+            $updateData['media_url'] = $cdnUrl;
+            $updateData['post_type'] = $isVideo ? 'video' : 'image';
+        } elseif ($request->has('media_url')) {
             $updateData['media_url'] = $validated['media_url'] ?: null;
         }
 
-        if (array_key_exists('insta_url', $validated)) {
+        if ($request->has('insta_url')) {
             $updateData['insta_url'] = $validated['insta_url'] ?: null;
         }
 
