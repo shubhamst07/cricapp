@@ -251,6 +251,7 @@ class ArticleController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255',
             'category' => 'required|string|max:60',
             'excerpt' => 'nullable|string|max:500',
             'content' => 'required|string',
@@ -262,8 +263,8 @@ class ArticleController extends Controller
             'is_featured' => 'nullable|boolean',
         ]);
 
-        // Generate clean unique slug
-        $baseSlug = Str::slug($validated['title']);
+        // Generate clean unique slug (use custom slug if provided, otherwise from title)
+        $baseSlug = Str::slug(!empty($validated['slug']) ? $validated['slug'] : $validated['title']);
         $slug = $baseSlug;
         $counter = 1;
         while (Article::where('slug', $slug)->exists()) {
@@ -339,6 +340,7 @@ class ArticleController extends Controller
 
         $validated = $request->validate([
             'title' => 'required|string|max:255',
+            'slug' => 'nullable|string|max:255',
             'category' => 'required|string|max:60',
             'excerpt' => 'nullable|string|max:500',
             'content' => 'required|string',

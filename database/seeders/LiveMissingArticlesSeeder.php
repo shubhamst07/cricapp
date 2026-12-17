@@ -16,6 +16,48 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'AUS vs NZ 2nd Test Adelaide Day 1 Live Score, Pitch Report, Playing XI & Squad Updates',
+                'slug' => 'aus-vs-nz-2nd-test-adelaide-day-1-live-score-pitch-report-playing-xi-squad-updates',
+                'category' => 'Match Report',
+                'excerpt' => 'Australia vs New Zealand 2nd Test begins today (Dec 17, 2026) at Adelaide Oval after a thrilling Perth draw. Check Day 1 live score, Adelaide pitch report, squad changes, and full scorecard on CricApp.in.',
+                'content' => 'After a dramatic Day 5 draw in Perth, **Australia** and **New Zealand** lock horns in the **2nd Test of the Trans-Tasman series** starting today (**Thursday, December 17, 2026**) at the **Adelaide Oval**. With the series locked at **0–0**, both sides are hunting a crucial breakthrough on a venue known for offering something for batters, seamers, and spinners alike.
+
+Follow ball-by-ball commentary, session-by-session scores, and full scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Perth Test Recap: Why Adelaide Is Wide Open
+
+New Zealand carried huge confidence out of Optus Stadium in Perth after piling up **480** in their first innings and pushing Australia to the brink on Day 5. Only a gritty unbroken seventh-wicket stand between **Alex Carey (60* off 202 balls)** and captain **Pat Cummins (16* off 151 balls)** saved Australia at 307/6—alongside **Jack Clayton’s** record-breaking debut (144 & 65).
+
+## Key Squad & Injury Updates for Adelaide
+
+- **Australia:** With spinner **Corey Rocchiccioli** ruled out with a fractured finger, Australia called up **Mitchell Swepson** and **Matthew Kuhnemann** for Adelaide’s spin-friendly later days.
+- **New Zealand:** The Black Caps are managing **Matt Henry’s** back issue and added left-arm spinner **Ajaz Patel** to bolster their bowling attack.
+
+## Adelaide Oval Pitch Report
+
+The **Adelaide Oval** traditionally offers true bounce and great value for strokes on Days 1 and 2, making first-innings runs vital. As the surface wears on Days 4 and 5, spinners and reverse-swing bowlers come heavily into play.
+
+Official series updates and match records are also available on [Cricket Australia](https://www.cricket.com.au/) and [ICC Official](https://www.icc-cricket.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### When does the AUS vs NZ 2nd Test start?
+- The **AUS vs NZ 2nd Test** starts on **December 17, 2026**, at the **Adelaide Oval**.
+
+### What is the current AUS vs NZ Test series scoreline?
+- The series is tied **0–0** after the 1st Test in Perth ended in a draw.
+
+### Where can I check AUS vs NZ 2nd Test live score?
+- You can follow live ball-by-ball scores and full scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'AUS vs NZ 2nd Test, Australia vs New Zealand Adelaide, Adelaide Oval Pitch Report, AUS vs NZ Live Score, Trans-Tasman Test Series',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-17T10:05:00+00:00'),
+            ],
+            [
                 'title' => 'How Does the IPL Auction Work? Complete Rules, Purse Limit, RTM & Uncapped Player Guide',
                 'slug' => 'how-does-the-ipl-auction-work-complete-rules-purse-limit-rtm-uncapped-player-guide',
                 'category' => 'IPL 2027',

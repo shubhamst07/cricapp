@@ -161,6 +161,15 @@
                        class="w-full px-4 py-3 rounded-xl bg-slate-900 border border-white/10 text-white placeholder-slate-500 text-sm focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition" />
             </div>
 
+            <div>
+                <label for="slug" class="block text-xs font-black uppercase tracking-wider text-slate-300 mb-1.5">
+                    Custom URL Slug <span class="text-slate-500 font-normal normal-case">(Optional — leave blank to auto-generate from title)</span>
+                </label>
+                <input type="text" id="slug" name="slug" value="{{ old('slug') }}"
+                       placeholder="e.g. ipl-2027-auction-full-recap"
+                       class="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-white/10 text-white placeholder-slate-500 text-xs font-mono focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition" />
+            </div>
+
             <!-- Category & Status -->
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
