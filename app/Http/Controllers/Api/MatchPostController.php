@@ -291,9 +291,33 @@ class MatchPostController extends Controller
 
         $validated = $request->validate([
             'content' => 'required|string|max:2500',
+            'media_url' => 'nullable|url|max:2000',
+            'insta_url' => 'nullable|url|max:2000',
+            'media_file' => 'nullable|file|mimes:jpg,jpeg,png,webp,gif,mp4,mov,webm|max:20480',
         ]);
 
-        $post->update(['content' => $validated['content']]);
+        $updateData = ['content' => $validated['content']];
+
+        if ($request->hasFile('media_file')) {
+            $file = $request->file('media_file');
+            $dir = public_path('uploads/feed-media');
+            if (!is_dir($dir)) {
+                mkdir($dir, 0755, true);
+            }
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $filename = 'feed_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $ext;
+            $file->move($dir, $filename);
+            $updateData['media_url'] = url('uploads/feed-media/' . $filename);
+            $updateData['post_type'] = in_array($ext, ['mp4', 'mov', 'webm'], true) ? 'video' : 'image';
+        } elseif (array_key_exists('media_url', $validated)) {
+            $updateData['media_url'] = $validated['media_url'] ?: null;
+        }
+
+        if (array_key_exists('insta_url', $validated)) {
+            $updateData['insta_url'] = $validated['insta_url'] ?: null;
+        }
+
+        $post->update($updateData);
         $this->forgetMatchPostsCache((string) $post->match_id);
 
         return response()->json([

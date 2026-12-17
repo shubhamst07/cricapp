@@ -420,7 +420,7 @@
                     @endphp
 
                     <article
-                        x-data="{ editingPost: false, editContent: @js($post->content), savingEdit: false, postDeleted: false }"
+                        x-data="{ editingPost: false, editContent: @js($post->content), editMediaUrl: @js($post->media_url ?? ''), editInstaUrl: @js($post->insta_url ?? ''), editMediaFile: null, savingEdit: false, postDeleted: false }"
                         x-show="!postDeleted && (feedFilter === 'all' || '{{ $post->post_type }}' === feedFilter || (feedFilter === 'meme' && '{{ $isMeme ? '1' : '0' }}' === '1') || (feedFilter === 'instagram' && '{{ $isReel ? '1' : '0' }}' === '1')) && (selectedMatch === 'all' || selectedMatch === '{{ $post->match_id }}')"
                         class="insta-card group"
                     >
@@ -493,13 +493,25 @@
                         </div>
 
                         <!-- 2. Post Caption / Text (with inline edit for owner/admin) -->
-                        <div x-show="editingPost" class="px-4 py-3 space-y-2">
+                        <div x-show="editingPost" class="px-4 py-3 space-y-2.5">
                             <textarea x-model="editContent" rows="4"
                                       class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-white/15 text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <input type="url" x-model="editMediaUrl" placeholder="Photo / Video URL (Optional)"
+                                       class="w-full px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-white/15 text-xs text-slate-900 dark:text-white" />
+                                <input type="url" x-model="editInstaUrl" placeholder="Instagram Reel / YouTube URL (Optional)"
+                                       class="w-full px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-white/15 text-xs text-slate-900 dark:text-white" />
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-bold text-slate-400 mb-1">Or Upload Photo / Video from Device:</label>
+                                <input type="file" accept="image/*,video/mp4,video/webm,video/quicktime"
+                                       @change="editMediaFile = $event.target.files[0] || null"
+                                       class="w-full text-xs text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500/20 file:text-amber-300 cursor-pointer" />
+                            </div>
                             <div class="flex items-center gap-2">
                                 <button type="button"
                                         :disabled="savingEdit"
-                                        @click="savingEdit = true; fetch('/api/posts/{{ $post->id }}', { method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: JSON.stringify({ content: editContent }) }).then(r => r.json()).then(d => { savingEdit = false; if (d.status === 'success') { editingPost = false; window.location.reload(); } });"
+                                        @click="savingEdit = true; const fd = new FormData(); fd.append('_method', 'PUT'); fd.append('content', editContent); if (editMediaUrl) fd.append('media_url', editMediaUrl); if (editInstaUrl) fd.append('insta_url', editInstaUrl); if (editMediaFile) fd.append('media_file', editMediaFile); fetch('/api/posts/{{ $post->id }}', { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' }, body: fd }).then(r => r.json()).then(d => { savingEdit = false; if (d.status === 'success') { editingPost = false; window.location.reload(); } });"
                                         class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black cursor-pointer">
                                     Save
                                 </button>
