@@ -450,7 +450,7 @@
 
                             <!-- Match Center Link / 3 dots -->
                             <a
-                                href="{{ route('live-scores.show', $post->match_id) }}"
+                                href="{{ $post->match_id === 'general' ? route('live-scores.index') : route('live-scores.show', $post->match_id) }}"
                                 class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5 transition text-xs font-bold"
                                 title="Open Live Match Center"
                             >
