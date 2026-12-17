@@ -16,6 +16,71 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'How Does the IPL Auction Work? Complete Rules, Purse Limit, RTM & Uncapped Player Guide',
+                'slug' => 'how-does-the-ipl-auction-work-complete-rules-purse-limit-rtm-uncapped-player-guide',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Complete guide to how the IPL auction works: Mega vs Mini-Auction rules, franchise purse limit, Right to Match (RTM) card, capped vs uncapped players, and accelerated bidding explained.',
+                'content' => 'Every year, millions of cricket fans tune in to watch the **Indian Premier League (IPL) Player Auction**, where 10 franchises battle in real time to sign the world’s best cricketers. Whether it is a full-scale **Mega-Auction** or a tactical **Mini-Auction** like the **IPL 2027 Goa Mini-Auction**, the bidding room follows a strict set of BCCI rules.
+
+If you want to understand **how the IPL auction works**—from salary caps and base prices to Right to Match (RTM) cards and accelerated rounds—here is the complete, easy-to-read guide.
+
+Follow live cricket scores, match previews, and IPL coverage on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## 1. Mega-Auction vs Mini-Auction: What Is the Difference?
+
+The IPL operates on two distinct auction formats:
+- **Mega-Auction (Every 3–4 Years):** Franchises can only retain a small core of players (usually 4–6) before the rest of the squad enters the auction pool. Teams rebuild almost from scratch.
+- **Mini-Auction (Annual):** Teams retain most of their existing squad and release only unwanted players. Franchises enter the auction with remaining purse money to fill specific gaps—often leading to massive bidding wars, such as **Matheesha Pathirana’s ₹28 crore** deal with Mumbai Indians in the [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars).
+
+## 2. Franchise Purse Limit & Squad Size Rules
+
+Every IPL franchise operates under a **fixed salary cap (purse)**.
+- **Squad Size:** Each team must have between **18 and 25 players** in their final squad.
+- **Overseas Limit:** A maximum of **8 overseas players** are allowed in a 25-man squad (and at most 4 in a playing XI).
+- **No Overspending:** Once a franchise’s remaining purse hits zero, they cannot place another bid.
+
+## 3. Base Price & Capped vs Uncapped Players
+
+Before the auction, players register under specific **base price** brackets:
+- **Capped Players:** Cricketers who have played at least one international match (Test, ODI, or T20I) for their country. Their base prices typically range from **₹50 lakh to ₹2 crore**.
+- **Uncapped Players:** Cricketers who have not yet played senior international cricket. Their base prices usually start at **₹30 lakh**—though standout domestic stars can still earn record sums, like [Siddharth Joon’s ₹19.75 crore deal with LSG](https://www.cricapp.in/articles/who-is-siddharth-joon-most-expensive-uncapped-player-ipl-history-19-75-crore-lsg-ipl-2027-auction).
+
+## 4. How the Bidding & Accelerated Round Work
+
+Players are grouped into **sets** (Marquee Players, Batters, Bowlers, All-Rounders, Wicketkeepers).
+1. The auctioneer announces a player’s name and base price.
+2. Franchises raise their paddles; the price increases in fixed increments (e.g., ₹5 lakh, ₹10 lakh, ₹25 lakh) as the bid climbs.
+3. When no other team raises a paddle, the hammer falls and the player is **SOLD** (or **UNSOLD** if nobody bids).
+4. **Accelerated Auction:** Later in the day, franchises submit a shortlist of unsold or remaining players to speed up the final rounds.
+
+## 5. What Is the Right to Match (RTM) Card?
+
+In Mega-Auctions, the **Right to Match (RTM)** card allows a franchise to buy back a player who played for them in the previous season by **matching the highest winning bid** placed by another team. (Note: RTM cards are generally not used in Mini-Auctions.)
+
+For official IPL regulations and verified squad lists, visit the [IPL Official Website](https://www.iplt20.com/) and [BCCI Official Portal](https://www.bcci.tv/).
+
+## Frequently Asked Questions (FAQ)
+
+### How many players can an IPL team buy in the auction?
+- An IPL franchise must build a squad of **minimum 18 and maximum 25 players**, including up to **8 overseas players**.
+
+### What is the difference between a capped and uncapped player in IPL?
+- A **capped player** has represented their country in senior international cricket (Test, ODI, or T20I), while an **uncapped player** has not yet played an international match.
+
+### What happens to unsold players in the IPL auction?
+- Unsold players can be brought back during the **Accelerated Auction** round if any franchise requests their name, or signed later as injury replacements.
+
+### Who is the most expensive player in IPL auction history?
+- **Matheesha Pathirana** holds the all-time IPL auction record after **Mumbai Indians** bought him for **₹28 crore** in the IPL 2027 mini-auction.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'How IPL Auction Works, IPL Auction Rules, IPL Purse Limit, RTM Card IPL, Capped vs Uncapped IPL, IPL 2027',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-17T05:05:00+00:00'),
+            ],
+            [
                 'title' => 'Is David Warner in IPL 2027 Auction? Full Status, Which Team & Why He Was Cut From Goa List',
                 'slug' => 'is-david-warner-in-ipl-2027-auction-full-status-which-team-why-cut-from-goa-list',
                 'category' => 'IPL 2027',
