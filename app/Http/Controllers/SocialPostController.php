@@ -102,6 +102,23 @@ class SocialPostController extends Controller
 
         $anySuccess = collect($results)->contains(fn ($r) => ($r['ok'] ?? false) === true);
 
+        if ($anySuccess) {
+            try {
+                \App\Models\MatchPost::create([
+                    'match_id' => 'general',
+                    'user_id' => Auth::id(),
+                    'user_name' => Auth::user()->name ?? 'CricApp Official',
+                    'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                    'content' => $validated['caption'],
+                    'post_type' => 'image',
+                    'media_url' => $imageUrl,
+                    'is_approved' => true,
+                ]);
+            } catch (\Throwable $e) {
+                // Do not fail social publish if feed sync fails
+            }
+        }
+
         return response()->json([
             'ok' => $anySuccess,
             'results' => $results,

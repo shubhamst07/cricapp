@@ -308,7 +308,27 @@ class ReelStudioController extends Controller
 
         try {
             if (!empty($mp4['error'])) {
-                return response()->json([
+                if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json([
                     'status' => 'error',
                     'message' => $mp4['error'],
                 ], $mp4['status'] ?? 500);
@@ -353,7 +373,27 @@ class ReelStudioController extends Controller
 
         try {
             if (!empty($mp4['error'])) {
-                return response()->json([
+                if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json([
                     'status' => 'error',
                     'message' => $mp4['error'],
                     'results' => [],
@@ -396,6 +436,26 @@ class ReelStudioController extends Controller
                         'ok' => false,
                         'message' => $e->getMessage(),
                     ];
+                }
+            }
+
+            if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
                 }
             }
 
@@ -536,7 +596,27 @@ class ReelStudioController extends Controller
 
         for ($hop = 0; $hop < 2; $hop++) {
             if (!$this->isSafeExternalUrl($targetUrl)) {
-                return response()->json(['message' => 'Image URL host is not allowed.'], 422);
+                if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'Image URL host is not allowed.'], 422);
             }
 
             try {
@@ -551,7 +631,27 @@ class ReelStudioController extends Controller
                 if (in_array($response->status(), [301, 302, 303, 307, 308], true)) {
                     $location = $response->header('Location');
                     if (!$location) {
-                        return response()->json(['message' => 'Invalid image redirect.'], 422);
+                        if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'Invalid image redirect.'], 422);
                     }
                     if (Str::startsWith($location, '/')) {
                         $parts = parse_url($targetUrl);
@@ -563,19 +663,79 @@ class ReelStudioController extends Controller
                 }
 
                 if ($response->failed()) {
-                    return response()->json(['message' => 'Could not fetch remote image.'], 502);
+                    if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'Could not fetch remote image.'], 502);
                 }
 
                 $contentType = strtolower((string) $response->header('Content-Type'));
                 $mime = trim(explode(';', $contentType)[0]);
                 $allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
                 if (!in_array($mime, $allowedMimes, true)) {
-                    return response()->json(['message' => 'URL did not return a supported image format.'], 422);
+                    if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'URL did not return a supported image format.'], 422);
                 }
 
                 $body = $response->body();
                 if (strlen($body) > 10 * 1024 * 1024) {
-                    return response()->json(['message' => 'Image exceeds 10 MB limit.'], 413);
+                    if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'Image exceeds 10 MB limit.'], 413);
                 }
 
                 return response($body, 200, [
@@ -584,7 +744,27 @@ class ReelStudioController extends Controller
                     'X-Content-Type-Options' => 'nosniff',
                 ]);
             } catch (\Throwable $e) {
-                return response()->json(['message' => 'Image fetch failed.'], 502);
+                if ($successCount > 0) {
+                try {
+                    $reelLink = $results['instagram']['permalink']
+                        ?? $results['youtube']['url']
+                        ?? null;
+                    \App\Models\MatchPost::create([
+                        'match_id' => 'general',
+                        'user_id' => Auth::id(),
+                        'user_name' => Auth::user()->name ?? 'CricApp Official',
+                        'avatar_color' => 'bg-gradient-to-tr from-amber-500 to-rose-500',
+                        'content' => $caption !== '' ? $caption : $title,
+                        'post_type' => 'reel',
+                        'insta_url' => $reelLink,
+                        'is_approved' => true,
+                    ]);
+                } catch (\Throwable $e) {
+                    // Do not fail reel publish if feed sync fails
+                }
+            }
+
+            return response()->json(['message' => 'Image fetch failed.'], 502);
             }
         }
 
