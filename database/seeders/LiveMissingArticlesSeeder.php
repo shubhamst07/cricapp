@@ -16,6 +16,105 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Is David Warner in IPL 2027 Auction? Full Status, Which Team & Why He Was Cut From Goa List',
+                'slug' => 'is-david-warner-in-ipl-2027-auction-full-status-which-team-why-cut-from-goa-list',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Wondering if David Warner is in IPL 2027 auction or which team bought him? Check David Warner\'s official IPL 2027 registration status and why he was excluded from the final Goa auction list.',
+                'content' => 'One of the most searched questions during the **IPL 2027 Mini-Auction** in Goa is simple: **Is David Warner in the IPL 2027 auction, and which team bought him?**
+
+The short answer: **No—David Warner did not feature in the final IPL 2027 Goa auction list**, meaning he was **not bought by any franchise** for the 2027 season.
+
+For complete squad lists and live cricket updates, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars).
+
+## Did David Warner Register for the IPL 2027 Auction?
+
+Yes, **David Warner** was initially part of the wider registration pool, but when the BCCI trimmed the final shortlist ahead of the **December 16 Goa mini-auction**, Warner was among **24 overseas stars** cut from the final bidding list.
+
+Read our earlier report on the shortlist cuts here: [David Warner Snubbed From IPL 2027 Auction Final List](https://www.cricapp.in/articles/david-warner-snubbed-from-ipl-2027-auction-final-list-24-overseas-stars-cut-ahead-of-goa-bidding).
+
+## Why Was David Warner Not Picked in IPL 2027?
+
+- **Limited Overseas Slots (Only 25):** With all 10 franchises entering Goa with just **25 overseas slots** total, teams prioritized younger fast bowlers, death-over specialists, and multi-dimensional all-rounders.
+- **Franchise Strategy Shift:** Franchises spent record sums on bowlers like **Matheesha Pathirana (₹28 crore to MI)** and **Sonny Baker (₹24 crore to DC)** rather than veteran overseas openers.
+
+Official auction records and team squads are available on the [IPL Official Website](https://www.iplt20.com/) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Frequently Asked Questions (FAQ)
+
+### Is David Warner in IPL 2027 auction?
+- **No**, David Warner was cut from the final IPL 2027 Goa mini-auction shortlist and did not go under the hammer on December 16, 2026.
+
+### Has David Warner registered for IPL 2027 auction?
+- Yes, he was in the initial registration pool, but he was among the 24 overseas players excluded from the final auction list.
+
+### Which team bought David Warner in IPL 2027?
+- **No team** bought David Warner in IPL 2027, as he was not part of the final Goa auction pool.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'David Warner in IPL 2027 Auction, Is David Warner Registered for IPL 2027, David Warner IPL 2027 Which Team, IPL 2027 Auction',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 3,
+                'published_at' => Carbon::parse('2026-12-17T03:52:00+00:00'),
+            ],
+            [
+                'title' => 'IPL 2027 Auction Full Recap: All 10 Teams Final Squads, Most Expensive Players & Top Unsold Stars',
+                'slug' => 'ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Complete IPL 2027 Goa Mini-Auction recap: Matheesha Pathirana (₹28 Cr to MI), Sonny Baker (₹24 Cr to DC), Siddharth Joon (₹19.75 Cr to LSG), all 10 teams\' full bought players list, and notable unsold stars.',
+                'content' => 'The **TATA IPL 2027 Player Mini-Auction** at the **ITC Grand Goa** on **December 16, 2026**, delivered one of the wildest bidding wars in tournament history. Returning to Indian soil after four years, the auction saw all-time records shattered as franchises spent big to fill their remaining slots ahead of the 2027 season.
+
+For live cricket scores, match previews, and complete tournament coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Top 5 Most Expensive Players in IPL 2027 Auction
+
+1. **[Matheesha Pathirana](https://www.cricapp.in/articles/matheesha-pathirana-most-expensive-player-ipl-history-mumbai-indians-28-crore-ipl-2027-auction)** → **Mumbai Indians (MI)** for **₹28 Crore** *(Most expensive player in IPL auction history, breaking Rishabh Pant’s ₹27 crore record)*
+2. **[Sonny Baker](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan)** → **Delhi Capitals (DC)** for **₹24 Crore**
+3. **[Siddharth Joon](https://www.cricapp.in/articles/who-is-siddharth-joon-most-expensive-uncapped-player-ipl-history-19-75-crore-lsg-ipl-2027-auction)** → **Lucknow Super Giants (LSG)** for **₹19.75 Crore** *(Most expensive uncapped player in IPL history)*
+4. **[Bailapudi Yeswanth](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan)** → **Sunrisers Hyderabad (SRH)** for **₹15.25 Crore**
+5. **Ben Stokes** → **Kolkata Knight Riders (KKR)** for **₹14 Crore**
+
+## All 10 Teams: Players Bought at IPL 2027 Goa Auction
+
+- **Mumbai Indians (MI):** [Matheesha Pathirana](https://www.cricapp.in/articles/matheesha-pathirana-most-expensive-player-ipl-history-mumbai-indians-28-crore-ipl-2027-auction) (₹28 Crore)
+- **Delhi Capitals (DC):** [Sonny Baker](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan) (₹24 Crore), Jaydev Unadkat (₹1 Crore), Sukhdeep Bajwa (₹1 Crore)
+- **Lucknow Super Giants (LSG):** [Siddharth Joon](https://www.cricapp.in/articles/who-is-siddharth-joon-most-expensive-uncapped-player-ipl-history-19-75-crore-lsg-ipl-2027-auction) (₹19.75 Crore), [Uday Saharan](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan) (₹6.40 Crore), Deepak Chahar (₹4 Crore), Raj Limbani (₹30 Lakhs)
+- **Sunrisers Hyderabad (SRH):** [Bailapudi Yeswanth](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan) (₹15.25 Crore), Shai Hope (₹3.80 Crore), Ravi Singh (₹3.20 Crore), Abishek Porel (₹3 Crore), Shimron Hetmyer (₹2 Crore), Abhilash Shetty (₹30 Lakhs)
+- **Kolkata Knight Riders (KKR):** Ben Stokes (₹14 Crore), [Dan Lawrence](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan) (₹9 Crore), Nehal Wadhera (₹6 Crore), Onkar Tarmale (₹30 Lakhs)
+- **Chennai Super Kings (CSK):** Avesh Khan (₹3.20 Crore), Tushar Deshpande (₹3.20 Crore), Nathan Smith (₹2 Crore), Nitish Rana (₹50 Lakhs), Prashant Veer (₹30 Lakhs)
+- **Punjab Kings (PBKS):** Trent Boult (₹5.20 Crore), Akash Deep (₹3.20 Crore), Tejasvi Dahiya (₹80 Lakhs), Kartik Chadha (₹65 Lakhs)
+- **Royal Challengers Bengaluru (RCB):** Tom Curran (₹2 Crore), Shahrukh Khan (₹1.60 Crore), Manvanth Kumar L (₹30 Lakhs), Badal Rawat (₹30 Lakhs), Pratyush Kumar (₹30 Lakhs)
+- **Gujarat Titans (GT):** Anrich Nortje (₹3.20 Crore)
+- **Rajasthan Royals (RR):** Vikalp Tiwari (₹2.60 Crore)
+
+## Notable Unsold Players in IPL 2027 Auction
+
+Several big international and domestic names went unsold in Goa, including **Rachin Ravindra**, **Rahmanullah Gurbaz**, **Maheesh Theekshana**, **Mujeeb Ur Rahman**, **Mayank Agarwal**, **Karun Nair**, **Deepak Hooda**, **Rahul Tripathi**, **Umran Malik**, and **Kuldeep Sen**.
+
+Official squad lists and player profiles are also available on the [IPL Official Website](https://www.iplt20.com/) and [BCCI Official Portal](https://www.bcci.tv/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who was the most expensive player in the IPL 2027 auction?
+- **Matheesha Pathirana** was the most expensive player in the IPL 2027 auction (and IPL history), sold to **Mumbai Indians** for **₹28 crore**.
+
+### Who was the most expensive uncapped player in the IPL 2027 auction?
+- 20-year-old Delhi batter **Siddharth Joon** became the most expensive uncapped player in IPL history after **Lucknow Super Giants (LSG)** signed him for **₹19.75 crore**.
+
+### Which team bought Ben Stokes in IPL 2027?
+- **Kolkata Knight Riders (KKR)** bought **Ben Stokes** for **₹14 crore**.
+
+### Which team bought Sonny Baker in IPL 2027?
+- **Delhi Capitals (DC)** bought English fast bowler **Sonny Baker** for **₹24 crore**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Auction Recap, IPL 2027 All Teams Squad, Matheesha Pathirana, Siddharth Joon, Sonny Baker, Bailapudi Yeswanth, Unsold Players IPL 2027',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-17T03:50:00+00:00'),
+            ],
+            [
                 'title' => 'IPL 2027 Mini-Auction Live Updates: Sold & Unsold Players List, Full Price & Remaining Purse in Goa',
                 'slug' => 'ipl-2027-mini-auction-live-updates-sold-unsold-players-list-price-purse-goa',
                 'category' => 'IPL 2027',
