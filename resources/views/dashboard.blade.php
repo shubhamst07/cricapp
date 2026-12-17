@@ -722,11 +722,16 @@
                             class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
                             required
                         >
-                            @foreach($cricbuzzMatches as $cm)
-                                <option value="{{ $cm['id'] }}">
-                                    {{ $cm['name'] }} ({{ $cm['series'] ?? 'Cricbuzz' }})
-                                </option>
-                            @endforeach
+                            @if(empty($cricbuzzMatches) || count($cricbuzzMatches) === 0)
+                                <option value="general">🏏 General Cricket / IPL / Trending Discussion</option>
+                            @else
+                                @foreach($cricbuzzMatches as $cm)
+                                    <option value="{{ $cm['id'] }}">
+                                        {{ $cm['name'] }} ({{ $cm['series'] ?? 'Cricbuzz' }})
+                                    </option>
+                                @endforeach
+                                <option value="general">🏏 General Cricket / IPL / Trending Discussion</option>
+                            @endif
                         </select>
                     </div>
 

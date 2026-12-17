@@ -164,11 +164,6 @@
                             Create Free Account ➔
                         </a>
                     </p>
-                    <div class="p-2.5 rounded-xl bg-indigo-500/5 border border-indigo-500/10 text-center">
-                        <p class="text-[11px] text-slate-400">
-                            🛡️ <strong>Admin Access:</strong> Sign in with admin email & PIN (<code class="text-indigo-300 font-mono">cricadmin2026</code>)
-                        </p>
-                    </div>
                 </div>
 
             </div>
