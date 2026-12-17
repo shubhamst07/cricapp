@@ -460,9 +460,7 @@
 
                         <!-- 2. Post Caption / Text -->
                         @if(!empty($post->content))
-                            <div class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">
-                                {{ $post->content }}
-                            </div>
+                            <div class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">{!! preg_replace('#(https?://[^\s<]+)#i', '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline font-semibold break-all">$1</a>', e($post->content)) !!}</div>
                         @endif
 
                         <!-- 3. Post Media: Big Photo / Meme OR Instagram Reel Video Player -->
