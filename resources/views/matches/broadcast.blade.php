@@ -20,6 +20,19 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
+            @if($isTrueOwner ?? $isOwner)
+                @if($isPublicPreview ?? false)
+                    <a href="{{ route('matches.broadcast', $match) }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md">
+                        <span>🎬</span>
+                        <span>Back to Studio</span>
+                    </a>
+                @else
+                    <a href="{{ route('matches.broadcast', [$match, 'public' => 1]) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-white/10 transition flex items-center gap-1.5" title="Preview what unauthorized public viewers see">
+                        <span>👁️</span>
+                        <span class="hidden sm:inline">Public</span><span>View</span>
+                    </a>
+                @endif
+            @endif
             <a href="{{ route('matches.show', $match) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-white/10 transition flex items-center gap-1.5">
                 <span>📋</span>
                 <span class="hidden sm:inline">Full</span><span>Scorecard</span>
@@ -110,6 +123,7 @@
     },
 
     async deleteMatchVideo(video) {
+        if (!this.isBroadcaster) return;
         if (!confirm('Are you sure you want to permanently delete this match video: ' + (video.title || 'Match Video') + '?')) {
             return;
         }
@@ -148,6 +162,7 @@
     facingMode: 'environment', // 'environment' for rear cricket ground camera, 'user' for selfie
     micMuted: false,
     isBroadcaster: {{ $isOwner ? 'true' : 'false' }},
+    isFullscreen: false,
     showKeypadDrawer: false,
     selectedShot: '',
     wagonModalOpen: false,
@@ -265,7 +280,7 @@
         // YouTube
         const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i);
         if (ytMatch) {
-            return 'https://www.youtube-nocookie.com/embed/' + ytMatch[1] + '?autoplay=1&mute=1&playsinline=1&rel=0';
+            return 'https://www.youtube-nocookie.com/embed/' + ytMatch[1] + '?autoplay=1&mute=1&playsinline=1&rel=0&fs=0&modestbranding=1';
         }
         // Facebook
         if (url.includes('facebook.com') || url.includes('fb.watch')) {
@@ -281,6 +296,7 @@
     },
 
     async saveStreamUrl() {
+        if (!this.isBroadcaster) return;
         if (!this.streamUrlInput) {
             this.embedStreamUrl = '';
             this.streamSource = 'camera';
@@ -846,10 +862,16 @@
 
     toggleFullscreen() {
         const container = document.getElementById('broadcastArenaContainer');
-        if (!document.fullscreenElement) {
-            container.requestFullscreen().catch(err => alert(err.message));
+        if (!container) return;
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement;
+        if (!fsEl) {
+            const req = container.requestFullscreen || container.webkitRequestFullscreen || container.msRequestFullscreen;
+            if (req) {
+                Promise.resolve(req.call(container)).catch(err => this.showToast(err?.message || 'Fullscreen blocked'));
+            }
         } else {
-            document.exitFullscreen();
+            const exit = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (exit) exit.call(document);
         }
     },
 
@@ -912,7 +934,7 @@
     // Mini Live Scorer Dispatcher
     isRecording: false,
     async recordBall(action, payload = {}) {
-        if (this.isRecording) return;
+        if (!this.isBroadcaster || this.isRecording) return;
         this.isRecording = true;
         try {
             const isSetupAction = ['select_bowler', 'select_openers', 'select_batsmen', 'switch_innings', 'undo'].includes(action);
@@ -966,6 +988,7 @@
     },
 
     openPlayerModal(mode = 'all') {
+        if (!this.isBroadcaster) return;
         this.playerModalMode = mode;
         this.selectedStrikerId = this.striker ? this.striker.id : '{{ $state['striker_id'] ?? '' }}';
         this.selectedNonStrikerId = this.nonStriker ? this.nonStriker.id : '{{ $state['non_striker_id'] ?? '' }}';
@@ -974,6 +997,7 @@
     },
 
     async submitPlayerSelection() {
+        if (!this.isBroadcaster) return;
         if (this.playerModalMode === 'bowler') {
             if (!this.selectedBowlerId) {
                 this.showToast('⚠️ Please select a bowler!');
@@ -999,6 +1023,7 @@
     },
 
     async submitWicket() {
+        if (!this.isBroadcaster) return;
         await this.recordBall('wicket', {
             how_out: this.wicketHowOut,
             next_batsman_id: this.wicketNextBatterId || null
@@ -1036,13 +1061,14 @@
 
     // Background State Poller (Auto-syncs overlay & live stream with broadcaster)
     async addQuickPlayer(roleTarget) {
+        if (!this.isBroadcaster) return;
         const isBowler = roleTarget === 'bowler';
         const name = (isBowler ? this.quickBowlerName : this.quickBatterName || '').trim();
         if (!name || this.addingQuickPlayer) return;
         this.addingQuickPlayer = true;
         try {
             const teamNum = isBowler ? ({{ $activeInningNum == 1 ? 2 : 1 }}) : ({{ $activeInningNum }});
-            const res = await fetch('/api/matches/{{ $match->id }}/players', {
+            const res = await fetch('{{ route('matches.players.store', $match) }}', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1177,7 +1203,7 @@
             }
         }, 1800);
     }
-}" x-init="startPolling(); if (!isBroadcaster && isCameraLive) { connectAudienceStream({ agora_app_id: agoraAppId, agora_channel: agoraChannel, agora_token: agoraToken }); } window.addEventListener('beforeunload', () => { if (isBroadcaster && streamActive) { navigator.sendBeacon('{{ route('matches.stream-signal', $match) }}', new Blob([JSON.stringify({ is_camera_live: false, _token: '{{ csrf_token() }}' })], { type: 'application/json' })); } });">
+}" x-init="startPolling(); const syncFs = () => { isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }; document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs); if (!isBroadcaster && isCameraLive) { connectAudienceStream({ agora_app_id: agoraAppId, agora_channel: agoraChannel, agora_token: agoraToken }); } window.addEventListener('beforeunload', () => { if (isBroadcaster && streamActive) { navigator.sendBeacon('{{ route('matches.stream-signal', $match) }}', new Blob([JSON.stringify({ is_camera_live: false, _token: '{{ csrf_token() }}' })], { type: 'application/json' })); } });">
 
     <!-- Floating Notification -->
     <div x-cloak x-show="toastMsg" x-transition 
@@ -1532,11 +1558,19 @@
 
         @include('tournaments.partials.sponsor-strip', ['tournament' => $match->resolvedTournament()])
 
+        @if($isPublicPreview ?? false)
+            <div class="px-4 py-2.5 rounded-2xl bg-indigo-950/80 border border-indigo-500/40 text-indigo-100 text-xs flex items-center justify-between gap-2">
+                <span>👁️ <b>Public Viewer Preview:</b> Unauthorized viewers only see the live stream, TV scoreboard, commentary & replays (all scorer & player change controls are hidden).</span>
+                <a href="{{ route('matches.broadcast', $match) }}" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shrink-0">Back to Studio</a>
+            </div>
+        @endif
+
         <!-- ============================================================== -->
         <!-- MAIN BROADCAST ARENA CONTAINER (FULLSCREEN READY) -->
         <!-- ============================================================== -->
-        <div id="broadcastArenaContainer" 
-             class="relative w-full aspect-video min-h-[240px] sm:min-h-[380px] sm:rounded-3xl overflow-hidden bg-black shadow-2xl border border-white/10 flex flex-col justify-between">
+        <div id="broadcastArenaContainer"
+             :class="isFullscreen ? 'w-screen h-screen rounded-none border-0' : 'aspect-video min-h-[240px] sm:min-h-[380px] sm:rounded-3xl border border-white/10'"
+             class="relative w-full overflow-hidden bg-black shadow-2xl flex flex-col justify-between">
 
             <!-- 1. BROADCASTER DEVICE LIVE CAMERA PREVIEW -->
             @if($isOwner)
@@ -1578,16 +1612,15 @@
 
             <!-- 3. EMBEDDED YOUTUBE / FACEBOOK LIVE STREAM -->
             <template x-if="embedStreamUrl && streamSource === 'youtube'">
-                <iframe :src="embedStreamUrl" 
-                        class="absolute inset-0 w-full h-full z-0 border-0 pointer-events-auto" 
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-                        allowfullscreen></iframe>
+                <iframe :src="embedStreamUrl"
+                        class="absolute inset-0 w-full h-full z-0 border-0 pointer-events-auto"
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"></iframe>
             </template>
 
             <!-- 4. RECORDED MATCH VIDEO REPLAY (When watching replay) -->
             <template x-if="streamSource === 'replay'">
                 <div class="absolute inset-0 w-full h-full z-0 flex items-center justify-center bg-black">
-                    <video x-show="!videoLoadFailed" :src="fixVideoUrl(savedVideoServerUrl)" x-on:error="videoLoadFailed = true" controls playsinline class="w-full h-full object-contain pointer-events-auto"></video>
+                    <video x-show="!videoLoadFailed" :src="fixVideoUrl(savedVideoServerUrl)" x-on:error="videoLoadFailed = true" controls controlsList="nofullscreen" playsinline class="w-full h-full object-contain pointer-events-auto"></video>
                     
                     <!-- App Logo & TV Replay Watermark Overlay -->
                     <div x-show="!videoLoadFailed" class="absolute top-3 left-3 z-10 flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-950/85 backdrop-blur-md border border-white/20 shadow-2xl pointer-events-none">
@@ -1780,14 +1813,15 @@
                     </div>
                 </div>
 
-                <!-- Right: Fullscreen Toggle -->
-                <div class="flex items-center gap-1 pointer-events-auto">
-                    <button type="button" @click="toggleFullscreen()" 
-                            class="p-2 rounded-xl bg-black/60 hover:bg-black/80 text-slate-300 hover:text-white border border-white/10 transition shadow-lg"
-                            title="Toggle Fullscreen">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <!-- Right: Fullscreen With TV Scoreboard Toggle -->
+                <div class="flex items-center gap-1.5 pointer-events-auto z-30">
+                    <button type="button" @click="toggleFullscreen()"
+                            class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-red-600 text-white border border-white/25 transition shadow-2xl flex items-center gap-1.5 text-[11px] font-black backdrop-blur-md"
+                            title="Fullscreen Video with Live TV Scoreboard">
+                        <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
                         </svg>
+                        <span x-text="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'"></span>
                     </button>
                 </div>
             </div>
@@ -2192,6 +2226,11 @@
                         <span>🔗 Stream Link</span>
                     </button>
                 @endif
+                <button type="button" @click="toggleFullscreen()"
+                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 text-indigo-200 hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
+                    <span>⛶</span>
+                    <span x-text="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen + Score'"></span>
+                </button>
                 <a href="{{ route('matches.show', $match) }}" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition text-xs text-center">
                     Scorecard ➔
                 </a>

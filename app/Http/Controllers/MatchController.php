@@ -367,7 +367,7 @@ class MatchController extends Controller
     /**
      * Display the specified match with CricHeroes scoreboard.
      */
-    public function show(CricketMatch $match): View
+    public function show(CricketMatch $match): \Illuminate\Http\Response
     {
         $match->load(['scores', 'players.user', 'umpire', 'ground']);
         $teams = Team::orderBy('name')->get();
@@ -396,22 +396,20 @@ class MatchController extends Controller
         $team1BattingSquad = $this->getSortedBattingSquad($match, 1, $state);
         $team2BattingSquad = $this->getSortedBattingSquad($match, 2, $state);
 
-        return view('matches.show', compact('match', 'teams', 'state', 'striker', 'nonStriker', 'bowler', 'team1BattingSquad', 'team2BattingSquad'));
+        return response()
+            ->view('matches.show', compact('match', 'teams', 'state', 'striker', 'nonStriker', 'bowler', 'team1BattingSquad', 'team2BattingSquad'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
 
     /**
      * In-App Live Camera Broadcast with TV Scoreboard Overlay (CricHeroes Signature Live).
      */
-    public function broadcast(CricketMatch $match): View
+    public function broadcast(Request $request, CricketMatch $match): \Illuminate\Http\Response
     {
         $match->load(['scores', 'players.user']);
-        $isAdmin = auth()->check() && (
-            str_contains(strtolower(auth()->user()->email), 'shubham') ||
-            in_array(auth()->user()->email, ['shubhamthakurst0007@gmail.com', 'shubhamthakurst007@gmail.com', 'shubhamthakurst07@gmail.com', env('ADMIN_EMAIL')]) ||
-            str_starts_with(auth()->user()->email, 'admin@') ||
-            (auth()->user()->is_admin ?? false)
-        );
-        $isOwner = auth()->check() && (auth()->id() === $match->user_id || $isAdmin);
+        $isTrueOwner = $this->isMatchOrganizer($match);
+        $isPublicPreview = $isTrueOwner && $request->boolean('public');
+        $isOwner = $isTrueOwner && !$isPublicPreview;
 
         $state = $match->live_state ?: [
             'inning' => 1,
@@ -477,12 +475,14 @@ class MatchController extends Controller
         }
 
         $videos = $match->videos;
-        return view('matches.broadcast', compact(
-            'match', 'state', 'striker', 'nonStriker', 'bowler', 
-            'score1', 'score2', 'currentScoreObj', 'activeInningNum', 
-            'isOwner', 'agoraAppId', 'agoraChannel', 'agoraToken', 'isCameraLive', 'videos',
-            'battingSquad', 'bowlingSquad', 'activeBattingTeam', 'activeBowlingTeam', 'availableNextBatsmen'
-        ));
+        return response()
+            ->view('matches.broadcast', compact(
+                'match', 'state', 'striker', 'nonStriker', 'bowler',
+                'score1', 'score2', 'currentScoreObj', 'activeInningNum',
+                'isOwner', 'isTrueOwner', 'isPublicPreview', 'agoraAppId', 'agoraChannel', 'agoraToken', 'isCameraLive', 'videos',
+                'battingSquad', 'bowlingSquad', 'activeBattingTeam', 'activeBowlingTeam', 'availableNextBatsmen'
+            ))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     }
 
     /**
@@ -491,13 +491,7 @@ class MatchController extends Controller
     public function broadcastState(CricketMatch $match): JsonResponse
     {
         $match->load(['scores', 'players.user']);
-        $isAdmin = auth()->check() && (
-            str_contains(strtolower(auth()->user()->email), 'shubham') ||
-            in_array(auth()->user()->email, ['shubhamthakurst0007@gmail.com', 'shubhamthakurst007@gmail.com', 'shubhamthakurst07@gmail.com', env('ADMIN_EMAIL')]) ||
-            str_starts_with(auth()->user()->email, 'admin@') ||
-            (auth()->user()->is_admin ?? false)
-        );
-        $isOwner = auth()->check() && (auth()->id() === $match->user_id || $isAdmin);
+        $isOwner = $this->isMatchOrganizer($match);
 
         $state = $match->live_state ?: [];
         $striker = ($state['striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['striker_id']) : null;
@@ -563,14 +557,7 @@ class MatchController extends Controller
      */
     public function updateStreamSignal(Request $request, CricketMatch $match): JsonResponse
     {
-        $userId = Auth::id();
-        $isAdmin = auth()->check() && (
-            str_contains(strtolower(auth()->user()->email), 'shubham') ||
-            in_array(auth()->user()->email, ['shubhamthakurst0007@gmail.com', 'shubhamthakurst007@gmail.com', 'shubhamthakurst07@gmail.com', env('ADMIN_EMAIL')]) ||
-            str_starts_with(auth()->user()->email, 'admin@') ||
-            (auth()->user()->is_admin ?? false)
-        );
-        $isOwner = auth()->check() && (auth()->id() === $match->user_id || $isAdmin);
+        $isOwner = $this->isMatchOrganizer($match);
 
         $state = $match->live_state ?: [];
 
@@ -2170,14 +2157,67 @@ class MatchController extends Controller
     }
 
     /**
+     * Check whether the currently authenticated user is the match organizer.
+     */
+    protected function isMatchOrganizer(CricketMatch $match): bool
+    {
+        $userId = Auth::id();
+        return (bool) $userId && (int) $match->user_id === (int) $userId;
+    }
+
+    /**
      * Custom match authorization check.
      */
     protected function authorizeMatch(CricketMatch $match): void
     {
-        $userId = Auth::id();
-        if (!$userId || $match->user_id !== $userId) {
+        if (!$this->isMatchOrganizer($match)) {
             abort(403, 'Unauthorized action.');
         }
+    }
+
+    /**
+     * Add a player to a match squad from the organizer broadcast/scorecard studio.
+     */
+    public function addSquadPlayer(Request $request, CricketMatch $match): JsonResponse
+    {
+        $this->authorizeMatch($match);
+
+        $validated = $request->validate([
+            'team_number' => 'required|in:1,2',
+            'player_name' => 'required|string|max:100',
+            'player_phone' => 'nullable|string|max:30',
+            'player_role' => 'nullable|string|max:50',
+            'is_captain' => 'nullable|boolean',
+            'is_wicketkeeper' => 'nullable|boolean',
+            'user_id' => 'nullable|exists:users,id',
+        ]);
+
+        $teamName = (int) $validated['team_number'] === 1 ? $match->team1_name : $match->team2_name;
+        $userId = $validated['user_id'] ?? null;
+        if (!$userId && !empty($validated['player_phone'])) {
+            $clean = preg_replace('/[^0-9]/', '', $validated['player_phone']);
+            if ($clean !== '') {
+                $userId = User::whereRaw("REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '+', '') LIKE ?", ["%{$clean}%"])->value('id');
+            }
+        }
+
+        $player = MatchPlayer::create([
+            'match_id' => $match->id,
+            'user_id' => $userId,
+            'team_number' => (int) $validated['team_number'],
+            'team_name' => $teamName,
+            'player_name' => trim($validated['player_name']),
+            'player_phone' => $validated['player_phone'] ?? null,
+            'player_role' => $validated['player_role'] ?? 'All-Rounder',
+            'is_captain' => (bool) ($validated['is_captain'] ?? false),
+            'is_wicketkeeper' => (bool) ($validated['is_wicketkeeper'] ?? false),
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => "{$player->player_name} added to {$teamName}!",
+            'player' => $player->load('user'),
+        ]);
     }
 
     /**

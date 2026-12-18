@@ -359,4 +359,76 @@ class DatabaseOptimizationTest extends TestCase
         $scoopRes->assertStatus(200);
         $this->assertSame('Scoop / Behind', $scoopRes->json('state.commentary.0.shot'));
     }
+
+    public function test_public_and_non_organizer_broadcast_hides_controls_and_youtube_embed_keeps_scoreboard_fullscreen(): void
+    {
+        $organizer = User::factory()->create(['name' => 'Organizer User', 'email' => 'org@example.com']);
+        $otherUser = User::factory()->create(['name' => 'Shubham Fan', 'email' => 'shubhamfan@example.com', 'is_admin' => true]);
+
+        $match = CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'Shimla Strikers',
+            'team2_name' => 'Solan Titans',
+            'match_date' => now()->toDateString(),
+            'status' => 'live',
+            'total_overs' => 20,
+            'stream_url' => 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+        ]);
+
+        // YouTube embed disables internal iframe fullscreen so container fullscreen keeps TV scoreboard visible
+        $this->assertStringContainsString('fs=0', (string) $match->embed_stream_url);
+
+        // 1. Guest viewer on public broadcast URL
+        $guestView = $this->get(route('matches.broadcast', $match));
+        $guestView->assertStatus(200);
+        $guestView->assertDontSee('⚡ Update Score');
+        $guestView->assertDontSee('🔗 Stream Link');
+        $guestView->assertDontSee('Organizer Controls Active');
+        $guestView->assertDontSee('✎ CHANGE');
+        $guestView->assertDontSee('@click="openPlayerModal', false);
+        $guestView->assertSee('isBroadcaster: false', false);
+        $guestView->assertDontSee('allowfullscreen>', false);
+        $guestView->assertSee('toggleFullscreen()');
+
+        // 2. Non-organizer logged-in user (even with shubham/admin flag) cannot see or invoke scoring/player controls
+        $otherView = $this->actingAs($otherUser)->get(route('matches.broadcast', $match));
+        $otherView->assertStatus(200);
+        $otherView->assertDontSee('⚡ Update Score');
+        $otherView->assertDontSee('🔗 Stream Link');
+        $otherView->assertDontSee('✎ CHANGE');
+        $otherView->assertDontSee('@click="openPlayerModal', false);
+        $otherView->assertSee('isBroadcaster: false', false);
+
+        $otherScorecard = $this->actingAs($otherUser)->get(route('matches.show', $match));
+        $otherScorecard->assertStatus(200);
+        $otherScorecard->assertDontSee('Live Scoring Keypad');
+        $otherScorecard->assertDontSee('Select Openers');
+
+        // Backend authorization blocks unauthorized scoring, squad edits, and stream hijacking
+        $this->actingAs($otherUser)
+            ->postJson(route('matches.ball-by-ball', $match), ['action' => 'run', 'runs' => 6])
+            ->assertStatus(403);
+        $this->actingAs($otherUser)
+            ->postJson(route('matches.players.store', $match), ['team_number' => 1, 'player_name' => 'Hacker'])
+            ->assertStatus(403);
+        $this->postJson("/api/matches/{$match->id}/players", ['team_number' => 1, 'player_name' => 'Anon Hacker'])
+            ->assertStatus(403);
+        $this->actingAs($otherUser)
+            ->postJson(route('matches.stream-signal', $match), ['is_camera_live' => true])
+            ->assertStatus(403);
+
+        // 3. Organizer DOES see studio controls normally, and ?public=1 previews exact clean public view
+        $ownerView = $this->actingAs($organizer)->get(route('matches.broadcast', $match));
+        $ownerView->assertStatus(200);
+        $ownerView->assertSee('⚡ Update Score');
+        $ownerView->assertSee('🔗 Stream Link');
+        $ownerView->assertSee('✎ CHANGE');
+        $ownerView->assertSee('isBroadcaster: true', false);
+
+        $ownerPreviewPublic = $this->actingAs($organizer)->get(route('matches.broadcast', [$match, 'public' => 1]));
+        $ownerPreviewPublic->assertStatus(200);
+        $ownerPreviewPublic->assertSee('Public Viewer Preview');
+        $ownerPreviewPublic->assertDontSee('⚡ Update Score');
+        $ownerPreviewPublic->assertDontSee('✎ CHANGE');
+    }
 }

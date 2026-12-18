@@ -94,7 +94,7 @@ class CricketMatch extends Model
 
         // YouTube: youtu.be/ID, youtube.com/watch?v=ID, youtube.com/live/ID, etc.
         if (preg_match('/(?:youtube\.com\/(?:watch\?.*v=|live\/|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]+)/i', $url, $matches)) {
-            return "https://www.youtube-nocookie.com/embed/{$matches[1]}?autoplay=1&mute=1&playsinline=1&rel=0";
+            return "https://www.youtube-nocookie.com/embed/{$matches[1]}?autoplay=1&mute=1&playsinline=1&rel=0&fs=0&modestbranding=1";
         }
 
         // Facebook Video:

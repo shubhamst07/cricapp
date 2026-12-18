@@ -538,6 +538,11 @@ class MatchesController extends Controller
             $match = CricketMatch::findOrFail($match);
         }
 
+        $authUser = $request->user() ?: \Illuminate\Support\Facades\Auth::user();
+        if (!$authUser || (int) $authUser->id !== (int) $match->user_id) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized: Only match organizer can add players.'], 403);
+        }
+
         $validated = $request->validate([
             'team_number' => 'required|in:1,2',
             'player_name' => 'required|string|max:100',
@@ -581,10 +586,16 @@ class MatchesController extends Controller
     /**
      * Remove a player from match squad.
      */
-    public function removeMatchPlayer(string|int|MatchPlayer $player): JsonResponse
+    public function removeMatchPlayer(Request $request, string|int|MatchPlayer $player): JsonResponse
     {
         if (!$player instanceof MatchPlayer) {
             $player = MatchPlayer::findOrFail($player);
+        }
+
+        $authUser = $request->user() ?: \Illuminate\Support\Facades\Auth::user();
+        $match = $player->match;
+        if (!$authUser || !$match || (int) $authUser->id !== (int) $match->user_id) {
+            return response()->json(['status' => 'error', 'message' => 'Unauthorized: Only match organizer can remove players.'], 403);
         }
         $player->delete();
         return response()->json([

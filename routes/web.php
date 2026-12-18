@@ -109,7 +109,10 @@ Route::middleware('auth')->group(function () {
     Route::delete('/matches/{match}', [MatchController::class, 'destroy'])->name('matches.destroy');
     Route::post('/matches/{match}/quick-score', [MatchController::class, 'quickScore'])->name('matches.quick-score');
     Route::post('/matches/{match}/ball-by-ball', [MatchController::class, 'recordBall'])->name('matches.ball-by-ball');
+    Route::post('/matches/{match}/players', [MatchController::class, 'addSquadPlayer'])->name('matches.players.store');
     Route::post('/matches/{match}/players/{player}/stats', [MatchController::class, 'updatePlayerStats'])->name('matches.players.update-stats');
+    Route::post('/matches/{match}/recording', [MatchController::class, 'uploadRecording'])->name('matches.upload-recording');
+    Route::delete('/matches/{match}/recordings/{videoId}', [MatchController::class, 'deleteRecording'])->name('matches.delete-recording');
     Route::post('/matches/{match}/scores', [MatchController::class, 'storeScore'])->name('matches.scores.store');
     Route::put('/matches/{match}/scores/{score}', [MatchController::class, 'updateScore'])->name('matches.scores.update');
     Route::delete('/matches/{match}/scores/{score}', [MatchController::class, 'destroyScore'])->name('matches.scores.destroy');
@@ -173,8 +176,6 @@ Route::get('/matches/{match}/players/{player}/career', [MatchController::class, 
 Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])->name('matches.broadcast');
 Route::get('/matches/{match}/broadcast/state', [MatchController::class, 'broadcastState'])->name('matches.broadcast.state');
 Route::post('/matches/{match}/stream-signal', [MatchController::class, 'updateStreamSignal'])->name('matches.stream-signal');
-Route::post('/matches/{match}/recording', [MatchController::class, 'uploadRecording'])->name('matches.upload-recording');
-Route::delete('/matches/{match}/recordings/{videoId}', [MatchController::class, 'deleteRecording'])->name('matches.delete-recording');
 
 // Cricket News, Articles & Blog (Public)
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');

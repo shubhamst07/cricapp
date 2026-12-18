@@ -27,13 +27,7 @@
 
 @section('header')
     @php
-        $isAdmin = auth()->check() && (
-            str_contains(strtolower(auth()->user()->email), 'shubham') ||
-            in_array(auth()->user()->email, ['shubhamthakurst0007@gmail.com', 'shubhamthakurst007@gmail.com', 'shubhamthakurst07@gmail.com', env('ADMIN_EMAIL')]) ||
-            str_starts_with(auth()->user()->email, 'admin@') ||
-            (auth()->user()->is_admin ?? false)
-        );
-        $isOwner = auth()->check() && (auth()->id() === $match->user_id || $isAdmin);
+        $isOwner = auth()->check() && (int) auth()->id() === (int) $match->user_id;
     @endphp
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -80,13 +74,7 @@
 @section('content')
 <script src="{{ asset('js/voice-to-score.js') }}"></script>
 @php
-    $isAdmin = auth()->check() && (
-        str_contains(strtolower(auth()->user()->email), 'shubham') ||
-        in_array(auth()->user()->email, ['shubhamthakurst0007@gmail.com', 'shubhamthakurst007@gmail.com', 'shubhamthakurst07@gmail.com', env('ADMIN_EMAIL')]) ||
-        str_starts_with(auth()->user()->email, 'admin@') ||
-        (auth()->user()->is_admin ?? false)
-    );
-    $isOwner = auth()->check() && (auth()->id() === $match->user_id || $isAdmin);
+    $isOwner = auth()->check() && (int) auth()->id() === (int) $match->user_id;
     $score1 = $match->getScoreForTeam($match->team1_name);
     $score2 = $match->getScoreForTeam($match->team2_name);
     $activeInningNum = $state['batting_team_number'] ?? 1;
@@ -182,7 +170,7 @@
         if (!url) return null;
         const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|live\/|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/);
         if (ytMatch && ytMatch[1]) {
-            return 'https://www.youtube.com/embed/' + ytMatch[1] + '?rel=0&playsinline=1';
+            return 'https://www.youtube-nocookie.com/embed/' + ytMatch[1] + '?rel=0&playsinline=1&fs=0&modestbranding=1';
         }
         if (url.includes('facebook.com') || url.includes('fb.watch')) {
             return 'https://www.facebook.com/plugins/video.php?href=' + encodeURIComponent(url) + '&show_text=false&t=0';
@@ -935,15 +923,14 @@
             <div x-show="streamOpen" x-transition class="space-y-5">
                 <!-- 1. Active Video Replay Player with TV Scoreboard Overlay & App Watermark -->
                 <template x-if="activeVideoUrl">
-                    <div class="relative w-full aspect-video rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl group">
+                    <div id="scorecardReplayContainer" class="relative w-full aspect-video rounded-3xl overflow-hidden bg-black border border-white/10 shadow-2xl group">
                         <template x-if="getEmbedUrl(activeVideoUrl)">
                             <iframe :src="getEmbedUrl(activeVideoUrl)"
                                     class="w-full h-full border-0"
-                                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                                    allowfullscreen></iframe>
+                                    allow="autoplay; encrypted-media; picture-in-picture"></iframe>
                         </template>
                         <template x-if="!getEmbedUrl(activeVideoUrl)">
-                            <video id="scorecardMatchVideoPlayer" :src="fixVideoUrl(activeVideoUrl)" controls playsinline class="w-full h-full object-contain"></video>
+                            <video id="scorecardMatchVideoPlayer" :src="fixVideoUrl(activeVideoUrl)" controls controlsList="nofullscreen" playsinline class="w-full h-full object-contain"></video>
                         </template>
 
                         <!-- App Logo & TV Replay Watermark Overlay -->
@@ -987,11 +974,18 @@
                                 </template>
                             </div>
 
-                            <!-- Toggle Overlay Button -->
-                            <button type="button" @click="showScoreboardOverlayOnVideo = false" 
-                                    class="text-[9px] sm:text-[10px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 font-bold shrink-0">
-                                ✕ Hide
-                            </button>
+                            <!-- Toggle Overlay & Container Fullscreen Buttons -->
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" @click="const el = document.getElementById('scorecardReplayContainer'); if (!el) return; const fs = document.fullscreenElement || document.webkitFullscreenElement; if (!fs) { (el.requestFullscreen || el.webkitRequestFullscreen)?.call(el); } else { (document.exitFullscreen || document.webkitExitFullscreen)?.call(document); }"
+                                        class="text-[9px] sm:text-[10px] px-2 py-1 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white font-bold shrink-0"
+                                        title="Fullscreen with TV Scoreboard">
+                                    ⛶ Fullscreen
+                                </button>
+                                <button type="button" @click="showScoreboardOverlayOnVideo = false" 
+                                        class="text-[9px] sm:text-[10px] px-2 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-slate-300 font-bold shrink-0">
+                                    ✕ Hide
+                                </button>
+                            </div>
                         </div>
 
                         <!-- Button to Re-Show Scoreboard Overlay if hidden -->
