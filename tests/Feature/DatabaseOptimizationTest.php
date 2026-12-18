@@ -297,4 +297,40 @@ class DatabaseOptimizationTest extends TestCase
         $adminRes->assertSee('Alpha XI');
         $adminRes->assertSee('Gamma XI');
     }
+
+    public function test_broadcast_state_and_select_openers_sync_non_striker_without_syntax_errors(): void
+    {
+        $owner = User::factory()->create(['name' => 'Broadcaster']);
+        $match = CricketMatch::create([
+            'user_id' => $owner->id,
+            'team1_name' => 'Acc Samath',
+            'team2_name' => 'Love Brothers',
+            'match_date' => now()->toDateString(),
+            'status' => 'live',
+            'total_overs' => 6,
+        ]);
+
+        $p1 = MatchPlayer::create(['match_id' => $match->id, 'team_number' => 1, 'team_name' => 'Acc Samath', 'player_name' => 'Batter One']);
+        $p2 = MatchPlayer::create(['match_id' => $match->id, 'team_number' => 1, 'team_name' => 'Acc Samath', 'player_name' => 'Batter Two']);
+        $bw = MatchPlayer::create(['match_id' => $match->id, 'team_number' => 2, 'team_name' => 'Love Brothers', 'player_name' => 'Bowler One']);
+
+        $this->actingAs($owner)
+            ->postJson(route('matches.ball-by-ball', $match), [
+                'action' => 'select_openers',
+                'striker_id' => $p1->id,
+                'non_striker_id' => $p2->id,
+                'bowler_id' => $bw->id,
+            ])
+            ->assertStatus(200)
+            ->assertJsonPath('non_striker.id', $p2->id);
+
+        $stateRes = $this->actingAs($owner)->getJson(route('matches.broadcast.state', $match));
+        $stateRes->assertStatus(200)
+            ->assertJsonPath('non_striker.player_name', 'Batter Two')
+            ->assertJsonPath('nonStriker.player_name', 'Batter Two');
+
+        $pageRes = $this->actingAs($owner)->get(route('matches.broadcast', $match));
+        $pageRes->assertStatus(200);
+        $pageRes->assertDontSee("'\"' + voiceTranscript", false);
+    }
 }

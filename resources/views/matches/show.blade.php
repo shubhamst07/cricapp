@@ -241,10 +241,10 @@
     },
 
     // CricHeroes Authentic Real-Time State
-    liveStriker: {{ json_encode($striker) }},
-    liveNonStriker: {{ json_encode($nonStriker) }},
-    liveBowler: {{ json_encode($bowler) }},
-    thisOverBalls: {{ json_encode($state['this_over'] ?? []) }},
+    liveStriker: @js($striker),
+    liveNonStriker: @js($nonStriker),
+    liveBowler: @js($bowler),
+    thisOverBalls: @js($state['this_over'] ?? []),
     isProcessingBall: false,
     wicketModalOpen: false,
     wicketHowOut: 'bowled',
@@ -1380,7 +1380,7 @@
                                 <span x-text="voiceAutoApply ? 'Auto-Apply: ON' : 'Auto-Apply: OFF'"></span>
                             </button>
                             <span class="text-[11px] text-slate-400 hidden sm:inline">Say: "Four", "Six", "Single", "Wide", "No Ball", "Out"</span>
-                            <span x-show="voiceTranscript" class="text-[11px] text-amber-300 truncate max-w-[180px] italic" x-text="'\"' + voiceTranscript + '\"'"></span>
+                            <span x-show="voiceTranscript" class="text-[11px] text-amber-300 truncate max-w-[180px] italic" x-text="'“' + voiceTranscript + '”'"></span>
                         </div>
                         <template x-if="voicePendingCmd">
                             <div class="flex items-center gap-1.5">

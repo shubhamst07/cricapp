@@ -153,24 +153,29 @@
     eventBannerType: '', // 'four', 'six', 'wicket', 'over'
 
     // Live Match Scores
-    team1Name: '{{ addslashes($match->team1_name) }}',
-    team2Name: '{{ addslashes($match->team2_name) }}',
+    team1Name: @js($match->team1_name),
+    team2Name: @js($match->team2_name),
     totalOvers: {{ (int) ($match->total_overs ?: 20) }},
     activeInning: {{ $activeInningNum }},
-    activeBattingTeam: '{{ $activeInningNum == 1 ? addslashes($match->team1_name) : addslashes($match->team2_name) }}',
-    activeBowlingTeam: '{{ $activeInningNum == 1 ? addslashes($match->team2_name) : addslashes($match->team1_name) }}',
-    matchStatus: '{{ $match->status }}',
-    matchResult: '{{ addslashes($match->match_result ?? '') }}',
+    activeBattingTeam: @js($activeInningNum == 1 ? $match->team1_name : $match->team2_name),
+    activeBowlingTeam: @js($activeInningNum == 1 ? $match->team2_name : $match->team1_name),
+    matchStatus: @js($match->status),
+    matchResult: @js($match->match_result ?? ''),
 
     scoreRuns: {{ $currentScoreObj ? $currentScoreObj->runs : 0 }},
     scoreWickets: {{ $currentScoreObj ? $currentScoreObj->wickets : 0 }},
     scoreOvers: '{{ $currentScoreObj ? ($currentScoreObj->overs ?? '0.0') : '0.0' }}',
 
-    striker: {{ json_encode($striker) }},
-    nonStriker: {{ json_encode($nonStriker) }},
-    bowler: {{ json_encode($bowler) }},
-    thisOver: {{ json_encode($state['this_over'] ?? []) }},
-    commentaryList: {{ json_encode($state['commentary'] ?? []) }},
+    striker: @js($striker),
+    nonStriker: @js($nonStriker),
+    bowler: @js($bowler),
+    thisOver: @js($state['this_over'] ?? []),
+    commentaryList: @js($state['commentary'] ?? []),
+    battingSquadList: @js($battingSquad->values()),
+    bowlingSquadList: @js($bowlingSquad->values()),
+    quickBatterName: '',
+    quickBowlerName: '',
+    addingQuickPlayer: false,
     showCommentaryDrawer: false,
 
     // Players Selection Modals
@@ -949,9 +954,18 @@
             this.scoreWickets = data.score.wickets;
             this.scoreOvers = data.score.overs;
         }
-        if (data.striker) this.striker = data.striker;
-        if (data.non_striker) this.nonStriker = data.non_striker;
-        if (data.bowler) this.bowler = data.bowler;
+        if (data.striker) {
+            this.striker = data.striker;
+            this.selectedStrikerId = String(data.striker.id);
+        }
+        if (data.non_striker || data.nonStriker) {
+            this.nonStriker = data.non_striker || data.nonStriker;
+            this.selectedNonStrikerId = String(this.nonStriker.id);
+        }
+        if (data.bowler) {
+            this.bowler = data.bowler;
+            this.selectedBowlerId = String(data.bowler.id);
+        }
         if (data.state && data.state.this_over) this.thisOver = data.state.this_over;
         if (data.state && data.state.commentary) this.commentaryList = data.state.commentary;
         if (data.commentary) this.commentaryList = data.commentary;
@@ -962,6 +976,52 @@
     },
 
     // Background State Poller (Auto-syncs overlay & live stream with broadcaster)
+    async addQuickPlayer(roleTarget) {
+        const isBowler = roleTarget === 'bowler';
+        const name = (isBowler ? this.quickBowlerName : this.quickBatterName || '').trim();
+        if (!name || this.addingQuickPlayer) return;
+        this.addingQuickPlayer = true;
+        try {
+            const teamNum = isBowler ? ({{ $activeInningNum == 1 ? 2 : 1 }}) : ({{ $activeInningNum }});
+            const res = await fetch('/api/matches/{{ $match->id }}/players', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                body: JSON.stringify({
+                    team_number: teamNum,
+                    player_name: name,
+                    player_role: isBowler ? 'Bowler' : 'Batter'
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.player) {
+                if (isBowler) {
+                    this.bowlingSquadList.push(data.player);
+                    this.selectedBowlerId = String(data.player.id);
+                    this.quickBowlerName = '';
+                } else {
+                    this.battingSquadList.push(data.player);
+                    if (roleTarget === 'striker') {
+                        this.selectedStrikerId = String(data.player.id);
+                    } else {
+                        this.selectedNonStrikerId = String(data.player.id);
+                    }
+                    this.quickBatterName = '';
+                }
+                this.showToast('✅ ' + data.player.player_name + ' added & selected!');
+            } else {
+                this.showToast(data.message || 'Could not add player');
+            }
+        } catch (e) {
+            this.showToast('Network error adding player');
+        } finally {
+            this.addingQuickPlayer = false;
+        }
+    },
+
     startPolling() {
         setInterval(async () => {
             try {
@@ -974,9 +1034,9 @@
                     this.scoreRuns = data.current_score ? data.current_score.runs : 0;
                     this.scoreWickets = data.current_score ? data.current_score.wickets : 0;
                     this.scoreOvers = data.current_score ? data.current_score.overs : '0.0';
-                    this.striker = data.striker;
-                    this.nonStriker = data.nonStriker;
-                    this.bowler = data.bowler;
+                    this.striker = data.striker ?? null;
+                    this.nonStriker = data.non_striker ?? data.nonStriker ?? null;
+                    this.bowler = data.bowler ?? null;
                     this.thisOver = data.this_over || [];
                     if (data.commentary) this.commentaryList = data.commentary;
                     this.matchStatus = data.match_status;
@@ -1198,38 +1258,56 @@
                     </label>
                     <select x-model="selectedStrikerId" class="w-full bg-slate-950 border border-white/15 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
                         <option value="">-- Choose Striker --</option>
-                        @foreach($battingSquad as $p)
-                            <option value="{{ $p->id }}">{{ $p->player_name }} ({{ $p->player_role }})</option>
-                        @endforeach
+                        <template x-for="p in battingSquadList" :key="'st-' + p.id">
+                            <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Batter') + ')'"></option>
+                        </template>
                     </select>
                 </div>
 
                 <!-- Non-Striker Selection (shown if mode !== 'bowler') -->
-                <div x-show="playerModalMode !== 'bowler'">
+                <div x-show="playerModalMode !== 'bowler'" class="space-y-2">
                     <label class="block text-indigo-300 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
                         <span>🏃 Non-Striker (Batter 2)</span>
                         <span class="text-slate-400 font-normal">from {{ $activeBattingTeam }}</span>
                     </label>
                     <select x-model="selectedNonStrikerId" class="w-full bg-slate-950 border border-white/15 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
                         <option value="">-- Choose Non-Striker --</option>
-                        @foreach($battingSquad as $p)
-                            <option value="{{ $p->id }}">{{ $p->player_name }} ({{ $p->player_role }})</option>
-                        @endforeach
+                        <template x-for="p in battingSquadList" :key="'nst-' + p.id">
+                            <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Batter') + ')'"></option>
+                        </template>
                     </select>
+                    <div class="flex items-center gap-1.5 pt-1">
+                        <input type="text" x-model="quickBatterName" placeholder="Add new batter name (Non-Striker)..."
+                               @keydown.enter.prevent="addQuickPlayer('non_striker')"
+                               class="flex-1 bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500">
+                        <button type="button" @click="addQuickPlayer('non_striker')" :disabled="addingQuickPlayer || !quickBatterName.trim()"
+                                class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold text-[11px] shrink-0">
+                            + Add
+                        </button>
+                    </div>
                 </div>
 
                 <!-- Bowler Selection -->
-                <div>
+                <div class="space-y-2">
                     <label class="block text-rose-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
                         <span>🎯 Active Bowler</span>
                         <span class="text-slate-400 font-normal">from {{ $activeBowlingTeam }}</span>
                     </label>
                     <select x-model="selectedBowlerId" class="w-full bg-slate-950 border border-white/15 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
                         <option value="">-- Choose Bowler --</option>
-                        @foreach($bowlingSquad as $p)
-                            <option value="{{ $p->id }}">{{ $p->player_name }} ({{ $p->player_role }})</option>
-                        @endforeach
+                        <template x-for="p in bowlingSquadList" :key="'bw-' + p.id">
+                            <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Bowler') + ')'"></option>
+                        </template>
                     </select>
+                    <div class="flex items-center gap-1.5 pt-1">
+                        <input type="text" x-model="quickBowlerName" placeholder="Add new bowler name..."
+                               @keydown.enter.prevent="addQuickPlayer('bowler')"
+                               class="flex-1 bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500">
+                        <button type="button" @click="addQuickPlayer('bowler')" :disabled="addingQuickPlayer || !quickBowlerName.trim()"
+                                class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-[11px] shrink-0">
+                            + Add
+                        </button>
+                    </div>
                 </div>
 
                 @if($battingSquad->isEmpty() || $bowlingSquad->isEmpty())
@@ -1911,7 +1989,7 @@
                                 title="Auto-apply spoken score without confirm">
                             <span x-text="voiceAutoApply ? 'Auto: ON' : 'Auto: OFF'"></span>
                         </button>
-                        <span x-show="voiceTranscript" class="text-slate-300 truncate max-w-[140px] italic" x-text="'\"' + voiceTranscript + '\"'"></span>
+                        <span x-show="voiceTranscript" class="text-slate-300 truncate max-w-[140px] italic" x-text="'“' + voiceTranscript + '”'"></span>
                     </div>
                     <template x-if="voicePendingCmd">
                         <div class="flex items-center gap-1.5">
