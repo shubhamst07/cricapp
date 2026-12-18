@@ -1806,11 +1806,13 @@ class MatchController extends Controller
             'cut' => 'Point / Square Cut',
             'third_man' => 'Third Man',
             'edge' => 'Third Man / Edge',
-            'straight' => 'Straight / Long-Off',
+            'scoop' => 'Scoop / Behind',
+            'straight' => 'Straight',
+            'long_off' => 'Long-Off',
             'long_on' => 'Long-On',
             'midwicket' => 'Mid-Wicket',
             'pull' => 'Mid-Wicket / Pull',
-            'deep_square' => 'Square Leg / Hook',
+            'deep_square' => 'Square Leg',
             'fine_leg' => 'Fine Leg',
             'sweep' => 'Fine Leg / Sweep',
         ];
@@ -1822,11 +1824,13 @@ class MatchController extends Controller
             'cut' => 'past point',
             'third_man' => 'down towards third man',
             'edge' => 'wide of slip towards third man',
-            'straight' => 'straight down the ground past long-off',
+            'scoop' => 'over the wicketkeeper with a cheeky scoop',
+            'straight' => 'straight down the ground',
+            'long_off' => 'down towards long-off',
             'long_on' => 'towards long-on',
             'midwicket' => 'through deep mid-wicket',
             'pull' => 'firmly towards mid-wicket',
-            'deep_square' => 'over deep square leg',
+            'deep_square' => 'towards deep square leg',
             'fine_leg' => 'down to fine leg',
             'sweep' => 'swept towards fine leg',
         ];
@@ -1878,10 +1882,14 @@ class MatchController extends Controller
             $heading .= ', SIX!';
             if (str_contains($shot, 'cover')) {
                 $desc = "Inside out over extra cover! {$strikerName} stood tall and lofted with immense style over the off-side ropes for SIX!";
+            } elseif (str_contains($shot, 'long_off')) {
+                $desc = "Lofted cleanly over long-off! Held its shape beautifully and sailed deep over the boundary for SIX!";
             } elseif (str_contains($shot, 'long_on')) {
                 $desc = "Slogged clean over long-on! Massive arc, clears the boundary ropes comfortably for a 6!";
             } elseif (str_contains($shot, 'straight')) {
                 $desc = "Straight as an arrow! Lofted cleanly right back over the bowler's head into the sightscreen for a massive six!";
+            } elseif (str_contains($shot, 'scoop')) {
+                $desc = "Audacious scoop right over the keeper's head! Uses the pace brilliantly and sends it flying for SIX!";
             } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {
                 $desc = "Upper-cut / ramp over third man! Uses the pace and sends it sailing over the ropes behind square!";
             } elseif (str_contains($shot, 'fine_leg') || str_contains($shot, 'sweep')) {
@@ -1904,6 +1912,10 @@ class MatchController extends Controller
             $heading .= ', FOUR!';
             if (str_contains($shot, 'cover')) {
                 $desc = "Glorious cover drive! Leans into the drive with high elbow and creams it through extra cover to the fence!";
+            } elseif (str_contains($shot, 'long_off')) {
+                $desc = "Crisp lofted drive past mid-off! Races straight across the turf to the long-off boundary for four!";
+            } elseif (str_contains($shot, 'scoop')) {
+                $desc = "Cheeky scoop / ramp over the keeper! Finds the open space behind the stumps and races for four!";
             } elseif (str_contains($shot, 'cut') || str_contains($shot, 'point')) {
                 $desc = "Square cut! Short and wide outside off, {$strikerName} pounces on it and slashes it past backward point!";
             } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {

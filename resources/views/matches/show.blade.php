@@ -74,7 +74,7 @@
                 </form>
             @endif
         </div>
-    </div>
+</div>
 @endsection
 
 @section('content')
@@ -262,6 +262,76 @@
     selectedShot: '',
     customCommentaryText: '',
     showCustomCommentaryInput: false,
+    wagonModalOpen: false,
+    wagonSecondsLeft: 5,
+    wagonPendingAction: null,
+    wagonPendingPayload: null,
+    wagonPendingLabel: '',
+    wagonTimerId: null,
+    tapRunWithWagon(runs) {
+        if (!this.liveBowler || !this.liveBowler.id) {
+            this.showToast('⚠️ Please select a Bowler first!');
+            this.bowlerModalOpen = true;
+            return;
+        }
+        if (this.needsNewBowler) {
+            this.showToast('⚠️ Over completed! Please select a Bowler for the next over.');
+            this.bowlerModalOpen = true;
+            return;
+        }
+        if (!this.liveStriker || !this.liveStriker.id || !this.liveNonStriker || !this.liveNonStriker.id) {
+            this.showToast('⚠️ Please select Striker and Non-Striker first!');
+            this.openersModalOpen = true;
+            return;
+        }
+        if (this.selectedShot) {
+            this.recordBallAction('run', { runs: runs });
+            return;
+        }
+        if (this.wagonModalOpen && this.wagonPendingAction) {
+            this.skipWagonWheel();
+        }
+        this.wagonPendingAction = 'run';
+        this.wagonPendingPayload = { runs: runs };
+        this.wagonPendingLabel = runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs'));
+        this.wagonSecondsLeft = 5;
+        this.wagonModalOpen = true;
+        if (this.wagonTimerId) clearInterval(this.wagonTimerId);
+        this.wagonTimerId = setInterval(() => {
+            if (this.wagonSecondsLeft <= 1) {
+                this.skipWagonWheel();
+            } else {
+                this.wagonSecondsLeft--;
+            }
+        }, 1000);
+    },
+    pickWagonZone(zoneKey) {
+        if (!this.wagonPendingAction) return;
+        const action = this.wagonPendingAction;
+        const payload = Object.assign({}, this.wagonPendingPayload || {}, { shot: zoneKey });
+        this.clearWagonState();
+        this.recordBallAction(action, payload);
+    },
+    skipWagonWheel() {
+        if (!this.wagonPendingAction) {
+            this.clearWagonState();
+            return;
+        }
+        const action = this.wagonPendingAction;
+        const payload = Object.assign({}, this.wagonPendingPayload || {});
+        this.clearWagonState();
+        this.recordBallAction(action, payload);
+    },
+    clearWagonState() {
+        if (this.wagonTimerId) {
+            clearInterval(this.wagonTimerId);
+            this.wagonTimerId = null;
+        }
+        this.wagonModalOpen = false;
+        this.wagonPendingAction = null;
+        this.wagonPendingPayload = null;
+        this.wagonSecondsLeft = 5;
+    },
     commentaryFilter: 'all',
     commentaryList: {{ json_encode($state['commentary'] ?? []) }},
 
@@ -1415,27 +1485,27 @@
                             <span>0</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">DOT</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 1 })" :disabled="isProcessingBall"
+                        <button type="button" @click="tapRunWithWagon(1)" :disabled="isProcessingBall"
                                 class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>1</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">SINGLE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 2 })" :disabled="isProcessingBall"
+                        <button type="button" @click="tapRunWithWagon(2)" :disabled="isProcessingBall"
                                 class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>2</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">DOUBLE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 3 })" :disabled="isProcessingBall"
+                        <button type="button" @click="tapRunWithWagon(3)" :disabled="isProcessingBall"
                                 class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-white/10 hover:bg-white/20 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-lg">
                             <span>3</span>
                             <span class="text-[9px] font-sans font-bold text-slate-400">THREE</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 4 })" :disabled="isProcessingBall"
+                        <button type="button" @click="tapRunWithWagon(4)" :disabled="isProcessingBall"
                                 class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-gradient-to-b from-blue-500 to-blue-700 hover:from-blue-400 hover:to-blue-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-blue-600/30">
                             <span>4</span>
                             <span class="text-[9px] font-sans font-black text-blue-200">FOUR 🏏</span>
                         </button>
-                        <button type="button" @click="recordBallAction('run', { runs: 6 })" :disabled="isProcessingBall"
+                        <button type="button" @click="tapRunWithWagon(6)" :disabled="isProcessingBall"
                                 class="min-h-[68px] py-3 sm:py-4 rounded-2xl disabled:opacity-50 disabled:cursor-wait bg-gradient-to-b from-purple-500 to-purple-700 hover:from-purple-400 hover:to-purple-600 active:scale-95 text-white transition flex flex-col items-center justify-center shadow-xl shadow-purple-600/30">
                             <span>6</span>
                             <span class="text-[9px] font-sans font-black text-purple-200">SIX 💥</span>
@@ -2781,5 +2851,6 @@
         </div>
     </div>
 
+@include('matches.partials.wagon-wheel-modal')
 </div>
 @endsection

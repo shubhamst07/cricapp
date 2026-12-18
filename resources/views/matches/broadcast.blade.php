@@ -150,16 +150,57 @@
     isBroadcaster: {{ $isOwner ? 'true' : 'false' }},
     showKeypadDrawer: false,
     selectedShot: '',
-    shotSides: [
-        { key: 'cover', label: 'Covers (Off)' },
-        { key: 'point', label: 'Point / Cut' },
-        { key: 'third_man', label: 'Third Man' },
-        { key: 'straight', label: 'Straight' },
-        { key: 'long_on', label: 'Long-On' },
-        { key: 'midwicket', label: 'Mid-Wicket' },
-        { key: 'deep_square', label: 'Square Leg' },
-        { key: 'fine_leg', label: 'Fine Leg' }
-    ],
+    wagonModalOpen: false,
+    wagonSecondsLeft: 5,
+    wagonPendingAction: null,
+    wagonPendingPayload: null,
+    wagonPendingLabel: '',
+    wagonTimerId: null,
+    tapRunWithWagon(runs) {
+        if (this.wagonModalOpen && this.wagonPendingAction) {
+            this.skipWagonWheel();
+        }
+        this.wagonPendingAction = 'run';
+        this.wagonPendingPayload = { runs: runs };
+        this.wagonPendingLabel = runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs'));
+        this.wagonSecondsLeft = 5;
+        this.wagonModalOpen = true;
+        if (this.wagonTimerId) clearInterval(this.wagonTimerId);
+        this.wagonTimerId = setInterval(() => {
+            if (this.wagonSecondsLeft <= 1) {
+                this.skipWagonWheel();
+            } else {
+                this.wagonSecondsLeft--;
+            }
+        }, 1000);
+    },
+    pickWagonZone(zoneKey) {
+        if (!this.wagonPendingAction) return;
+        const action = this.wagonPendingAction;
+        const payload = Object.assign({}, this.wagonPendingPayload || {}, { shot: zoneKey });
+        this.clearWagonState();
+        this.recordBall(action, payload);
+    },
+    skipWagonWheel() {
+        if (!this.wagonPendingAction) {
+            this.clearWagonState();
+            return;
+        }
+        const action = this.wagonPendingAction;
+        const payload = Object.assign({}, this.wagonPendingPayload || {});
+        this.clearWagonState();
+        this.recordBall(action, payload);
+    },
+    clearWagonState() {
+        if (this.wagonTimerId) {
+            clearInterval(this.wagonTimerId);
+            this.wagonTimerId = null;
+        }
+        this.wagonModalOpen = false;
+        this.wagonPendingAction = null;
+        this.wagonPendingPayload = null;
+        this.wagonSecondsLeft = 5;
+    },
     eventBannerText: '',
     eventBannerType: '', // 'four', 'six', 'wicket', 'over'
 
@@ -2020,30 +2061,14 @@
                     </template>
                 </div>
 
-                <!-- Ground Side / Shot Direction Selector -->
-                <div class="space-y-1.5">
-                    <div class="flex items-center justify-between text-[10px]">
-                        <span class="font-extrabold uppercase tracking-wider text-slate-400">🧭 Shot Side (Optional for Commentary)</span>
-                        <span x-show="selectedShot" class="font-bold text-emerald-400" x-text="'Selected: ' + (shotSides.find(s => s.key === selectedShot)?.label || selectedShot)"></span>
-                    </div>
-                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-bold">
-                        <template x-for="side in shotSides" :key="side.key">
-                            <button type="button" @click="selectedShot = (selectedShot === side.key ? '' : side.key)"
-                                    :class="selectedShot === side.key ? 'bg-emerald-500 text-slate-950 font-black shadow' : 'bg-white/10 text-slate-300 hover:bg-white/20'"
-                                    class="px-2.5 py-1 rounded-lg shrink-0 transition cursor-pointer"
-                                    x-text="side.label"></button>
-                        </template>
-                    </div>
-                </div>
-
-                <!-- Runs Row -->
+                <!-- Runs Row (Tapping 1,2,3,4,6 opens 5s Ground Wagon-Wheel) -->
                 <div class="grid grid-cols-6 gap-2 text-sm font-black font-mono">
                     <button type="button" @click="recordBall('run', { runs: 0 })" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">0</button>
-                    <button type="button" @click="recordBall('run', { runs: 1 })" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">1</button>
-                    <button type="button" @click="recordBall('run', { runs: 2 })" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">2</button>
-                    <button type="button" @click="recordBall('run', { runs: 3 })" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">3</button>
-                    <button type="button" @click="recordBall('run', { runs: 4 })" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white transition shadow-lg shadow-blue-600/30">4 🏏</button>
-                    <button type="button" @click="recordBall('run', { runs: 6 })" class="py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white transition shadow-lg shadow-purple-600/30">6 💥</button>
+                    <button type="button" @click="tapRunWithWagon(1)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">1</button>
+                    <button type="button" @click="tapRunWithWagon(2)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">2</button>
+                    <button type="button" @click="tapRunWithWagon(3)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">3</button>
+                    <button type="button" @click="tapRunWithWagon(4)" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white transition shadow-lg shadow-blue-600/30">4 🏏</button>
+                    <button type="button" @click="tapRunWithWagon(6)" class="py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white transition shadow-lg shadow-purple-600/30">6 💥</button>
                 </div>
 
                 <!-- Extras, Out & Undo Row -->
@@ -2333,5 +2358,6 @@
         </div>
 
     </div>
+@include('matches.partials.wagon-wheel-modal')
 </div>
 @endsection

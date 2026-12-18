@@ -332,6 +332,13 @@ class DatabaseOptimizationTest extends TestCase
         $pageRes = $this->actingAs($owner)->get(route('matches.broadcast', $match));
         $pageRes->assertStatus(200);
         $pageRes->assertDontSee("'\"' + voiceTranscript", false);
+        $pageRes->assertSee('Tap Shot Direction on Ground');
+        $this->assertSame(1, substr_count($pageRes->getContent(), 'Tap Shot Direction on Ground'));
+
+        $pageShow = $this->actingAs($owner)->get(route('matches.show', $match));
+        $pageShow->assertStatus(200);
+        $pageShow->assertSee('Tap Shot Direction on Ground');
+        $this->assertSame(1, substr_count($pageShow->getContent(), 'Tap Shot Direction on Ground'));
 
         // Shot side selector drives commentary text and shot label
         $shotRes = $this->actingAs($owner)->postJson(route('matches.ball-by-ball', $match), [
@@ -343,5 +350,13 @@ class DatabaseOptimizationTest extends TestCase
         $commentary = $shotRes->json('state.commentary.0');
         $this->assertSame('Fine Leg', $commentary['shot']);
         $this->assertStringContainsString('fine leg', strtolower($commentary['text']));
+
+        $scoopRes = $this->actingAs($owner)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'run',
+            'runs' => 6,
+            'shot' => 'scoop',
+        ]);
+        $scoopRes->assertStatus(200);
+        $this->assertSame('Scoop / Behind', $scoopRes->json('state.commentary.0.shot'));
     }
 }
