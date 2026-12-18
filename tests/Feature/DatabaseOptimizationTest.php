@@ -517,4 +517,27 @@ class DatabaseOptimizationTest extends TestCase
         $feedRes->assertSee('id="post-' . $reelPost->id . '"', false);
         $feedRes->assertSee('Bailapudi Yeswanth Reel');
     }
+
+    public function test_near_miss_article_slug_redirects_301_instead_of_404(): void
+    {
+        $canonicalSlug = 'bbl-2026-27-opener-today-in-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates';
+        Article::create([
+            'title' => 'Why BBL 2026-27 Opener Today in Chennai',
+            'slug' => $canonicalSlug,
+            'category' => 'Tournament News',
+            'excerpt' => 'Complete BBL Chennai opener details.',
+            'content' => 'Full preview and squad updates.',
+            'status' => 'published',
+            'published_at' => now(),
+        ]);
+
+        // Near-miss shortened slug returns 301 redirect to canonical article instead of 404
+        $nearMiss = 'bbl-2026-27-opener-today-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates';
+        $res = $this->get('/articles/' . $nearMiss);
+        $res->assertStatus(301);
+        $res->assertRedirect(route('articles.show', $canonicalSlug));
+
+        // Completely unrelated non-existent slug still returns 404
+        $this->get('/articles/totally-unknown-random-topic-xyz-999999')->assertStatus(404);
+    }
 }

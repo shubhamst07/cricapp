@@ -1673,7 +1673,7 @@ Still, a fully fit Ben Stokes with zero international commitments is a rare asse
                 'excerpt' => 'Sri Lanka pulled off a clinical 341-run chase in just 42.1 overs to beat India by 6 wickets in the 1st ODI at Visakhapatnam on Dec 13, 2026. Centuries from Kusal Mendis (123) and Pavan Rathnayake (119) overshadowed Virat Kohli (136) and Rohit Sharma (116). Read full scorecard and highlights on CricApp.',
                 'content' => '**Sri Lanka** stunned **India** by **six wickets** with 47 balls to spare in a four-century run-fest at the **ACA-VDCA Cricket Stadium in Visakhapatnam** tonight, **Sunday, December 13, 2026**, taking a **1-0 lead** in the three-match ODI series. Chasing a daunting target of 341 under lights and heavy coastal dew, skipper **Kusal Mendis (123 off 95 balls)** and **Pavan Rathnayake (119 off 87 balls)** stitched together a record **243-run third-wicket partnership** to guide the visitors to **345/4 in 42.1 overs**.
 
-Sri Lanka’s clinical chase overshadowed vintage centuries from **Virat Kohli (136)** and **Rohit Sharma (116)**—whose historic milestones we detailed in our [Kohli-Rohit 230-Run Stand & Records Report](/articles/virat-kohli-56th-odi-century-rohit-sharma-36th-odi-ton-ind-vs-sl-1st-odi-records-230-run-stand-highlights). Fans can check complete ball-by-ball details and upcoming fixtures on [Live Cricket Scores](/live-scores).
+Sri Lanka’s clinical chase overshadowed vintage centuries from **Virat Kohli (136)** and **Rohit Sharma (116)**—whose historic milestones we detailed in our [Kohli-Rohit 230-Run Stand & Records Report](/articles/virat-kohli-56th-odi-century-rohit-sharma-36th-odi-ton-in-ind-vs-sl-1st-odi-complete-records-broken-230-run-stand-highlights). Fans can check complete ball-by-ball details and upcoming fixtures on [Live Cricket Scores](/live-scores).
 
 ### 1. IND vs SL 1st ODI Match Summary (Visakhapatnam)
 
@@ -1686,7 +1686,7 @@ Sri Lanka’s clinical chase overshadowed vintage centuries from **Virat Kohli (
 
 Opting to bowl first anticipating second-innings dew, Sri Lanka’s chase initially wobbled when debutant pacer **Gurnoor Brar** removed openers Pathum Nissanka (9) and Avishka Fernando (39) to reduce the visitors to **51/2 in 7.2 overs**. From that point onward, however, Mendis and 24-year-old Rathnayake dismantled India’s bowling attack:
 
-- **243-Run Match-Winning Stand:** Kusal Mendis—who earlier made headlines when he [pulled out of the IPL 2027 auction to sign a PSL deal](/articles/mitchell-marsh-kusal-mendis-pull-out-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change)—paced the chase effortlessly alongside Rathnayake, neutralizing both Jasprit Bumrah and Kuldeep Yadav.
+- **243-Run Match-Winning Stand:** Kusal Mendis—who earlier made headlines when he [pulled out of the IPL 2027 auction to sign a PSL deal](/articles/mitchell-marsh-kusal-mendis-pull-out-of-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change-what-it-means-for-teams)—paced the chase effortlessly alongside Rathnayake, neutralizing both Jasprit Bumrah and Kuldeep Yadav.
 - **Toothless Indian Bowling Under Dew:** With the wet ball skidding onto the bat, India’s bowlers struggled for control, conceding 7.48+ runs per over throughout the middle phase before Janith Liyanage and Dasun Shanaka sealed the chase in the 43rd over.
 
 ### 3. India’s Late-Innings Collapse Proved Costly
@@ -1700,7 +1700,7 @@ Earlier in the afternoon, after captain Shubman Gill fell for 2 in the second ov
 
 India now face a must-win situation when the two teams travel to the **M. Chinnaswamy Stadium in Bengaluru** for the **2nd ODI on Wednesday, December 16, 2026** (2:00 PM IST)—the very same day the [IPL 2027 Mini-Auction takes place in Goa](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots).
 
-Follow full match scorecards, series standings, and live updates on [Live Cricket Scores](/live-scores), alongside our [IND vs SL Series Preview & Squads](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-schedule-live-streaming).
+Follow full match scorecards, series standings, and live updates on [Live Cricket Scores](/live-scores), alongside our [IND vs SL Series Preview & Squads](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-full-schedule-live-streaming-details).
 
 ### Frequently Asked Questions (FAQs)
 
@@ -1765,7 +1765,7 @@ The Visakhapatnam surface is widely regarded as one of India\'s best batting tra
 
 - **India ODI Squad:** Shubman Gill (c), Rohit Sharma, Virat Kohli, Shreyas Iyer, KL Rahul (vc & wk), Ishan Kishan (wk), Ruturaj Gaikwad, Washington Sundar, Ravindra Jadeja, Nitish Kumar Reddy, Kuldeep Yadav, Jasprit Bumrah, Arshdeep Singh, Gurnoor Brar, Mohammed Siraj.
 - **Sri Lanka ODI Squad:** Kusal Mendis (c & wk), Pathum Nissanka, Avishka Fernando, Pavan Rathnayake, Kamindu Mendis, Janith Liyanage, Sonal Dinusha, Dasun Shanaka, Wanindu Hasaranga, Dunith Wellalage, Maheesh Theekshana, Dushmantha Chameera, Asitha Fernando, Dilshan Madushanka, Eshan Malinga.
-Track live ball-by-ball commentary, player stats, and real-time match coverage on [Live Cricket Scores](/live-scores), alongside our latest coverage of the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates) and the [top 7 uncapped Indian stars in the IPL 2027 auction](/articles/ipl-2027-auction-top-7-uncapped-indian-players-crorepati-goa).
+Track live ball-by-ball commentary, player stats, and real-time match coverage on [Live Cricket Scores](/live-scores), alongside our latest coverage of the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-in-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates) and the [top 7 uncapped Indian stars in the IPL 2027 auction](/articles/ipl-2027-auction-top-7-uncapped-indian-players-who-could-become-crorepatis-in-goa-5-days-to-go).
 
 ### Frequently Asked Questions (FAQs)
 
@@ -2728,8 +2728,8 @@ Following South Africa all-rounder Marco Jansen’s recent exit from Punjab King
 
 Both withdrawals highlight a shifting dynamic in global T20 franchise contracts ahead of the 2027 ODI World Cup:
 
-- **Mitchell Marsh’s Exit from LSG:** Citing family commitments and the demanding 11-week IPL calendar compared to the PSL’s five-week window, the 35-year-old Australian white-ball star relinquished his ₹3.40 crore LSG contract just a day after captaining Perth Scorchers in the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates).
-- **Kusal Mendis’s Three-Year PSL Deal:** Listed in the ₹1 crore bracket of the final auction shortlist, the Sri Lankan skipper—currently facing India in the [IND vs SL ODI series](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-schedule-live-streaming)—pulled out after accepting a direct three-year Peshawar Zalmi offer worth roughly US$1.5 million (US$500,000 per season) under the PCB’s new direct-signing rule outside the salary cap.
+- **Mitchell Marsh’s Exit from LSG:** Citing family commitments and the demanding 11-week IPL calendar compared to the PSL’s five-week window, the 35-year-old Australian white-ball star relinquished his ₹3.40 crore LSG contract just a day after captaining Perth Scorchers in the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-in-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates).
+- **Kusal Mendis’s Three-Year PSL Deal:** Listed in the ₹1 crore bracket of the final auction shortlist, the Sri Lankan skipper—currently facing India in the [IND vs SL ODI series](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-full-schedule-live-streaming-details)—pulled out after accepting a direct three-year Peshawar Zalmi offer worth roughly US$1.5 million (US$500,000 per season) under the PCB’s new direct-signing rule outside the salary cap.
 
 ### 2. R Ashwin’s Demand: "Hefty Compensation and 3-Month Notice"
 
@@ -3946,7 +3946,7 @@ Right now, Vaibhav looks remarkably calm for someone carrying that much attentio
                 'excerpt' => 'Virat Kohli slammed a breathtaking 136 off 96 balls (56th ODI century) and Rohit Sharma scored 116 off 108 balls (36th ODI ton) in a massive 230-run partnership during the IND vs SL 1st ODI in Visakhapatnam. Read full records broken and highlights on CricApp.',
                 'content' => 'Indian cricket legends **Virat Kohli** and **Rohit Sharma** turned back the clock at the **ACA-VDCA Cricket Stadium in Visakhapatnam** today, **Sunday, December 13, 2026**, delivering a vintage masterclass in the **1st ODI against Sri Lanka**. Coming together after captain Shubman Gill fell early for just 2 runs at 4/1, the iconic duo stitched together a monumental **230-run second-wicket partnership** off just 181 deliveries to power India past the 340-run mark.
 
-Making their return to international action as highlighted in our [IND vs SL 1st ODI Preview](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-schedule-live-streaming), Kohli hammered **136 off 96 balls** (14 fours, 6 sixes) to notch his **56th ODI century**, while Rohit anchored the innings before accelerating to **116 off 108 balls** (13 fours, 4 sixes) for his **36th ODI ton**. Fans can track the live second-innings chase and full scorecard in real time on [Live Cricket Scores](/live-scores).
+Making their return to international action as highlighted in our [IND vs SL 1st ODI Preview](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-full-schedule-live-streaming-details), Kohli hammered **136 off 96 balls** (14 fours, 6 sixes) to notch his **56th ODI century**, while Rohit anchored the innings before accelerating to **116 off 108 balls** (13 fours, 4 sixes) for his **36th ODI ton**. Fans can track the live second-innings chase and full scorecard in real time on [Live Cricket Scores](/live-scores).
 
 ### 1. Major Records Broken by Virat Kohli in Visakhapatnam
 
@@ -3972,7 +3972,7 @@ After Sri Lanka captain Kusal Mendis won the toss and elected to bowl first expe
 - **Overs 1–10 (69/1):** Kohli counter-attacked immediately after his reprieve, racing to 37 off 28 balls inside Powerplay 1.
 - **Overs 11–32 (234/2):** Kohli and Rohit dismantled the middle-overs attack before Kohli holed out to long-off for 136.
 - **Overs 33–50 (340+ Finish):** Rohit accelerated past his hundred before being bowled by Madushanka for 116 in the 39th over. Late contributions from Ishan Kishan (26 off 27) and Ravindra Jadeja pushed India to a commanding total.
-Follow live ball-by-ball updates of Sri Lanka\'s chase on [Live Cricket Scores](/live-scores), alongside our coverage of the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates) and [IPL 2027 Auction updates](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots) ahead of the December 16 Goa bidding.
+Follow live ball-by-ball updates of Sri Lanka\'s chase on [Live Cricket Scores](/live-scores), alongside our coverage of the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-in-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates) and [IPL 2027 Auction updates](/articles/ipl-2027-auction-2-crore-marquee-players-all-10-teams-purse-slots) ahead of the December 16 Goa bidding.
 
 ### Frequently Asked Questions (FAQs)
 

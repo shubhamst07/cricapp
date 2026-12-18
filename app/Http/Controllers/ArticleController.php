@@ -117,11 +117,19 @@ class ArticleController extends Controller
     /**
      * Display the specified article.
      */
-    public function show(string $slug): View
+    public function show(string $slug): View|RedirectResponse
     {
         $article = Cache::remember("article_detail_{$slug}", 300, function () use ($slug) {
-            return Article::where('slug', $slug)->firstOrFail();
+            return Article::where('slug', $slug)->first();
         });
+
+        if (!$article) {
+            $redirectSlug = $this->resolveClosestPublishedSlug($slug);
+            if ($redirectSlug) {
+                return redirect()->route('articles.show', $redirectSlug, 301);
+            }
+            abort(404);
+        }
 
         // Skip view increments for automated crawlers / bots to avoid unnecessary DB writes
         $userAgent = (string) request()->userAgent();
@@ -177,6 +185,55 @@ class ArticleController extends Controller
         $isAdmin = Auth::check() && (Auth::user()->is_admin ?? false);
 
         return view('articles.show', compact('article', 'relatedArticles', 'isAdmin'));
+    }
+
+    /**
+     * Resolve closest published article slug for near-miss or updated backlinks (returns canonical slug for 301 redirect).
+     */
+    protected function resolveClosestPublishedSlug(string $requestedSlug): ?string
+    {
+        try {
+            $stop = ['in', 'of', 'for', 'the', 'and', 'to', 'a', 'on', 'with', 'who', 'is', 'how', 'does', 'today', 'vs', 'after', 'ahead'];
+            $tokens = array_values(array_diff(
+                array_filter(explode('-', strtolower(trim($requestedSlug))), fn ($w) => strlen($w) >= 2),
+                $stop
+            ));
+            if (count($tokens) < 3) {
+                return null;
+            }
+
+            $candidates = Cache::remember('published_article_slugs_list', 300, function () {
+                return Article::published()->pluck('slug')->all();
+            });
+
+            $bestSlug = null;
+            $bestScore = 0.0;
+
+            foreach ($candidates as $cand) {
+                $candTokens = array_values(array_diff(
+                    array_filter(explode('-', strtolower($cand)), fn ($w) => strlen($w) >= 2),
+                    $stop
+                ));
+                if (empty($candTokens)) {
+                    continue;
+                }
+                $matches = count(array_intersect($tokens, $candTokens));
+                $coverage = $matches / count($tokens);
+                $candCoverage = $matches / count($candTokens);
+
+                if ($matches >= 4 && ($coverage >= 0.72 || ($coverage >= 0.65 && $candCoverage >= 0.55))) {
+                    $score = $coverage + $candCoverage;
+                    if ($score > $bestScore) {
+                        $bestScore = $score;
+                        $bestSlug = $cand;
+                    }
+                }
+            }
+
+            return $bestSlug;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**
