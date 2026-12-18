@@ -408,19 +408,32 @@
             </a>
 
             @if(auth()->check())
-                <button type="button"
-                        @click="createMatchModal = true"
-                        class="ml-auto shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-red-600/20 active:scale-95 transition">
-                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                    </svg>
-                    <span>+ Start Match</span>
-                </button>
+                <div class="ml-auto flex items-center gap-2 shrink-0">
+                    <a href="{{ route('tournaments.create') }}"
+                       class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 transition">
+                        <span>🏆</span>
+                        <span>+ Create Tournament</span>
+                    </a>
+                    <button type="button"
+                            @click="createMatchModal = true"
+                            class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-red-600/20 active:scale-95 transition">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                        </svg>
+                        <span>+ Start Match</span>
+                    </button>
+                </div>
             @else
-                <a href="{{ route('login') }}"
-                   class="ml-auto shrink-0 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white font-bold text-xs flex items-center gap-1.5 transition border border-slate-200 dark:border-transparent">
-                    <span>Sign In to Host Match 🏏</span>
-                </a>
+                <div class="ml-auto flex items-center gap-2 shrink-0">
+                    <a href="{{ route('tournaments.index') }}"
+                       class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 font-bold text-xs transition">
+                        🏆 Tournaments
+                    </a>
+                    <a href="{{ route('login') }}"
+                       class="shrink-0 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white font-bold text-xs flex items-center gap-1.5 transition border border-slate-200 dark:border-transparent">
+                        <span>Sign In to Host Match 🏏</span>
+                    </a>
+                </div>
             @endif
         </div>
 
@@ -892,12 +905,21 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Ball Type</label>
-                        <select name="ball_type" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
-                            <option value="Tennis Ball" selected>🎾 Tennis Ball</option>
-                            <option value="Leather Ball">🏏 Leather Ball</option>
-                            <option value="Tape Ball">⚡ Tape Ball</option>
-                        </select>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Type Custom)</label>
+                        <input type="text" name="ball_type" list="match-ball-types" value="Tennis Ball"
+                               placeholder="e.g. Tennis Ball, Leather, Tape..."
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <datalist id="match-ball-types">
+                            <option value="Tennis Ball">
+                            <option value="Hard Tennis">
+                            <option value="Leather Ball">
+                            <option value="White Leather">
+                            <option value="Pink Leather">
+                            <option value="Tape Ball">
+                            <option value="Cosco Ball">
+                            <option value="Vicky Ball">
+                            <option value="Plastic Ball">
+                        </datalist>
                     </div>
 
                     <div>

@@ -632,6 +632,8 @@
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
+        @include('tournaments.partials.sponsor-strip', ['tournament' => $match->resolvedTournament()])
+
         <!-- ============================================== -->
         <!-- CRICHEROES GIANT MATCH BANNER & SCORES -->
         <!-- ============================================== -->

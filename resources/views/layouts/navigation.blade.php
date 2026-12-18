@@ -5,7 +5,7 @@
     $isMatchesActive = request()->routeIs('matches.*');
     $isGroundsActive = request()->routeIs('grounds.*');
     $isArticlesActive = request()->routeIs('articles.*') || request()->routeIs('news.*');
-    $isMoreActive = request()->routeIs('meetups.*') || request()->routeIs('umpires.*') || request()->routeIs('about') || request()->routeIs('contact');
+    $isMoreActive = request()->routeIs('tournaments.*') || request()->routeIs('meetups.*') || request()->routeIs('umpires.*') || request()->routeIs('about') || request()->routeIs('contact');
 @endphp
 
 <nav x-data="{ open: false, isDark: document.documentElement.classList.contains('dark') }"
@@ -78,6 +78,9 @@
                         </x-slot>
 
                         <x-slot name="content">
+                            <x-dropdown-link :href="route('tournaments.index')" :active="request()->routeIs('tournaments.*')">
+                                {{ __('🏆 Tournaments & Fixtures') }}
+                            </x-dropdown-link>
                             <x-dropdown-link :href="route('meetups.index')" :active="request()->routeIs('meetups.*')">
                                 {{ __('Find Players') }}
                             </x-dropdown-link>
@@ -252,6 +255,9 @@
                 <div class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
                     Explore
                 </div>
+                <x-responsive-nav-link :href="route('tournaments.index')" :active="request()->routeIs('tournaments.*')">
+                    {{ __('🏆 Tournaments & Fixtures') }}
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('grounds.index')" :active="$isGroundsActive">
                     {{ __('Grounds') }}
                 </x-responsive-nav-link>

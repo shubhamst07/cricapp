@@ -268,12 +268,21 @@ function matchCreateData() {
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Ball Type</label>
-                        <select name="ball_type" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
-                            <option value="Tennis Ball" selected>🎾 Tennis Ball</option>
-                            <option value="Leather Ball">🏏 Leather Ball</option>
-                            <option value="Tape Ball">⚡ Tape Ball</option>
-                        </select>
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Custom)</label>
+                        <input type="text" name="ball_type" list="create-match-ball-types" value="{{ old('ball_type', 'Tennis Ball') }}"
+                               placeholder="e.g. Tennis Ball, Hard Tennis, Leather..."
+                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+                        <datalist id="create-match-ball-types">
+                            <option value="Tennis Ball">
+                            <option value="Hard Tennis">
+                            <option value="Leather Ball">
+                            <option value="White Leather">
+                            <option value="Pink Leather">
+                            <option value="Tape Ball">
+                            <option value="Cosco Ball">
+                            <option value="Vicky Ball">
+                            <option value="Plastic Ball">
+                        </datalist>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Match State</label>

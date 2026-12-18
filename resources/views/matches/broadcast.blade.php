@@ -1393,6 +1393,8 @@
 
     <div class="max-w-6xl mx-auto px-2 sm:px-4 space-y-4">
 
+        @include('tournaments.partials.sponsor-strip', ['tournament' => $match->resolvedTournament()])
+
         <!-- ============================================================== -->
         <!-- MAIN BROADCAST ARENA CONTAINER (FULLSCREEN READY) -->
         <!-- ============================================================== -->

@@ -1,0 +1,135 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Tournament;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class TournamentBuilderTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_ipl_style_10_team_tournament_generates_timed_fixtures_and_custom_awards(): void
+    {
+        $organizer = User::factory()->create();
+
+        $teams10 = implode("\n", [
+            'Mumbai Indians', 'Chennai Super Kings', 'RCB', 'KKR', 'SRH',
+            'Delhi Capitals', 'Rajasthan Royals', 'Punjab Kings', 'Gujarat Titans', 'LSG',
+        ]);
+
+        $res = $this->actingAs($organizer)->post(route('tournaments.store'), [
+            'name' => 'Gully IPL Cup 2027',
+            'format' => 'ipl_style',
+            'overs' => 5,
+            'ball_type' => 'Tennis Ball',
+            'venue' => 'Shimla Ground',
+            'start_date' => '2026-12-20',
+            'daily_start_time' => '09:00',
+            'matches_per_day' => 4,
+            'break_mins' => 10,
+            'teams_text' => $teams10,
+            'awards_title' => ['Man of the Match', 'Best Fielder', 'Best Bowler'],
+            'awards_prize' => ['Trophy + Medal', '₹2,100 Cash', 'Purple Cap'],
+        ]);
+
+        $tournament = Tournament::first();
+        $this->assertNotNull($tournament);
+        $res->assertRedirect(route('tournaments.show', $tournament));
+
+        // 10 teams single round robin = 45 league + 4 playoffs = 49 fixtures
+        $this->assertSame(49, $tournament->fixtures()->count());
+        // 5 overs => max(45, 5*8+10) = 50 mins + 10m break = 60m slots
+        $first = $tournament->fixtures()->where('match_number', 1)->first();
+        $second = $tournament->fixtures()->where('match_number', 2)->first();
+        $fifth = $tournament->fixtures()->where('match_number', 5)->first();
+
+        $this->assertSame('09:00 AM', $first->scheduled_time);
+        $this->assertSame('10:00 AM', $second->scheduled_time);
+        $this->assertSame('2026-12-20', $first->scheduled_date->toDateString());
+        // 5th match rolls over to Day 2 at 09:00 AM because matches_per_day = 4
+        $this->assertSame('2026-12-21', $fifth->scheduled_date->toDateString());
+        $this->assertSame('09:00 AM', $fifth->scheduled_time);
+
+        // Public link and PDF route work
+        $this->get(route('tournaments.show', $tournament))
+            ->assertStatus(200)
+            ->assertSee('Best Fielder')
+            ->assertSee('Best Bowler')
+            ->assertSee('Qualifier 1');
+
+        $this->get(route('tournaments.pdf', $tournament))
+            ->assertStatus(200)
+            ->assertSee('Download / Print Fixture PDF')
+            ->assertSee('Best Fielder');
+    }
+
+    public function test_groups_knockout_splits_pools_updates_points_table_and_starts_live_match(): void
+    {
+        $organizer = User::factory()->create();
+
+        $this->actingAs($organizer)->post(route('tournaments.store'), [
+            'name' => 'Ten Team Pool Cup',
+            'format' => 'groups_knockout',
+            'overs' => 6,
+            'ball_type' => 'Tape Ball',
+            'start_date' => '2026-12-21',
+            'daily_start_time' => '10:00',
+            'matches_per_day' => 5,
+            'break_mins' => 15,
+            'teams_text' => "T1\nT2\nT3\nT4\nT5\nT6\nT7\nT8\nT9\nT10",
+            'sponsors_name' => ['Himalayan Sports Co', 'Chai Junction'],
+            'sponsors_tier' => ['Title Sponsor', 'Powered By'],
+            'sponsors_link' => ['https://example.com/sponsor', 'instagram.com/chaijunction'],
+        ])->assertRedirect();
+
+        $tournament = Tournament::firstOrFail();
+        // 5 teams per group => 10 + 10 pool matches + 2 SFs + 1 Final = 23 fixtures
+        $this->assertSame(23, $tournament->fixtures()->count());
+        $this->assertCount(2, $tournament->sponsors);
+
+        $fx1 = $tournament->fixtures()->where('match_number', 1)->firstOrFail();
+
+        // Update result + Man of the Match
+        $this->actingAs($organizer)->post(route('tournaments.fixtures.result', [$tournament, $fx1]), [
+            'status' => 'completed',
+            'winner_name' => $fx1->team1_name,
+            'result_summary' => "{$fx1->team1_name} won by 12 runs",
+            'man_of_the_match' => 'Rohit Negi',
+            'team1_runs' => 72,
+            'team1_wickets' => 3,
+            'team1_overs' => '6.0',
+            'team2_runs' => 60,
+            'team2_wickets' => 5,
+            'team2_overs' => '6.0',
+        ])->assertRedirect();
+
+        $standings = $tournament->fresh()->computeStandings();
+        $poolRows = collect($standings[$fx1->pool_name]);
+        $winnerRow = $poolRows->firstWhere('team', $fx1->team1_name);
+        $this->assertSame(1, $winnerRow['won']);
+        $this->assertSame(2, $winnerRow['points']);
+        $this->assertGreaterThan(0, $winnerRow['nrr']);
+
+        // Launch another fixture into Live Scorer & verify sponsors display on match score page
+        $fx2 = $tournament->fixtures()->where('match_number', 2)->firstOrFail();
+        $startRes = $this->actingAs($organizer)->post(route('tournaments.fixtures.start-match', [$tournament, $fx2]));
+        $startRes->assertRedirect();
+        $linkedMatchId = $fx2->fresh()->cricket_match_id;
+        $this->assertNotNull($linkedMatchId);
+        $this->assertSame('live', $fx2->fresh()->status);
+
+        $this->get(route('matches.show', $linkedMatchId))
+            ->assertStatus(200)
+            ->assertSee('Official Tournament Sponsors')
+            ->assertSee('Himalayan Sports Co')
+            ->assertSee('Chai Junction');
+
+        $this->get(route('tournaments.pdf', $tournament))
+            ->assertStatus(200)
+            ->assertSee('Official Tournament Sponsors')
+            ->assertSee('Himalayan Sports Co');
+    }
+}

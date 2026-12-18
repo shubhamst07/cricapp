@@ -49,6 +49,7 @@ class CricketMatch extends Model
 
     protected $fillable = [
         'user_id',
+        'tournament_id',
         'team1_id',
         'team2_id',
         'team1_name',
@@ -189,6 +190,32 @@ class CricketMatch extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function tournament(): BelongsTo
+    {
+        return $this->belongsTo(Tournament::class);
+    }
+
+    /**
+     * Resolve parent Tournament (directly or via TournamentFixture).
+     */
+    public function resolvedTournament(): ?Tournament
+    {
+        try {
+            if (!empty($this->tournament_id)) {
+                return $this->tournament;
+            }
+            if (!\Illuminate\Support\Facades\Schema::hasTable('tournament_fixtures')) {
+                return null;
+            }
+            return TournamentFixture::with('tournament')
+                ->where('cricket_match_id', $this->id)
+                ->first()
+                ?->tournament;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     public function umpire(): BelongsTo

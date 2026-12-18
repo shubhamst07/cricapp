@@ -281,12 +281,21 @@ function matchEditData() {
                                class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Ball Type</label>
-                        <select name="ball_type" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
-                            <option value="Tennis Ball" {{ $match->ball_type === 'Tennis Ball' ? 'selected' : '' }}>🎾 Tennis Ball</option>
-                            <option value="Leather Ball" {{ $match->ball_type === 'Leather Ball' ? 'selected' : '' }}>🏏 Leather Ball</option>
-                            <option value="Tape Ball" {{ $match->ball_type === 'Tape Ball' ? 'selected' : '' }}>⚡ Tape Ball</option>
-                        </select>
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Custom)</label>
+                        <input type="text" name="ball_type" list="edit-match-ball-types" value="{{ old('ball_type', $match->ball_type ?? 'Tennis Ball') }}"
+                               placeholder="e.g. Tennis Ball, Hard Tennis, Leather..."
+                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+                        <datalist id="edit-match-ball-types">
+                            <option value="Tennis Ball">
+                            <option value="Hard Tennis">
+                            <option value="Leather Ball">
+                            <option value="White Leather">
+                            <option value="Pink Leather">
+                            <option value="Tape Ball">
+                            <option value="Cosco Ball">
+                            <option value="Vicky Ball">
+                            <option value="Plastic Ball">
+                        </datalist>
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Match Status</label>

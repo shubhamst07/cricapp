@@ -158,6 +158,17 @@ Route::get('/umpires/{umpire}', [UmpireController::class, 'show'])->name('umpire
 
 // Show individual match (MUST be after /matches/create so 'create' is not treated as a wildcard ID)
 Route::get('/matches/{match}', [MatchController::class, 'show'])->name('matches.show');
+
+// Tournament Builder, Fixtures, Share Link & Printable PDF
+Route::get('/tournaments', [\App\Http\Controllers\TournamentController::class, 'index'])->name('tournaments.index');
+Route::get('/tournaments/create', [\App\Http\Controllers\TournamentController::class, 'create'])->middleware('auth')->name('tournaments.create');
+Route::post('/tournaments', [\App\Http\Controllers\TournamentController::class, 'store'])->middleware('auth')->name('tournaments.store');
+Route::get('/tournaments/{tournament:slug}', [\App\Http\Controllers\TournamentController::class, 'show'])->name('tournaments.show');
+Route::get('/tournaments/{tournament:slug}/fixture-pdf', [\App\Http\Controllers\TournamentController::class, 'fixturePdf'])->name('tournaments.pdf');
+Route::post('/tournaments/{tournament:slug}/fixtures/{fixture}/start-match', [\App\Http\Controllers\TournamentController::class, 'startFixtureMatch'])->middleware('auth')->name('tournaments.fixtures.start-match');
+Route::post('/tournaments/{tournament:slug}/fixtures/{fixture}/result', [\App\Http\Controllers\TournamentController::class, 'updateFixtureResult'])->middleware('auth')->name('tournaments.fixtures.result');
+Route::post('/tournaments/{tournament:slug}/awards', [\App\Http\Controllers\TournamentController::class, 'updateAwards'])->middleware('auth')->name('tournaments.awards.update');
+Route::post('/tournaments/{tournament:slug}/sponsors', [\App\Http\Controllers\TournamentController::class, 'updateSponsors'])->middleware('auth')->name('tournaments.sponsors.update');
 Route::get('/matches/{match}/players/{player}/career', [MatchController::class, 'playerCareer'])->name('matches.players.career');
 Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])->name('matches.broadcast');
 Route::get('/matches/{match}/broadcast/state', [MatchController::class, 'broadcastState'])->name('matches.broadcast.state');
