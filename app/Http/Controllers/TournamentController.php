@@ -182,12 +182,13 @@ class TournamentController extends Controller
 
         $tournament->load(['fixtures.cricketMatch', 'user']);
         $standings = $tournament->computeStandings();
+        $playerStats = $tournament->computePlayerStats();
         $isOrganizer = Auth::check() && (
             (int) Auth::id() === (int) $tournament->user_id ||
             (bool) (Auth::user()->is_admin ?? false)
         );
 
-        return view('tournaments.show', compact('tournament', 'standings', 'isOrganizer'));
+        return view('tournaments.show', compact('tournament', 'standings', 'playerStats', 'isOrganizer'));
     }
 
     /**

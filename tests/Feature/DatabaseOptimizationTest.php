@@ -469,6 +469,7 @@ class DatabaseOptimizationTest extends TestCase
 
         $profileRes = $this->actingAs($user)->get(route('profile.user', $user->id));
         $profileRes->assertStatus(200);
+        $profileRes->assertSee('<div class="insta-profile-root" x-data="instaProfileApp()">', false);
         $profileRes->assertSee('https://ik.imagekit.io/demo/reel.mp4#t=0.5', false);
         $profileRes->assertDontSee('<img src="https://ik.imagekit.io/demo/reel.mp4"', false);
         $profileRes->assertSee('Amazing leg spinner breakdown!');

@@ -1,5 +1,7 @@
 <x-app-layout>
-    <div class="insta-profile-root" x-data="{
+    <script>
+        function instaProfileApp() {
+            return {
         activeTab: 'posts',
         editModalOpen: false,
         cropperModalOpen: false,
@@ -392,7 +394,7 @@
             const url = window.location.href;
             if (navigator.share) {
                 navigator.share({
-                    title: '{{ $user->name }} ({{ $user->handle }}) on LiveCricket',
+                    title: '{{ addslashes($user->name) }} ({{ addslashes($user->handle) }}) on LiveCricket',
                     url: url
                 }).catch(() => {});
             } else {
@@ -400,7 +402,10 @@
                 this.showToast('Profile link copied to clipboard! 📋');
             }
         }
-    }">
+            };
+        }
+    </script>
+    <div class="insta-profile-root" x-data="instaProfileApp()">
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 

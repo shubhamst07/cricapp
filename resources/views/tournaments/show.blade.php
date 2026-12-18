@@ -40,7 +40,7 @@
 
 @section('content')
 <div class="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
-     x-data="{ activeTab: 'fixtures', poolFilter: 'all', editingFixtureId: null }">
+     x-data="{ activeTab: 'fixtures', poolFilter: 'all', editingFixtureId: null, statsCat: 'most_runs' }">
 
     @if(session('status'))
         <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm font-bold">
@@ -61,6 +61,11 @@
                 :class="activeTab === 'table' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
                 class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
             📊 Points Table
+        </button>
+        <button type="button" @click="activeTab = 'stats'"
+                :class="activeTab === 'stats' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            📈 Stats (Runs / Wkts / Avg / SR)
         </button>
         <button type="button" @click="activeTab = 'teams'"
                 :class="activeTab === 'teams' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
@@ -238,6 +243,324 @@
                 </div>
             </div>
         @endforeach
+    </div>
+
+    <!-- TAB: CRICBUZZ-STYLE TOURNAMENT STATS & LEADERBOARDS -->
+    @php
+        $ts = $playerStats ?? ['most_runs' => [], 'most_wickets' => [], 'best_average' => [], 'best_strike_rate' => [], 'best_economy' => [], 'most_sixes' => []];
+        $topRunsLeader = $ts['most_runs'][0] ?? null;
+        $topWktsLeader = $ts['most_wickets'][0] ?? null;
+        $topAvgLeader = $ts['best_average'][0] ?? null;
+        $topSrLeader = $ts['best_strike_rate'][0] ?? null;
+    @endphp
+    <div x-show="activeTab === 'stats'" class="space-y-5">
+        <!-- Top 4 Tournament Cap & Leader Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div @click="statsCat = 'most_runs'" class="p-4 rounded-2xl bg-gradient-to-br from-orange-500/15 via-amber-500/10 to-transparent border border-orange-500/30 cursor-pointer hover:border-orange-400 transition">
+                <div class="text-[10px] font-black uppercase tracking-wider text-orange-400">🧡 Orange Cap • Most Runs</div>
+                <div class="font-black text-base text-slate-900 dark:text-white mt-1 truncate">{{ $topRunsLeader['player_name'] ?? 'TBA' }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $topRunsLeader['team_name'] ?? 'Yet to bat' }}</div>
+                <div class="text-xl font-black font-mono text-orange-400 mt-1">{{ $topRunsLeader ? $topRunsLeader['runs'] . ' Runs' : '—' }}</div>
+            </div>
+
+            <div @click="statsCat = 'most_wickets'" class="p-4 rounded-2xl bg-gradient-to-br from-purple-500/15 via-fuchsia-500/10 to-transparent border border-purple-500/30 cursor-pointer hover:border-purple-400 transition">
+                <div class="text-[10px] font-black uppercase tracking-wider text-purple-400">💜 Purple Cap • Most Wickets</div>
+                <div class="font-black text-base text-slate-900 dark:text-white mt-1 truncate">{{ $topWktsLeader['player_name'] ?? 'TBA' }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $topWktsLeader['team_name'] ?? 'Yet to bowl' }}</div>
+                <div class="text-xl font-black font-mono text-purple-400 mt-1">{{ $topWktsLeader ? $topWktsLeader['wickets'] . ' Wkts' : '—' }}</div>
+            </div>
+
+            <div @click="statsCat = 'best_average'" class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/15 via-teal-500/10 to-transparent border border-emerald-500/30 cursor-pointer hover:border-emerald-400 transition">
+                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">🎯 Best Batting Avg</div>
+                <div class="font-black text-base text-slate-900 dark:text-white mt-1 truncate">{{ $topAvgLeader['player_name'] ?? 'TBA' }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $topAvgLeader['team_name'] ?? '—' }}</div>
+                <div class="text-xl font-black font-mono text-emerald-400 mt-1">{{ $topAvgLeader ? number_format($topAvgLeader['batting_avg'], 2) : '—' }}</div>
+            </div>
+
+            <div @click="statsCat = 'best_strike_rate'" class="p-4 rounded-2xl bg-gradient-to-br from-sky-500/15 via-indigo-500/10 to-transparent border border-sky-500/30 cursor-pointer hover:border-sky-400 transition">
+                <div class="text-[10px] font-black uppercase tracking-wider text-sky-400">⚡ Highest Strike Rate</div>
+                <div class="font-black text-base text-slate-900 dark:text-white mt-1 truncate">{{ $topSrLeader['player_name'] ?? 'TBA' }}</div>
+                <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">{{ $topSrLeader['team_name'] ?? '—' }}</div>
+                <div class="text-xl font-black font-mono text-sky-400 mt-1">{{ $topSrLeader ? number_format($topSrLeader['strike_rate'], 1) : '—' }}</div>
+            </div>
+        </div>
+
+        <!-- Cricbuzz Leaderboard Category Switcher -->
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+            <button type="button" @click="statsCat = 'most_runs'"
+                    :class="statsCat === 'most_runs' ? 'bg-orange-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">🏏 Most Runs</button>
+            <button type="button" @click="statsCat = 'most_wickets'"
+                    :class="statsCat === 'most_wickets' ? 'bg-purple-500 text-white font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">🎯 Most Wickets</button>
+            <button type="button" @click="statsCat = 'best_average'"
+                    :class="statsCat === 'best_average' ? 'bg-emerald-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">📊 Batting Average</button>
+            <button type="button" @click="statsCat = 'best_strike_rate'"
+                    :class="statsCat === 'best_strike_rate' ? 'bg-sky-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">⚡ Strike Rate</button>
+            <button type="button" @click="statsCat = 'best_economy'"
+                    :class="statsCat === 'best_economy' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">🛡️ Best Economy</button>
+            <button type="button" @click="statsCat = 'most_sixes'"
+                    :class="statsCat === 'most_sixes' ? 'bg-rose-500 text-white font-black' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                    class="px-3.5 py-1.5 rounded-xl font-bold cursor-pointer transition">💥 Most 6s & 4s</button>
+        </div>
+
+        <!-- Leaderboard Tables -->
+        <!-- 1. Most Runs -->
+        <div x-show="statsCat === 'most_runs'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">🧡 Most Runs (Batting Leaderboard)</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Runs</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Batter</th>
+                            <th class="px-3 py-2.5 text-center">M</th>
+                            <th class="px-3 py-2.5 text-center">Inns</th>
+                            <th class="px-3 py-2.5 text-right text-orange-400 font-black">Runs</th>
+                            <th class="px-3 py-2.5 text-center">HS</th>
+                            <th class="px-3 py-2.5 text-right">Avg</th>
+                            <th class="px-3 py-2.5 text-right">SR</th>
+                            <th class="px-4 py-2.5 text-right">4s / 6s</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['most_runs'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-orange-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center">{{ $row['matches'] }}</td>
+                                <td class="px-3 py-3 text-center">{{ $row['innings'] }}</td>
+                                <td class="px-3 py-3 text-right font-black font-mono text-orange-400">{{ $row['runs'] }}</td>
+                                <td class="px-3 py-3 text-center font-mono">{{ $row['highest_str'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ number_format($row['batting_avg'], 2) }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ number_format($row['strike_rate'], 1) }}</td>
+                                <td class="px-4 py-3 text-right font-mono">{{ $row['fours'] }} / {{ $row['sixes'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No batting stats recorded yet. Launch a fixture match in Live Scorer to populate tournament leaderboards!</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 2. Most Wickets -->
+        <div x-show="statsCat === 'most_wickets'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">💜 Most Wickets (Bowling Leaderboard)</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Wickets</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Bowler</th>
+                            <th class="px-3 py-2.5 text-center">M</th>
+                            <th class="px-3 py-2.5 text-center">Ov</th>
+                            <th class="px-3 py-2.5 text-right text-purple-400 font-black">Wkts</th>
+                            <th class="px-3 py-2.5 text-right">Runs</th>
+                            <th class="px-3 py-2.5 text-right">Econ</th>
+                            <th class="px-3 py-2.5 text-right">Avg</th>
+                            <th class="px-4 py-2.5 text-right">Best</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['most_wickets'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-purple-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center">{{ $row['matches'] }}</td>
+                                <td class="px-3 py-3 text-center font-mono">{{ $row['overs_bowled'] }}</td>
+                                <td class="px-3 py-3 text-right font-black font-mono text-purple-400">{{ $row['wickets'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['runs_conceded'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ number_format($row['economy'], 2) }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['wickets'] > 0 ? number_format($row['bowling_avg'], 2) : '—' }}</td>
+                                <td class="px-4 py-3 text-right font-mono">{{ $row['best_bowling'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="9" class="px-4 py-8 text-center text-slate-400">No bowling stats recorded yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 3. Best Batting Average -->
+        <div x-show="statsCat === 'best_average'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">🎯 Highest Batting Average</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Average</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Batter</th>
+                            <th class="px-3 py-2.5 text-center">Inns</th>
+                            <th class="px-3 py-2.5 text-center">NO</th>
+                            <th class="px-3 py-2.5 text-right">Runs</th>
+                            <th class="px-3 py-2.5 text-right text-emerald-400 font-black">Avg</th>
+                            <th class="px-4 py-2.5 text-right">SR</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['best_average'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-emerald-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center">{{ $row['innings'] }}</td>
+                                <td class="px-3 py-3 text-center">{{ $row['not_outs'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['runs'] }}</td>
+                                <td class="px-3 py-3 text-right font-black font-mono text-emerald-400">{{ number_format($row['batting_avg'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-mono">{{ number_format($row['strike_rate'], 1) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No batting average stats recorded yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 4. Best Strike Rate -->
+        <div x-show="statsCat === 'best_strike_rate'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">⚡ Highest Strike Rate</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Strike Rate</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Batter</th>
+                            <th class="px-3 py-2.5 text-center">Inns</th>
+                            <th class="px-3 py-2.5 text-right">Runs</th>
+                            <th class="px-3 py-2.5 text-right">Balls</th>
+                            <th class="px-3 py-2.5 text-right text-sky-400 font-black">SR</th>
+                            <th class="px-4 py-2.5 text-right">4s / 6s</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['best_strike_rate'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-sky-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center">{{ $row['innings'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['runs'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['balls'] }}</td>
+                                <td class="px-3 py-3 text-right font-black font-mono text-sky-400">{{ number_format($row['strike_rate'], 2) }}</td>
+                                <td class="px-4 py-3 text-right font-mono">{{ $row['fours'] }} / {{ $row['sixes'] }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No strike rate stats recorded yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 5. Best Economy -->
+        <div x-show="statsCat === 'best_economy'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">🛡️ Best Bowling Economy</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Economy</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Bowler</th>
+                            <th class="px-3 py-2.5 text-center">Ov</th>
+                            <th class="px-3 py-2.5 text-center">Mdns</th>
+                            <th class="px-3 py-2.5 text-right">Runs</th>
+                            <th class="px-3 py-2.5 text-right">Wkts</th>
+                            <th class="px-4 py-2.5 text-right text-amber-400 font-black">Econ</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['best_economy'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-amber-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center font-mono">{{ $row['overs_bowled'] }}</td>
+                                <td class="px-3 py-3 text-center">{{ $row['maidens'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['runs_conceded'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['wickets'] }}</td>
+                                <td class="px-4 py-3 text-right font-black font-mono text-amber-400">{{ number_format($row['economy'], 2) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No bowling economy stats recorded yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 6. Most Sixes & 4s -->
+        <div x-show="statsCat === 'most_sixes'" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm">
+            <div class="px-5 py-3 bg-slate-50 dark:bg-white/5 border-b border-slate-200 dark:border-white/10 flex items-center justify-between">
+                <span class="font-black text-sm text-slate-900 dark:text-white">💥 Most Sixes & Boundaries</span>
+                <span class="text-[11px] font-bold text-slate-400">Sorted by Sixes</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-200 dark:border-white/10">
+                        <tr>
+                            <th class="px-4 py-2.5">#</th>
+                            <th class="px-3 py-2.5">Batter</th>
+                            <th class="px-3 py-2.5 text-center">Inns</th>
+                            <th class="px-3 py-2.5 text-right text-rose-400 font-black">6s</th>
+                            <th class="px-3 py-2.5 text-right">4s</th>
+                            <th class="px-3 py-2.5 text-right">Runs</th>
+                            <th class="px-4 py-2.5 text-right">SR</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-white/5">
+                        @forelse($ts['most_sixes'] as $idx => $row)
+                            <tr class="hover:bg-slate-50 dark:hover:bg-white/5">
+                                <td class="px-4 py-3 font-black {{ $idx === 0 ? 'text-rose-400' : 'text-slate-400' }}">{{ $idx + 1 }}</td>
+                                <td class="px-3 py-3">
+                                    <div class="font-bold text-slate-900 dark:text-white">{{ $row['player_name'] }}</div>
+                                    <div class="text-[10px] text-slate-400">{{ $row['team_name'] }}</div>
+                                </td>
+                                <td class="px-3 py-3 text-center">{{ $row['innings'] }}</td>
+                                <td class="px-3 py-3 text-right font-black font-mono text-rose-400">{{ $row['sixes'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['fours'] }}</td>
+                                <td class="px-3 py-3 text-right font-mono">{{ $row['runs'] }}</td>
+                                <td class="px-4 py-3 text-right font-mono">{{ number_format($row['strike_rate'], 1) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-4 py-8 text-center text-slate-400">No boundary stats recorded yet.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- TAB 3: TEAMS & POOLS -->

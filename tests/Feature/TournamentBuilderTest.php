@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\MatchPlayer;
 use App\Models\Tournament;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -131,5 +132,44 @@ class TournamentBuilderTest extends TestCase
             ->assertStatus(200)
             ->assertSee('Official Tournament Sponsors')
             ->assertSee('Himalayan Sports Co');
+
+        // Record player stats in linked match & verify Cricbuzz-style Tournament Leaderboards
+        MatchPlayer::create([
+            'match_id' => $linkedMatchId,
+            'team_number' => 1,
+            'team_name' => $fx2->team1_name,
+            'player_name' => 'Aarav Thakur',
+            'runs_scored' => 64,
+            'balls_faced' => 32,
+            'fours' => 6,
+            'sixes' => 4,
+            'dismissal' => 'not out',
+        ]);
+        MatchPlayer::create([
+            'match_id' => $linkedMatchId,
+            'team_number' => 2,
+            'team_name' => $fx2->team2_name,
+            'player_name' => 'Rohan Verma',
+            'overs_bowled' => '3.0',
+            'maidens' => 1,
+            'runs_conceded' => 14,
+            'wickets_taken' => 3,
+        ]);
+
+        $stats = $tournament->fresh()->computePlayerStats();
+        $this->assertSame('Aarav Thakur', $stats['most_runs'][0]['player_name']);
+        $this->assertSame(64, $stats['most_runs'][0]['runs']);
+        $this->assertSame(200.0, $stats['best_strike_rate'][0]['strike_rate']);
+        $this->assertSame('Rohan Verma', $stats['most_wickets'][0]['player_name']);
+        $this->assertSame(3, $stats['most_wickets'][0]['wickets']);
+
+        $this->get(route('tournaments.show', $tournament))
+            ->assertStatus(200)
+            ->assertSee('Most Runs')
+            ->assertSee('Most Wickets')
+            ->assertSee('Batting Average')
+            ->assertSee('Strike Rate')
+            ->assertSee('Aarav Thakur')
+            ->assertSee('Rohan Verma');
     }
 }
