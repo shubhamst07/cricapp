@@ -133,7 +133,9 @@ class DatabaseOptimizationTest extends TestCase
 
         Cache::forget('feed_latest_posts_v1');
 
-        $this->get('/feed')->assertStatus(200);
+        $feedRes = $this->get('/feed');
+        $feedRes->assertStatus(200);
+        $feedRes->assertDontSee('replace(/\"/g', false);
         $this->assertTrue(Cache::has('feed_latest_posts_v1'));
         $cachedPosts = Cache::get('feed_latest_posts_v1');
         $this->assertSame(1, (int) $cachedPosts->first()->comments_count);
@@ -143,7 +145,9 @@ class DatabaseOptimizationTest extends TestCase
         $this->assertFalse(Cache::has('feed_latest_posts_v1'));
 
         // Re-populate and test comment invalidation
-        $this->get('/feed')->assertStatus(200);
+        $feedRes = $this->get('/feed');
+        $feedRes->assertStatus(200);
+        $feedRes->assertDontSee('replace(/\"/g', false);
         $this->assertTrue(Cache::has('feed_latest_posts_v1'));
 
         $this->postJson("/api/posts/{$post->id}/comments", [

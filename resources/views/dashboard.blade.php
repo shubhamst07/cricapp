@@ -172,7 +172,7 @@
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/\"/g, '&quot;')
+                .replace(/\x22/g, '&quot;')
                 .replace(/'/g, '&#39;');
         },
         async submitComment(postId) {
@@ -209,7 +209,6 @@
                                 : (cUser !== 'Cricket Fan' ? '/profile/' + encodeURIComponent(cUser) : '#');
                             const safeUser = this.escapeHtml(cUser);
                             const safeComment = this.escapeHtml(resJson.data.comment);
-                            const safeUserJs = cUser.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                             const newCommentHtml = `
                                 <div class='flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs animate-in fade-in'>
                                     <a href='${cProfileUrl}' class='w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 hover:opacity-85 transition'>
@@ -219,10 +218,10 @@
                                         <div class='flex items-center justify-between gap-2'>
                                             <a href='${cProfileUrl}' class='font-bold text-slate-900 dark:text-white hover:text-indigo-500 dark:hover:text-indigo-400 text-[11px] transition'>${safeUser}</a>
                                             <div class='flex items-center gap-2 shrink-0'>
-                                                <button type='button' onclick='document.dispatchEvent(new CustomEvent(\"feed-like-comment\", { detail: { commentId: ${resJson.data.id} } }))' class='text-[10px] font-bold text-slate-500 hover:text-rose-500 cursor-pointer flex items-center gap-0.5'>
+                                                <button type='button' data-like-comment='${resJson.data.id}' class='text-[10px] font-bold text-slate-500 hover:text-rose-500 cursor-pointer flex items-center gap-0.5'>
                                                     <span>🤍</span><span id='comment-like-count-${resJson.data.id}'>0</span>
                                                 </button>
-                                                <button type='button' onclick='document.dispatchEvent(new CustomEvent(\"feed-reply-comment\", { detail: { postId: ${postId}, userName: \"${safeUserJs}\" } }))' class='text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer'>Reply</button>
+                                                <button type='button' data-reply-post='${postId}' data-reply-user='${safeUser}' class='text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer'>Reply</button>
                                                 <span class='text-[10px] text-slate-500 dark:text-slate-400'>Just now</span>
                                             </div>
                                         </div>
@@ -231,6 +230,10 @@
                                 </div>
                             `;
                             listEl.insertAdjacentHTML('afterbegin', newCommentHtml);
+                            const newLikeBtn = listEl.querySelector(`[data-like-comment='${resJson.data.id}']`);
+                            if (newLikeBtn) newLikeBtn.addEventListener('click', () => this.likeComment(resJson.data.id));
+                            const newReplyBtn = listEl.querySelector(`[data-reply-post='${postId}'][data-reply-user]`);
+                            if (newReplyBtn) newReplyBtn.addEventListener('click', () => this.replyToComment(postId, cUser));
                         }
 
                         const badgeEl = document.getElementById('comment-count-' + postId);

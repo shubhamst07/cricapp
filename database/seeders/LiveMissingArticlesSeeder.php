@@ -1029,7 +1029,7 @@ Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/
                 'excerpt' => 'Melbourne Renegades take on defending champions Perth Scorchers in the historic BBL 2026-27 opener at Chennai\'s MA Chidambaram Stadium today, Dec 12. Check revised 3:20 PM IST start time, Chepauk pitch report, probable Playing XIs, and live streaming details on CricApp.',
                 'content' => 'History will be made at Chennai’s iconic **MA Chidambaram Stadium (Chepauk)** today, **Saturday, December 12, 2026**, as the **Big Bash League (BBL 2026-27)** kicks off outside Australia for the very first time. Defending champions **Perth Scorchers** face **Melbourne Renegades** in the BBL|16 curtain-raiser, with the opening ball scheduled for **3:20 PM IST** (shifted 40 minutes later than the initial 2:40 PM IST slot).
 
-Following our earlier breakdown on [why Cricket Australia brought the BBL 2026-27 opener to Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming), here is everything fans need to know ahead of today’s clash—including the Chepauk pitch report, head-to-head record, predicted Playing XIs, and live streaming details on [Live Cricket Scores](/live-scores).
+Following our earlier breakdown on [why Cricket Australia brought the BBL 2026-27 opener to Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details), here is everything fans need to know ahead of today’s clash—including the Chepauk pitch report, head-to-head record, predicted Playing XIs, and live streaming details on [Live Cricket Scores](/live-scores).
 
 ### 1. Match Details & Revised Start Time Today
 
@@ -2022,7 +2022,7 @@ Following the closure of the [IPL 2027 Trade Window](/articles/ipl-2027-trade-wi
 
 ### 5. How to Follow CSK\'s Goa Auction Moves Live
 
-Fans can follow every CSK bid, remaining purse update, and full squad combination in real time on [Live Cricket Scores](/live-scores) when the auction begins at **11:00 AM IST on December 16, 2026**. Meanwhile, stay updated with the ongoing [India vs Sri Lanka white-ball series](/articles/shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl) and the historic [BBL 2026-27 opening clash in Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming).
+Fans can follow every CSK bid, remaining purse update, and full squad combination in real time on [Live Cricket Scores](/live-scores) when the auction begins at **11:00 AM IST on December 16, 2026**. Meanwhile, stay updated with the ongoing [India vs Sri Lanka white-ball series](/articles/shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl) and the historic [BBL 2026-27 opening clash in Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details).
 
 ### Frequently Asked Questions (FAQs)
 
@@ -2181,7 +2181,7 @@ Bihar fast bowler **Sakib Hussain** has steadily built a reputation in domestic 
 
 ### How to Follow the IPL 2027 Goa Auction Live
 
-Fans can track every bid, updated team purse balance, and squad addition in real time on [Live Cricket Scores](/live-scores) when the gavel comes down at **ITC Grand Goa on December 16, 2026**. Meanwhile, don\'t miss our coverage of the ongoing [India vs Sri Lanka white-ball series](/articles/shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl) and the historic [BBL 2026-27 opening match in Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming).
+Fans can track every bid, updated team purse balance, and squad addition in real time on [Live Cricket Scores](/live-scores) when the gavel comes down at **ITC Grand Goa on December 16, 2026**. Meanwhile, don\'t miss our coverage of the ongoing [India vs Sri Lanka white-ball series](/articles/shreyas-iyer-removed-odi-vice-captain-kl-rahul-sanju-samson-dropped-t20i-squad-ind-vs-sl) and the historic [BBL 2026-27 opening match in Chennai](/articles/why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details).
 
 ### Frequently Asked Questions (FAQs)
 
@@ -4174,9 +4174,9 @@ Before diving into the strategic reasons behind Cricket Australia’s landmark m
 - **Date:** Saturday, December 12, 2026
 - **Venue:** MA Chidambaram Stadium (Chepauk), Chennai, India
 - **Start Time (India):** 2:40 PM IST
-- **Start Time (Australia / UK):** 8:10 PM AEDT / 5:10 PM AWST / 9:10 AM GMT
+- **Start Time (Australia / UK / USA):** 8:10 PM AEDT / 5:10 PM AWST / 9:10 AM GMT / 4:10 AM EST (1:10 AM PST)
 - **TV Broadcast in India:** Star Sports Network
-- **Live Streaming in India:** JioHotstar
+- **Live Streaming in India / USA:** JioHotstar (India) & Willow TV (USA)
 
 ### 2. Why Cricket Australia Brought the BBL Opener to India
 
@@ -4212,7 +4212,9 @@ Cricket fans across India can catch every delivery of the historic Chennai opene
 
 ### 6. Frequently Asked Questions (FAQs)
 
+- **Why is Big Bash League (BBL) being played in Chennai, India?** Cricket Australia selected Chennai\'s MA Chidambaram Stadium (Chepauk) to host the BBL 2026-27 opening match to tap into booming Indian TV viewership (which was 50% higher than the Ashes in India last season), celebrate the \'G\'Day Namaste\' India-Australia diplomacy campaign, and showcase BBL franchises directly to Indian fans and IPL stakeholders.
 - **Why is the BBL 2026-27 opening match being played in India?** Cricket Australia selected Chennai, India to host the BBL 2026-27 opener to capitalize on booming Indian TV viewership (which was 50% higher than the Ashes in India last season), strengthen India-Australia sporting ties under the \'G\'Day Namaste\' campaign, and expand the league\'s global commercial reach.
+- **Where can fans in the USA watch BBL 2026-27 live?** Cricket fans in the United States can stream the BBL 2026-27 season live on **Willow TV** (via Willow app, Sling TV, and YouTube TV sports add-ons).
 - **Will the entire Big Bash League 2026-27 be played in India?** No. Only the opening match between Melbourne Renegades and Perth Scorchers on December 12, 2026, is being hosted at Chennai\'s MA Chidambaram Stadium. All remaining 43 matches, including the January 26, 2027 final, will take place in Australia.
 - **What time does the BBL Chennai match start in India?** The Melbourne Renegades vs Perth Scorchers opening fixture starts at **2:40 PM IST** (8:10 PM AEDT) on Saturday, December 12, 2026.
 - **Can Indian players participate in the Big Bash League?** No, active Indian male cricketers are not permitted to play in overseas T20 franchise leagues like the BBL due to BCCI player contract regulations.',
@@ -4228,10 +4230,17 @@ Cricket fans across India can catch every delivery of the historic Chennai opene
 
         foreach ($articles as $data) {
             $data['user_id'] = $userId;
-            Article::firstOrCreate(
-                ['slug' => $data['slug']],
-                $data
-            );
+            if ($data['slug'] === 'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details') {
+                Article::updateOrCreate(
+                    ['slug' => $data['slug']],
+                    $data
+                );
+            } else {
+                Article::firstOrCreate(
+                    ['slug' => $data['slug']],
+                    $data
+                );
+            }
         }
     }
 }
