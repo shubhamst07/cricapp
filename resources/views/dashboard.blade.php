@@ -30,288 +30,294 @@
         </div>
     </x-slot>
 
+    <script>
+        function cricketFeedApp() {
+            return {
+                activeSection: 'feed',
+                feedFilter: 'all',
+                selectedMatch: 'all',
+                searchQuery: '',
+                showCreateModal: false,
+                newMatchId: @json($cricbuzzMatches->first()['id'] ?? '147942'),
+                newPostContent: '',
+                newPostName: localStorage.getItem('cricket_fan_name') || @json(Auth::user()->name ?? ''),
+                newPostInsta: '',
+                newPostMedia: '',
+                selectedFile: null,
+                previewUrl: null,
+                isPosting: false,
+                toastMsg: null,
+                showToast(msg) {
+                    this.toastMsg = msg;
+                    setTimeout(() => { this.toastMsg = null; }, 3000);
+                },
+                likedPosts: JSON.parse(localStorage.getItem('cricket_liked_posts') || '[]'),
+                likedComments: JSON.parse(localStorage.getItem('cricket_liked_comments') || '[]'),
+                savedPosts: JSON.parse(localStorage.getItem('cricket_saved_posts') || '[]'),
+                openComments: {},
+                newCommentText: {},
+                submittingComment: {},
+                toggleComments(postId) {
+                    this.openComments[postId] = !this.openComments[postId];
+                },
+                toggleSave(postId) {
+                    if (this.savedPosts.includes(postId)) {
+                        this.savedPosts = this.savedPosts.filter(id => id !== postId);
+                        this.showToast('Post removed from saved bookmarks');
+                    } else {
+                        this.savedPosts.push(postId);
+                        this.showToast('Post saved to bookmarks! 🔖');
+                    }
+                    localStorage.setItem('cricket_saved_posts', JSON.stringify(this.savedPosts));
+                },
+                async likePost(id) {
+                    if (this.likedPosts.includes(id)) return;
+                    this.likedPosts.push(id);
+                    localStorage.setItem('cricket_liked_posts', JSON.stringify(this.likedPosts));
+                    try {
+                        const res = await fetch('/feed/posts/' + id + '/like', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const el = document.getElementById('like-count-' + id);
+                            if (el) el.innerText = data.likes_count;
+                        }
+                    } catch(e) {}
+                    this.showToast('Liked post! ❤️');
+                },
+                sharePost(id, matchName) {
+                    const url = window.location.origin + '/live-scores/' + id + '?tab=buzz';
+                    if (typeof window.gtag === 'function') window.gtag('event', 'share', { method: navigator.share ? 'native' : 'clipboard', content_type: 'match_post', item_id: String(id) });
+                    if (navigator.share) {
+                        navigator.share({
+                            title: 'Cricket Buzz - ' + matchName,
+                            text: 'Check out this cricket post on LiveCricket!',
+                            url: url
+                        }).catch(() => {});
+                    } else {
+                        navigator.clipboard.writeText(url);
+                        this.showToast('Post link copied to clipboard! 📋');
+                    }
+                },
+                async likeComment(commentId) {
+                    if (this.likedComments.includes(commentId)) return;
+                    this.likedComments.push(commentId);
+                    localStorage.setItem('cricket_liked_comments', JSON.stringify(this.likedComments));
+                    try {
+                        const res = await fetch('/feed/comments/' + commentId + '/like', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            const el = document.getElementById('comment-like-count-' + commentId);
+                            if (el) el.innerText = data.likes_count;
+                        }
+                    } catch (e) {}
+                    this.showToast('Comment liked! ❤️');
+                },
+                async pinComment(commentId) {
+                    try {
+                        const res = await fetch('/feed/comments/' + commentId + '/pin', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            credentials: 'same-origin'
+                        });
+                        if (res.ok) {
+                            const data = await res.json();
+                            this.showToast(data.is_pinned ? 'Comment pinned to top! 📌' : 'Comment unpinned');
+                            setTimeout(() => { window.location.href = @json(route('feed')) + '?refresh=true'; }, 350);
+                        } else {
+                            const data = await res.json().catch(() => ({}));
+                            this.showToast(data.message || 'Could not pin comment');
+                        }
+                    } catch (e) {
+                        this.showToast('Network error');
+                    }
+                },
+                replyToComment(postId, userName) {
+                    const cleanName = (userName || '').trim();
+                    if (!cleanName) return;
+                    this.openComments[postId] = true;
+                    const current = (this.newCommentText[postId] || '').trim();
+                    const mention = '@' + cleanName + ' ';
+                    if (!current.startsWith(mention)) {
+                        this.newCommentText[postId] = mention + current;
+                    }
+                    this.$nextTick(() => {
+                        const input = document.getElementById('comment-input-' + postId);
+                        if (input) {
+                            input.focus();
+                            const len = input.value.length;
+                            input.setSelectionRange(len, len);
+                        }
+                    });
+                },
+                escapeHtml(str) {
+                    return String(str ?? '')
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#39;');
+                },
+                async submitComment(postId) {
+                    const text = (this.newCommentText[postId] || '').trim();
+                    if (!text) return;
+
+                    this.submittingComment[postId] = true;
+                    try {
+                        const author = (this.newPostName || '').trim() || 'Cricket Fan';
+                        localStorage.setItem('cricket_fan_name', author);
+
+                        const res = await fetch('/feed/posts/' + postId + '/comments', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            credentials: 'same-origin',
+                            body: JSON.stringify({
+                                comment: text,
+                                user_name: author
+                            })
+                        });
+
+                        if (res.ok) {
+                            const resJson = await res.json();
+                            if (resJson.status === 'success' && resJson.data) {
+                                const listEl = document.getElementById('comments-list-' + postId);
+                                if (listEl) {
+                                    const cUser = resJson.data.user_name || 'Cricket Fan';
+                                    const cProfileUrl = resJson.data.user_id
+                                        ? '/profile/' + encodeURIComponent(resJson.data.user_id)
+                                        : (cUser !== 'Cricket Fan' ? '/profile/' + encodeURIComponent(cUser) : '#');
+                                    const safeUser = this.escapeHtml(cUser);
+                                    const safeComment = this.escapeHtml(resJson.data.comment);
+                                    const newCommentHtml = `
+                                        <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs animate-in fade-in">
+                                            <a href="${cProfileUrl}" class="w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 hover:opacity-85 transition">
+                                                ${safeUser.charAt(0).toUpperCase()}
+                                            </a>
+                                            <div class="min-w-0 flex-1">
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <a href="${cProfileUrl}" class="font-bold text-slate-900 dark:text-white hover:text-indigo-500 dark:hover:text-indigo-400 text-[11px] transition">${safeUser}</a>
+                                                    <div class="flex items-center gap-2 shrink-0">
+                                                        <button type="button" data-like-comment="${resJson.data.id}" class="text-[10px] font-bold text-slate-500 hover:text-rose-500 cursor-pointer flex items-center gap-0.5">
+                                                            <span>🤍</span><span id="comment-like-count-${resJson.data.id}">0</span>
+                                                        </button>
+                                                        <button type="button" data-reply-post="${postId}" data-reply-user="${safeUser}" class="text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer">Reply</button>
+                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400">Just now</span>
+                                                    </div>
+                                                </div>
+                                                <p class="text-slate-700 dark:text-slate-200 mt-0.5 text-xs leading-relaxed">${safeComment}</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                    listEl.insertAdjacentHTML('afterbegin', newCommentHtml);
+                                    const newLikeBtn = listEl.querySelector(`[data-like-comment="${resJson.data.id}"]`);
+                                    if (newLikeBtn) newLikeBtn.addEventListener('click', () => this.likeComment(resJson.data.id));
+                                    const newReplyBtn = listEl.querySelector(`[data-reply-post="${postId}"][data-reply-user]`);
+                                    if (newReplyBtn) newReplyBtn.addEventListener('click', () => this.replyToComment(postId, cUser));
+                                }
+
+                                const badgeEl = document.getElementById('comment-count-' + postId);
+                                if (badgeEl) {
+                                    badgeEl.innerText = resJson.comments_count;
+                                }
+
+                                this.newCommentText[postId] = '';
+                                this.openComments[postId] = true;
+                                this.showToast('Comment posted! 💬');
+                            }
+                        }
+                    } catch (err) {
+                        console.error(err);
+                    } finally {
+                        this.submittingComment[postId] = false;
+                    }
+                },
+                handleFileChange(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+                    this.selectedFile = file;
+                    this.isVideoSelected = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
+                    this.previewUrl = URL.createObjectURL(file);
+                    this.newPostMedia = '';
+                },
+                isVideoSelected: false,
+                postError: '',
+                removeFile() {
+                    if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
+                    this.selectedFile = null;
+                    this.isVideoSelected = false;
+                    this.previewUrl = null;
+                    if (this.$refs.fileInput) this.$refs.fileInput.value = '';
+                },
+                async submitNewPost() {
+                    if (!this.newPostContent.trim()) return;
+                    this.isPosting = true;
+                    this.postError = '';
+                    try {
+                        const author = this.newPostName.trim() || 'Cricket Fan';
+                        localStorage.setItem('cricket_fan_name', author);
+
+                        const formData = new FormData();
+                        formData.append('content', this.newPostContent);
+                        formData.append('user_name', author);
+                        if (this.newPostInsta.trim()) formData.append('insta_url', this.newPostInsta.trim());
+                        if (this.newPostMedia.trim()) formData.append('media_url', this.newPostMedia.trim());
+                        if (this.selectedFile) {
+                            formData.append('image', this.selectedFile);
+                            formData.append('post_type', this.isVideoSelected ? 'video' : 'meme');
+                        }
+
+                        const res = await fetch('/feed/matches/' + this.newMatchId + '/posts', {
+                            method: 'POST',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': @json(csrf_token())
+                            },
+                            credentials: 'same-origin',
+                            body: formData
+                        });
+
+                        const data = await res.json().catch(() => ({}));
+                        if (res.ok) {
+                            this.showToast('Your post is live in Cricket Feed! 🔥');
+                            setTimeout(() => { window.location.href = @json(route('feed')) + '?refresh=true'; }, 500);
+                        } else {
+                            this.postError = data.message || 'Could not publish post. Please try again.';
+                        }
+                    } catch(e) {
+                        console.error(e);
+                        this.postError = 'Network error while uploading post.';
+                    } finally {
+                        this.isPosting = false;
+                    }
+                }
+            };
+        }
+    </script>
+
     <div class="insta-feed-page"
          @feed-reply-comment.document="replyToComment($event.detail.postId, $event.detail.userName)"
          @feed-like-comment.document="likeComment($event.detail.commentId)"
-         x-data="{
-        activeSection: 'feed', // 'feed' or 'arena'
-        feedFilter: 'all', // 'all', 'meme', 'instagram', 'text'
-        selectedMatch: 'all',
-        searchQuery: '',
-        showCreateModal: false,
-        newMatchId: '{{ $cricbuzzMatches->first()['id'] ?? '147942' }}',
-        newPostContent: '',
-        newPostName: localStorage.getItem('cricket_fan_name') || '{{ Auth::user()->name ?? '' }}',
-        newPostInsta: '',
-        newPostMedia: '',
-        selectedFile: null,
-        previewUrl: null,
-        isPosting: false,
-        toastMsg: null,
-        showToast(msg) {
-            this.toastMsg = msg;
-            setTimeout(() => { this.toastMsg = null; }, 3000);
-        },
-        likedPosts: JSON.parse(localStorage.getItem('cricket_liked_posts') || '[]'),
-        likedComments: JSON.parse(localStorage.getItem('cricket_liked_comments') || '[]'),
-        savedPosts: JSON.parse(localStorage.getItem('cricket_saved_posts') || '[]'),
-        openComments: {},
-        newCommentText: {},
-        submittingComment: {},
-        toggleComments(postId) {
-            this.openComments[postId] = !this.openComments[postId];
-        },
-        toggleSave(postId) {
-            if (this.savedPosts.includes(postId)) {
-                this.savedPosts = this.savedPosts.filter(id => id !== postId);
-                this.showToast('Post removed from saved bookmarks');
-            } else {
-                this.savedPosts.push(postId);
-                this.showToast('Post saved to bookmarks! 🔖');
-            }
-            localStorage.setItem('cricket_saved_posts', JSON.stringify(this.savedPosts));
-        },
-        async likePost(id) {
-            if (this.likedPosts.includes(id)) return;
-            this.likedPosts.push(id);
-            localStorage.setItem('cricket_liked_posts', JSON.stringify(this.likedPosts));
-            try {
-                const res = await fetch('/feed/posts/' + id + '/like', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin'
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    const el = document.getElementById('like-count-' + id);
-                    if (el) el.innerText = data.likes_count;
-                }
-            } catch(e) {}
-            this.showToast('Liked post! ❤️');
-        },
-        sharePost(id, matchName) {
-            const url = window.location.origin + '/live-scores/' + id + '?tab=buzz';
-            if (typeof window.gtag === 'function') window.gtag('event', 'share', { method: navigator.share ? 'native' : 'clipboard', content_type: 'match_post', item_id: String(id) });
-            if (navigator.share) {
-                navigator.share({
-                    title: 'Cricket Buzz - ' + matchName,
-                    text: 'Check out this cricket post on LiveCricket!',
-                    url: url
-                }).catch(() => {});
-            } else {
-                navigator.clipboard.writeText(url);
-                this.showToast('Post link copied to clipboard! 📋');
-            }
-        },
-        async likeComment(commentId) {
-            if (this.likedComments.includes(commentId)) return;
-            this.likedComments.push(commentId);
-            localStorage.setItem('cricket_liked_comments', JSON.stringify(this.likedComments));
-            try {
-                const res = await fetch('/feed/comments/' + commentId + '/like', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin'
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    const el = document.getElementById('comment-like-count-' + commentId);
-                    if (el) el.innerText = data.likes_count;
-                }
-            } catch (e) {}
-            this.showToast('Comment liked! ❤️');
-        },
-        async pinComment(commentId) {
-            try {
-                const res = await fetch('/feed/comments/' + commentId + '/pin', {
-                    method: 'POST',
-                    headers: {
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin'
-                });
-                if (res.ok) {
-                    const data = await res.json();
-                    this.showToast(data.is_pinned ? 'Comment pinned to top! 📌' : 'Comment unpinned');
-                    setTimeout(() => { window.location.href = '{{ route('feed') }}?refresh=true'; }, 350);
-                } else {
-                    const data = await res.json().catch(() => ({}));
-                    this.showToast(data.message || 'Could not pin comment');
-                }
-            } catch (e) {
-                this.showToast('Network error');
-            }
-        },
-        replyToComment(postId, userName) {
-            const cleanName = (userName || '').trim();
-            if (!cleanName) return;
-            this.openComments[postId] = true;
-            const current = (this.newCommentText[postId] || '').trim();
-            const mention = '@' + cleanName + ' ';
-            if (!current.startsWith(mention)) {
-                this.newCommentText[postId] = mention + current;
-            }
-            this.$nextTick(() => {
-                const input = document.getElementById('comment-input-' + postId);
-                if (input) {
-                    input.focus();
-                    const len = input.value.length;
-                    input.setSelectionRange(len, len);
-                }
-            });
-        },
-        escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/\x22/g, '&quot;')
-                .replace(/'/g, '&#39;');
-        },
-        async submitComment(postId) {
-            const text = (this.newCommentText[postId] || '').trim();
-            if (!text) return;
-
-            this.submittingComment[postId] = true;
-            try {
-                const author = (this.newPostName || '').trim() || 'Cricket Fan';
-                localStorage.setItem('cricket_fan_name', author);
-
-                const res = await fetch('/feed/posts/' + postId + '/comments', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin',
-                    body: JSON.stringify({
-                        comment: text,
-                        user_name: author
-                    })
-                });
-
-                if (res.ok) {
-                    const resJson = await res.json();
-                    if (resJson.status === 'success' && resJson.data) {
-                        const listEl = document.getElementById('comments-list-' + postId);
-                        if (listEl) {
-                            const cUser = resJson.data.user_name || 'Cricket Fan';
-                            const cProfileUrl = resJson.data.user_id
-                                ? '/profile/' + encodeURIComponent(resJson.data.user_id)
-                                : (cUser !== 'Cricket Fan' ? '/profile/' + encodeURIComponent(cUser) : '#');
-                            const safeUser = this.escapeHtml(cUser);
-                            const safeComment = this.escapeHtml(resJson.data.comment);
-                            const newCommentHtml = `
-                                <div class='flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs animate-in fade-in'>
-                                    <a href='${cProfileUrl}' class='w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 hover:opacity-85 transition'>
-                                        ${safeUser.charAt(0).toUpperCase()}
-                                    </a>
-                                    <div class='min-w-0 flex-1'>
-                                        <div class='flex items-center justify-between gap-2'>
-                                            <a href='${cProfileUrl}' class='font-bold text-slate-900 dark:text-white hover:text-indigo-500 dark:hover:text-indigo-400 text-[11px] transition'>${safeUser}</a>
-                                            <div class='flex items-center gap-2 shrink-0'>
-                                                <button type='button' data-like-comment='${resJson.data.id}' class='text-[10px] font-bold text-slate-500 hover:text-rose-500 cursor-pointer flex items-center gap-0.5'>
-                                                    <span>🤍</span><span id='comment-like-count-${resJson.data.id}'>0</span>
-                                                </button>
-                                                <button type='button' data-reply-post='${postId}' data-reply-user='${safeUser}' class='text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer'>Reply</button>
-                                                <span class='text-[10px] text-slate-500 dark:text-slate-400'>Just now</span>
-                                            </div>
-                                        </div>
-                                        <p class='text-slate-700 dark:text-slate-200 mt-0.5 text-xs leading-relaxed'>${safeComment}</p>
-                                    </div>
-                                </div>
-                            `;
-                            listEl.insertAdjacentHTML('afterbegin', newCommentHtml);
-                            const newLikeBtn = listEl.querySelector(`[data-like-comment='${resJson.data.id}']`);
-                            if (newLikeBtn) newLikeBtn.addEventListener('click', () => this.likeComment(resJson.data.id));
-                            const newReplyBtn = listEl.querySelector(`[data-reply-post='${postId}'][data-reply-user]`);
-                            if (newReplyBtn) newReplyBtn.addEventListener('click', () => this.replyToComment(postId, cUser));
-                        }
-
-                        const badgeEl = document.getElementById('comment-count-' + postId);
-                        if (badgeEl) {
-                            badgeEl.innerText = resJson.comments_count;
-                        }
-
-                        this.newCommentText[postId] = '';
-                        this.openComments[postId] = true;
-                        this.showToast('Comment posted! 💬');
-                    }
-                }
-            } catch (err) {
-                console.error(err);
-            } finally {
-                this.submittingComment[postId] = false;
-            }
-        },
-        handleFileChange(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            this.selectedFile = file;
-            this.isVideoSelected = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
-            this.previewUrl = URL.createObjectURL(file);
-            this.newPostMedia = '';
-        },
-        isVideoSelected: false,
-        postError: '',
-        removeFile() {
-            if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
-            this.selectedFile = null;
-            this.isVideoSelected = false;
-            this.previewUrl = null;
-            if (this.$refs.fileInput) this.$refs.fileInput.value = '';
-        },
-        async submitNewPost() {
-            if (!this.newPostContent.trim()) return;
-            this.isPosting = true;
-            this.postError = '';
-            try {
-                const author = this.newPostName.trim() || 'Cricket Fan';
-                localStorage.setItem('cricket_fan_name', author);
-
-                const formData = new FormData();
-                formData.append('content', this.newPostContent);
-                formData.append('user_name', author);
-                if (this.newPostInsta.trim()) formData.append('insta_url', this.newPostInsta.trim());
-                if (this.newPostMedia.trim()) formData.append('media_url', this.newPostMedia.trim());
-                if (this.selectedFile) {
-                    formData.append('image', this.selectedFile);
-                    formData.append('post_type', this.isVideoSelected ? 'video' : 'meme');
-                }
-
-                const res = await fetch('/feed/matches/' + this.newMatchId + '/posts', {
-                    method: 'POST',
-                    headers: { 
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    credentials: 'same-origin',
-                    body: formData
-                });
-
-                const data = await res.json().catch(() => ({}));
-                if (res.ok) {
-                    this.showToast('Your post is live in Cricket Feed! 🔥');
-                    setTimeout(() => { window.location.href = '{{ route('feed') }}?refresh=true'; }, 500);
-                } else {
-                    this.postError = data.message || 'Could not publish post. Please try again.';
-                }
-            } catch(e) {
-                console.error(e);
-                this.postError = 'Network error while uploading post.';
-            } finally {
-                this.isPosting = false;
-            }
-        }
-    }">
+         x-data="cricketFeedApp()">
         <style>
             .insta-feed-page {
                 font-family: 'Figtree', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
