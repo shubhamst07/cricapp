@@ -142,3 +142,35 @@ html:not(.dark) .bg-\[\#131b2e\] .bg-white\/10 {
 .cric-progress-sweep {
     animation: cricProgressSweep 1.15s ease-in-out infinite;
 }
+
+/* Mobile Responsiveness Safeguards across all pages */
+html,
+body {
+    max-width: 100%;
+    overflow-x: hidden;
+}
+
+article table,
+.article-content table,
+.prose table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+article img,
+article video,
+article iframe,
+.prose img,
+.prose video,
+.prose iframe {
+    max-width: 100%;
+    height: auto;
+}
+
+article a,
+.prose a {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}

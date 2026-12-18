@@ -31,6 +31,7 @@
 @section('content')
 <!-- Agora WebRTC Live Streaming SDK for Real-time In-App Phone Camera Broadcast -->
 <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+<script src="{{ asset('js/voice-to-score.js') }}"></script>
 
 <div class="py-4 sm:py-6 bg-slate-950 min-h-screen text-slate-100 font-sans select-none" x-data="{
     // Broadcast Source ('camera', 'youtube', or 'replay')
@@ -793,6 +794,62 @@
         } else {
             document.exitFullscreen();
         }
+    },
+
+    // Voice-to-Score State
+    voiceSupported: !!(window.SpeechRecognition || window.webkitSpeechRecognition),
+    voiceListening: false,
+    voiceAutoApply: false,
+    voiceTranscript: '',
+    voicePendingCmd: null,
+    voiceScorerInstance: null,
+
+    toggleVoiceScorer() {
+        if (!window.CricVoiceScorer || !this.voiceSupported) {
+            this.showToast('🎙️ Voice scoring requires Chrome / Edge / Android Chrome');
+            return;
+        }
+        if (!this.voiceScorerInstance) {
+            this.voiceScorerInstance = window.CricVoiceScorer.create(
+                (cmd) => this.handleVoiceCommand(cmd),
+                (st) => {
+                    if (typeof st.listening === 'boolean') this.voiceListening = st.listening;
+                    if (typeof st.transcript === 'string') this.voiceTranscript = st.transcript;
+                    if (st.error) this.showToast('⚠️ ' + st.error);
+                }
+            );
+        }
+        if (this.voiceListening) {
+            this.voiceScorerInstance.stop();
+            this.showToast('🎙️ Voice Scorer paused');
+        } else {
+            this.voiceScorerInstance.start();
+            this.showToast('🎙️ Listening: say Four, Six, Single, Wide, Out...');
+        }
+    },
+
+    handleVoiceCommand(cmd) {
+        if (this.voiceAutoApply) {
+            this.executeVoiceCommand(cmd);
+        } else {
+            this.voicePendingCmd = cmd;
+            this.showToast('🎙️ Detected: ' + cmd.label + ' — Tap Confirm');
+        }
+    },
+
+    confirmVoiceCommand() {
+        if (!this.voicePendingCmd) return;
+        const cmd = this.voicePendingCmd;
+        this.voicePendingCmd = null;
+        this.executeVoiceCommand(cmd);
+    },
+
+    executeVoiceCommand(cmd) {
+        if (cmd.action === 'open_wicket') {
+            this.wicketModalOpen = true;
+            return;
+        }
+        this.recordBall(cmd.action, cmd.payload || {});
     },
 
     // Mini Live Scorer Dispatcher
@@ -1836,6 +1893,33 @@
                         <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono font-bold" x-text="scoreRuns + '/' + scoreWickets + ' (' + scoreOvers + ' ov)'"></span>
                     </div>
                     <button type="button" @click="showKeypadDrawer = false" class="p-1 text-slate-400 hover:text-white font-bold text-xs">✕ Close</button>
+                </div>
+
+                <!-- Voice-to-Score Control Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/10 text-[11px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <button type="button" @click="toggleVoiceScorer()"
+                                :class="voiceListening ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/30' : 'bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40'"
+                                class="px-2.5 py-1 rounded-lg font-black flex items-center gap-1 transition shrink-0">
+                            <span x-text="voiceListening ? '🔴 Listening' : '🎙️ Voice'"></span>
+                        </button>
+                        <button type="button" @click="voiceAutoApply = !voiceAutoApply"
+                                :class="voiceAutoApply ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/40' : 'bg-white/5 text-slate-400 border-white/10'"
+                                class="px-2 py-1 rounded-lg border font-bold transition shrink-0"
+                                title="Auto-apply spoken score without confirm">
+                            <span x-text="voiceAutoApply ? 'Auto: ON' : 'Auto: OFF'"></span>
+                        </button>
+                        <span x-show="voiceTranscript" class="text-slate-300 truncate max-w-[140px] italic" x-text="'\"' + voiceTranscript + '\"'"></span>
+                    </div>
+                    <template x-if="voicePendingCmd">
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" @click="confirmVoiceCommand()"
+                                    class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow">
+                                ✓ <span x-text="voicePendingCmd.label"></span>
+                            </button>
+                            <button type="button" @click="voicePendingCmd = null" class="px-1.5 py-1 text-slate-400 hover:text-white font-bold">✕</button>
+                        </div>
+                    </template>
                 </div>
 
                 <!-- Runs Row -->

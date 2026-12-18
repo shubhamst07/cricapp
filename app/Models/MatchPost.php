@@ -42,6 +42,8 @@ class MatchPost extends Model
 
     public function comments(): HasMany
     {
-        return $this->hasMany(PostComment::class, 'match_post_id')->latest();
+        return $this->hasMany(PostComment::class, 'match_post_id')
+            ->orderByDesc('is_pinned')
+            ->latest();
     }
 }

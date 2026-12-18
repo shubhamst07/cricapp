@@ -26,22 +26,35 @@ class ProfileController extends Controller
             }
             $user = $viewer;
         } else {
-            $user = User::where('id', $id)
-                ->orWhere('username', $id)
-                ->orWhere('username', ltrim($id, '@'))
-                ->firstOrFail();
+            if (is_numeric($id)) {
+                $user = User::where('id', (int) $id)->firstOrFail();
+            } else {
+                $decoded = trim(urldecode((string) $id));
+                $cleanUsername = ltrim($decoded, '@');
+                $user = User::whereRaw('LOWER(username) = ?', [strtolower($cleanUsername)])
+                    ->orWhereRaw('LOWER(name) = ?', [strtolower($decoded)])
+                    ->firstOrFail();
+            }
         }
 
         // Load stats
         $user->loadCount(['posts', 'followers', 'following']);
 
-        // Load recent posts with comments
-        $posts = $user->posts()
+        // Load user's posts (including legacy posts created before session user_id was attached)
+        $posts = \App\Models\MatchPost::where(function ($q) use ($user) {
+                $q->where('user_id', $user->id)
+                    ->orWhere(function ($q2) use ($user) {
+                        $q2->whereNull('user_id')
+                            ->whereRaw('LOWER(user_name) = ?', [strtolower($user->name)]);
+                    });
+            })
             ->with(['comments' => function ($q) {
                 $q->latest()->take(5);
             }])
             ->latest()
             ->get();
+
+        $user->setAttribute('posts_count', $posts->count());
 
         $isOwner = $viewer && ($viewer->id === $user->id);
         $isFollowing = $viewer && !$isOwner ? $viewer->isFollowing($user->id) : false;

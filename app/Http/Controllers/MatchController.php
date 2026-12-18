@@ -2154,7 +2154,8 @@ class MatchController extends Controller
                         ])
                         ->withCount('comments')
                         ->with(['comments' => function ($q) {
-                            $q->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'])
+                            $q->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'likes_count', 'is_pinned', 'created_at'])
+                                ->orderByDesc('is_pinned')
                                 ->latest()
                                 ->take(25);
                         }])

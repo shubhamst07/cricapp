@@ -30,7 +30,10 @@
         </div>
     </x-slot>
 
-    <div class="insta-feed-page" x-data="{
+    <div class="insta-feed-page"
+         @feed-reply-comment.document="replyToComment($event.detail.postId, $event.detail.userName)"
+         @feed-like-comment.document="likeComment($event.detail.commentId)"
+         x-data="{
         activeSection: 'feed', // 'feed' or 'arena'
         feedFilter: 'all', // 'all', 'meme', 'instagram', 'text'
         selectedMatch: 'all',
@@ -50,6 +53,7 @@
             setTimeout(() => { this.toastMsg = null; }, 3000);
         },
         likedPosts: JSON.parse(localStorage.getItem('cricket_liked_posts') || '[]'),
+        likedComments: JSON.parse(localStorage.getItem('cricket_liked_comments') || '[]'),
         savedPosts: JSON.parse(localStorage.getItem('cricket_saved_posts') || '[]'),
         openComments: {},
         newCommentText: {},
@@ -72,7 +76,14 @@
             this.likedPosts.push(id);
             localStorage.setItem('cricket_liked_posts', JSON.stringify(this.likedPosts));
             try {
-                const res = await fetch('/api/posts/' + id + '/like', { method: 'POST', headers: { 'Accept': 'application/json' } });
+                const res = await fetch('/feed/posts/' + id + '/like', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    credentials: 'same-origin'
+                });
                 if (res.ok) {
                     const data = await res.json();
                     const el = document.getElementById('like-count-' + id);
@@ -95,6 +106,75 @@
                 this.showToast('Post link copied to clipboard! 📋');
             }
         },
+        async likeComment(commentId) {
+            if (this.likedComments.includes(commentId)) return;
+            this.likedComments.push(commentId);
+            localStorage.setItem('cricket_liked_comments', JSON.stringify(this.likedComments));
+            try {
+                const res = await fetch('/feed/comments/' + commentId + '/like', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    const el = document.getElementById('comment-like-count-' + commentId);
+                    if (el) el.innerText = data.likes_count;
+                }
+            } catch (e) {}
+            this.showToast('Comment liked! ❤️');
+        },
+        async pinComment(commentId) {
+            try {
+                const res = await fetch('/feed/comments/' + commentId + '/pin', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    this.showToast(data.is_pinned ? 'Comment pinned to top! 📌' : 'Comment unpinned');
+                    setTimeout(() => { window.location.href = '{{ route('feed') }}?refresh=true'; }, 350);
+                } else {
+                    const data = await res.json().catch(() => ({}));
+                    this.showToast(data.message || 'Could not pin comment');
+                }
+            } catch (e) {
+                this.showToast('Network error');
+            }
+        },
+        replyToComment(postId, userName) {
+            const cleanName = (userName || '').trim();
+            if (!cleanName) return;
+            this.openComments[postId] = true;
+            const current = (this.newCommentText[postId] || '').trim();
+            const mention = '@' + cleanName + ' ';
+            if (!current.startsWith(mention)) {
+                this.newCommentText[postId] = mention + current;
+            }
+            this.$nextTick(() => {
+                const input = document.getElementById('comment-input-' + postId);
+                if (input) {
+                    input.focus();
+                    const len = input.value.length;
+                    input.setSelectionRange(len, len);
+                }
+            });
+        },
+        escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        },
         async submitComment(postId) {
             const text = (this.newCommentText[postId] || '').trim();
             if (!text) return;
@@ -104,12 +184,14 @@
                 const author = (this.newPostName || '').trim() || 'Cricket Fan';
                 localStorage.setItem('cricket_fan_name', author);
 
-                const res = await fetch('/api/posts/' + postId + '/comments', {
+                const res = await fetch('/feed/posts/' + postId + '/comments', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
-                        'Accept': 'application/json'
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
+                    credentials: 'same-origin',
                     body: JSON.stringify({
                         comment: text,
                         user_name: author
@@ -121,17 +203,30 @@
                     if (resJson.status === 'success' && resJson.data) {
                         const listEl = document.getElementById('comments-list-' + postId);
                         if (listEl) {
+                            const cUser = resJson.data.user_name || 'Cricket Fan';
+                            const cProfileUrl = resJson.data.user_id
+                                ? '/profile/' + encodeURIComponent(resJson.data.user_id)
+                                : (cUser !== 'Cricket Fan' ? '/profile/' + encodeURIComponent(cUser) : '#');
+                            const safeUser = this.escapeHtml(cUser);
+                            const safeComment = this.escapeHtml(resJson.data.comment);
+                            const safeUserJs = cUser.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                             const newCommentHtml = `
                                 <div class='flex items-start gap-2.5 p-2.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs animate-in fade-in'>
-                                    <div class='w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-[10px] flex items-center justify-center shrink-0'>
-                                        ${(resJson.data.user_name || 'C').charAt(0).toUpperCase()}
-                                    </div>
+                                    <a href='${cProfileUrl}' class='w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 hover:opacity-85 transition'>
+                                        ${safeUser.charAt(0).toUpperCase()}
+                                    </a>
                                     <div class='min-w-0 flex-1'>
-                                        <div class='flex items-center justify-between'>
-                                            <span class='font-bold text-slate-900 dark:text-white text-[11px]'>${resJson.data.user_name}</span>
-                                            <span class='text-[10px] text-slate-500 dark:text-slate-400'>Just now</span>
+                                        <div class='flex items-center justify-between gap-2'>
+                                            <a href='${cProfileUrl}' class='font-bold text-slate-900 dark:text-white hover:text-indigo-500 dark:hover:text-indigo-400 text-[11px] transition'>${safeUser}</a>
+                                            <div class='flex items-center gap-2 shrink-0'>
+                                                <button type='button' onclick='document.dispatchEvent(new CustomEvent(\"feed-like-comment\", { detail: { commentId: ${resJson.data.id} } }))' class='text-[10px] font-bold text-slate-500 hover:text-rose-500 cursor-pointer flex items-center gap-0.5'>
+                                                    <span>🤍</span><span id='comment-like-count-${resJson.data.id}'>0</span>
+                                                </button>
+                                                <button type='button' onclick='document.dispatchEvent(new CustomEvent(\"feed-reply-comment\", { detail: { postId: ${postId}, userName: \"${safeUserJs}\" } }))' class='text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer'>Reply</button>
+                                                <span class='text-[10px] text-slate-500 dark:text-slate-400'>Just now</span>
+                                            </div>
                                         </div>
-                                        <p class='text-slate-700 dark:text-slate-200 mt-0.5 text-xs leading-relaxed'>${resJson.data.comment}</p>
+                                        <p class='text-slate-700 dark:text-slate-200 mt-0.5 text-xs leading-relaxed'>${safeComment}</p>
                                     </div>
                                 </div>
                             `;
@@ -189,7 +284,7 @@
                     formData.append('post_type', this.isVideoSelected ? 'video' : 'meme');
                 }
 
-                const res = await fetch('/api/matches/' + this.newMatchId + '/posts', {
+                const res = await fetch('/feed/matches/' + this.newMatchId + '/posts', {
                     method: 'POST',
                     headers: { 
                         'Accept': 'application/json',
@@ -425,7 +520,16 @@
                         $isMeme = $post->post_type === 'meme' || !empty($post->media_url);
                         $isReel = $post->post_type === 'instagram' || !empty($post->insta_url);
                         $postSearchText = strtolower($post->content . ' ' . $post->user_name . ' ' . $post->match_name . ' ' . $post->series_name);
-                        $canManagePost = auth()->check() && ((int) auth()->id() === (int) $post->user_id || (bool) (auth()->user()->is_admin ?? false));
+                        $canManagePost = auth()->check() && (
+                            (int) auth()->id() === (int) $post->user_id ||
+                            ($post->user_id === null && strcasecmp((string) auth()->user()->name, (string) $post->user_name) === 0) ||
+                            (bool) (auth()->user()->is_admin ?? false)
+                        );
+                        $postProfileUrl = $post->user_id
+                            ? route('profile.user', $post->user_id)
+                            : (($post->user_name && $post->user_name !== 'Cricbuzz Editorial' && $post->user_name !== 'Cricket Fan')
+                                ? route('profile.user', rawurlencode($post->user_name))
+                                : null);
                     @endphp
 
                     <article
@@ -435,7 +539,11 @@
                     >
                         <!-- 1. Post Header: User, Verified Badge, Match Tag, Options -->
                         <div class="p-4 flex items-center justify-between border-b border-slate-100 dark:border-white/5">
-                            <a href="{{ $post->user_id ? route('profile.user', $post->user_id) : route('profile.show') }}" class="flex items-center gap-3 hover:opacity-85 transition group/user">
+                            @if($postProfileUrl)
+                            <a href="{{ $postProfileUrl }}" class="flex items-center gap-3 hover:opacity-85 transition group/user">
+                            @else
+                            <div class="flex items-center gap-3">
+                            @endif
                                 <!-- Profile Story Ring -->
                                 <div class="w-10 h-10 rounded-full p-0.5 story-ring shrink-0">
                                     <div class="w-full h-full rounded-full bg-white dark:bg-slate-900 flex items-center justify-center text-slate-900 dark:text-white font-black text-xs border border-white dark:border-slate-900">
@@ -457,7 +565,11 @@
                                         <span>{{ $post->created_at->diffForHumans() }}</span>
                                     </div>
                                 </div>
+                            @if($postProfileUrl)
                             </a>
+                            @else
+                            </div>
+                            @endif
 
                             <!-- Post Options Menu (3 dots) -->
                             <div class="relative" x-data="{ menuOpen: false }" @click.outside="menuOpen = false">
@@ -480,10 +592,12 @@
                                             class="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
                                         🔗 Copy Feed Link
                                     </button>
-                                    <a href="{{ $post->user_id ? route('profile.user', $post->user_id) : route('profile.show') }}"
+                                    @if($postProfileUrl)
+                                    <a href="{{ $postProfileUrl }}"
                                        class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
                                         👤 View Profile
                                     </a>
+                                    @endif
                                     @if($canManagePost)
                                         <div class="my-1 border-t border-slate-200 dark:border-white/10"></div>
                                         <button type="button"
@@ -755,14 +869,59 @@
                                 <!-- Existing Comments List -->
                                 <div id="comments-list-{{ $post->id }}" class="space-y-2 max-h-56 overflow-y-auto pr-1">
                                     @forelse($post->comments as $comment)
-                                        <div class="flex items-start gap-2.5 p-2 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5 text-xs">
+                                        @php
+                                            $commentProfileUrl = $comment->user_id
+                                                ? route('profile.user', $comment->user_id)
+                                                : (($comment->user_name && $comment->user_name !== 'Cricket Fan')
+                                                    ? route('profile.user', rawurlencode($comment->user_name))
+                                                    : null);
+                                        @endphp
+                                        <div class="flex items-start gap-2.5 p-2 rounded-xl {{ $comment->is_pinned ? 'bg-amber-500/10 border border-amber-500/30' : 'bg-slate-50 dark:bg-white/5 border border-slate-200/60 dark:border-white/5' }} text-xs">
+                                            @if($commentProfileUrl)
+                                            <a href="{{ $commentProfileUrl }}" class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-black text-[10px] flex items-center justify-center shrink-0 hover:opacity-85 transition">
+                                                {{ strtoupper(substr($comment->user_name, 0, 1)) }}
+                                            </a>
+                                            @else
                                             <div class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-black text-[10px] flex items-center justify-center shrink-0">
                                                 {{ strtoupper(substr($comment->user_name, 0, 1)) }}
                                             </div>
+                                            @endif
                                             <div class="min-w-0 flex-1">
-                                                <div class="flex items-center justify-between">
-                                                    <span class="font-bold text-slate-900 dark:text-white text-[11px]">{{ $comment->user_name }}</span>
-                                                    <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ $comment->created_at->diffForHumans() }}</span>
+                                                <div class="flex items-center justify-between gap-2">
+                                                    <div class="flex items-center gap-1.5 min-w-0">
+                                                        @if($commentProfileUrl)
+                                                        <a href="{{ $commentProfileUrl }}" class="font-bold text-slate-900 dark:text-white hover:text-indigo-500 dark:hover:text-indigo-400 text-[11px] truncate transition">{{ $comment->user_name }}</a>
+                                                        @else
+                                                        <span class="font-bold text-slate-900 dark:text-white text-[11px] truncate">{{ $comment->user_name }}</span>
+                                                        @endif
+                                                        @if($comment->is_pinned)
+                                                        <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600 dark:text-amber-300 text-[9px] font-black uppercase tracking-wider shrink-0">📌 Pinned</span>
+                                                        @endif
+                                                    </div>
+                                                    <div class="flex items-center gap-2 shrink-0">
+                                                        <button type="button"
+                                                                @click="likeComment({{ $comment->id }})"
+                                                                :class="likedComments.includes({{ $comment->id }}) ? 'text-rose-500' : 'text-slate-500 dark:text-slate-400 hover:text-rose-500'"
+                                                                class="text-[10px] font-bold flex items-center gap-0.5 cursor-pointer transition"
+                                                                title="Like Comment">
+                                                            <span x-text="likedComments.includes({{ $comment->id }}) ? '❤️' : '🤍'"></span>
+                                                            <span id="comment-like-count-{{ $comment->id }}">{{ (int) ($comment->likes_count ?? 0) }}</span>
+                                                        </button>
+                                                        <button type="button"
+                                                                @click="replyToComment({{ $post->id }}, @js($comment->user_name))"
+                                                                class="text-[10px] font-bold text-indigo-500 hover:text-indigo-400 cursor-pointer">
+                                                            Reply
+                                                        </button>
+                                                        @if($canManagePost)
+                                                        <button type="button"
+                                                                @click="pinComment({{ $comment->id }})"
+                                                                class="text-[10px] font-bold {{ $comment->is_pinned ? 'text-amber-500 hover:text-amber-400' : 'text-slate-400 hover:text-amber-400' }} cursor-pointer"
+                                                                title="{{ $comment->is_pinned ? 'Unpin Comment' : 'Pin Comment' }}">
+                                                            {{ $comment->is_pinned ? 'Unpin' : '📌 Pin' }}
+                                                        </button>
+                                                        @endif
+                                                        <span class="text-[10px] text-slate-500 dark:text-slate-400">{{ $comment->created_at->diffForHumans() }}</span>
+                                                    </div>
                                                 </div>
                                                 <p class="text-slate-700 dark:text-slate-200 mt-0.5 text-xs leading-relaxed">{{ $comment->comment }}</p>
                                             </div>
@@ -778,6 +937,7 @@
                                         {{ strtoupper(substr(Auth::user()->name ?? 'C', 0, 1)) }}
                                     </div>
                                     <input
+                                        id="comment-input-{{ $post->id }}"
                                         type="text"
                                         placeholder="Add a comment on this match..."
                                         x-model="newCommentText[{{ $post->id }}]"

@@ -61,6 +61,11 @@ Route::view('/offline', 'offline')->name('offline');
 
 // Cricket Feed & Fan Buzz (Renamed from /dashboard to /feed)
 Route::get('/feed', [MatchController::class, 'dashboard'])->name('feed');
+Route::post('/feed/matches/{matchId}/posts', [\App\Http\Controllers\Api\MatchPostController::class, 'store'])->name('feed.posts.store');
+Route::post('/feed/posts/{id}/comments', [\App\Http\Controllers\Api\MatchPostController::class, 'addComment'])->name('feed.posts.add-comment');
+Route::post('/feed/comments/{commentId}/like', [\App\Http\Controllers\Api\MatchPostController::class, 'likeComment'])->name('feed.comments.like');
+Route::post('/feed/comments/{commentId}/pin', [\App\Http\Controllers\Api\MatchPostController::class, 'pinComment'])->middleware('auth')->name('feed.comments.pin');
+Route::post('/feed/posts/{id}/like', [\App\Http\Controllers\Api\MatchPostController::class, 'like'])->name('feed.posts.like');
 Route::put('/feed/posts/{id}', [\App\Http\Controllers\Api\MatchPostController::class, 'update'])->middleware('auth')->name('feed.posts.update');
 Route::delete('/feed/posts/{id}', [\App\Http\Controllers\Api\MatchPostController::class, 'destroy'])->middleware('auth')->name('feed.posts.destroy');
 Route::get('/cricket-feed', fn() => redirect()->route('feed'));

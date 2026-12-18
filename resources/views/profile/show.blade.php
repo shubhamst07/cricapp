@@ -10,6 +10,38 @@
         isFollowLoading: false,
         avatarPreview: '{{ $user->avatar_url }}',
         toastMsg: '',
+        savedPostIds: JSON.parse(localStorage.getItem('cricket_saved_posts') || '[]'),
+        savedPosts: [],
+        loadingSaved: false,
+        savedLoaded: false,
+        async loadSavedPosts() {
+            this.savedPostIds = JSON.parse(localStorage.getItem('cricket_saved_posts') || '[]');
+            if (!this.savedPostIds.length) {
+                this.savedPosts = [];
+                this.savedLoaded = true;
+                return;
+            }
+            this.loadingSaved = true;
+            try {
+                const res = await fetch('/api/posts/by-ids?ids=' + encodeURIComponent(this.savedPostIds.join(',')));
+                const json = await res.json();
+                this.savedPosts = Array.isArray(json.data) ? json.data : [];
+            } catch (e) {
+                this.savedPosts = [];
+            } finally {
+                this.loadingSaved = false;
+                this.savedLoaded = true;
+            }
+        },
+        removeBookmark(postId) {
+            this.savedPostIds = this.savedPostIds.filter(id => id !== postId);
+            this.savedPosts = this.savedPosts.filter(p => p.id !== postId);
+            localStorage.setItem('cricket_saved_posts', JSON.stringify(this.savedPostIds));
+            this.showToast('Removed from saved bookmarks');
+        },
+        isVideoUrl(url) {
+            return !!url && /\.(mp4|mov|webm|ogg)(\?.*)?$/i.test(url);
+        },
         showToast(msg) {
             this.toastMsg = msg;
             setTimeout(() => { this.toastMsg = ''; }, 3000);
@@ -453,7 +485,7 @@
             @endif
 
             <!-- Navigation Tabs (Posts | CricHeroes Career Stats | Saved) -->
-            <div class="flex items-center justify-center gap-8 sm:gap-14 text-xs font-bold uppercase tracking-widest text-slate-400 mt-2 border-b border-white/10">
+            <div class="flex items-center justify-center gap-4 sm:gap-14 text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 mt-2 border-b border-white/10 overflow-x-auto whitespace-nowrap px-2">
                 <button @click="activeTab = 'posts'"
                         :class="activeTab === 'posts' ? 'active' : ''"
                         class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
@@ -469,13 +501,13 @@
                     <span>🏏 CricHeroes Stats</span>
                 </button>
 
-                <button @click="activeTab = 'saved'"
+                <button @click="activeTab = 'saved'; loadSavedPosts()"
                         :class="activeTab === 'saved' ? 'active' : ''"
                         class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                     </svg>
-                    <span>Saved</span>
+                    <span>Saved <span x-show="savedPostIds.length > 0" x-text="'(' + savedPostIds.length + ')'"></span></span>
                 </button>
             </div>
 
@@ -709,18 +741,78 @@
 
             </div>
 
-            <!-- TAB 3: Saved Posts Placeholder -->
-            <div x-show="activeTab === 'saved'" class="pt-6 text-center py-16 text-slate-400">
-                <div class="w-16 h-16 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center mx-auto text-slate-500 mb-3">
-                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                    </svg>
+            <!-- TAB 3: Saved Bookmarked Posts -->
+            <div x-show="activeTab === 'saved'" class="pt-6">
+                <div x-show="loadingSaved" class="text-center py-14 text-slate-400 text-xs font-semibold">
+                    Loading saved bookmarks...
                 </div>
-                <h3 class="text-white font-bold text-base">Save Your Favorite Posts</h3>
-                <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Click the bookmark icon on any post in the Cricket Feed to save photos and match moments here.</p>
-                <a href="{{ route('feed') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition border border-white/10">
-                    Explore Cricket Feed
-                </a>
+
+                <div x-show="!loadingSaved && savedPosts.length > 0" class="grid grid-cols-3 gap-1 sm:gap-4">
+                    <template x-for="post in savedPosts" :key="post.id">
+                        <div class="post-grid-item relative aspect-square bg-slate-900 border border-white/5 rounded-sm sm:rounded-xl overflow-hidden cursor-pointer group"
+                             @click="selectedPost = post">
+
+                            <template x-if="post.media_url && isVideoUrl(post.media_url)">
+                                <video :src="post.media_url" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>
+                            </template>
+                            <template x-if="post.media_url && !isVideoUrl(post.media_url)">
+                                <img :src="post.media_url" alt="Saved Cricket Post" class="w-full h-full object-cover transition duration-300 group-hover:scale-105">
+                            </template>
+                            <template x-if="!post.media_url">
+                                <div class="w-full h-full p-3 sm:p-4 bg-gradient-to-br from-slate-900 to-indigo-950/60 flex flex-col justify-between text-left">
+                                    <div class="text-[10px] font-bold text-blue-400" x-text="'🏏 ' + (post.team_tag || 'CRICKET')"></div>
+                                    <p class="text-xs sm:text-sm font-semibold text-slate-200 line-clamp-4 leading-snug" x-text="post.content"></p>
+                                    <div class="text-[10px] text-slate-400 font-mono" x-text="post.created_at"></div>
+                                </div>
+                            </template>
+
+                            <template x-if="post.insta_url || isVideoUrl(post.media_url)">
+                                <div class="absolute top-2 left-2 text-white drop-shadow-md">
+                                    <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                        <path d="M10 8.64L15.27 12 10 15.36V8.64M8 5v14l11-7L8 5z"/>
+                                    </svg>
+                                </div>
+                            </template>
+
+                            <button type="button"
+                                    @click.stop="removeBookmark(post.id)"
+                                    title="Remove Bookmark"
+                                    class="absolute top-2 right-2 z-10 p-1.5 rounded-lg bg-black/60 hover:bg-black/80 text-amber-400 transition">
+                                <svg class="w-4 h-4 fill-amber-400" viewBox="0 0 24 24">
+                                    <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                                </svg>
+                            </button>
+
+                            <div class="post-overlay absolute inset-0 flex items-center justify-center gap-6 text-white font-bold text-sm sm:text-base">
+                                <div class="flex items-center gap-1.5 drop-shadow-lg">
+                                    <svg class="w-5 h-5 fill-current text-white" viewBox="0 0 24 24">
+                                        <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                                    </svg>
+                                    <span x-text="post.likes_count"></span>
+                                </div>
+                                <div class="flex items-center gap-1.5 drop-shadow-lg">
+                                    <svg class="w-5 h-5 fill-current text-white" viewBox="0 0 24 24">
+                                        <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
+                                    </svg>
+                                    <span x-text="post.comments_count"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </template>
+                </div>
+
+                <div x-show="!loadingSaved && savedPosts.length === 0" class="text-center py-16 text-slate-400">
+                    <div class="w-16 h-16 rounded-full border-2 border-dashed border-white/20 flex items-center justify-center mx-auto text-slate-500 mb-3">
+                        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                        </svg>
+                    </div>
+                    <h3 class="text-white font-bold text-base">Save Your Favorite Posts</h3>
+                    <p class="text-xs text-slate-400 mt-1 max-w-sm mx-auto">Click the bookmark icon on any post in the Cricket Feed to save photos and match moments here.</p>
+                    <a href="{{ route('feed') }}" class="inline-block mt-4 px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition border border-white/10">
+                        Explore Cricket Feed
+                    </a>
+                </div>
             </div>
 
         </div>
@@ -737,7 +829,7 @@
                     <div class="flex items-center gap-3">
                         <img src="{{ $user->avatar_url }}" class="w-9 h-9 rounded-full object-cover">
                         <div>
-                            <div class="font-bold text-white text-sm">{{ $user->name }}</div>
+                            <div class="font-bold text-white text-sm" x-text="(selectedPost && selectedPost.user_name) ? selectedPost.user_name : '{{ addslashes($user->name) }}'"></div>
                             <div class="text-[11px] text-slate-400" x-text="selectedPost ? selectedPost.created_at : ''"></div>
                         </div>
                     </div>
@@ -747,7 +839,12 @@
                 <div class="overflow-y-auto flex-1">
                     <template x-if="selectedPost && selectedPost.media_url">
                         <div class="bg-black flex items-center justify-center max-h-96 overflow-hidden">
-                            <img :src="selectedPost.media_url" class="max-h-96 w-full object-contain">
+                            <template x-if="isVideoUrl(selectedPost.media_url)">
+                                <video :src="selectedPost.media_url" controls playsinline class="max-h-96 w-full object-contain"></video>
+                            </template>
+                            <template x-if="!isVideoUrl(selectedPost.media_url)">
+                                <img :src="selectedPost.media_url" class="max-h-96 w-full object-contain">
+                            </template>
                         </div>
                     </template>
 

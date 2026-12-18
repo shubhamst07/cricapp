@@ -153,4 +153,111 @@ class DatabaseOptimizationTest extends TestCase
 
         $this->assertFalse(Cache::has('feed_latest_posts_v1'));
     }
+
+    public function test_posts_by_ids_endpoint_returns_bookmarked_posts(): void
+    {
+        $post = MatchPost::create([
+            'match_id' => 'global_feed',
+            'user_name' => 'Tushar Thakur',
+            'content' => 'Saved bookmark post test!',
+            'post_type' => 'text',
+            'likes_count' => 7,
+            'is_approved' => true,
+        ]);
+
+        $res = $this->getJson('/api/posts/by-ids?ids=' . $post->id . ',999999');
+        $res->assertStatus(200)
+            ->assertJsonPath('status', 'success')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $post->id)
+            ->assertJsonPath('data.0.likes_count', 7);
+    }
+
+    public function test_feed_post_and_comment_save_authenticated_user_id_and_profile_resolves_legacy_posts(): void
+    {
+        $tushar = User::factory()->create([
+            'name' => 'tushar thakur',
+            'username' => 'tushar_thakur',
+        ]);
+
+        // Legacy post with user_id = null
+        MatchPost::create([
+            'match_id' => 'global_feed',
+            'user_id' => null,
+            'user_name' => 'tushar thakur',
+            'content' => 'Legacy post without user_id',
+            'post_type' => 'text',
+            'is_approved' => true,
+        ]);
+
+        // New post via web route attaches user_id
+        $postRes = $this->actingAs($tushar)->postJson('/feed/matches/global_feed/posts', [
+            'content' => 'New post with session auth!',
+            'user_name' => 'tushar thakur',
+        ]);
+        $postRes->assertStatus(201);
+        $createdId = $postRes->json('data.id');
+        $this->assertSame($tushar->id, (int) MatchPost::find($createdId)->user_id);
+
+        // Comment via web route attaches user_id
+        $commentRes = $this->actingAs($tushar)->postJson("/feed/posts/{$createdId}/comments", [
+            'comment' => '@Shubham Thakur nice!',
+        ]);
+        $commentRes->assertStatus(201);
+        $this->assertSame($tushar->id, (int) $commentRes->json('data.user_id'));
+
+        // Profile by name resolves and shows both posts
+        $profileRes = $this->get('/profile/' . rawurlencode('tushar thakur'));
+        $profileRes->assertStatus(200);
+        $profileRes->assertSee('Posts (2)');
+    }
+
+    public function test_comment_like_and_author_pin_work_correctly(): void
+    {
+        $author = User::factory()->create(['name' => 'Author User']);
+        $other = User::factory()->create(['name' => 'Other User']);
+
+        $post = MatchPost::create([
+            'match_id' => 'global_feed',
+            'user_id' => $author->id,
+            'user_name' => 'Author User',
+            'content' => 'Post for comment pin/like',
+            'post_type' => 'text',
+            'is_approved' => true,
+        ]);
+
+        $c1 = PostComment::create([
+            'match_post_id' => $post->id,
+            'user_id' => $other->id,
+            'user_name' => 'Other User',
+            'comment' => 'First comment',
+        ]);
+
+        $c2 = PostComment::create([
+            'match_post_id' => $post->id,
+            'user_id' => $other->id,
+            'user_name' => 'Other User',
+            'comment' => 'Second comment',
+        ]);
+
+        // Any user can like a comment
+        $this->postJson("/feed/comments/{$c1->id}/like")
+            ->assertStatus(200)
+            ->assertJsonPath('likes_count', 1);
+        $this->assertSame(1, (int) $c1->fresh()->likes_count);
+
+        // Non-author cannot pin
+        $this->actingAs($other)
+            ->postJson("/feed/comments/{$c1->id}/pin")
+            ->assertStatus(403);
+
+        // Author can pin c1, and c1 appears first in ordered comments
+        $this->actingAs($author)
+            ->postJson("/feed/comments/{$c1->id}/pin")
+            ->assertStatus(200)
+            ->assertJsonPath('is_pinned', true);
+
+        $orderedIds = $post->comments()->pluck('id')->all();
+        $this->assertSame($c1->id, $orderedIds[0]);
+    }
 }

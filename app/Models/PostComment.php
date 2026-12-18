@@ -16,6 +16,13 @@ class PostComment extends Model
         'user_name',
         'avatar_color',
         'comment',
+        'likes_count',
+        'is_pinned',
+    ];
+
+    protected $casts = [
+        'likes_count' => 'integer',
+        'is_pinned' => 'boolean',
     ];
 
     public function post(): BelongsTo

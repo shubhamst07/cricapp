@@ -49,6 +49,66 @@ class MatchPostController extends Controller
     }
 
     /**
+     * Fetch specific posts by IDs (used for bookmarked/saved posts on profile).
+     */
+    public function byIds(Request $request): JsonResponse
+    {
+        $rawIds = $request->query('ids', '');
+        $ids = collect(is_array($rawIds) ? $rawIds : explode(',', (string) $rawIds))
+            ->map(fn ($id) => (int) trim((string) $id))
+            ->filter(fn ($id) => $id > 0)
+            ->unique()
+            ->take(50)
+            ->values()
+            ->all();
+
+        if (empty($ids)) {
+            return response()->json([
+                'status' => 'success',
+                'data' => [],
+            ]);
+        }
+
+        $posts = MatchPost::select([
+                'id',
+                'match_id',
+                'user_id',
+                'user_name',
+                'avatar_color',
+                'content',
+                'post_type',
+                'media_url',
+                'insta_url',
+                'team_tag',
+                'likes_count',
+                'created_at',
+            ])
+            ->whereIn('id', $ids)
+            ->withCount('comments')
+            ->latest()
+            ->get()
+            ->map(function ($post) {
+                return [
+                    'id' => $post->id,
+                    'content' => $post->content,
+                    'media_url' => $post->media_url,
+                    'insta_url' => $post->insta_url,
+                    'post_type' => $post->post_type,
+                    'likes_count' => (int) $post->likes_count,
+                    'comments_count' => (int) ($post->comments_count ?? 0),
+                    'created_at' => $post->created_at ? $post->created_at->diffForHumans() : '',
+                    'user_name' => $post->user_name,
+                    'team_tag' => $post->team_tag,
+                ];
+            });
+
+        return response()->json([
+            'status' => 'success',
+            'data' => $posts,
+        ]);
+    }
+
+    /**
      * Get social posts for a match.
      */
     public function index(string $matchId, CricketDataService $cricket, Request $request): JsonResponse
@@ -395,7 +455,8 @@ class MatchPostController extends Controller
         }
 
         $comments = $post->comments()
-            ->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'])
+            ->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'likes_count', 'is_pinned', 'created_at'])
+            ->orderByDesc('is_pinned')
             ->latest()
             ->take(100)
             ->get();
@@ -441,6 +502,71 @@ class MatchPostController extends Controller
             'data' => $comment,
             'comments_count' => $post->comments()->count(),
         ], 201);
+    }
+
+    /**
+     * Like a comment.
+     */
+    public function likeComment(int $commentId): JsonResponse
+    {
+        $comment = \App\Models\PostComment::with('post:id,match_id')->find($commentId);
+        if (!$comment) {
+            return response()->json(['status' => 'error', 'message' => 'Comment not found'], 404);
+        }
+
+        $comment->increment('likes_count');
+        if ($comment->post) {
+            $this->forgetMatchPostsCache((string) $comment->post->match_id);
+        } else {
+            Cache::forget('feed_latest_posts_v1');
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'likes_count' => (int) $comment->likes_count,
+        ]);
+    }
+
+    /**
+     * Pin or unpin a comment (Post author or Admin only).
+     */
+    public function pinComment(int $commentId, Request $request): JsonResponse
+    {
+        $comment = \App\Models\PostComment::with('post')->find($commentId);
+        if (!$comment || !$comment->post) {
+            return response()->json(['status' => 'error', 'message' => 'Comment not found'], 404);
+        }
+
+        $user = Auth::user();
+        $post = $comment->post;
+        $isPostAuthor = $user && (
+            ($post->user_id && (int) $user->id === (int) $post->user_id) ||
+            ($post->user_id === null && strcasecmp((string) $user->name, (string) $post->user_name) === 0)
+        );
+
+        if (!$isPostAuthor && !$this->checkIsAdmin($request)) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Only the post author can pin comments.',
+            ], 403);
+        }
+
+        $newPinned = !$comment->is_pinned;
+        if ($newPinned) {
+            \App\Models\PostComment::where('match_post_id', $post->id)
+                ->where('id', '!=', $comment->id)
+                ->update(['is_pinned' => false]);
+        }
+
+        $comment->is_pinned = $newPinned;
+        $comment->save();
+
+        $this->forgetMatchPostsCache((string) $post->match_id);
+
+        return response()->json([
+            'status' => 'success',
+            'is_pinned' => (bool) $comment->is_pinned,
+        ]);
     }
 
     /**
