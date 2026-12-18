@@ -2199,7 +2199,7 @@
                 <span class="text-2xl">📡</span>
                 <div>
                     <div class="text-white font-extrabold text-sm flex items-center gap-2">
-                        <span>{{ $isOwner ? 'CricHeroes Live Broadcast Studio' : 'Cricket Live Match Broadcast' }}</span>
+                        <span>{{ $isOwner ? 'CricApp Live Broadcast Studio' : 'Cricket Live Match Broadcast' }}</span>
                         <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30">
                             Auto-Sync Active
                         </span>

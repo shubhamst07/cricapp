@@ -172,4 +172,42 @@ class TournamentBuilderTest extends TestCase
             ->assertSee('Aarav Thakur')
             ->assertSee('Rohan Verma');
     }
+
+    public function test_tournament_seeder_creates_full_sample_tournament_idempotently_and_matches_hide_cricheroes_arena(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Shubham Thakur',
+            'email' => 'shubhamthakurst0007@gmail.com',
+            'is_admin' => true,
+        ]);
+
+        (new \Database\Seeders\TournamentSeeder())->run();
+        (new \Database\Seeders\TournamentSeeder())->run();
+
+        $this->assertSame(1, Tournament::where('slug', 'himalayan-premier-league-2026')->count());
+
+        $seeded = Tournament::where('slug', 'himalayan-premier-league-2026')->firstOrFail();
+        $stats = $seeded->computePlayerStats();
+        $this->assertSame('Aarav Thakur', $stats['most_runs'][0]['player_name']);
+        $this->assertSame(105, $stats['most_runs'][0]['runs']);
+        $this->assertSame('Sahil Verma', $stats['most_wickets'][0]['player_name']);
+        $this->assertSame(5, $stats['most_wickets'][0]['wickets']);
+
+        $this->get(route('tournaments.show', $seeded))
+            ->assertStatus(200)
+            ->assertSee('Himalayan Premier League 2026')
+            ->assertSee('105 Runs')
+            ->assertSee('5 Wkts');
+
+        $this->actingAs($admin)->get(route('matches.index'))
+            ->assertStatus(200)
+            ->assertDontSee('CricHeroes Match Arena')
+            ->assertSee('CricApp Match Center');
+
+        $firstLinkedMatchId = $seeded->fixtures()->whereNotNull('cricket_match_id')->value('cricket_match_id');
+        $this->actingAs($admin)->get(route('matches.show', $firstLinkedMatchId))
+            ->assertStatus(200)
+            ->assertDontSee('CRICHEROES MATCH ARENA')
+            ->assertSee('CRICAPP MATCH CENTER');
+    }
 }

@@ -37,7 +37,7 @@
                 </svg>
             </a>
             <div class="min-w-0">
-                <span class="text-[10px] sm:text-[11px] font-black uppercase text-red-600 dark:text-rose-400 tracking-wider block">CRICHEROES MATCH ARENA</span>
+                <span class="text-[10px] sm:text-[11px] font-black uppercase text-red-600 dark:text-rose-400 tracking-wider block">CRICAPP MATCH CENTER</span>
                 <h2 class="font-black text-lg sm:text-2xl text-slate-900 dark:text-white leading-tight truncate">
                     {{ $match->team1_name }} vs {{ $match->team2_name }}
                 </h2>
@@ -2613,7 +2613,7 @@
             <template x-if="careerLoading">
                 <div class="py-16 flex flex-col items-center justify-center gap-3">
                     <div class="w-10 h-10 border-4 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
-                    <p class="text-xs font-bold text-slate-300">Loading CricHeroes Career Passport...</p>
+                    <p class="text-xs font-bold text-slate-300">Loading CricApp Career Passport...</p>
                 </div>
             </template>
 

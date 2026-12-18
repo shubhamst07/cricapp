@@ -616,7 +616,7 @@
                 <button @click="activeTab = 'stats'"
                         :class="activeTab === 'stats' ? 'active' : ''"
                         class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
-                    <span>🏏 CricHeroes Stats</span>
+                    <span>🏏 Career Stats</span>
                 </button>
 
                 <button @click="activeTab = 'saved'; loadSavedPosts()"
@@ -732,7 +732,7 @@
                 <div class="p-6 rounded-3xl bg-[#131b2e] border border-white/10 shadow-2xl relative overflow-hidden">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-white/10">
                         <div>
-                            <span class="text-[10px] font-black uppercase text-red-400 tracking-wider">CRICHEROES VERIFIED PASSPORT</span>
+                            <span class="text-[10px] font-black uppercase text-red-400 tracking-wider">CRICAPP VERIFIED PASSPORT</span>
                             <h3 class="text-xl font-black text-white mt-0.5">{{ $user->name }}</h3>
                             <div class="text-xs text-slate-400 mt-1">
                                 <span>{{ $user->player_role ?? 'All-Rounder' }}</span>
@@ -821,7 +821,7 @@
                 <!-- Recent Match Performances List -->
                 <div class="space-y-3">
                     <div class="flex items-center justify-between px-1">
-                        <span class="text-xs font-black uppercase text-slate-300 tracking-wider">CricHeroes Match History & Performance</span>
+                        <span class="text-xs font-black uppercase text-slate-300 tracking-wider">Match History & Performance</span>
                         <a href="{{ route('matches.index') }}" class="text-xs font-bold text-red-400 hover:text-red-300">View All Matches →</a>
                     </div>
 
@@ -873,7 +873,7 @@
                         </div>
                     @else
                         <div class="p-8 rounded-2xl bg-white/5 border border-white/5 text-center text-slate-400 text-xs">
-                            No match appearances recorded yet. Play or add this player to a match in CricHeroes Arena!
+                            No match appearances recorded yet. Play or add this player to a match in CricApp Match Center!
                         </div>
                     @endif
                 </div>

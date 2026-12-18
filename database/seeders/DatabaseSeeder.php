@@ -37,10 +37,11 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
-        // 2. Seed starter articles
+        // 2. Seed starter articles & sample tournament with Cricbuzz-style stats
         $this->call(TrendingArticlesSeeder::class);
         $this->call(LiveBackupArticlesSeeder::class);
         $this->call(LiveMissingArticlesSeeder::class);
+        $this->call(TournamentSeeder::class);
     }
 }
 
