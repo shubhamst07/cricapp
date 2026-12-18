@@ -1335,6 +1335,8 @@ export default function LiveScoresApp({
                 </div>
             )}
 
+            <AdSlot type="infeed" slotId="livescores-bottom-infeed" />
+
             {/* Quick Scorecard Modal */}
             {modalMatch && (
                 <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/80 backdrop-blur-md flex items-center justify-center p-4">

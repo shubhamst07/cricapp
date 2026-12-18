@@ -729,6 +729,14 @@
                             </div>
                         </div>
                     </article>
+
+                    @if($loop->iteration % 3 === 0)
+                        @include('articles.partials.ad-unit', [
+                            'slot' => config('services.adsense.banner_slot'),
+                            'placement' => 'feed-infeed',
+                            'isFluid' => false,
+                        ])
+                    @endif
                 @empty
                     <div class="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 rounded-2xl p-12 text-center text-slate-500 dark:text-slate-400 space-y-3 shadow-sm dark:shadow-xl">
                         <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-white/5 flex items-center justify-center text-3xl mx-auto">

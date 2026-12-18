@@ -143,6 +143,12 @@
             </div>
         @endif
 
+        @include('articles.partials.ad-unit', [
+            'slot' => config('services.adsense.banner_slot'),
+            'placement' => 'articles-index-top',
+            'isFluid' => false,
+        ])
+
         <!-- ============================================================== -->
         <!-- ARTICLES GRID -->
         <!-- ============================================================== -->
@@ -214,6 +220,12 @@
                         </article>
                     @endforeach
                 </div>
+
+                @include('articles.partials.ad-unit', [
+                    'slot' => config('services.adsense.banner_slot'),
+                    'placement' => 'articles-index-bottom',
+                    'isFluid' => false,
+                ])
 
                 <!-- Pagination -->
                 <div class="pt-4">
