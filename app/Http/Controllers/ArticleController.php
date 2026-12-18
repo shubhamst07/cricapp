@@ -363,11 +363,26 @@ class ArticleController extends Controller
         $wordCount = str_word_count(strip_tags($validated['content']));
         $readingTime = max(1, (int) ceil($wordCount / 200));
 
+        // Allow updating slug if explicitly changed
+        $newSlug = $article->slug;
+        if (!empty($validated['slug'])) {
+            $candidate = Str::slug($validated['slug']);
+            if ($candidate !== '' && $candidate !== $article->slug) {
+                $newSlug = $candidate;
+                $counter = 1;
+                while (Article::where('slug', $newSlug)->where('id', '!=', $article->id)->exists()) {
+                    $newSlug = "{$candidate}-{$counter}";
+                    $counter++;
+                }
+            }
+        }
+
         // Invalidate old translations if title or content changed
         $translationsChanged = ($article->title !== $validated['title'] || $article->content !== $validated['content']);
 
         $article->update([
             'title' => $validated['title'],
+            'slug' => $newSlug,
             'title_hi' => $translationsChanged ? null : $article->title_hi,
             'title_hinglish' => $translationsChanged ? null : $article->title_hinglish,
             'category' => $validated['category'],

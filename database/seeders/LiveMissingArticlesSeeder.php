@@ -16,6 +16,98 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IPL 2027 Strongest Playing XI for All 10 Teams After Goa Mini-Auction: MI, CSK, RCB, KKR & LSG',
+                'slug' => 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Check the strongest predicted playing XI and impact options for all 10 franchises—MI, CSK, RCB, KKR, LSG, DC, SRH, PBKS, RR, and GT—after the IPL 2027 Goa mini-auction.',
+                'content' => 'With the **TATA IPL 2027 Mini-Auction** in Goa wrapped up, all 10 franchises now have their finalized squads—and fans are already debating which team looks strongest on paper. After record-shattering bids like **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, and **Siddharth Joon (₹19.75 crore to LSG)**, several combinations have transformed overnight.
+
+For full auction results, live scores, and team news, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars).
+
+## 1. Mumbai Indians (MI) – Deadliest Death-Bowling Pair
+By landing record-breaker [Matheesha Pathirana for ₹28 crore](https://www.cricapp.in/articles/matheesha-pathirana-becomes-most-expensive-player-in-ipl-history-sold-to-mumbai-indians-for-rs28-crore-in-ipl-2027-auction), **Mumbai Indians** now boast the most lethal death-over combination in world cricket alongside **Jasprit Bumrah**. With their retained Indian batting core intact, MI look balanced across Powerplay, middle overs, and death bowling.
+
+## 2. Delhi Capitals (DC) – KL Rahul’s Pace-Powered Side
+Now led by [new captain KL Rahul](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly) and head coach **Sourav Ganguly**, DC went all-out for English pacer [Sonny Baker (₹24 crore)](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan), adding Jaydev Unadkat and Sukhdeep Bajwa to strengthen their bowling depth around Axar Patel.
+
+## 3. Lucknow Super Giants (LSG) – Youth & Pace Balance
+LSG entered Goa with the biggest purse and walked away with record uncapped star [Siddharth Joon (₹19.75 crore)](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal), former India U-19 captain **Uday Saharan (₹6.40 crore)**, **Deepak Chahar (₹4 crore)**, and **Raj Limbani**, giving Rishabh Pant’s side explosive batting and new-ball swing.
+
+## 4. Kolkata Knight Riders (KKR) – All-Rounder Heavyweights
+KKR pulled off two major coups by signing **Ben Stokes (₹14 crore)** and **Dan Lawrence (₹9 crore)** alongside **Nehal Wadhera (₹6 crore)** and **Onkar Tarmale**, giving them unmatched batting depth down to No. 8.
+
+## 5. Sunrisers Hyderabad (SRH) – Spin & Middle-Order Punch
+SRH addressed both spin and finishing by signing leg-spinner [Bailapudi Yeswanth (₹15.25 crore)](https://www.cricapp.in/articles/who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction), **Shai Hope (₹3.80 crore)**, **Shimron Hetmyer (₹2 crore)**, **Ravi Singh (₹3.20 crore)**, and **Abishek Porel (₹3 crore)**.
+
+## 6. CSK, PBKS, RCB, GT & RR – Key Additions
+- **Chennai Super Kings (CSK):** Reinforced their Indian pace core with **Avesh Khan (₹3.20 Cr)** and **Tushar Deshpande (₹3.20 Cr)** plus **Nathan Smith (₹2 Cr)** and **Nitish Rana (₹50 Lakh)**.
+- **Punjab Kings (PBKS):** Secured **Trent Boult (₹5.20 Cr)** and **Akash Deep (₹3.20 Cr)** for new-ball breakthroughs.
+- **Royal Challengers Bengaluru (RCB):** Added **Tom Curran (₹2 Cr)** and **Shahrukh Khan (₹1.60 Cr)** to boost lower-order firepower.
+- **Gujarat Titans (GT):** Strengthened express pace with **Anrich Nortje (₹3.20 Cr)**.
+- **Rajasthan Royals (RR):** Picked up **Vikalp Tiwari (₹2.60 Cr)** to bolster domestic depth.
+
+Official squad rosters and tournament rules are published on the [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Which team looks strongest on paper after the IPL 2027 auction?
+- **Mumbai Indians (MI)** with Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana, along with **KKR** (Ben Stokes + Dan Lawrence) and **LSG** (Siddharth Joon + Deepak Chahar), stand out as early title contenders.
+
+### Who is the captain of Delhi Capitals in IPL 2027?
+- **KL Rahul** will captain **Delhi Capitals** in IPL 2027 after replacing Axar Patel.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Playing XI, IPL 2027 All Teams Squad, Mumbai Indians IPL 2027, LSG IPL 2027, DC IPL 2027, KKR IPL 2027',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-18T04:05:00+00:00'),
+            ],
+            [
+                'title' => 'Who Is Bailapudi Yeswanth? 21-Year-Old Andhra Leg-Spinner Sold to SRH for ₹15.25 Crore in IPL 2027 Auction',
+                'slug' => 'who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction',
+                'category' => 'IPL 2027',
+                'excerpt' => '21-year-old uncapped Andhra leg-spinner Bailapudi Yeswanth sparked a fierce bidding war between SRH and KKR before joining Sunrisers Hyderabad for ₹15.25 crore at the IPL 2027 auction.',
+                'content' => 'Among the biggest shockwaves of the **IPL 2027 Mini-Auction** in Goa was 21-year-old uncapped leg-spinner **Bailapudi Yeswanth**, who went from a **₹30 lakh base price** to a life-changing **₹15.25 crore** contract with **Sunrisers Hyderabad (SRH)**. After an intense bidding battle with **Kolkata Knight Riders (KKR)**, SRH landed one of domestic cricket’s most exciting young wrist-spinners.
+
+Follow live cricket scores and IPL 2027 updates on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
+
+## Who Is Bailapudi Yeswanth? Career & Domestic Rise
+
+**Bailapudi Yeswanth** is a 21-year-old right-arm leg-spinner from **Andhra Pradesh**. He caught the attention of IPL scouts during the **Syed Mushtaq Ali Trophy (SMAT)**, where he picked up **12 wickets in 11 matches** to help Andhra reach the final.
+
+What separates Yeswanth from conventional wrist-spinners is his **unique high-pace leg-spin action**—allowing him to rush batters off the pitch while still extracting sharp turn and googlies in the middle overs.
+
+## Why SRH & KKR Fought for Bailapudi Yeswanth in Goa
+
+With very few proven Indian wrist-spinners available in the **IPL 2027 Goa auction**, both **SRH** and **KKR** targeted Yeswanth as a long-term middle-overs wicket-taker:
+- **Player:** Bailapudi Yeswanth (21, Right-Arm Leg-Spin)
+- **Base Price:** ₹30 Lakh
+- **Final Price:** **₹15.25 Crore**
+- **Team:** Sunrisers Hyderabad (SRH)
+- **Bidding Rival:** Kolkata Knight Riders (KKR)
+
+Along with record uncapped signing [Siddharth Joon (₹19.75 crore to LSG)](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal), Yeswanth’s payday highlights how aggressively IPL teams are investing in domestic match-winners, as seen across our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars). Official player stats are tracked on the [BCCI Official Portal](https://www.bcci.tv/) and [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who is Bailapudi Yeswanth?
+- **Bailapudi Yeswanth** is a 21-year-old uncapped leg-spinner from Andhra who took 12 wickets in 11 matches in the Syed Mushtaq Ali Trophy.
+
+### Which team bought Bailapudi Yeswanth in IPL 2027?
+- **Sunrisers Hyderabad (SRH)** bought **Bailapudi Yeswanth** for **₹15.25 crore** after outbidding Kolkata Knight Riders (KKR).
+
+### What was Bailapudi Yeswanth’s base price in the IPL 2027 auction?
+- He entered the IPL 2027 mini-auction with a base price of **₹30 lakh**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Bailapudi Yeswanth, Bailapudi Yeswanth SRH, Bailapudi Yeswanth 15.25 Crore, IPL 2027 Auction, Sunrisers Hyderabad, Andhra Cricket',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-18T04:08:00+00:00'),
+            ],
+            [
                 'title' => 'AUS vs NZ 2nd Test Adelaide Day 1 Live Score, Pitch Report, Playing XI & Squad Updates',
                 'slug' => 'aus-vs-nz-2nd-test-adelaide-day-1-live-score-pitch-report-playing-xi-squad-updates',
                 'category' => 'Match Report',
