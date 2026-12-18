@@ -454,12 +454,20 @@ class MatchPostController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
-        $comments = $post->comments()
-            ->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'likes_count', 'is_pinned', 'created_at'])
-            ->orderByDesc('is_pinned')
-            ->latest()
-            ->take(100)
-            ->get();
+        $hasPinCols = Cache::remember('post_comments_pin_ready_v1', 300, function () {
+            return \Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned']);
+        });
+        $commentCols = ['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'];
+        if ($hasPinCols) {
+            $commentCols[] = 'likes_count';
+            $commentCols[] = 'is_pinned';
+        }
+
+        $commentsQuery = $post->comments()->select($commentCols);
+        if ($hasPinCols) {
+            $commentsQuery->orderByDesc('is_pinned');
+        }
+        $comments = $commentsQuery->latest()->take(100)->get();
 
         return response()->json([
             'status' => 'success',

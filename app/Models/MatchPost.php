@@ -42,8 +42,18 @@ class MatchPost extends Model
 
     public function comments(): HasMany
     {
-        return $this->hasMany(PostComment::class, 'match_post_id')
-            ->orderByDesc('is_pinned')
-            ->latest();
+        $query = $this->hasMany(PostComment::class, 'match_post_id');
+        try {
+            $hasPin = \Illuminate\Support\Facades\Cache::remember('post_comments_pin_ready_v1', 300, function () {
+                return \Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned']);
+            });
+            if ($hasPin) {
+                $query->orderByDesc('is_pinned');
+            }
+        } catch (\Throwable $e) {
+            // fallback cleanly before migration
+        }
+
+        return $query->latest();
     }
 }

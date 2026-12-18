@@ -267,6 +267,7 @@ class DatabaseOptimizationTest extends TestCase
 
     public function test_my_matches_defaults_to_only_user_organized_matches(): void
     {
+        $admin = User::factory()->create(['name' => 'Admin User', 'is_admin' => true]);
         $organizerA = User::factory()->create(['name' => 'Organizer A']);
         $organizerB = User::factory()->create(['name' => 'Organizer B']);
 
@@ -290,5 +291,10 @@ class DatabaseOptimizationTest extends TestCase
         $res->assertStatus(200);
         $res->assertSee('Alpha XI');
         $res->assertDontSee('Gamma XI');
+
+        $adminRes = $this->actingAs($admin)->get('/matches');
+        $adminRes->assertStatus(200);
+        $adminRes->assertSee('Alpha XI');
+        $adminRes->assertSee('Gamma XI');
     }
 }

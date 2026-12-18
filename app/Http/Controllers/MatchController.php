@@ -25,6 +25,7 @@ class MatchController extends Controller
     {
         $user = $request->user() ?: Auth::user();
         $userId = $user?->id;
+        $isAdmin = (bool) ($user?->is_admin ?? false);
 
         // 1. Identify User's Associated & Network Matches (Creator, Squad Player, Followed Creators)
         $userOwnedIds = [];
@@ -58,8 +59,8 @@ class MatchController extends Controller
             'user',
         ]);
 
-        // Scope filter: default 'my' (user's own organized matches) when logged in, 'all' for guests
-        $scope = $request->get('scope', $user ? 'my' : 'all');
+        // Scope filter: Admin & guests default to 'all'; regular logged-in users default to 'my' (their own organized matches)
+        $scope = $request->get('scope', ($user && !$isAdmin) ? 'my' : 'all');
         if ($scope === 'my' && $user) {
             $query->where('user_id', $userId);
         }
@@ -2132,7 +2133,24 @@ class MatchController extends Controller
 
         $freshPosts = function ($matches) {
             try {
-                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () {
+                $hasPinCols = \Illuminate\Support\Facades\Cache::remember('post_comments_pin_ready_v1', 300, function () {
+                    if (!\Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned'])) {
+                        try {
+                            \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
+                        } catch (\Throwable $migEx) {
+                            \Illuminate\Support\Facades\Log::warning('Feed auto-migrate warning: ' . $migEx->getMessage());
+                        }
+                    }
+                    return \Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned']);
+                });
+
+                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () use ($hasPinCols) {
+                    $commentCols = ['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'];
+                    if ($hasPinCols) {
+                        $commentCols[] = 'likes_count';
+                        $commentCols[] = 'is_pinned';
+                    }
+
                     return MatchPost::select([
                             'id',
                             'match_id',
@@ -2153,11 +2171,12 @@ class MatchController extends Controller
                             'created_at',
                         ])
                         ->withCount('comments')
-                        ->with(['comments' => function ($q) {
-                            $q->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'likes_count', 'is_pinned', 'created_at'])
-                                ->orderByDesc('is_pinned')
-                                ->latest()
-                                ->take(25);
+                        ->with(['comments' => function ($q) use ($commentCols, $hasPinCols) {
+                            $q->select($commentCols);
+                            if ($hasPinCols) {
+                                $q->orderByDesc('is_pinned');
+                            }
+                            $q->latest()->take(25);
                         }])
                         ->latest()
                         ->take(25)
@@ -2173,7 +2192,18 @@ class MatchController extends Controller
                     return $item;
                 });
             } catch (\Throwable $e) {
-                return collect([]);
+                \Illuminate\Support\Facades\Log::error('Feed $freshPosts error: ' . $e->getMessage());
+                try {
+                    return MatchPost::latest()->take(25)->get()->map(function ($post) use ($matches) {
+                        $matched = $matches->firstWhere('id', (string) $post->match_id);
+                        $post->match_name = $matched ? $matched['title'] : ($post->team_tag ? $post->team_tag . ' Match' : 'Live Cricket Match');
+                        $post->series_name = $matched ? $matched['series'] : 'Cricket Series';
+                        $post->match_status = $matched ? $matched['status'] : 'Live';
+                        return $post;
+                    });
+                } catch (\Throwable $e2) {
+                    return collect([]);
+                }
             }
         };
 
