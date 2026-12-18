@@ -351,17 +351,16 @@
 
             <div class="pt-3 border-t border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs">
                 @if(auth()->check())
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
                         <span class="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">Filter Scope:</span>
+                        <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'my', 'search' => $search]) }}"
+                           class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'my' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
+                            <span>🏏 My Organized Matches</span>
+                            <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['my_network_count'] ?? 0 }}</span>
+                        </a>
                         <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'all', 'search' => $search]) }}"
                            class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'all' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
                             <span>🌍 All Community Matches</span>
-                            <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['total'] }}</span>
-                        </a>
-                        <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'my', 'search' => $search]) }}"
-                           class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'my' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
-                            <span>👥 My Matches & Network</span>
-                            <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['my_network_count'] ?? 0 }}</span>
                         </a>
                     </div>
                 @else

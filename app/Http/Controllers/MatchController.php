@@ -58,10 +58,10 @@ class MatchController extends Controller
             'user',
         ]);
 
-        // Scope filter: 'my' (only user network) vs 'all' (all matches across community)
-        $scope = $request->get('scope', 'all');
+        // Scope filter: default 'my' (user's own organized matches) when logged in, 'all' for guests
+        $scope = $request->get('scope', $user ? 'my' : 'all');
         if ($scope === 'my' && $user) {
-            $query->whereIn('id', !empty($networkMatchIds) ? $networkMatchIds : [0]);
+            $query->where('user_id', $userId);
         }
 
         // 3. Search Filter: Tournament, Player Name, Ground/Venue, or Teams
@@ -137,7 +137,7 @@ class MatchController extends Controller
 
                 $baseStatsQuery = CricketMatch::query();
                 if ($scope === 'my' && $user) {
-                    $baseStatsQuery->whereIn('id', !empty($networkMatchIds) ? $networkMatchIds : [0]);
+                    $baseStatsQuery->where('user_id', $userId);
                 }
 
                 $statusCounts = $baseStatsQuery->selectRaw('status, COUNT(*) as cnt')
@@ -149,7 +149,7 @@ class MatchController extends Controller
                     'live' => (int) ($statusCounts['live'] ?? 0),
                     'upcoming' => (int) ($statusCounts['scheduled'] ?? 0),
                     'completed' => (int) ($statusCounts['completed'] ?? 0),
-                    'my_network_count' => count($networkMatchIds),
+                    'my_network_count' => count($userOwnedIds),
                 ];
             }
         } catch (\Throwable $e) {

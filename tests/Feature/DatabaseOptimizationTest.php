@@ -264,4 +264,31 @@ class DatabaseOptimizationTest extends TestCase
         $orderedIds = $post->comments()->pluck('id')->all();
         $this->assertSame($c1->id, $orderedIds[0]);
     }
+
+    public function test_my_matches_defaults_to_only_user_organized_matches(): void
+    {
+        $organizerA = User::factory()->create(['name' => 'Organizer A']);
+        $organizerB = User::factory()->create(['name' => 'Organizer B']);
+
+        CricketMatch::create([
+            'user_id' => $organizerA->id,
+            'team1_name' => 'Alpha XI',
+            'team2_name' => 'Beta XI',
+            'match_date' => now()->toDateString(),
+            'status' => 'scheduled',
+        ]);
+
+        CricketMatch::create([
+            'user_id' => $organizerB->id,
+            'team1_name' => 'Gamma XI',
+            'team2_name' => 'Delta XI',
+            'match_date' => now()->toDateString(),
+            'status' => 'scheduled',
+        ]);
+
+        $res = $this->actingAs($organizerA)->get('/matches');
+        $res->assertStatus(200);
+        $res->assertSee('Alpha XI');
+        $res->assertDontSee('Gamma XI');
+    }
 }
