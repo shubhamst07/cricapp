@@ -19,13 +19,34 @@ use Illuminate\View\View;
 class MatchController extends Controller
 {
     /**
-     * CricHeroes-style Matches Center & Community Arena.
+     * Check whether the user is a platform administrator.
+     */
+    protected function isAdminUser(?\App\Models\User $user): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        if ((bool) ($user->is_admin ?? false)) {
+            return true;
+        }
+        $email = strtolower(trim((string) $user->email));
+        $adminEmails = array_filter([
+            'shubhamthakurst0007@gmail.com',
+            'shubhamthakurst007@gmail.com',
+            'shubhamthakurst07@gmail.com',
+            strtolower(trim((string) env('ADMIN_EMAIL', ''))),
+        ]);
+        return in_array($email, $adminEmails, true);
+    }
+
+    /**
+     * Matches Center & Organizer Arena.
      */
     public function index(Request $request): View
     {
         $user = $request->user() ?: Auth::user();
         $userId = $user?->id;
-        $isAdmin = (bool) ($user?->is_admin ?? false);
+        $isAdmin = $this->isAdminUser($user);
 
         // 1. Identify User's Associated & Network Matches (Creator, Squad Player, Followed Creators)
         $userOwnedIds = [];
@@ -89,12 +110,14 @@ class MatchController extends Controller
             $query->where('status', 'completed');
         }
 
-        // 5. Smart Hierarchy Ordering:
-        // Priority 1: User's owned matches
-        // Priority 2: User's squad matches & network matches
-        // Priority 3: Other community matches
-        // Within each tier: recent match_date and created_at
-        if ($user && !empty($networkMatchIds)) {
+        // 5. Ordering:
+        // For Admin viewing All Records: show LIVE first, then Scheduled, then latest created matches across ALL organizers.
+        // For regular users viewing 'all' community scope: prioritize user's own & network matches.
+        if ($isAdmin && $scope === 'all') {
+            $query->orderByRaw("CASE WHEN status = 'live' THEN 0 WHEN status = 'scheduled' THEN 1 ELSE 2 END ASC")
+                ->orderByDesc('created_at')
+                ->orderByDesc('id');
+        } elseif ($user && !empty($networkMatchIds)) {
             $ownedList = !empty($userOwnedIds) ? implode(',', $userOwnedIds) : '0';
             $networkList = implode(',', $networkMatchIds);
             $query->orderByRaw("CASE 
@@ -131,10 +154,14 @@ class MatchController extends Controller
                 $matches = $bundle['matches'] ?? $defaultPaginator;
                 $stats = $bundle['stats'] ?? $defaultStats;
             } else {
-                $matches = $query->orderByDesc('match_date')
-                    ->orderByDesc('created_at')
-                    ->paginate(12)
-                    ->withQueryString();
+                $perPage = ($isAdmin && $scope === 'all') ? 24 : 12;
+                $matches = ($isAdmin && $scope === 'all')
+                    ? $query->paginate($perPage)->withQueryString()
+                    : $query->orderByDesc('match_date')
+                        ->orderByDesc('created_at')
+                        ->orderByDesc('id')
+                        ->paginate($perPage)
+                        ->withQueryString();
 
                 $baseStatsQuery = CricketMatch::query();
                 if ($scope === 'my' && $user) {
@@ -145,12 +172,15 @@ class MatchController extends Controller
                     ->groupBy('status')
                     ->pluck('cnt', 'status');
 
+                $allTotalCount = $isAdmin ? (int) CricketMatch::count() : (int) $statusCounts->sum();
+
                 $stats = [
                     'total' => (int) $statusCounts->sum(),
                     'live' => (int) ($statusCounts['live'] ?? 0),
                     'upcoming' => (int) ($statusCounts['scheduled'] ?? 0),
                     'completed' => (int) ($statusCounts['completed'] ?? 0),
                     'my_network_count' => count($userOwnedIds),
+                    'all_total_count' => $allTotalCount,
                 ];
             }
         } catch (\Throwable $e) {
@@ -165,6 +195,7 @@ class MatchController extends Controller
             'tab',
             'scope',
             'search',
+            'isAdmin',
             'userOwnedIds',
             'userPlayingIds',
             'followingMatchIds',

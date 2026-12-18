@@ -296,6 +296,37 @@ class DatabaseOptimizationTest extends TestCase
         $adminRes->assertStatus(200);
         $adminRes->assertSee('Alpha XI');
         $adminRes->assertSee('Gamma XI');
+        $adminRes->assertSee('All Matches (Admin Record)');
+
+        // Admin email without is_admin flag in DB + 15 older completed admin matches still shows other user's LIVE match on Page 1
+        $emailAdmin = User::factory()->create([
+            'name' => 'Shubham Admin',
+            'email' => 'shubhamthakurst007@gmail.com',
+            'is_admin' => false,
+        ]);
+        for ($i = 1; $i <= 15; $i++) {
+            CricketMatch::create([
+                'user_id' => $emailAdmin->id,
+                'team1_name' => "Old Admin Team {$i}",
+                'team2_name' => "Old Opp Team {$i}",
+                'match_date' => now()->subDays($i)->toDateString(),
+                'status' => 'completed',
+            ]);
+        }
+        CricketMatch::create([
+            'user_id' => $organizerB->id,
+            'team1_name' => 'Mumbai Indians',
+            'team2_name' => 'Lucknow Super Giants',
+            'tournament_name' => 'ipl',
+            'match_date' => now()->toDateString(),
+            'status' => 'live',
+        ]);
+
+        $emailAdminRes = $this->actingAs($emailAdmin)->get('/matches');
+        $emailAdminRes->assertStatus(200);
+        $emailAdminRes->assertSee('Mumbai Indians');
+        $emailAdminRes->assertSee('Lucknow Super Giants');
+        $emailAdminRes->assertSee('All Matches (Admin Record)');
     }
 
     public function test_broadcast_state_and_select_openers_sync_non_striker_without_syntax_errors(): void

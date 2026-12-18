@@ -360,7 +360,10 @@
                         </a>
                         <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'all', 'search' => $search]) }}"
                            class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'all' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
-                            <span>🌍 All Community Matches</span>
+                            <span>{{ ($isAdmin ?? false) ? '🛡️ All Matches (Admin Record)' : '🌍 All Community Matches' }}</span>
+                            @if(($isAdmin ?? false) && isset($stats['all_total_count']))
+                                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['all_total_count'] }}</span>
+                            @endif
                         </a>
                     </div>
                 @else

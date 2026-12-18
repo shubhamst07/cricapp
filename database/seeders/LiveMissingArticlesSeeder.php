@@ -16,6 +16,80 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'How Is Net Run Rate (NRR) Calculated in Cricket? Exact Formula & Examples',
+                'slug' => 'how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide',
+                'category' => 'Tournament News',
+                'excerpt' => 'Learn how Net Run Rate (NRR) is calculated in cricket with the exact formula, step-by-step T20 and ODI examples, the all-out overs rule, rain/DLS adjustments, and playoff tiebreaker scenarios.',
+                'content' => 'Whether it is the **IPL**, **ICC World Cup**, **Big Bash League (BBL)**, or a local weekend knockout league, tournament qualification frequently comes down to **Net Run Rate (NRR)**. When two or more teams finish level on points on the standings, NRR decides who advances to the playoffs and who goes home.
+
+You can track live tournament standings and automatic NRR calculations across grassroots and franchise leagues on [CricApp Tournaments & Points Tables](https://www.cricapp.in/tournaments) and follow every match on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## 1. The Exact Net Run Rate (NRR) Formula
+
+**Net Run Rate** measures the difference between a team’s average scoring rate and the average scoring rate they concede across the entire tournament:
+
+> **NRR = (Total Runs Scored ÷ Total Overs Faced) − (Total Runs Conceded ÷ Total Overs Bowled)**
+
+- A **positive NRR** (e.g., `+1.250`) means your team scores faster than it concedes runs.
+- A **negative NRR** (e.g., `-0.640`) means opponents have scored faster against your bowling attack.
+- In official points tables—like the live [Himalayan Premier League Points Table](https://www.cricapp.in/tournaments/himalayan-premier-league-2026?tab=table)—NRR is always calculated **cumulatively across all matches**, not by averaging individual match run rates.
+
+## 2. Step-by-Step NRR Example (20-Over T20 Match)
+
+Suppose **Team A** scores **180/5 in 20 overs** and restricts **Team B** to **150/8 in 20 overs**:
+
+1. **Team A Scoring Rate:** `180 ÷ 20 = 9.00 runs per over`
+2. **Team A Conceding Rate:** `150 ÷ 20 = 7.50 runs per over`
+3. **Team A Match NRR:** `9.00 − 7.50 = +1.500`
+4. **Team B Match NRR:** `7.50 − 9.00 = -1.500`
+
+### What About Decimal Overs?
+Remember that cricket uses **6 balls per over**, not 10:
+- **15.3 overs** = `15 + (3 ÷ 6) = 15.5 overs`
+- **18.2 overs** = `18 + (2 ÷ 6) = 18.333 overs`
+
+Always convert remaining balls into fractions of 6 before dividing runs by overs.
+
+## 3. Crucial Rule #1: What Happens When a Team Is Bowled Out Early?
+
+This is the rule that surprises most fans: **if a team is bowled out before its full quota of overs, the divisor is still the full allotted overs—not the overs actually batted.**
+
+**Example (20-Over Match):**
+- **Team X** scores **160/6 in 20 overs** (`8.00 RPO`).
+- **Team Y** is **all out for 120 in 15.0 overs**.
+- Even though Team Y faced only 15 overs, their run rate is divided by **20 overs**: `120 ÷ 20 = 6.00 RPO`.
+- **Team X NRR:** `8.00 − 6.00 = +2.000`.
+
+Why? Because getting bowled out early should penalize the batting side rather than rewarding them with a higher run-per-over divisor.
+
+## 4. Crucial Rule #2: Chasing Successfully & Rain / DLS Matches
+
+- **Successful Run Chase:** If a chasing team reaches the target in **14.3 overs** (`14.5 overs`), only the **actual overs faced (`14.5`)** are counted—rewarding fast chases with a massive NRR boost!
+- **Rain / DLS Method Matches:** When targets are revised under Duckworth-Lewis-Stern (DLS), Team 1 is credited with the **DLS Par Score − 1** as its adjusted total over the **revised overs quota** (not their original score).
+- **Abandoned / No-Result Matches:** Washed-out games with zero result are **completely excluded** from both runs and overs in NRR calculations.
+- **Super Over Ties:** Runs scored and conceded inside a **Super Over** do **not** count toward tournament NRR.
+
+For more tactical breakdowns on how teams build championship squads and exploit Powerplay scoring rates, read our [IPL Auction Rules Guide](https://www.cricapp.in/articles/how-does-the-ipl-auction-work-complete-rules-purse-limit-rtm-uncapped-player-guide) and [What Is Hard Length in Cricket](https://www.cricapp.in/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it-to-beat-batters). Official international playing conditions are maintained by the [ICC Rules & Playing Conditions](https://www.icc-cricket.com/about/cricket/rules-and-regulations/playing-conditions).
+
+## Frequently Asked Questions (FAQ)
+
+### Is Net Run Rate calculated per match or across the whole tournament?
+- Tournament NRR is calculated **cumulatively**: sum all runs scored across every completed match divided by total overs faced, minus total runs conceded divided by total overs bowled.
+
+### Do Super Over runs count toward Net Run Rate (NRR)?
+- No. Tied matches contribute equal regular-innings runs and overs for both teams, while Super Over runs are ignored for NRR.
+
+### Why does bowling a team out in 12 overs give such a huge NRR boost?
+- Because when a team is **all out**, NRR counts their batting innings as the **full 20 overs** (or 50 overs in ODIs), dropping their scoring rate sharply while keeping your bowling rate low.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Net Run Rate, How Is NRR Calculated in Cricket, NRR Formula, Cricket Rules, IPL Points Table, CricApp Guides',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-18T11:15:00+00:00'),
+            ],
+            [
                 'title' => 'IPL 2027 Strongest Playing XI for All 10 Teams After Goa Mini-Auction: MI, CSK, RCB, KKR & LSG',
                 'slug' => 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
                 'category' => 'IPL 2027',
