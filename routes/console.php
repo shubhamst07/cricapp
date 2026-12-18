@@ -8,9 +8,9 @@ Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
 })->purpose('Display an inspiring quote');
 
-// Schedule continuous background syncing of live cricket matches, scorecards, commentary, and overs
+// Schedule continuous background syncing of live cricket matches every 2 minutes
 Schedule::command('cricket:sync-live')
-    ->everyMinute()
+    ->everyTwoMinutes()
     ->withoutOverlapping(10)
     ->runInBackground();
 

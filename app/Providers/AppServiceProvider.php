@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Auth\CachedEloquentUserProvider;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
@@ -28,6 +30,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Auth::provider('cached-eloquent', function ($app, array $config) {
+            return new CachedEloquentUserProvider($app['hash'], $config['model']);
+        });
+
         if (! app()->runningInConsole()) {
             $host = (string) request()->header('host', '');
             if (
@@ -40,6 +46,11 @@ class AppServiceProvider extends ServiceProvider
                 str_starts_with((string) config('app.url'), 'https://')
             ) {
                 URL::forceScheme('https');
+            }
+
+            // Health checks and static endpoints must never wake Neon Postgres
+            if (request()->is('up', 'ping', 'offline', 'robots.txt', 'ads.txt')) {
+                return;
             }
         }
 
@@ -56,7 +67,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $activeConn = config('database.default', 'sqlite');
-        $bootOkFresh = file_exists($bootVerifiedFlag) && (time() - filemtime($bootVerifiedFlag) < 3600);
+        $bootOkFresh = file_exists($bootVerifiedFlag) && (time() - filemtime($bootVerifiedFlag) < 43200);
 
         // Skip expensive connection checks & schema introspection when already verified for this web runtime
         if (! app()->runningInConsole() && $bootOkFresh && ! $isKnownDown) {

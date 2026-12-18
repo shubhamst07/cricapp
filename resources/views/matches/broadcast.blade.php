@@ -1107,8 +1107,20 @@
         }
     },
 
+    pollTimeoutId: null,
+
     startPolling() {
-        setInterval(async () => {
+        const pollOnce = async () => {
+            if (this.matchStatus === 'completed' && !this.isCameraLive && !this.streamActive) {
+                return;
+            }
+
+            // Skip polling in background tabs unless this tab is actively publishing camera video
+            if (typeof document !== 'undefined' && document.hidden && !(this.isBroadcaster && this.streamActive)) {
+                scheduleNext(5000);
+                return;
+            }
+
             try {
                 const res = await fetch('{{ route('matches.broadcast.state', $match) }}');
                 const data = await res.json();
@@ -1201,7 +1213,33 @@
             } catch(e) {
                 // Ignore silent network drops
             }
-        }, 1800);
+
+            if (this.matchStatus === 'completed' && !this.isCameraLive && !this.streamActive) {
+                return;
+            }
+            const nextDelay = (this.isCameraLive || this.streamActive) ? 2500 : (this.matchStatus === 'live' ? 3500 : 15000);
+            scheduleNext(nextDelay);
+        };
+
+        const scheduleNext = (delay) => {
+            if (this.pollTimeoutId) {
+                clearTimeout(this.pollTimeoutId);
+            }
+            this.pollTimeoutId = setTimeout(pollOnce, delay);
+        };
+
+        if (typeof document !== 'undefined') {
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && !(this.matchStatus === 'completed' && !this.isCameraLive && !this.streamActive)) {
+                    pollOnce();
+                }
+            });
+        }
+
+        if (!(this.matchStatus === 'completed' && !this.isCameraLive && !this.streamActive)) {
+            const initialDelay = (this.isCameraLive || this.streamActive) ? 2500 : (this.matchStatus === 'live' ? 3500 : 15000);
+            scheduleNext(initialDelay);
+        }
     }
 }" x-init="startPolling(); const syncFs = () => { isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }; document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs); if (!isBroadcaster && isCameraLive) { connectAudienceStream({ agora_app_id: agoraAppId, agora_channel: agoraChannel, agora_token: agoraToken }); } window.addEventListener('beforeunload', () => { if (isBroadcaster && streamActive) { navigator.sendBeacon('{{ route('matches.stream-signal', $match) }}', new Blob([JSON.stringify({ is_camera_live: false, _token: '{{ csrf_token() }}' })], { type: 'application/json' })); } });">
 

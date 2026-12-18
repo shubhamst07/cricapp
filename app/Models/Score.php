@@ -10,6 +10,12 @@ class Score extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saved(fn (Score $score) => CricketMatch::forgetLocalCenterCache((int) $score->match_id));
+        static::deleted(fn (Score $score) => CricketMatch::forgetLocalCenterCache((int) $score->match_id));
+    }
+
     public $timestamps = true;
 
     protected $fillable = [

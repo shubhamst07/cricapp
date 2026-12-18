@@ -127,15 +127,15 @@ class MatchPostController extends Controller
     {
         $isAdmin = $this->checkIsAdmin($request);
 
-        // One-time hourly safety sweep for legacy pending posts instead of an UPDATE on every read
+        // One-time daily safety sweep for legacy pending posts instead of an UPDATE on every read
         try {
-            Cache::remember('match_posts_auto_approved_once', 3600, function () {
+            Cache::remember('match_posts_auto_approved_once', 43200, function () {
                 MatchPost::where('is_approved', false)->update(['is_approved' => true]);
                 return true;
             });
         } catch (\Throwable $e) {}
 
-        $posts = Cache::remember("match_posts_feed_{$matchId}", 30, function () use ($matchId, $cricket) {
+        $posts = Cache::remember("match_posts_feed_{$matchId}", 120, function () use ($matchId, $cricket) {
             $items = MatchPost::where('match_id', $matchId)
                 ->latest()
                 ->take(60)
@@ -466,7 +466,7 @@ class MatchPostController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
-        $hasPinCols = Cache::remember('post_comments_pin_ready_v1', 300, function () {
+        $hasPinCols = Cache::remember('post_comments_pin_ready_v1', 86400, function () {
             return \Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned']);
         });
         $commentCols = ['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'];

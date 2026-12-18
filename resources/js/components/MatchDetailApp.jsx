@@ -333,19 +333,21 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         }
     };
 
-    // Keep the latest 30 deliveries current while the commentary tab is open.
+    // Keep the latest 30 deliveries current while the commentary tab is open for a live match.
     useEffect(() => {
         if (!matchId || activeTab !== 'commentary') return;
         fetchCommentary(true);
 
+        const isMatchLive = match?.status === 'live' ||
+            (match?.status_text && (match.status_text.toLowerCase().includes('need') || match.status_text.toLowerCase().includes('batting') || match.status_text.toLowerCase().includes('trail') || match.status_text.toLowerCase().includes('lead') || match.status_text.toLowerCase().includes('progress')));
+
+        if (!isMatchLive) return;
+
         const pollTimer = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
             fetchCommentary(true, false);
-            const isMatchLive = match?.status === 'live' ||
-                (match?.status_text && (match.status_text.toLowerCase().includes('need') || match.status_text.toLowerCase().includes('batting') || match.status_text.toLowerCase().includes('trail') || match.status_text.toLowerCase().includes('lead') || match.status_text.toLowerCase().includes('progress')));
-            if (isMatchLive) {
-                fetchMatchScore();
-            }
-        }, 12000);
+            fetchMatchScore();
+        }, 15000);
 
         return () => clearInterval(pollTimer);
     }, [matchId, match?.status, match?.status_text, activeTab, hasFullCommentary]);

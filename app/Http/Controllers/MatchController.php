@@ -518,34 +518,76 @@ class MatchController extends Controller
 
     /**
      * Real-time Broadcast State API for dynamic overlay sync.
+     * Parameter stays un-typehinted so cache hits execute ZERO DB queries.
      */
-    public function broadcastState(CricketMatch $match): JsonResponse
+    public function broadcastState(int|string $match): JsonResponse
     {
-        $match->load(['scores', 'players.user']);
-        $isOwner = $this->isMatchOrganizer($match);
-
-        $state = $match->live_state ?: [];
-        $striker = ($state['striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['striker_id']) : null;
-        $nonStriker = ($state['non_striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['non_striker_id']) : null;
-        $bowler = ($state['bowler_id'] ?? null) ? \App\Models\MatchPlayer::find($state['bowler_id']) : null;
-
-        $activeInningNum = $state['batting_team_number'] ?? 1;
-        $score1 = $match->getScoreForTeam($match->team1_name);
-        $score2 = $match->getScoreForTeam($match->team2_name);
-        $currentScore = $activeInningNum == 1 ? $score1 : $score2;
-
-        $now = now()->timestamp;
-        $isCameraLive = !empty($state['is_camera_live']);
-        if ($isCameraLive) {
-            $lastHeartbeat = (int) ($state['camera_live_at'] ?? 0);
-            if ($lastHeartbeat === 0 || ($now - $lastHeartbeat > 25)) {
-                $isCameraLive = false;
-            }
+        $matchId = (int) $match;
+        if ($matchId <= 0) {
+            abort(404);
         }
+
+        $cacheKey = "broadcast_state_v1_{$matchId}";
+        $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
+
+        if (!$cached) {
+            $matchModel = CricketMatch::with(['scores', 'players.user'])->findOrFail($matchId);
+            $state = $matchModel->live_state ?: [];
+            $playersById = $matchModel->players->keyBy('id');
+            $striker = ($state['striker_id'] ?? null) ? $playersById->get((int) $state['striker_id']) : null;
+            $nonStriker = ($state['non_striker_id'] ?? null) ? $playersById->get((int) $state['non_striker_id']) : null;
+            $bowler = ($state['bowler_id'] ?? null) ? $playersById->get((int) $state['bowler_id']) : null;
+
+            $activeInningNum = $state['batting_team_number'] ?? 1;
+            $score1 = $matchModel->getScoreForTeam($matchModel->team1_name);
+            $score2 = $matchModel->getScoreForTeam($matchModel->team2_name);
+            $currentScore = $activeInningNum == 1 ? $score1 : $score2;
+
+            $rawCameraLive = !empty($state['is_camera_live']);
+            $cameraLiveAt = (int) ($state['camera_live_at'] ?? 0);
+            $isLiveNow = $rawCameraLive && $cameraLiveAt > 0 && ((now()->timestamp - $cameraLiveAt) <= 25);
+
+            $cached = [
+                'owner_user_id' => (int) ($matchModel->user_id ?? 0),
+                'raw_camera_live' => $rawCameraLive,
+                'camera_live_at' => $cameraLiveAt,
+                'payload' => [
+                    'status' => 'success',
+                    'match_status' => $matchModel->status,
+                    'match_result' => $matchModel->match_result,
+                    'active_inning' => $activeInningNum,
+                    'team1_name' => $matchModel->team1_name,
+                    'team2_name' => $matchModel->team2_name,
+                    'total_overs' => $matchModel->total_overs,
+                    'score1' => $score1,
+                    'score2' => $score2,
+                    'current_score' => $currentScore,
+                    'striker' => $striker,
+                    'non_striker' => $nonStriker,
+                    'nonStriker' => $nonStriker,
+                    'bowler' => $bowler,
+                    'this_over' => $state['this_over'] ?? [],
+                    'commentary' => array_slice($state['commentary'] ?? [], 0, 30),
+                    'stream_url' => $matchModel->stream_url,
+                    'embed_stream_url' => $matchModel->embed_stream_url,
+                    'is_direct_video' => (bool) $matchModel->is_direct_video,
+                    'videos' => $matchModel->videos,
+                    'webrtc_offers' => $state['webrtc_offers'] ?? [],
+                    'webrtc_answers' => $state['webrtc_answers'] ?? [],
+                ],
+            ];
+
+            $ttl = ($matchModel->status === 'completed' && !$isLiveNow) ? 120 : 20;
+            \Illuminate\Support\Facades\Cache::put($cacheKey, $cached, $ttl);
+        }
+
+        $isOwner = Auth::check() && (int) ($cached['owner_user_id'] ?? 0) === (int) Auth::id();
+        $cameraLiveAt = (int) ($cached['camera_live_at'] ?? 0);
+        $isCameraLive = !empty($cached['raw_camera_live']) && $cameraLiveAt > 0 && ((now()->timestamp - $cameraLiveAt) <= 25);
 
         $agoraAppId = config('services.agora.app_id', env('AGORA_APP_ID', ''));
         $agoraCert = config('services.agora.app_certificate', env('AGORA_APP_CERTIFICATE', ''));
-        $agoraChannel = 'livecricket_match_' . $match->id;
+        $agoraChannel = 'livecricket_match_' . $matchId;
         $agoraToken = null;
         if (!empty($agoraAppId) && !empty($agoraCert)) {
             $agoraTokenService = app(\App\Services\AgoraTokenService::class);
@@ -553,34 +595,13 @@ class MatchController extends Controller
             $agoraToken = $agoraTokenService->buildToken($agoraChannel, 0, $role);
         }
 
-        return response()->json([
-            'status' => 'success',
-            'match_status' => $match->status,
-            'match_result' => $match->match_result,
-            'active_inning' => $activeInningNum,
-            'team1_name' => $match->team1_name,
-            'team2_name' => $match->team2_name,
-            'total_overs' => $match->total_overs,
-            'score1' => $score1,
-            'score2' => $score2,
-            'current_score' => $currentScore,
-            'striker' => $striker,
-            'non_striker' => $nonStriker,
-            'nonStriker' => $nonStriker,
-            'bowler' => $bowler,
-            'this_over' => $state['this_over'] ?? [],
-            'commentary' => array_slice($state['commentary'] ?? [], 0, 30),
-            'stream_url' => $match->stream_url,
-            'embed_stream_url' => $match->embed_stream_url,
-            'is_direct_video' => (bool) $match->is_direct_video,
-            'videos' => $match->videos,
-            'is_camera_live' => $isCameraLive,
-            'agora_app_id' => $agoraAppId,
-            'agora_channel' => $agoraChannel,
-            'agora_token' => $agoraToken,
-            'webrtc_offers' => $state['webrtc_offers'] ?? [],
-            'webrtc_answers' => $state['webrtc_answers'] ?? [],
-        ]);
+        $payload = $cached['payload'];
+        $payload['is_camera_live'] = $isCameraLive;
+        $payload['agora_app_id'] = $agoraAppId;
+        $payload['agora_channel'] = $agoraChannel;
+        $payload['agora_token'] = $agoraToken;
+
+        return response()->json($payload);
     }
 
     /**
@@ -780,6 +801,9 @@ class MatchController extends Controller
                 }
             }
         }
+
+        // Clear local center / broadcast cache cleanly when squads or match details change
+        CricketMatch::forgetLocalCenterCache((int) $match->id);
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -2027,11 +2051,13 @@ class MatchController extends Controller
 
     protected function cricHeroesResponse(CricketMatch $match, string $msg, array $extra = []): JsonResponse
     {
+        CricketMatch::forgetLocalCenterCache((int) $match->id);
         $match->load(['scores', 'players.user']);
         $state = $match->live_state ?: [];
-        $striker = ($state['striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['striker_id']) : null;
-        $nonStriker = ($state['non_striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['non_striker_id']) : null;
-        $bowler = ($state['bowler_id'] ?? null) ? \App\Models\MatchPlayer::find($state['bowler_id']) : null;
+        $playersById = $match->players->keyBy('id');
+        $striker = ($state['striker_id'] ?? null) ? $playersById->get((int) $state['striker_id']) : null;
+        $nonStriker = ($state['non_striker_id'] ?? null) ? $playersById->get((int) $state['non_striker_id']) : null;
+        $bowler = ($state['bowler_id'] ?? null) ? $playersById->get((int) $state['bowler_id']) : null;
 
         $score = $match->scores->where('inning_number', $state['batting_team_number'] ?? 1)->first();
 
@@ -2269,7 +2295,7 @@ class MatchController extends Controller
 
         $freshPosts = function ($matches) use ($focusPostId) {
             try {
-                $hasPinCols = \Illuminate\Support\Facades\Cache::remember('post_comments_pin_ready_v1', 300, function () {
+                $hasPinCols = \Illuminate\Support\Facades\Cache::remember('post_comments_pin_ready_v1', 86400, function () {
                     if (!\Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned'])) {
                         try {
                             \Illuminate\Support\Facades\Artisan::call('migrate', ['--force' => true]);
@@ -2286,7 +2312,7 @@ class MatchController extends Controller
                     $commentCols[] = 'is_pinned';
                 }
 
-                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () use ($commentCols, $hasPinCols) {
+                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 180, function () use ($commentCols, $hasPinCols) {
                     return MatchPost::select([
                             'id',
                             'match_id',

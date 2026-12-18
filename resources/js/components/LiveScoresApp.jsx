@@ -282,14 +282,29 @@ export default function LiveScoresApp({
         }
     };
 
-    // Auto-refresh interval (every 20 seconds if enabled)
+    // Auto-refresh interval: pause when tab is hidden, slow down when no live matches are active
     useEffect(() => {
         if (!autoRefresh) return;
+        const pollMs = liveMatches.length > 0 ? 30000 : 120000;
+        let lastFetchedAt = Date.now();
         const interval = setInterval(() => {
+            if (typeof document !== 'undefined' && document.hidden) return;
+            lastFetchedAt = Date.now();
             fetchLatestData(false);
-        }, 20000);
-        return () => clearInterval(interval);
-    }, [autoRefresh]);
+        }, pollMs);
+
+        const handleVisibility = () => {
+            if (typeof document !== 'undefined' && !document.hidden && (Date.now() - lastFetchedAt > 25000)) {
+                lastFetchedAt = Date.now();
+                fetchLatestData(false);
+            }
+        };
+        document.addEventListener('visibilitychange', handleVisibility);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', handleVisibility);
+        };
+    }, [autoRefresh, liveMatches.length]);
 
     // Select series with instant UI update, URL sync, and API fetch
     const handleSeriesSelect = (seriesName) => {

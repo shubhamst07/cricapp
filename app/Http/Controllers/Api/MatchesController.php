@@ -26,7 +26,8 @@ class MatchesController extends Controller
         $currentUserId = auth()->id();
         $currentUserPhone = auth()->user()->phone ?? null;
 
-        $cacheKey = 'api_matches_summary_' . ($currentUserId ?: 'guest');
+        $ver = CricketMatch::localCenterCacheVersion();
+        $cacheKey = 'api_matches_summary_v2_' . $ver . '_' . ($currentUserId ?: 'guest');
         $staleKey = $cacheKey . '_stale';
         if ($force) {
             $cricket->clearMatchCache();
@@ -44,7 +45,7 @@ class MatchesController extends Controller
             return response()->json($stale);
         }
 
-        $data = \Illuminate\Support\Facades\Cache::remember($cacheKey, 45, function () use ($cricket, $currentUserId, $currentUserPhone, $force, $staleKey) {
+        $data = \Illuminate\Support\Facades\Cache::remember($cacheKey, 90, function () use ($cricket, $currentUserId, $currentUserPhone, $force, $staleKey) {
             // 1. Fetch all local platform matches
             $localMatches = CricketMatch::getAllFormattedForLiveCenter($currentUserId, $currentUserPhone);
 

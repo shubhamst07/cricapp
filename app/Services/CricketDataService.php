@@ -1498,6 +1498,7 @@ class CricketDataService
                         'batting_team' => $batTeam,
                         'summary' => $summary,
                         'deliveries' => $deliveries,
+                        'db_hash' => md5(json_encode($deliveries, JSON_UNESCAPED_UNICODE)),
                         'updated_at' => now()->toIso8601String(),
                     ];
 
@@ -1580,6 +1581,7 @@ class CricketDataService
                         'batting_team' => $batTeamOv1,
                         'summary' => "0 0 0 0 0 1",
                         'deliveries' => $ov1Deliveries,
+                        'db_hash' => md5(json_encode($ov1Deliveries, JSON_UNESCAPED_UNICODE)),
                         'updated_at' => now()->toIso8601String(),
                     ];
 

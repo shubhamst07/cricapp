@@ -519,7 +519,7 @@ class TournamentController extends Controller
     protected function ensureTablesExist(): void
     {
         try {
-            Cache::remember('tournaments_tables_ready_v2', 3600, function () {
+            Cache::remember('tournaments_tables_ready_v2', 86400, function () {
                 if (
                     !Schema::hasTable('tournaments') ||
                     !Schema::hasTable('tournament_fixtures') ||

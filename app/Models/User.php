@@ -3,6 +3,7 @@
 namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
+use App\Auth\CachedEloquentUserProvider;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -15,6 +16,12 @@ class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        static::saved(fn (User $user) => CachedEloquentUserProvider::forget($user->getAuthIdentifier()));
+        static::deleted(fn (User $user) => CachedEloquentUserProvider::forget($user->getAuthIdentifier()));
+    }
 
     /**
      * The attributes that are mass assignable.

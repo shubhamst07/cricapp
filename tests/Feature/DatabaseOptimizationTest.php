@@ -540,4 +540,159 @@ class DatabaseOptimizationTest extends TestCase
         // Completely unrelated non-existent slug still returns 404
         $this->get('/articles/totally-unknown-random-topic-xyz-999999')->assertStatus(404);
     }
+
+    public function test_health_endpoints_execute_zero_database_queries(): void
+    {
+        DB::enableQueryLog();
+        $this->get('/up')->assertStatus(200);
+        $this->get('/ping')->assertStatus(200)->assertSee('pong');
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertCount(0, $queries);
+    }
+
+    public function test_broadcast_state_caches_queries_and_invalidates_on_ball(): void
+    {
+        $organizer = User::factory()->create();
+        $match = CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'Shimla Strikers',
+            'team2_name' => 'Kullu Kings',
+            'match_date' => now()->toDateString(),
+            'venue' => 'Shimla Ground',
+            'total_overs' => 10,
+            'status' => 'live',
+        ]);
+
+        Score::create([
+            'match_id' => $match->id,
+            'inning_number' => 1,
+            'batting_team' => 'Shimla Strikers',
+            'runs' => 0,
+            'wickets' => 0,
+            'overs' => '0.0',
+            'status' => 'live',
+        ]);
+
+        $striker = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 1,
+            'team_name' => 'Shimla Strikers',
+            'player_name' => 'Aarav',
+        ]);
+        $nonStriker = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 1,
+            'team_name' => 'Shimla Strikers',
+            'player_name' => 'Rohan',
+        ]);
+        $bowler = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 2,
+            'team_name' => 'Kullu Kings',
+            'player_name' => 'Vikram',
+        ]);
+
+        $match->update([
+            'live_state' => [
+                'inning' => 1,
+                'batting_team_number' => 1,
+                'bowling_team_number' => 2,
+                'striker_id' => $striker->id,
+                'non_striker_id' => $nonStriker->id,
+                'bowler_id' => $bowler->id,
+                'this_over' => [],
+                'history' => [],
+            ],
+        ]);
+
+        // Warm broadcast state cache
+        $this->getJson(route('matches.broadcast.state', $match))
+            ->assertStatus(200)
+            ->assertJsonPath('current_score.runs', 0);
+
+        // Second request hits cache with ZERO DB queries
+        DB::enableQueryLog();
+        $this->getJson(route('matches.broadcast.state', $match))
+            ->assertStatus(200)
+            ->assertJsonPath('striker.player_name', 'Aarav');
+        $cachedQueries = DB::getQueryLog();
+        DB::disableQueryLog();
+        $this->assertCount(0, $cachedQueries);
+
+        // Recording a ball immediately invalidates broadcast state cache
+        $this->actingAs($organizer)
+            ->postJson(route('matches.ball-by-ball', $match), [
+                'action' => 'run',
+                'runs' => 4,
+            ])
+            ->assertStatus(200);
+
+        $this->getJson(route('matches.broadcast.state', $match))
+            ->assertStatus(200)
+            ->assertJsonPath('current_score.runs', 4);
+    }
+
+    public function test_sync_live_command_skips_local_db_query_when_no_live_local_matches(): void
+    {
+        $organizer = User::factory()->create();
+        CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'Team A',
+            'team2_name' => 'Team B',
+            'match_date' => now()->toDateString(),
+            'venue' => 'Park',
+            'status' => 'completed',
+        ]);
+
+        // Warm cached false state
+        $this->assertFalse(CricketMatch::hasAnyLiveLocalMatch());
+
+        $mockCricket = $this->createMock(\App\Services\CricketDataService::class);
+        $mockCricket->method('getCurrentMatches')->willReturn([]);
+
+        DB::enableQueryLog();
+        $synced = (new \App\Console\Commands\SyncLiveCommentaryCommand())->syncActiveMatches($mockCricket);
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertSame(0, $synced);
+        $this->assertCount(0, $queries);
+
+        // Creating a live match invalidates cached live check immediately
+        CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'Team C',
+            'team2_name' => 'Team D',
+            'match_date' => now()->toDateString(),
+            'venue' => 'Stadium',
+            'status' => 'live',
+        ]);
+
+        $this->assertTrue(CricketMatch::hasAnyLiveLocalMatch());
+    }
+
+    public function test_cached_user_provider_caches_lookup_and_evicts_on_save(): void
+    {
+        $user = User::factory()->create(['name' => 'Original Name']);
+        $provider = \Illuminate\Support\Facades\Auth::getProvider();
+
+        $first = $provider->retrieveById($user->id);
+        $this->assertSame('Original Name', $first?->name);
+
+        DB::enableQueryLog();
+        $second = $provider->retrieveById($user->id);
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertSame('Original Name', $second?->name);
+        $this->assertCount(0, $queries);
+
+        $user->name = 'Updated Player Name';
+        $user->save();
+
+        $afterUpdate = $provider->retrieveById($user->id);
+        $this->assertSame('Updated Player Name', $afterUpdate?->name);
+    }
 }

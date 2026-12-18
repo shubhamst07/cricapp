@@ -16,8 +16,50 @@ class CricketMatch extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget('local_match_ids_set'));
-        static::deleted(fn () => Cache::forget('local_match_ids_set'));
+        static::saved(fn (CricketMatch $match) => static::forgetLocalCenterCache((int) $match->id));
+        static::deleted(fn (CricketMatch $match) => static::forgetLocalCenterCache((int) $match->id));
+    }
+
+    /**
+     * Integer cache generation bumped whenever a local match, score, or player changes.
+     */
+    public static function localCenterCacheVersion(): int
+    {
+        try {
+            return (int) Cache::get('local_matches_ver', 1);
+        } catch (\Throwable $e) {
+            return 1;
+        }
+    }
+
+    /**
+     * Invalidate cached local match listings and optional per-match broadcast snapshot.
+     */
+    public static function forgetLocalCenterCache(?int $matchId = null): void
+    {
+        try {
+            Cache::forget('local_match_ids_set');
+            Cache::forget('local_has_live_matches');
+            Cache::forget('local_platform_matches_guest');
+            Cache::forever('local_matches_ver', static::localCenterCacheVersion() + 1);
+            if ($matchId && $matchId > 0) {
+                Cache::forget("broadcast_state_v1_{$matchId}");
+            }
+        } catch (\Throwable $e) {
+            // ignore cache unavailability
+        }
+    }
+
+    /**
+     * Cached check for any active live local match so idle sync ticks avoid waking Postgres.
+     */
+    public static function hasAnyLiveLocalMatch(): bool
+    {
+        try {
+            return (bool) Cache::remember('local_has_live_matches', 600, fn () => static::where('status', 'live')->exists());
+        } catch (\Throwable $e) {
+            return false;
+        }
     }
 
     /**
@@ -26,7 +68,7 @@ class CricketMatch extends Model
     public static function localMatchIds(): array
     {
         try {
-            return Cache::remember('local_match_ids_set', 120, fn () => static::pluck('id')->all());
+            return Cache::remember('local_match_ids_set', 900, fn () => static::pluck('id')->all());
         } catch (\Throwable $e) {
             return [];
         }
@@ -564,8 +606,9 @@ class CricketMatch extends Model
      */
     public static function getAllFormattedForLiveCenter(?int $currentUserId = null, ?string $currentUserPhone = null): array
     {
-        $cacheKey = 'local_platform_matches_v2_' . ($currentUserId ?: 'guest');
-        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($currentUserId, $currentUserPhone) {
+        $ver = static::localCenterCacheVersion();
+        $cacheKey = 'local_platform_matches_v3_' . $ver . '_' . ($currentUserId ?: 'guest');
+        return \Illuminate\Support\Facades\Cache::remember($cacheKey, 900, function () use ($currentUserId, $currentUserPhone) {
             try {
                 $matches = static::select([
                         'id',

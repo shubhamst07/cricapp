@@ -5,6 +5,7 @@ namespace App\Console\Commands;
 use App\Models\CricketMatch;
 use App\Services\CricketDataService;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class SyncLiveCommentaryCommand extends Command
@@ -127,33 +128,51 @@ class SyncLiveCommentaryCommand extends Command
                 );
 
                 if ($isLive) {
-                    $liveMatchIds[$matchId] = $match['name'] ?? "Match #{$matchId}";
+                    $scoreParts = collect($match['score'] ?? [])->map(fn ($s) => ($s['r'] ?? '') . '/' . ($s['w'] ?? '') . '@' . ($s['o'] ?? ''))->implode('|');
+                    $sig = md5(($match['status'] ?? '') . '|' . ($match['status_text'] ?? '') . '|' . $scoreParts);
+                    $liveMatchIds[$matchId] = [
+                        'title' => $match['name'] ?? "Match #{$matchId}",
+                        'sig' => $sig,
+                    ];
                 }
             }
         } catch (\Throwable $e) {
             Log::warning("CricketLiveSync: Failed to fetch current matches: " . $e->getMessage());
         }
 
-        // 2. Fetch local matches from database that are in 'live' status
+        // 2. Fetch local matches ONLY when cached flag shows at least one local live match exists
         try {
-            $localMatches = CricketMatch::where('status', 'live')->get();
-            foreach ($localMatches as $lm) {
-                $liveMatchIds["local_{$lm->id}"] = "{$lm->team1_name} vs {$lm->team2_name}";
+            if (CricketMatch::hasAnyLiveLocalMatch()) {
+                $localMatches = CricketMatch::where('status', 'live')->get();
+                foreach ($localMatches as $lm) {
+                    $liveMatchIds["local_{$lm->id}"] = [
+                        'title' => "{$lm->team1_name} vs {$lm->team2_name}",
+                        'sig' => 'local',
+                    ];
+                }
             }
         } catch (\Throwable $e) {
             // DB offline fallback
         }
 
-        // 3. Process each live match: update scorecard and accumulate overs/commentary
-        foreach ($liveMatchIds as $matchId => $title) {
+        // 3. Process each live match: skip unchanged external matches synced within 120s to save DB compute
+        foreach ($liveMatchIds as $matchId => $meta) {
+            $title = $meta['title'];
+            $sig = $meta['sig'];
             try {
                 // If it's an external international match
                 if (!str_starts_with($matchId, 'local_')) {
+                    $sigKey = "sync_live_sig_{$matchId}";
+                    if (Cache::get($sigKey) === $sig) {
+                        continue;
+                    }
+
                     // Update scorecard cache & DB
                     $cricket->getMatchScorecard($matchId);
 
                     // Fetch commentary (this triggers accumulateAndReturnAllOvers and backfillMissingOversFromHighlights)
                     $comm = $cricket->getMatchCommentary($matchId);
+                    Cache::put($sigKey, $sig, 120);
 
                     $deliveriesCount = is_array($comm['data'] ?? null) ? count($comm['data']) : 0;
                     $this->info(" -> Synced [{$matchId}] {$title} | Deliveries recorded: {$deliveriesCount}");

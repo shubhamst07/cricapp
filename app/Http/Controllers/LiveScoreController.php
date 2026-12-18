@@ -24,7 +24,8 @@ class LiveScoreController extends Controller
             $currentUserId = auth()->id();
             $currentUserPhone = auth()->user()->phone ?? null;
 
-            $indexCacheKey = 'live_index_matches_' . ($currentUserId ?: 'guest');
+            $ver = CricketMatch::localCenterCacheVersion();
+            $indexCacheKey = 'live_index_matches_v2_' . $ver . '_' . ($currentUserId ?: 'guest');
             $staleCacheKey = $indexCacheKey . '_stale';
             if ($forceRefresh) {
                 \Illuminate\Support\Facades\Cache::forget($indexCacheKey);
@@ -40,7 +41,7 @@ class LiveScoreController extends Controller
                     $bundle = $staleBundle;
                 } else {
                     $bundle = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, $forceRefresh);
-                    \Illuminate\Support\Facades\Cache::put($indexCacheKey, $bundle, 60);
+                    \Illuminate\Support\Facades\Cache::put($indexCacheKey, $bundle, 90);
                     \Illuminate\Support\Facades\Cache::put($staleCacheKey, $bundle, 900);
                 }
             }

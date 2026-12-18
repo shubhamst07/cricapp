@@ -10,6 +10,12 @@ class MatchPlayer extends Model
 {
     use HasFactory;
 
+    protected static function booted(): void
+    {
+        static::saved(fn (MatchPlayer $player) => CricketMatch::forgetLocalCenterCache((int) $player->match_id));
+        static::deleted(fn (MatchPlayer $player) => CricketMatch::forgetLocalCenterCache((int) $player->match_id));
+    }
+
     protected $fillable = [
         'match_id',
         'user_id',
