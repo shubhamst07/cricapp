@@ -39,8 +39,121 @@
             localStorage.setItem('cricket_saved_posts', JSON.stringify(this.savedPostIds));
             this.showToast('Removed from saved bookmarks');
         },
-        isVideoUrl(url) {
-            return !!url && /\.(mp4|mov|webm|ogg)(\?.*)?$/i.test(url);
+        isVideoUrl(url, postType = '') {
+            if (postType === 'video') return true;
+            return !!url && (/\.(mp4|mov|webm|ogg|m4v)(\?.*)?$/i.test(url) || /\/reels\//i.test(url));
+        },
+        newProfileComment: '',
+        submittingProfileComment: false,
+        likedProfilePosts: JSON.parse(localStorage.getItem('cricket_liked_posts') || '[]'),
+        likedProfileComments: JSON.parse(localStorage.getItem('cricket_liked_comments') || '[]'),
+        formatPostContent(text) {
+            if (!text) return '';
+            const escaped = String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+            return escaped.replace(/(https?:\/\/[^\s<]+)/gi, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-400 hover:underline font-semibold break-all">$1</a>');
+        },
+        commentProfileUrl(c) {
+            if (!c) return null;
+            if (c.user_id) return '/profile/' + c.user_id;
+            if (c.user_name && c.user_name !== 'Cricket Fan') return '/profile/' + encodeURIComponent(c.user_name);
+            return null;
+        },
+        async toggleSelectedPostLike() {
+            if (!this.selectedPost) return;
+            const id = this.selectedPost.id;
+            if (this.likedProfilePosts.includes(id)) return;
+            this.likedProfilePosts.push(id);
+            localStorage.setItem('cricket_liked_posts', JSON.stringify(this.likedProfilePosts));
+            try {
+                const res = await fetch('/feed/posts/' + id + '/like', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                    },
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const json = await res.json();
+                    this.selectedPost.likes_count = json.likes_count;
+                }
+            } catch (e) {}
+            this.showToast('Liked post! ❤️');
+        },
+        async submitProfileComment() {
+            if (!this.selectedPost || this.submittingProfileComment) return;
+            const text = (this.newProfileComment || '').trim();
+            if (!text) return;
+            this.submittingProfileComment = true;
+            try {
+                const author = localStorage.getItem('cricket_fan_name') || @json(auth()->user()->name ?? 'Cricket Fan');
+                const res = await fetch('/feed/posts/' + this.selectedPost.id + '/comments', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                    },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ comment: text, user_name: author })
+                });
+                const json = await res.json().catch(() => ({}));
+                if (res.ok && json.data) {
+                    if (!Array.isArray(this.selectedPost.comments)) {
+                        this.selectedPost.comments = [];
+                    }
+                    this.selectedPost.comments.unshift({
+                        id: json.data.id,
+                        user_id: json.data.user_id || null,
+                        user_name: json.data.user_name || author,
+                        comment: json.data.comment || text,
+                        likes_count: 0,
+                        is_pinned: false,
+                        created_at: 'Just now'
+                    });
+                    this.selectedPost.comments_count = json.comments_count ?? this.selectedPost.comments.length;
+                    this.newProfileComment = '';
+                    this.showToast('Comment posted! 💬');
+                } else {
+                    this.showToast(json.message || 'Could not post comment');
+                }
+            } catch (e) {
+                this.showToast('Network error posting comment');
+            } finally {
+                this.submittingProfileComment = false;
+            }
+        },
+        async likeProfileComment(comment) {
+            if (!comment || this.likedProfileComments.includes(comment.id)) return;
+            this.likedProfileComments.push(comment.id);
+            localStorage.setItem('cricket_liked_comments', JSON.stringify(this.likedProfileComments));
+            try {
+                const res = await fetch('/feed/comments/' + comment.id + '/like', {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content
+                    },
+                    credentials: 'same-origin'
+                });
+                if (res.ok) {
+                    const json = await res.json();
+                    comment.likes_count = json.likes_count;
+                }
+            } catch (e) {}
+        },
+        replyProfileComment(comment) {
+            const name = (comment && comment.user_name) ? comment.user_name : 'Cricket Fan';
+            this.newProfileComment = '@' + name + ' ';
+            this.$nextTick(() => {
+                if (this.$refs.profileCommentInput) {
+                    this.$refs.profileCommentInput.focus();
+                }
+            });
         },
         showToast(msg) {
             this.toastMsg = msg;
@@ -531,20 +644,38 @@
                 @else
                     <div class="grid grid-cols-3 gap-1 sm:gap-4">
                         @foreach($posts as $post)
+                            @php
+                                $isVideoMedia = ($post->post_type ?? '') === 'video'
+                                    || preg_match('/\.(mp4|mov|webm|ogg|m4v)(\?|$)/i', (string) $post->media_url)
+                                    || str_contains((string) $post->media_url, '/reels/');
+                                $postPayload = [
+                                    'id' => $post->id,
+                                    'content' => $post->content,
+                                    'media_url' => $post->media_url,
+                                    'insta_url' => $post->insta_url,
+                                    'post_type' => $post->post_type,
+                                    'likes_count' => (int) $post->likes_count,
+                                    'comments_count' => (int) ($post->comments_count ?? $post->comments->count()),
+                                    'created_at' => $post->created_at->diffForHumans(),
+                                    'user_name' => $post->user_name,
+                                    'team_tag' => $post->team_tag,
+                                    'comments' => $post->comments->map(fn ($c) => [
+                                        'id' => $c->id,
+                                        'user_id' => $c->user_id,
+                                        'user_name' => $c->user_name,
+                                        'comment' => $c->comment,
+                                        'likes_count' => (int) ($c->likes_count ?? 0),
+                                        'is_pinned' => (bool) ($c->is_pinned ?? false),
+                                        'created_at' => $c->created_at ? $c->created_at->diffForHumans() : 'Just now',
+                                    ])->values()->all(),
+                                ];
+                            @endphp
                             <div class="post-grid-item relative aspect-square bg-slate-900 overflow-hidden cursor-pointer rounded-sm sm:rounded-xl group"
-                                 @click="selectedPost = {{ json_encode([
-                                     'id' => $post->id,
-                                     'content' => $post->content,
-                                     'media_url' => $post->media_url,
-                                     'insta_url' => $post->insta_url,
-                                     'likes_count' => $post->likes_count,
-                                     'comments_count' => $post->comments->count(),
-                                     'created_at' => $post->created_at->diffForHumans(),
-                                     'user_name' => $post->user_name,
-                                     'team_tag' => $post->team_tag,
-                                 ]) }}">
+                                 @click="selectedPost = {{ json_encode($postPayload) }}; newProfileComment = '';">
 
-                                @if($post->media_url)
+                                @if($post->media_url && $isVideoMedia)
+                                    <video src="{{ $post->media_url }}#t=0.5" muted playsinline preload="metadata" class="w-full h-full object-cover transition duration-300 group-hover:scale-105 bg-black"></video>
+                                @elseif($post->media_url)
                                     <img src="{{ $post->media_url }}" alt="Cricket Post" class="w-full h-full object-cover transition duration-300 group-hover:scale-105">
                                 @else
                                     <div class="w-full h-full p-3 sm:p-4 bg-gradient-to-br from-slate-900 to-indigo-950/60 flex flex-col justify-between text-left">
@@ -556,11 +687,14 @@
                                     </div>
                                 @endif
 
-                                @if($post->insta_url)
-                                    <div class="absolute top-2 right-2 text-white drop-shadow-md">
-                                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
+                                @if($post->insta_url || $isVideoMedia)
+                                    <div class="absolute top-2 right-2 text-white drop-shadow-md flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-black/60 backdrop-blur-sm">
+                                        <svg class="w-3.5 h-3.5 fill-current" viewBox="0 0 24 24">
                                             <path d="M10 8.64L15.27 12 10 15.36V8.64M8 5v14l11-7L8 5z"/>
                                         </svg>
+                                        @if($isVideoMedia)
+                                            <span class="text-[9px] font-black uppercase tracking-wider">Reel</span>
+                                        @endif
                                     </div>
                                 @endif
 
@@ -575,7 +709,7 @@
                                         <svg class="w-5 h-5 fill-current text-white" viewBox="0 0 24 24">
                                             <path d="M21.99 4c0-1.1-.89-2-1.99-2H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14l4 4-.01-18z"/>
                                         </svg>
-                                        <span>{{ $post->comments->count() }}</span>
+                                        <span>{{ $post->comments_count ?? $post->comments->count() }}</span>
                                     </div>
                                 </div>
                             </div>
@@ -752,10 +886,10 @@
                         <div class="post-grid-item relative aspect-square bg-slate-900 border border-white/5 rounded-sm sm:rounded-xl overflow-hidden cursor-pointer group"
                              @click="selectedPost = post">
 
-                            <template x-if="post.media_url && isVideoUrl(post.media_url)">
-                                <video :src="post.media_url" muted playsinline preload="metadata" class="w-full h-full object-cover"></video>
+                            <template x-if="post.media_url && isVideoUrl(post.media_url, post.post_type)">
+                                <video :src="post.media_url + '#t=0.5'" muted playsinline preload="metadata" class="w-full h-full object-cover bg-black"></video>
                             </template>
-                            <template x-if="post.media_url && !isVideoUrl(post.media_url)">
+                            <template x-if="post.media_url && !isVideoUrl(post.media_url, post.post_type)">
                                 <img :src="post.media_url" alt="Saved Cricket Post" class="w-full h-full object-cover transition duration-300 group-hover:scale-105">
                             </template>
                             <template x-if="!post.media_url">
@@ -766,7 +900,7 @@
                                 </div>
                             </template>
 
-                            <template x-if="post.insta_url || isVideoUrl(post.media_url)">
+                            <template x-if="post.insta_url || isVideoUrl(post.media_url, post.post_type)">
                                 <div class="absolute top-2 left-2 text-white drop-shadow-md">
                                     <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24">
                                         <path d="M10 8.64L15.27 12 10 15.36V8.64M8 5v14l11-7L8 5z"/>
@@ -839,30 +973,85 @@
                 <div class="overflow-y-auto flex-1">
                     <template x-if="selectedPost && selectedPost.media_url">
                         <div class="bg-black flex items-center justify-center max-h-96 overflow-hidden">
-                            <template x-if="isVideoUrl(selectedPost.media_url)">
+                            <template x-if="isVideoUrl(selectedPost.media_url, selectedPost.post_type)">
                                 <video :src="selectedPost.media_url" controls playsinline class="max-h-96 w-full object-contain"></video>
                             </template>
-                            <template x-if="!isVideoUrl(selectedPost.media_url)">
+                            <template x-if="!isVideoUrl(selectedPost.media_url, selectedPost.post_type)">
                                 <img :src="selectedPost.media_url" class="max-h-96 w-full object-contain">
                             </template>
                         </div>
                     </template>
 
-                    <div class="p-5">
-                        <p class="text-slate-200 text-sm whitespace-pre-line leading-relaxed" x-text="selectedPost ? selectedPost.content : ''"></p>
+                    <div class="p-5 space-y-4">
+                        <div class="text-slate-200 text-sm whitespace-pre-line leading-relaxed" x-html="formatPostContent(selectedPost ? selectedPost.content : '')"></div>
 
-                        <div class="flex items-center justify-between mt-5 pt-4 border-t border-white/10 text-xs text-slate-400 font-semibold">
+                        <div class="flex items-center justify-between pt-3 border-t border-white/10 text-xs text-slate-400 font-semibold">
                             <div class="flex items-center gap-4">
-                                <span class="flex items-center gap-1 text-rose-400">
-                                    ❤️ <span x-text="selectedPost ? selectedPost.likes_count : 0"></span> likes
-                                </span>
-                                <span class="flex items-center gap-1 text-sky-400">
-                                    💬 <span x-text="selectedPost ? selectedPost.comments_count : 0"></span> comments
+                                <button type="button" @click="toggleSelectedPostLike()" class="flex items-center gap-1.5 text-rose-400 hover:text-rose-300 transition cursor-pointer">
+                                    <span>❤️</span>
+                                    <span x-text="selectedPost ? selectedPost.likes_count : 0"></span>
+                                    <span>likes</span>
+                                </button>
+                                <span class="flex items-center gap-1.5 text-sky-400">
+                                    <span>💬</span>
+                                    <span x-text="selectedPost ? selectedPost.comments_count : 0"></span>
+                                    <span>comments</span>
                                 </span>
                             </div>
-                            <a :href="'/dashboard'" class="text-blue-400 hover:underline">
-                                View in Feed
+                            <a :href="selectedPost ? ('/feed?post=' + selectedPost.id + '#post-' + selectedPost.id) : '/feed'" class="text-blue-400 hover:text-blue-300 hover:underline font-bold">
+                                View in Feed ➔
                             </a>
+                        </div>
+
+                        <!-- Interactive Comments Thread Inside Profile Post Modal -->
+                        <div class="pt-3 border-t border-white/10 space-y-3">
+                            <form @submit.prevent="submitProfileComment()" class="flex items-center gap-2">
+                                <input type="text"
+                                       x-ref="profileCommentInput"
+                                       x-model="newProfileComment"
+                                       placeholder="Write a comment or reply..."
+                                       class="flex-1 bg-slate-950 border border-white/15 focus:border-sky-500 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none">
+                                <button type="submit"
+                                        :disabled="submittingProfileComment || !newProfileComment.trim()"
+                                        class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 disabled:opacity-40 text-white font-black text-xs transition shrink-0">
+                                    <span x-text="submittingProfileComment ? 'Posting...' : 'Post'"></span>
+                                </button>
+                            </form>
+
+                            <div class="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+                                <template x-if="!selectedPost || !selectedPost.comments || selectedPost.comments.length === 0">
+                                    <p class="text-xs text-slate-500 italic py-2 text-center">No comments yet. Be the first to comment!</p>
+                                </template>
+
+                                <template x-for="comment in (selectedPost && selectedPost.comments ? selectedPost.comments : [])" :key="comment.id">
+                                    <div class="p-3 rounded-xl bg-white/5 border border-white/10 space-y-1 text-xs">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="flex items-center gap-2 min-w-0">
+                                                <template x-if="commentProfileUrl(comment)">
+                                                    <a :href="commentProfileUrl(comment)" class="font-extrabold text-white hover:text-sky-400 truncate" x-text="comment.user_name"></a>
+                                                </template>
+                                                <template x-if="!commentProfileUrl(comment)">
+                                                    <span class="font-extrabold text-white truncate" x-text="comment.user_name"></span>
+                                                </template>
+                                                <template x-if="comment.is_pinned">
+                                                    <span class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-black uppercase">📌 Pinned</span>
+                                                </template>
+                                            </div>
+                                            <span class="text-[10px] text-slate-400 shrink-0" x-text="comment.created_at"></span>
+                                        </div>
+                                        <p class="text-slate-200 leading-snug break-words" x-text="comment.comment"></p>
+                                        <div class="flex items-center gap-3 pt-1 text-[11px] font-bold text-slate-400">
+                                            <button type="button" @click="likeProfileComment(comment)" class="hover:text-rose-400 transition flex items-center gap-1">
+                                                <span>👍</span>
+                                                <span x-text="comment.likes_count || 0"></span>
+                                            </button>
+                                            <button type="button" @click="replyProfileComment(comment)" class="hover:text-sky-400 transition">
+                                                ↩ Reply
+                                            </button>
+                                        </div>
+                                    </div>
+                                </template>
+                            </div>
                         </div>
                     </div>
                 </div>

@@ -2229,13 +2229,14 @@ class MatchController extends Controller
         $cacheKey = 'dashboard_view_data_' . ($userId ?: 'guest');
         $staleKey = $cacheKey . '_stale';
         $force = $request->get('refresh') === 'true';
+        $focusPostId = (int) $request->query('post', 0);
 
         if ($force) {
             \Illuminate\Support\Facades\Cache::forget($cacheKey);
             \Illuminate\Support\Facades\Cache::forget($staleKey);
         }
 
-        $freshPosts = function ($matches) {
+        $freshPosts = function ($matches) use ($focusPostId) {
             try {
                 $hasPinCols = \Illuminate\Support\Facades\Cache::remember('post_comments_pin_ready_v1', 300, function () {
                     if (!\Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned'])) {
@@ -2248,13 +2249,13 @@ class MatchController extends Controller
                     return \Illuminate\Support\Facades\Schema::hasColumns('post_comments', ['likes_count', 'is_pinned']);
                 });
 
-                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () use ($hasPinCols) {
-                    $commentCols = ['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'];
-                    if ($hasPinCols) {
-                        $commentCols[] = 'likes_count';
-                        $commentCols[] = 'is_pinned';
-                    }
+                $commentCols = ['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'];
+                if ($hasPinCols) {
+                    $commentCols[] = 'likes_count';
+                    $commentCols[] = 'is_pinned';
+                }
 
+                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () use ($commentCols, $hasPinCols) {
                     return MatchPost::select([
                             'id',
                             'match_id',
@@ -2287,7 +2288,7 @@ class MatchController extends Controller
                         ->get();
                 });
 
-                return $cachedPosts->map(function ($post) use ($matches) {
+                $postsCollection = $cachedPosts->map(function ($post) use ($matches) {
                     $item = clone $post;
                     $matched = $matches->firstWhere('id', (string) $item->match_id);
                     $item->match_name = $matched ? $matched['title'] : ($item->team_tag ? $item->team_tag . ' Match' : 'Live Cricket Match');
@@ -2295,6 +2296,27 @@ class MatchController extends Controller
                     $item->match_status = $matched ? $matched['status'] : 'Live';
                     return $item;
                 });
+
+                if ($focusPostId > 0 && !$postsCollection->contains('id', $focusPostId)) {
+                    $focused = MatchPost::withCount('comments')
+                        ->with(['comments' => function ($q) use ($commentCols, $hasPinCols) {
+                            $q->select($commentCols);
+                            if ($hasPinCols) {
+                                $q->orderByDesc('is_pinned');
+                            }
+                            $q->latest()->take(25);
+                        }])
+                        ->find($focusPostId);
+                    if ($focused) {
+                        $matched = $matches->firstWhere('id', (string) $focused->match_id);
+                        $focused->match_name = $matched ? $matched['title'] : ($focused->team_tag ? $focused->team_tag . ' Match' : 'Live Cricket Match');
+                        $focused->series_name = $matched ? $matched['series'] : 'Cricket Series';
+                        $focused->match_status = $matched ? $matched['status'] : 'Live';
+                        $postsCollection = $postsCollection->prepend($focused);
+                    }
+                }
+
+                return $postsCollection;
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::error('Feed $freshPosts error: ' . $e->getMessage());
                 try {
@@ -2314,12 +2336,14 @@ class MatchController extends Controller
         $cached = \Illuminate\Support\Facades\Cache::get($cacheKey);
         if ($cached && !$force) {
             $cached['allPosts'] = $freshPosts($cached['cricbuzzMatches'] ?? collect([]));
+            $cached['focusPostId'] = $focusPostId;
             return view('dashboard', $cached);
         }
 
         $stale = \Illuminate\Support\Facades\Cache::get($staleKey);
         if ($stale && !$force) {
             $stale['allPosts'] = $freshPosts($stale['cricbuzzMatches'] ?? collect([]));
+            $stale['focusPostId'] = $focusPostId;
             return view('dashboard', $stale);
         }
 
@@ -2407,6 +2431,7 @@ class MatchController extends Controller
             'liveMatches' => $liveMatches,
             'cricbuzzMatches' => $cricbuzzMatches,
             'allPosts' => $allPosts,
+            'focusPostId' => $focusPostId,
         ];
 
         try {

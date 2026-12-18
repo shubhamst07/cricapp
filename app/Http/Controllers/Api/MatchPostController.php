@@ -85,6 +85,9 @@ class MatchPostController extends Controller
             ])
             ->whereIn('id', $ids)
             ->withCount('comments')
+            ->with(['comments' => function ($q) {
+                $q->orderByDesc('is_pinned')->latest()->take(50);
+            }])
             ->latest()
             ->get()
             ->map(function ($post) {
@@ -99,6 +102,15 @@ class MatchPostController extends Controller
                     'created_at' => $post->created_at ? $post->created_at->diffForHumans() : '',
                     'user_name' => $post->user_name,
                     'team_tag' => $post->team_tag,
+                    'comments' => $post->comments->map(fn ($c) => [
+                        'id' => $c->id,
+                        'user_id' => $c->user_id,
+                        'user_name' => $c->user_name,
+                        'comment' => $c->comment,
+                        'likes_count' => (int) ($c->likes_count ?? 0),
+                        'is_pinned' => (bool) ($c->is_pinned ?? false),
+                        'created_at' => $c->created_at ? $c->created_at->diffForHumans() : 'Just now',
+                    ])->values()->all(),
                 ];
             });
 

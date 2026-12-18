@@ -431,4 +431,58 @@ class DatabaseOptimizationTest extends TestCase
         $ownerPreviewPublic->assertDontSee('⚡ Update Score');
         $ownerPreviewPublic->assertDontSee('✎ CHANGE');
     }
+
+    public function test_profile_video_post_renders_video_comments_and_view_in_feed_focuses_post(): void
+    {
+        $user = User::factory()->create(['name' => 'Tushar Thakur']);
+        $reelPost = MatchPost::create([
+            'match_id' => '147942',
+            'user_id' => $user->id,
+            'user_name' => $user->name,
+            'avatar_color' => 'indigo',
+            'content' => 'Bailapudi Yeswanth Reel https://www.cricapp.in/articles/test-article',
+            'post_type' => 'video',
+            'media_url' => 'https://ik.imagekit.io/demo/reel.mp4',
+            'likes_count' => 1,
+        ]);
+
+        PostComment::create([
+            'match_post_id' => $reelPost->id,
+            'user_id' => $user->id,
+            'user_name' => 'Tushar Fan',
+            'avatar_color' => 'emerald',
+            'comment' => 'Amazing leg spinner breakdown!',
+        ]);
+
+        // Create 26 newer posts so $reelPost drops outside the latest 25 window
+        for ($i = 0; $i < 26; $i++) {
+            MatchPost::create([
+                'match_id' => '147942',
+                'user_name' => 'Cricbuzz Editorial',
+                'avatar_color' => 'emerald',
+                'content' => 'Newer feed item #' . $i,
+                'post_type' => 'news',
+            ]);
+        }
+
+        Cache::forget('feed_latest_posts_v1');
+
+        $profileRes = $this->actingAs($user)->get(route('profile.user', $user->id));
+        $profileRes->assertStatus(200);
+        $profileRes->assertSee('https://ik.imagekit.io/demo/reel.mp4#t=0.5', false);
+        $profileRes->assertDontSee('<img src="https://ik.imagekit.io/demo/reel.mp4"', false);
+        $profileRes->assertSee('Amazing leg spinner breakdown!');
+        $profileRes->assertSee('submitProfileComment()');
+        $profileRes->assertSee('/feed?post=');
+
+        $byIdsRes = $this->getJson('/api/posts/by-ids?ids=' . $reelPost->id);
+        $byIdsRes->assertStatus(200)
+            ->assertJsonPath('data.0.comments.0.comment', 'Amazing leg spinner breakdown!');
+
+        // View in Feed with ?post= guarantees older target post is shown & anchored
+        $feedRes = $this->actingAs($user)->get('/feed?post=' . $reelPost->id);
+        $feedRes->assertStatus(200);
+        $feedRes->assertSee('id="post-' . $reelPost->id . '"', false);
+        $feedRes->assertSee('Bailapudi Yeswanth Reel');
+    }
 }

@@ -48,8 +48,9 @@ class ProfileController extends Controller
                             ->whereRaw('LOWER(user_name) = ?', [strtolower($user->name)]);
                     });
             })
+            ->withCount('comments')
             ->with(['comments' => function ($q) {
-                $q->latest()->take(5);
+                $q->orderByDesc('is_pinned')->latest()->take(50);
             }])
             ->latest()
             ->get();

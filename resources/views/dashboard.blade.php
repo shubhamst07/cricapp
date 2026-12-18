@@ -37,6 +37,23 @@
                 feedFilter: 'all',
                 selectedMatch: 'all',
                 searchQuery: '',
+                focusPostId: {{ (int) ($focusPostId ?? 0) }},
+                init() {
+                    const urlPost = parseInt(new URLSearchParams(window.location.search).get('post') || '0', 10);
+                    const targetId = this.focusPostId || urlPost;
+                    if (targetId > 0) {
+                        this.focusPostId = targetId;
+                        this.feedFilter = 'all';
+                        this.selectedMatch = 'all';
+                        this.openComments[targetId] = true;
+                        this.$nextTick(() => {
+                            const el = document.getElementById('post-' + targetId);
+                            if (el) {
+                                setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+                            }
+                        });
+                    }
+                },
                 showCreateModal: false,
                 newMatchId: @json($cricbuzzMatches->first()['id'] ?? '147942'),
                 newPostContent: '',
@@ -542,8 +559,10 @@
                     @endphp
 
                     <article
+                        id="post-{{ $post->id }}"
                         x-data="{ editingPost: false, editContent: @js($post->content), editMediaUrl: @js($post->media_url ?? ''), editInstaUrl: @js($post->insta_url ?? ''), editMediaFile: null, savingEdit: false, postDeleted: false }"
                         x-show="!postDeleted && (feedFilter === 'all' || '{{ $post->post_type }}' === feedFilter || (feedFilter === 'meme' && '{{ $isMeme ? '1' : '0' }}' === '1') || (feedFilter === 'instagram' && '{{ $isReel ? '1' : '0' }}' === '1')) && (selectedMatch === 'all' || selectedMatch === '{{ $post->match_id }}')"
+                        :class="focusPostId === {{ $post->id }} ? 'ring-2 ring-emerald-500 border-emerald-500/50' : ''"
                         class="insta-card group"
                     >
                         <!-- 1. Post Header: User, Verified Badge, Match Tag, Options -->
