@@ -1350,6 +1350,21 @@
                                     class="px-2.5 py-1 rounded-lg shrink-0 transition">
                                 🧹 Sweep
                             </button>
+                            <button type="button" @click="selectedShot = (selectedShot === 'long_on' ? '' : 'long_on')"
+                                    :class="selectedShot === 'long_on' ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30' : 'bg-white/5 hover:bg-white/10 text-slate-300'"
+                                    class="px-2.5 py-1 rounded-lg shrink-0 transition">
+                                🏏 Long-On
+                            </button>
+                            <button type="button" @click="selectedShot = (selectedShot === 'third_man' ? '' : 'third_man')"
+                                    :class="selectedShot === 'third_man' ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30' : 'bg-white/5 hover:bg-white/10 text-slate-300'"
+                                    class="px-2.5 py-1 rounded-lg shrink-0 transition">
+                                🧤 Third Man
+                            </button>
+                            <button type="button" @click="selectedShot = (selectedShot === 'fine_leg' ? '' : 'fine_leg')"
+                                    :class="selectedShot === 'fine_leg' ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30' : 'bg-white/5 hover:bg-white/10 text-slate-300'"
+                                    class="px-2.5 py-1 rounded-lg shrink-0 transition">
+                                🧹 Fine Leg
+                            </button>
                             <button type="button" @click="selectedShot = (selectedShot === 'edge' ? '' : 'edge')"
                                     :class="selectedShot === 'edge' ? 'bg-emerald-500 text-slate-950 font-black shadow-md shadow-emerald-500/30' : 'bg-white/5 hover:bg-white/10 text-slate-300'"
                                     class="px-2.5 py-1 rounded-lg shrink-0 transition">

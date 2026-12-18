@@ -149,6 +149,17 @@
     micMuted: false,
     isBroadcaster: {{ $isOwner ? 'true' : 'false' }},
     showKeypadDrawer: false,
+    selectedShot: '',
+    shotSides: [
+        { key: 'cover', label: 'Covers (Off)' },
+        { key: 'point', label: 'Point / Cut' },
+        { key: 'third_man', label: 'Third Man' },
+        { key: 'straight', label: 'Straight' },
+        { key: 'long_on', label: 'Long-On' },
+        { key: 'midwicket', label: 'Mid-Wicket' },
+        { key: 'deep_square', label: 'Square Leg' },
+        { key: 'fine_leg', label: 'Fine Leg' }
+    ],
     eventBannerText: '',
     eventBannerType: '', // 'four', 'six', 'wicket', 'over'
 
@@ -863,6 +874,10 @@
         if (this.isRecording) return;
         this.isRecording = true;
         try {
+            const isSetupAction = ['select_bowler', 'select_openers', 'select_batsmen', 'switch_innings', 'undo'].includes(action);
+            if (!isSetupAction && !payload.shot && this.selectedShot) {
+                payload.shot = this.selectedShot;
+            }
             const res = await fetch('{{ route('matches.ball-by-ball', $match) }}', {
                 method: 'POST',
                 headers: {
@@ -890,6 +905,9 @@
                 }
 
                 this.syncState(data);
+                if (!isSetupAction) {
+                    this.selectedShot = '';
+                }
                 this.showToast(data.message || 'Ball recorded');
             } else {
                 this.showToast(data.message || 'Scoring error');
@@ -2000,6 +2018,22 @@
                             <button type="button" @click="voicePendingCmd = null" class="px-1.5 py-1 text-slate-400 hover:text-white font-bold">✕</button>
                         </div>
                     </template>
+                </div>
+
+                <!-- Ground Side / Shot Direction Selector -->
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between text-[10px]">
+                        <span class="font-extrabold uppercase tracking-wider text-slate-400">🧭 Shot Side (Optional for Commentary)</span>
+                        <span x-show="selectedShot" class="font-bold text-emerald-400" x-text="'Selected: ' + (shotSides.find(s => s.key === selectedShot)?.label || selectedShot)"></span>
+                    </div>
+                    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px] font-bold">
+                        <template x-for="side in shotSides" :key="side.key">
+                            <button type="button" @click="selectedShot = (selectedShot === side.key ? '' : side.key)"
+                                    :class="selectedShot === side.key ? 'bg-emerald-500 text-slate-950 font-black shadow' : 'bg-white/10 text-slate-300 hover:bg-white/20'"
+                                    class="px-2.5 py-1 rounded-lg shrink-0 transition cursor-pointer"
+                                    x-text="side.label"></button>
+                        </template>
+                    </div>
                 </div>
 
                 <!-- Runs Row -->

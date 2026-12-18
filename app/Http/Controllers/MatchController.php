@@ -1800,6 +1800,38 @@ class MatchController extends Controller
             ];
         }
 
+        $zoneLabels = [
+            'cover' => 'Cover / Off-Side',
+            'point' => 'Point / Square Cut',
+            'cut' => 'Point / Square Cut',
+            'third_man' => 'Third Man',
+            'edge' => 'Third Man / Edge',
+            'straight' => 'Straight / Long-Off',
+            'long_on' => 'Long-On',
+            'midwicket' => 'Mid-Wicket',
+            'pull' => 'Mid-Wicket / Pull',
+            'deep_square' => 'Square Leg / Hook',
+            'fine_leg' => 'Fine Leg',
+            'sweep' => 'Fine Leg / Sweep',
+        ];
+        $shotLabel = $zoneLabels[$shot] ?? ($shot !== '' ? ucwords(str_replace('_', ' ', $shot)) : null);
+
+        $zonePhrases = [
+            'cover' => 'through extra cover',
+            'point' => 'past backward point',
+            'cut' => 'past point',
+            'third_man' => 'down towards third man',
+            'edge' => 'wide of slip towards third man',
+            'straight' => 'straight down the ground past long-off',
+            'long_on' => 'towards long-on',
+            'midwicket' => 'through deep mid-wicket',
+            'pull' => 'firmly towards mid-wicket',
+            'deep_square' => 'over deep square leg',
+            'fine_leg' => 'down to fine leg',
+            'sweep' => 'swept towards fine leg',
+        ];
+        $zonePhrase = $zonePhrases[$shot] ?? '';
+
         // Automatic smart commentary generation
         $heading = "{$bowlerName} to {$strikerName}";
         $desc = '';
@@ -1815,12 +1847,16 @@ class MatchController extends Controller
                 ];
                 $desc = $lines[array_rand($lines)];
             } elseif ($howOutNorm === 'caught') {
-                $lines = [
-                    "In the air... and TAKEN! Mistimed lofted stroke, the fielder under it makes no mistake!",
-                    "Edged and taken! Thick edge carried safely to the fielder, huge breakthrough for {$bowlerName}!",
-                    "Caught! Tried to clear the infield but didn't get enough elevation, safe hands in the outfield!"
-                ];
-                $desc = $lines[array_rand($lines)];
+                if ($zonePhrase !== '') {
+                    $desc = "In the air {$zonePhrase}... and TAKEN! {$strikerName} tried to clear the fielder {$zonePhrase} but finds safe hands!";
+                } else {
+                    $lines = [
+                        "In the air... and TAKEN! Mistimed lofted stroke, the fielder under it makes no mistake!",
+                        "Edged and taken! Thick edge carried safely to the fielder, huge breakthrough for {$bowlerName}!",
+                        "Caught! Tried to clear the infield but didn't get enough elevation, safe hands in the outfield!"
+                    ];
+                    $desc = $lines[array_rand($lines)];
+                }
             } elseif ($howOutNorm === 'lbw') {
                 $lines = [
                     "Loud shout for LBW and the finger goes UP! Plumb in front of the middle stump!",
@@ -1841,15 +1877,21 @@ class MatchController extends Controller
         } elseif ($runs === 6) {
             $heading .= ', SIX!';
             if (str_contains($shot, 'cover')) {
-                $desc = "Inside out over extra cover! Stood tall and lofted with immense style, clears the boundary ropes!";
-            } elseif (str_contains($shot, 'straight') || str_contains($shot, 'long_on')) {
+                $desc = "Inside out over extra cover! {$strikerName} stood tall and lofted with immense style over the off-side ropes for SIX!";
+            } elseif (str_contains($shot, 'long_on')) {
+                $desc = "Slogged clean over long-on! Massive arc, clears the boundary ropes comfortably for a 6!";
+            } elseif (str_contains($shot, 'straight')) {
                 $desc = "Straight as an arrow! Lofted cleanly right back over the bowler's head into the sightscreen for a massive six!";
-            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'midwicket') || str_contains($shot, 'hook')) {
+            } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {
+                $desc = "Upper-cut / ramp over third man! Uses the pace and sends it sailing over the ropes behind square!";
+            } elseif (str_contains($shot, 'fine_leg') || str_contains($shot, 'sweep')) {
+                $desc = "Smoked over fine leg! Got down low and dispatched it high into the leg-side stands for a huge SIX!";
+            } elseif (str_contains($shot, 'deep_square') || str_contains($shot, 'hook')) {
+                $desc = "Hooked high over deep square leg! Pure power off the short ball, sails over the boundary!";
+            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'midwicket')) {
                 $desc = "Dispatched with immense authority! Short ball hammered high and deep over mid-wicket into the stands!";
             } elseif (str_contains($shot, 'point') || str_contains($shot, 'cut')) {
                 $desc = "Carved over backward point! Tremendous bat speed, sliced high and clears the rope for half a dozen!";
-            } elseif (str_contains($shot, 'sweep')) {
-                $desc = "Smoked over deep square leg! Got down on one knee and slog-swept high into the crowd!";
             } else {
                 $lines = [
                     "Massive hit! Got right under the delivery and launched it high into the night sky for a colossal maximum!",
@@ -1864,16 +1906,18 @@ class MatchController extends Controller
                 $desc = "Glorious cover drive! Leans into the drive with high elbow and creams it through extra cover to the fence!";
             } elseif (str_contains($shot, 'cut') || str_contains($shot, 'point')) {
                 $desc = "Square cut! Short and wide outside off, {$strikerName} pounces on it and slashes it past backward point!";
-            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'hook')) {
-                $desc = "Pulled away with disdain! Rocked onto the backfoot and hammered firmly through mid-wicket for four!";
+            } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {
+                $desc = "Steered / edged safely past slip! Races away down to the third man fence for four!";
+            } elseif (str_contains($shot, 'long_on')) {
+                $desc = "Punched crisply past mid-on! Races away down the ground to the long-on boundary for four!";
+            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'deep_square') || str_contains($shot, 'hook')) {
+                $desc = "Pulled away with disdain! Rocked onto the backfoot and hammered firmly towards square leg / mid-wicket for four!";
             } elseif (str_contains($shot, 'straight') || str_contains($shot, 'drive')) {
                 $desc = "Pure textbook straight drive! Driven on the up past mid-on and mid-off, races to the boundary!";
             } elseif (str_contains($shot, 'midwicket') || str_contains($shot, 'flick')) {
                 $desc = "Whipped off the pads! Sublime wristwork, finds the gap through mid-wicket for a boundary!";
-            } elseif (str_contains($shot, 'sweep')) {
-                $desc = "Swept cleanly! Down on one knee, rolls the wrists and beats the fielder in the deep!";
-            } elseif (str_contains($shot, 'edge')) {
-                $desc = "Edged and away! Thick outside edge flies safely past the slip cordon down to the third man fence!";
+            } elseif (str_contains($shot, 'fine_leg') || str_contains($shot, 'sweep')) {
+                $desc = "Glanced / swept fine down to fine leg! Beats the diving fielder cleanly to the boundary!";
             } else {
                 $lines = [
                     "Crunched through the gap! Superb timing and placement, beating the diving fielders to the ropes!",
@@ -1896,14 +1940,8 @@ class MatchController extends Controller
             $desc = "Struck on the pad, deflected away on the on-side, batters hustle across for a leg bye.";
         } elseif ($runs === 1) {
             $heading .= ', 1 run';
-            if (str_contains($shot, 'cover')) {
-                $desc = "Pushed gently into the covers with soft hands for a quick single.";
-            } elseif (str_contains($shot, 'point') || str_contains($shot, 'cut')) {
-                $desc = "Guided towards backward point, rotates the strike nicely.";
-            } elseif (str_contains($shot, 'straight')) {
-                $desc = "Punched down the ground to long-on for an easy single.";
-            } elseif (str_contains($shot, 'midwicket') || str_contains($shot, 'flick')) {
-                $desc = "Tucked away off the hips towards mid-wicket to rotate strike.";
+            if ($zonePhrase !== '') {
+                $desc = "Worked smartly {$zonePhrase} with soft hands to rotate the strike for 1 run.";
             } else {
                 $lines = [
                     "Worked into the gap on the leg side for a sensible single.",
@@ -1914,20 +1952,32 @@ class MatchController extends Controller
             }
         } elseif ($runs === 2) {
             $heading .= ', 2 runs';
-            $desc = "Driven into the deep pocket, excellent hustle between the wickets to turn one into two.";
+            if ($zonePhrase !== '') {
+                $desc = "Placed nicely into the deep {$zonePhrase}! Quick running between the wickets turns one into two.";
+            } else {
+                $desc = "Driven into the deep pocket, excellent hustle between the wickets to turn one into two.";
+            }
         } elseif ($runs === 3) {
             $heading .= ', 3 runs';
-            $desc = "Superb running between the wickets! Placed nicely into the outfield, batters push hard for three.";
+            if ($zonePhrase !== '') {
+                $desc = "Timed cleanly {$zonePhrase}! Outfield slows it down near the rope as batters push hard for three.";
+            } else {
+                $desc = "Superb running between the wickets! Placed nicely into the outfield, batters push hard for three.";
+            }
         } else {
             // Dot ball (0 runs)
             $heading .= ', no run';
-            $lines = [
-                "Defended solidly off the front foot back towards the bowler.",
-                "Beaten outside off! Pitched on a good length and zipped past the outside edge.",
-                "Punched towards cover, fielder cuts it off cleanly, no run.",
-                "Good length on middle, defended patiently into the pitch."
-            ];
-            $desc = $lines[array_rand($lines)];
+            if ($zonePhrase !== '') {
+                $desc = "Struck cleanly {$zonePhrase}, but straight to the fielder — sharp stop, no run.";
+            } else {
+                $lines = [
+                    "Defended solidly off the front foot back towards the bowler.",
+                    "Beaten outside off! Pitched on a good length and zipped past the outside edge.",
+                    "Punched towards cover, fielder cuts it off cleanly, no run.",
+                    "Good length on middle, defended patiently into the pitch."
+                ];
+                $desc = $lines[array_rand($lines)];
+            }
         }
 
         return [
@@ -1939,7 +1989,7 @@ class MatchController extends Controller
             'striker' => $strikerName,
             'heading' => $heading,
             'text' => $desc,
-            'shot' => $shot ?: null,
+            'shot' => $shotLabel,
             'team_score' => $teamScore,
             'time' => now()->format('h:i A'),
         ];

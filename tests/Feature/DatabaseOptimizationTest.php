@@ -332,5 +332,16 @@ class DatabaseOptimizationTest extends TestCase
         $pageRes = $this->actingAs($owner)->get(route('matches.broadcast', $match));
         $pageRes->assertStatus(200);
         $pageRes->assertDontSee("'\"' + voiceTranscript", false);
+
+        // Shot side selector drives commentary text and shot label
+        $shotRes = $this->actingAs($owner)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'run',
+            'runs' => 2,
+            'shot' => 'fine_leg',
+        ]);
+        $shotRes->assertStatus(200);
+        $commentary = $shotRes->json('state.commentary.0');
+        $this->assertSame('Fine Leg', $commentary['shot']);
+        $this->assertStringContainsString('fine leg', strtolower($commentary['text']));
     }
 }
