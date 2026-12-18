@@ -176,19 +176,33 @@ class TournamentController extends Controller
     /**
      * Public shareable Tournament Hub (Schedule, Points Table, Teams, Awards).
      */
-    public function show(Tournament $tournament): View
+    public function show(Request $request, Tournament $tournament): View
     {
         $this->ensureTablesExist();
 
         $tournament->load(['fixtures.cricketMatch', 'user']);
         $standings = $tournament->computeStandings();
         $playerStats = $tournament->computePlayerStats();
+        $squads = $tournament->computeSquads();
+        $venues = $tournament->computeVenues();
+        $allowedTabs = ['home', 'fixtures', 'table', 'stats', 'squads', 'venues', 'awards'];
+        $requestedTab = (string) $request->query('tab', 'fixtures');
+        $initialTab = in_array($requestedTab, $allowedTabs, true) ? $requestedTab : 'fixtures';
+
         $isOrganizer = Auth::check() && (
             (int) Auth::id() === (int) $tournament->user_id ||
             (bool) (Auth::user()->is_admin ?? false)
         );
 
-        return view('tournaments.show', compact('tournament', 'standings', 'playerStats', 'isOrganizer'));
+        return view('tournaments.show', compact(
+            'tournament',
+            'standings',
+            'playerStats',
+            'squads',
+            'venues',
+            'initialTab',
+            'isOrganizer'
+        ));
     }
 
     /**

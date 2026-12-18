@@ -1,8 +1,19 @@
 @php
+    $routeMatch = request()->route('match');
+    $isMatchDetailRoute = request()->routeIs('matches.show') || request()->routeIs('matches.broadcast');
+    $isOrganizerOfRouteMatch = $routeMatch instanceof \App\Models\CricketMatch
+        && auth()->check()
+        && (int) auth()->id() === (int) $routeMatch->user_id;
+    $viewingViaLocalOrPublic = $isMatchDetailRoute && (
+        request()->get('from') === 'local' ||
+        !$isOrganizerOfRouteMatch ||
+        !empty($routeMatch?->tournament_id)
+    );
+
     $isInternationalActive = (request()->routeIs('live-scores.*') || request()->routeIs('home')) && request()->get('section', 'international') === 'international';
-    $isLocalActive = request()->routeIs('live-scores.*') && request()->get('section') === 'local';
+    $isLocalActive = (request()->routeIs('live-scores.*') && request()->get('section') === 'local') || $viewingViaLocalOrPublic;
     $isFeedActive = request()->routeIs('feed') || request()->routeIs('dashboard');
-    $isMatchesActive = request()->routeIs('matches.*');
+    $isMatchesActive = request()->routeIs('matches.*') && !$viewingViaLocalOrPublic;
     $isGroundsActive = request()->routeIs('grounds.*');
     $isArticlesActive = request()->routeIs('articles.*') || request()->routeIs('news.*');
     $isMoreActive = request()->routeIs('tournaments.*') || request()->routeIs('meetups.*') || request()->routeIs('umpires.*') || request()->routeIs('about') || request()->routeIs('contact');

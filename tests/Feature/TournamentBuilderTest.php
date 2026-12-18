@@ -193,11 +193,22 @@ class TournamentBuilderTest extends TestCase
         $this->assertSame('Sahil Verma', $stats['most_wickets'][0]['player_name']);
         $this->assertSame(5, $stats['most_wickets'][0]['wickets']);
 
-        $this->get(route('tournaments.show', $seeded))
+        $this->get(route('tournaments.show', [$seeded, 'tab' => 'squads']))
             ->assertStatus(200)
             ->assertSee('Himalayan Premier League 2026')
             ->assertSee('105 Runs')
-            ->assertSee('5 Wkts');
+            ->assertSee('5 Wkts')
+            ->assertSee('Shimla Strikers Squad')
+            ->assertSee('Shimla Cricket Ground')
+            ->assertSee('Overview');
+
+        // Local Cricket Live Center merges Group A & B under one unified tournament series with tournament_url
+        \Illuminate\Support\Facades\Cache::flush();
+        $localFormatted = \App\Models\CricketMatch::getAllFormattedForLiveCenter($admin->id);
+        $this->assertNotEmpty($localFormatted);
+        $this->assertSame('Himalayan Premier League 2026', $localFormatted[0]['series']);
+        $this->assertStringContainsString('/tournaments/himalayan-premier-league-2026', (string) $localFormatted[0]['tournament_url']);
+        $this->assertStringContainsString('?from=local', (string) $localFormatted[0]['match_url']);
 
         $this->actingAs($admin)->get(route('matches.index'))
             ->assertStatus(200)
@@ -205,9 +216,13 @@ class TournamentBuilderTest extends TestCase
             ->assertSee('CricApp Match Center');
 
         $firstLinkedMatchId = $seeded->fixtures()->whereNotNull('cricket_match_id')->value('cricket_match_id');
-        $this->actingAs($admin)->get(route('matches.show', $firstLinkedMatchId))
+        $fan = User::factory()->create(['name' => 'Fan Viewer']);
+        $this->actingAs($fan)->get(route('matches.show', $firstLinkedMatchId) . '?from=local')
             ->assertStatus(200)
             ->assertDontSee('CRICHEROES MATCH ARENA')
-            ->assertSee('CRICAPP MATCH CENTER');
+            ->assertSee('CRICAPP MATCH CENTER')
+            ->assertSee('?tab=stats', false)
+            ->assertSee('?tab=squads', false)
+            ->assertSee('?tab=table', false);
     }
 }

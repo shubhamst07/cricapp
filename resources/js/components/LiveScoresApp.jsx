@@ -1149,34 +1149,75 @@ export default function LiveScoresApp({
                                         </div>
                                     </div>
                                     <div className="flex items-center gap-1.5 sm:gap-2 shrink-0 self-end sm:self-auto flex-wrap">
-                                        {isTournamentWithPointsTable(seriesName) && (
-                                            <button
-                                                type="button"
-                                                onClick={() => openPointsTableModal(seriesName, matches[0])}
-                                                className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
-                                                title="View Series Points Table"
-                                            >
-                                                <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 dark:text-amber-400" />
-                                                <span>Points Table</span>
-                                            </button>
+                                        {matches[0]?.tournament_url ? (
+                                            <>
+                                                <a
+                                                    href={`${matches[0].tournament_url}?tab=table`}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 dark:text-amber-400" />
+                                                    <span>Points Table</span>
+                                                </a>
+                                                <a
+                                                    href={`${matches[0].tournament_url}?tab=fixtures`}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 dark:text-indigo-400" />
+                                                    <span>Schedule</span>
+                                                </a>
+                                                <a
+                                                    href={`${matches[0].tournament_url}?tab=stats`}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <TrendingUp className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-emerald-500 dark:text-emerald-400" />
+                                                    <span>Stats</span>
+                                                </a>
+                                                <a
+                                                    href={`${matches[0].tournament_url}?tab=squads`}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-sky-500/10 hover:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <span>Squads</span>
+                                                </a>
+                                                <a
+                                                    href={`${matches[0].tournament_url}?tab=home`}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500/20 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <span>Hub</span>
+                                                    <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                                </a>
+                                            </>
+                                        ) : (
+                                            <>
+                                                {isTournamentWithPointsTable(seriesName) && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openPointsTableModal(seriesName, matches[0])}
+                                                        className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                        title="View Series Points Table"
+                                                    >
+                                                        <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 dark:text-amber-400" />
+                                                        <span>Points Table</span>
+                                                    </button>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={() => openScheduleModal(seriesName, matches[0])}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                    title="View Series Schedule & Upcoming Matches"
+                                                >
+                                                    <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 dark:text-indigo-400" />
+                                                    <span>Schedule</span>
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => handleSeriesSelect(seriesName)}
+                                                    className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500/20 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white rounded-xl text-[11px] sm:text-xs font-bold transition"
+                                                >
+                                                    <span>Matches</span>
+                                                    <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                                                </button>
+                                            </>
                                         )}
-                                        <button
-                                            type="button"
-                                            onClick={() => openScheduleModal(seriesName, matches[0])}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:hover:bg-indigo-500/25 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30 rounded-xl text-[11px] sm:text-xs font-bold transition"
-                                            title="View Series Schedule & Upcoming Matches"
-                                        >
-                                            <Calendar className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-500 dark:text-indigo-400" />
-                                            <span>Schedule</span>
-                                        </button>
-                                        <button
-                                            type="button"
-                                            onClick={() => handleSeriesSelect(seriesName)}
-                                            className="inline-flex items-center gap-1 px-2.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white dark:bg-indigo-500/20 dark:hover:bg-indigo-600 dark:text-indigo-300 dark:hover:text-white rounded-xl text-[11px] sm:text-xs font-bold transition"
-                                        >
-                                            <span>Matches</span>
-                                            <ChevronRight className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                                        </button>
                                     </div>
                                 </div>
 
@@ -3059,39 +3100,70 @@ function MatchCard({ match, type, onSelectSeries, onQuickScorecard, onOpenPoints
                         </a>
                     ) : null}
 
-                    {isTournamentWithPointsTable(seriesTitle) && (
-                        <button
-                            type="button"
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                if (onOpenPointsTable) {
-                                    onOpenPointsTable(seriesTitle, match);
-                                } else if (onSelectSeries) {
-                                    onSelectSeries(seriesTitle);
-                                }
-                            }}
-                            className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
-                            title={`View Points Table for ${seriesTitle}`}
-                        >
-                            POINTS TABLE
-                        </button>
-                    )}
+                    {match.tournament_url ? (
+                        <>
+                            <a
+                                href={`${match.tournament_url}?tab=table`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-slate-500 hover:text-amber-400 dark:text-slate-400 dark:hover:text-amber-300 transition-colors"
+                                title={`View Points Table for ${seriesTitle}`}
+                            >
+                                POINTS TABLE
+                            </a>
+                            <a
+                                href={`${match.tournament_url}?tab=fixtures`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-slate-500 hover:text-indigo-400 dark:text-slate-400 dark:hover:text-indigo-300 transition-colors"
+                                title={`View Schedule for ${seriesTitle}`}
+                            >
+                                SCHEDULE
+                            </a>
+                            <a
+                                href={`${match.tournament_url}?tab=stats`}
+                                onClick={(e) => e.stopPropagation()}
+                                className="text-emerald-500 hover:text-emerald-400 transition-colors font-extrabold"
+                                title={`View Batting & Bowling Stats for ${seriesTitle}`}
+                            >
+                                STATS
+                            </a>
+                        </>
+                    ) : (
+                        <>
+                            {isTournamentWithPointsTable(seriesTitle) && (
+                                <button
+                                    type="button"
+                                    onClick={(e) => {
+                                        e.stopPropagation();
+                                        if (onOpenPointsTable) {
+                                            onOpenPointsTable(seriesTitle, match);
+                                        } else if (onSelectSeries) {
+                                            onSelectSeries(seriesTitle);
+                                        }
+                                    }}
+                                    className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                                    title={`View Points Table for ${seriesTitle}`}
+                                >
+                                    POINTS TABLE
+                                </button>
+                            )}
 
-                    <button
-                        type="button"
-                        onClick={(e) => {
-                            e.stopPropagation();
-                            if (onOpenSchedule) {
-                                onOpenSchedule(seriesTitle, match);
-                            } else if (onSelectSeries) {
-                                onSelectSeries(seriesTitle);
-                            }
-                        }}
-                        className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
-                        title={`View Upcoming Matches & Schedule for ${seriesTitle}`}
-                    >
-                        SCHEDULE
-                    </button>
+                            <button
+                                type="button"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (onOpenSchedule) {
+                                        onOpenSchedule(seriesTitle, match);
+                                    } else if (onSelectSeries) {
+                                        onSelectSeries(seriesTitle);
+                                    }
+                                }}
+                                className="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white transition-colors"
+                                title={`View Upcoming Matches & Schedule for ${seriesTitle}`}
+                            >
+                                SCHEDULE
+                            </button>
+                        </>
+                    )}
                 </div>
             </div>
         </div>

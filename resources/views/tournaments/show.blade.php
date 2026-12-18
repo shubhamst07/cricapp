@@ -39,8 +39,30 @@
 @endsection
 
 @section('content')
+@php
+    $squadList = $squads ?? [];
+    $venueList = $venues ?? [];
+    $firstSquadTeam = $squadList[0]['team'] ?? '';
+    $resolvedTab = $initialTab ?? request('tab', 'fixtures');
+@endphp
 <div class="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6"
-     x-data="{ activeTab: 'fixtures', poolFilter: 'all', editingFixtureId: null, statsCat: 'most_runs' }">
+     x-data="{
+         activeTab: @js($resolvedTab),
+         poolFilter: 'all',
+         statusFilter: 'all',
+         teamFilter: 'all',
+         editingFixtureId: null,
+         statsCat: 'most_runs',
+         selectedSquadTeam: @js($firstSquadTeam),
+         switchTab(tab) {
+             this.activeTab = tab;
+             try {
+                 const url = new URL(window.location.href);
+                 url.searchParams.set('tab', tab);
+                 window.history.replaceState({}, '', url.toString());
+             } catch (e) {}
+         }
+     }">
 
     @if(session('status'))
         <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm font-bold">
@@ -50,56 +72,170 @@
 
     @include('tournaments.partials.sponsor-strip', ['tournament' => $tournament])
 
-    <!-- Navigation Tabs -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-1">
-        <button type="button" @click="activeTab = 'fixtures'"
-                :class="activeTab === 'fixtures' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
-                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
-            📅 Schedule & Fixtures ({{ $tournament->fixtures->count() }})
+    <!-- Cricbuzz-Style Series Navigation Tabs -->
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-slate-200 dark:border-white/10">
+        <button type="button" @click="switchTab('home')"
+                :class="activeTab === 'home' ? 'bg-emerald-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            🏠 Overview
         </button>
-        <button type="button" @click="activeTab = 'table'"
-                :class="activeTab === 'table' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
-                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+        <button type="button" @click="switchTab('fixtures')"
+                :class="activeTab === 'fixtures' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            📅 Matches ({{ $tournament->fixtures->count() }})
+        </button>
+        <button type="button" @click="switchTab('table')"
+                :class="activeTab === 'table' ? 'bg-amber-500 text-slate-950 shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
             📊 Points Table
         </button>
-        <button type="button" @click="activeTab = 'stats'"
-                :class="activeTab === 'stats' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
-                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
-            📈 Stats (Runs / Wkts / Avg / SR)
+        <button type="button" @click="switchTab('stats')"
+                :class="activeTab === 'stats' ? 'bg-emerald-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            📈 Stats
         </button>
-        <button type="button" @click="activeTab = 'teams'"
-                :class="activeTab === 'teams' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
-                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
-            👥 Teams & Pools ({{ count($tournament->teams ?? []) }})
+        <button type="button" @click="switchTab('squads')"
+                :class="activeTab === 'squads' ? 'bg-sky-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            👥 Squads ({{ count($squadList) ?: count($tournament->teams ?? []) }})
         </button>
-        <button type="button" @click="activeTab = 'awards'"
-                :class="activeTab === 'awards' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
-                class="px-4 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
-            🏆 Prizes & MOTM ({{ count($tournament->awards ?? []) }})
+        <button type="button" @click="switchTab('venues')"
+                :class="activeTab === 'venues' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            🏟️ Venues ({{ count($venueList) }})
+        </button>
+        <button type="button" @click="switchTab('awards')"
+                :class="activeTab === 'awards' ? 'bg-indigo-600 text-white shadow' : 'bg-white dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 hover:bg-slate-50 dark:hover:bg-white/10'"
+                class="px-3.5 py-2 rounded-xl text-xs font-black shrink-0 transition cursor-pointer">
+            🏆 Prizes & Sponsors
         </button>
     </div>
 
-    <!-- TAB 1: SCHEDULE & FIXTURES -->
+    <!-- TAB 0: HOME / OVERVIEW (Cricbuzz Series Summary) -->
+    @php
+        $ovStats = $playerStats ?? ['most_runs' => [], 'most_wickets' => []];
+        $ovOrange = $ovStats['most_runs'][0] ?? null;
+        $ovPurple = $ovStats['most_wickets'][0] ?? null;
+        $latestCompleted = $tournament->fixtures->where('status', 'completed')->sortByDesc('match_number')->take(2);
+        $nextUpcoming = $tournament->fixtures->where('status', 'scheduled')->take(2);
+    @endphp
+    <div x-show="activeTab === 'home'" class="space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div @click="switchTab('stats'); statsCat = 'most_runs'" class="p-5 rounded-2xl bg-gradient-to-br from-orange-500/15 via-amber-500/10 to-transparent border border-orange-500/30 cursor-pointer hover:border-orange-400 transition flex items-center justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-black uppercase text-orange-400">🧡 Orange Cap Leader</div>
+                    <div class="text-lg font-black text-slate-900 dark:text-white mt-0.5">{{ $ovOrange['player_name'] ?? 'TBA' }}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ $ovOrange['team_name'] ?? 'View Batting Leaderboard →' }}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-2xl font-black font-mono text-orange-400">{{ $ovOrange ? $ovOrange['runs'] : '—' }}</div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Runs</div>
+                </div>
+            </div>
+            <div @click="switchTab('stats'); statsCat = 'most_wickets'" class="p-5 rounded-2xl bg-gradient-to-br from-purple-500/15 via-fuchsia-500/10 to-transparent border border-purple-500/30 cursor-pointer hover:border-purple-400 transition flex items-center justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-black uppercase text-purple-400">💜 Purple Cap Leader</div>
+                    <div class="text-lg font-black text-slate-900 dark:text-white mt-0.5">{{ $ovPurple['player_name'] ?? 'TBA' }}</div>
+                    <div class="text-xs text-slate-500 dark:text-slate-400">{{ $ovPurple['team_name'] ?? 'View Bowling Leaderboard →' }}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-2xl font-black font-mono text-purple-400">{{ $ovPurple ? $ovPurple['wickets'] : '—' }}</div>
+                    <div class="text-[10px] font-bold text-slate-400 uppercase">Wickets</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black uppercase text-emerald-400">✅ Latest Results</span>
+                    <button type="button" @click="switchTab('fixtures'); statusFilter = 'completed'" class="text-[11px] font-bold text-indigo-400 hover:underline cursor-pointer">All Results →</button>
+                </div>
+                @forelse($latestCompleted as $fx)
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 text-xs space-y-1">
+                        <div class="flex justify-between font-bold text-slate-900 dark:text-white">
+                            <span>{{ $fx->team1_name }}</span>
+                            <span class="font-mono">{{ $fx->team1_runs }}/{{ $fx->team1_wickets ?? 0 }} ({{ $fx->team1_overs }})</span>
+                        </div>
+                        <div class="flex justify-between font-bold text-slate-900 dark:text-white">
+                            <span>{{ $fx->team2_name }}</span>
+                            <span class="font-mono">{{ $fx->team2_runs }}/{{ $fx->team2_wickets ?? 0 }} ({{ $fx->team2_overs }})</span>
+                        </div>
+                        <div class="text-emerald-400 font-bold pt-1">{{ $fx->result_summary }}</div>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400">No completed matches yet.</p>
+                @endforelse
+            </div>
+
+            <div class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black uppercase text-amber-400">⏰ Upcoming Fixtures</span>
+                    <button type="button" @click="switchTab('fixtures'); statusFilter = 'scheduled'" class="text-[11px] font-bold text-indigo-400 hover:underline cursor-pointer">Full Schedule →</button>
+                </div>
+                @forelse($nextUpcoming as $fx)
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5 text-xs flex items-center justify-between gap-2">
+                        <div>
+                            <div class="font-black text-slate-900 dark:text-white">{{ $fx->team1_name }} vs {{ $fx->team2_name }}</div>
+                            <div class="text-[11px] text-slate-400">{{ $fx->round_name }} • 📍 {{ $fx->venue ?: $tournament->venue }}</div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <div class="font-bold text-amber-400">{{ $fx->scheduled_date->format('d M') }}</div>
+                            <div class="text-[10px] text-slate-400">{{ $fx->scheduled_time }}</div>
+                        </div>
+                    </div>
+                @empty
+                    <p class="text-xs text-slate-400">All scheduled matches completed.</p>
+                @endforelse
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 1: SCHEDULE & FIXTURES (Cricbuzz-Style Status + Team + Pool Filters) -->
     <div x-show="activeTab === 'fixtures'" class="space-y-4">
         @php
             $pools = $tournament->fixtures->pluck('pool_name')->filter()->unique()->values();
+            $teamNames = collect($tournament->teams ?? [])->pluck('name')->filter()->values();
         @endphp
-        @if($pools->count() > 1)
-            <div class="flex flex-wrap items-center gap-2 text-xs">
-                <button type="button" @click="poolFilter = 'all'"
-                        :class="poolFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300'"
-                        class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 cursor-pointer">All Matches</button>
-                @foreach($pools as $p)
-                    <button type="button" @click="poolFilter = @js($p)"
-                            :class="poolFilter === @js($p) ? 'bg-amber-500 text-slate-950 font-black' : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-300'"
-                            class="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-white/10 cursor-pointer">{{ $p }}</button>
-                @endforeach
+        <div class="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 text-xs">
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" @click="statusFilter = 'all'"
+                        :class="statusFilter === 'all' ? 'bg-indigo-600 text-white font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'"
+                        class="px-3 py-1.5 rounded-lg cursor-pointer transition">All</button>
+                <button type="button" @click="statusFilter = 'live'"
+                        :class="statusFilter === 'live' ? 'bg-rose-600 text-white font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'"
+                        class="px-3 py-1.5 rounded-lg cursor-pointer transition">🔴 Live</button>
+                <button type="button" @click="statusFilter = 'scheduled'"
+                        :class="statusFilter === 'scheduled' ? 'bg-amber-500 text-slate-950 font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'"
+                        class="px-3 py-1.5 rounded-lg cursor-pointer transition">📅 Upcoming</button>
+                <button type="button" @click="statusFilter = 'completed'"
+                        :class="statusFilter === 'completed' ? 'bg-emerald-600 text-white font-black' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300'"
+                        class="px-3 py-1.5 rounded-lg cursor-pointer transition">✅ Results</button>
             </div>
-        @endif
+
+            <div class="flex flex-wrap items-center gap-2">
+                @if($pools->count() > 1)
+                    <select x-model="poolFilter" class="rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-white">
+                        <option value="all">All Pools / Rounds</option>
+                        @foreach($pools as $p)
+                            <option value="{{ $p }}">{{ $p }}</option>
+                        @endforeach
+                    </select>
+                @endif
+                @if($teamNames->isNotEmpty())
+                    <select x-model="teamFilter" class="rounded-lg bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-1.5 text-xs font-bold text-slate-800 dark:text-white">
+                        <option value="all">All Teams</option>
+                        @foreach($teamNames as $tn)
+                            <option value="{{ $tn }}">{{ $tn }}</option>
+                        @endforeach
+                    </select>
+                @endif
+            </div>
+        </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
             @foreach($tournament->fixtures as $fx)
-                <div x-show="poolFilter === 'all' || poolFilter === @js($fx->pool_name)"
+                <div x-show="(poolFilter === 'all' || poolFilter === @js($fx->pool_name)) && (statusFilter === 'all' || statusFilter === @js($fx->status)) && (teamFilter === 'all' || teamFilter === @js($fx->team1_name) || teamFilter === @js($fx->team2_name))"
                      class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 p-4 space-y-3 shadow-sm">
                     <div class="flex items-center justify-between gap-2 text-[11px]">
                         <div class="flex items-center gap-2 font-black">
@@ -563,17 +699,79 @@
         </div>
     </div>
 
-    <!-- TAB 3: TEAMS & POOLS -->
-    <div x-show="activeTab === 'teams'" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-        @foreach(($tournament->teams ?? []) as $t)
-            <div class="p-4 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 text-center space-y-1.5">
-                <div class="w-11 h-11 rounded-2xl bg-indigo-600/20 text-indigo-400 font-black text-sm flex items-center justify-center mx-auto">
-                    {{ $t['short'] ?? 'TM' }}
+    <!-- TAB 3: CRICBUZZ-STYLE SQUADS & PLAYER ROSTERS -->
+    <div x-show="activeTab === 'squads'" class="space-y-4">
+        <div class="flex flex-wrap items-center gap-2">
+            @foreach($squadList as $sq)
+                <button type="button" @click="selectedSquadTeam = @js($sq['team'])"
+                        :class="selectedSquadTeam === @js($sq['team']) ? 'bg-sky-600 text-white font-black shadow' : 'bg-white dark:bg-[#131b2e] text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition">
+                    <span class="px-1.5 py-0.5 rounded bg-black/20 text-[10px] font-mono">{{ $sq['short'] }}</span>
+                    <span>{{ $sq['team'] }}</span>
+                    <span class="text-[10px] opacity-75">({{ count($sq['players']) }})</span>
+                </button>
+            @endforeach
+        </div>
+
+        @foreach($squadList as $sq)
+            <div x-show="selectedSquadTeam === @js($sq['team'])" class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 p-5 space-y-4 shadow-sm">
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
+                    <div>
+                        <h3 class="text-base font-black text-slate-900 dark:text-white">{{ $sq['team'] }} Squad</h3>
+                        <span class="text-[11px] font-bold text-amber-500 uppercase">{{ $sq['pool'] }}</span>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 text-xs font-black">{{ count($sq['players']) }} Players</span>
                 </div>
-                <div class="font-black text-xs sm:text-sm text-slate-900 dark:text-white">{{ $t['name'] }}</div>
-                <div class="text-[10px] font-bold text-amber-500 uppercase">{{ $t['pool'] ?? 'League' }}</div>
+
+                @if(!empty($sq['players']))
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        @foreach($sq['players'] as $pl)
+                            <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate flex items-center gap-1.5">
+                                        @if(!empty($pl['user_id']))
+                                            <a href="{{ route('profile.user', $pl['user_id']) }}" class="hover:text-sky-400 transition truncate">{{ $pl['player_name'] }}</a>
+                                        @else
+                                            <span class="truncate">{{ $pl['player_name'] }}</span>
+                                        @endif
+                                        @if($pl['is_captain'])<span class="px-1 py-0.2 rounded bg-rose-600 text-white text-[9px]">C</span>@endif
+                                        @if($pl['is_wicketkeeper'])<span class="px-1 py-0.2 rounded bg-amber-600 text-white text-[9px]">WK</span>@endif
+                                    </div>
+                                    <div class="text-[11px] text-slate-400">{{ $pl['player_role'] }} • {{ $pl['matches'] }} M</div>
+                                </div>
+                                <div class="text-right font-mono text-[11px] shrink-0">
+                                    <div class="text-orange-400 font-black">{{ $pl['runs'] }} R</div>
+                                    <div class="text-purple-400 font-bold">{{ $pl['wickets'] }} W</div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="py-8 text-center text-xs text-slate-400">
+                        No players recorded for {{ $sq['team'] }} yet. Launch a fixture match in Live Scorer and add squad players to populate rosters automatically.
+                    </div>
+                @endif
             </div>
         @endforeach
+    </div>
+
+    <!-- TAB: VENUES -->
+    <div x-show="activeTab === 'venues'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        @forelse($venueList as $vn)
+            <div class="p-5 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 space-y-2 shadow-sm">
+                <div class="text-xs font-black uppercase text-emerald-400">🏟️ Tournament Ground</div>
+                <h3 class="text-base font-black text-slate-900 dark:text-white">{{ $vn['name'] }}</h3>
+                <div class="flex items-center gap-3 text-xs text-slate-400 pt-1">
+                    <span><b class="text-white">{{ $vn['total_matches'] }}</b> Total Matches</span>
+                    <span>•</span>
+                    <span><b class="text-emerald-400">{{ $vn['completed_matches'] }}</b> Completed</span>
+                    <span>•</span>
+                    <span><b class="text-amber-400">{{ $vn['upcoming_matches'] }}</b> Upcoming</span>
+                </div>
+            </div>
+        @empty
+            <div class="col-span-full p-8 text-center text-xs text-slate-400">No venues configured yet.</div>
+        @endforelse
     </div>
 
     <!-- TAB 4: PRIZES, AWARDS & MOTM -->

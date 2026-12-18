@@ -374,4 +374,117 @@ class Tournament extends Model
             'most_sixes' => $mostSixes,
         ];
     }
+
+    /**
+     * Aggregate team squads & tournament stats per player for the Cricbuzz-style Squads tab.
+     */
+    public function computeSquads(): array
+    {
+        $fixtureMatchIds = $this->fixtures()
+            ->whereNotNull('cricket_match_id')
+            ->pluck('cricket_match_id')
+            ->all();
+
+        $directMatchIds = CricketMatch::where('tournament_id', $this->id)
+            ->pluck('id')
+            ->all();
+
+        $matchIds = array_values(array_unique(array_filter(array_merge($fixtureMatchIds, $directMatchIds))));
+
+        $squadsByTeam = [];
+        foreach (($this->teams ?? []) as $t) {
+            $name = trim((string) ($t['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $squadsByTeam[$name] = [
+                'team' => $name,
+                'short' => $t['short'] ?? strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $name), 0, 3) ?: 'TM'),
+                'pool' => $t['pool'] ?? 'League',
+                'players' => [],
+            ];
+        }
+
+        if (!empty($matchIds)) {
+            $performances = MatchPlayer::whereIn('match_id', $matchIds)->get();
+            foreach ($performances as $p) {
+                $teamName = trim((string) $p->team_name);
+                $playerName = trim((string) $p->player_name);
+                if ($teamName === '' || $playerName === '') {
+                    continue;
+                }
+                if (!isset($squadsByTeam[$teamName])) {
+                    $squadsByTeam[$teamName] = [
+                        'team' => $teamName,
+                        'short' => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', $teamName), 0, 3) ?: 'TM'),
+                        'pool' => 'League',
+                        'players' => [],
+                    ];
+                }
+                $pKey = $p->user_id ? ('u_' . (int) $p->user_id) : ('n_' . strtolower($playerName));
+                if (!isset($squadsByTeam[$teamName]['players'][$pKey])) {
+                    $squadsByTeam[$teamName]['players'][$pKey] = [
+                        'player_name' => $playerName,
+                        'player_role' => $p->player_role ?: 'All-Rounder',
+                        'user_id' => $p->user_id ? (int) $p->user_id : null,
+                        'is_captain' => (bool) $p->is_captain,
+                        'is_wicketkeeper' => (bool) $p->is_wicketkeeper,
+                        'match_ids' => [],
+                        'runs' => 0,
+                        'wickets' => 0,
+                    ];
+                }
+                $squadsByTeam[$teamName]['players'][$pKey]['match_ids'][$p->match_id] = true;
+                $squadsByTeam[$teamName]['players'][$pKey]['runs'] += (int) $p->runs_scored;
+                $squadsByTeam[$teamName]['players'][$pKey]['wickets'] += (int) $p->wickets_taken;
+                if ($p->is_captain) {
+                    $squadsByTeam[$teamName]['players'][$pKey]['is_captain'] = true;
+                }
+                if ($p->is_wicketkeeper) {
+                    $squadsByTeam[$teamName]['players'][$pKey]['is_wicketkeeper'] = true;
+                }
+            }
+        }
+
+        foreach ($squadsByTeam as &$teamData) {
+            $teamData['players'] = array_values(array_map(function ($pl) {
+                $pl['matches'] = count($pl['match_ids']);
+                unset($pl['match_ids']);
+                return $pl;
+            }, $teamData['players']));
+
+            usort($teamData['players'], function ($a, $b) {
+                return ($b['runs'] + $b['wickets'] * 20) <=> ($a['runs'] + $a['wickets'] * 20);
+            });
+        }
+        unset($teamData);
+
+        return array_values($squadsByTeam);
+    }
+
+    /**
+     * Aggregate tournament venues with scheduled/completed match counts.
+     */
+    public function computeVenues(): array
+    {
+        $venues = [];
+        foreach ($this->fixtures as $fx) {
+            $vName = trim((string) ($fx->venue ?: ($this->venue ?: 'Tournament Ground')));
+            if (!isset($venues[$vName])) {
+                $venues[$vName] = [
+                    'name' => $vName,
+                    'total_matches' => 0,
+                    'completed_matches' => 0,
+                    'upcoming_matches' => 0,
+                ];
+            }
+            $venues[$vName]['total_matches']++;
+            if ($fx->status === 'completed') {
+                $venues[$vName]['completed_matches']++;
+            } elseif ($fx->status === 'scheduled') {
+                $venues[$vName]['upcoming_matches']++;
+            }
+        }
+        return array_values($venues);
+    }
 }

@@ -28,10 +28,17 @@
 @section('header')
     @php
         $isOwner = auth()->check() && (int) auth()->id() === (int) $match->user_id;
+        $headerTournament = $match->resolvedTournament();
+        $backHref = $headerTournament
+            ? route('tournaments.show', [$headerTournament, 'tab' => 'fixtures'])
+            : ((request('from') === 'local' || !$isOwner) ? route('live-scores.index', ['section' => 'local']) : route('matches.index'));
+        $backTitle = $headerTournament
+            ? 'Back to ' . $headerTournament->name
+            : ((request('from') === 'local' || !$isOwner) ? 'Back to Local Cricket' : 'Back to My Matches');
     @endphp
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
-            <a href="{{ route('matches.index') }}" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 transition shrink-0" title="Back to My Matches">
+            <a href="{{ $backHref }}" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 transition shrink-0" title="{{ $backTitle }}">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
                 </svg>
@@ -690,7 +697,23 @@
 
     <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
-        @include('tournaments.partials.sponsor-strip', ['tournament' => $match->resolvedTournament()])
+        @php $resolvedTournament = $match->resolvedTournament(); @endphp
+        @include('tournaments.partials.sponsor-strip', ['tournament' => $resolvedTournament])
+
+        @if($resolvedTournament)
+            <div class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm text-xs">
+                <a href="{{ route('tournaments.show', $resolvedTournament) }}" class="font-black text-amber-500 hover:text-amber-400 flex items-center gap-1.5 truncate">
+                    <span>🏆</span>
+                    <span class="truncate">{{ $resolvedTournament->name }}</span>
+                </a>
+                <div class="flex items-center gap-1.5 overflow-x-auto">
+                    <a href="{{ route('tournaments.show', [$resolvedTournament, 'tab' => 'fixtures']) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-indigo-600 hover:text-white dark:bg-white/5 dark:hover:bg-indigo-600 text-slate-700 dark:text-slate-200 font-bold transition shrink-0">📅 Matches</a>
+                    <a href="{{ route('tournaments.show', [$resolvedTournament, 'tab' => 'table']) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-amber-500 hover:text-slate-950 dark:bg-white/5 dark:hover:bg-amber-500 text-slate-700 dark:text-slate-200 font-bold transition shrink-0">📊 Points Table</a>
+                    <a href="{{ route('tournaments.show', [$resolvedTournament, 'tab' => 'stats']) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-500 hover:text-slate-950 dark:bg-white/5 dark:hover:bg-emerald-500 text-slate-700 dark:text-slate-200 font-bold transition shrink-0">📈 Stats</a>
+                    <a href="{{ route('tournaments.show', [$resolvedTournament, 'tab' => 'squads']) }}" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-sky-500 hover:text-slate-950 dark:bg-white/5 dark:hover:bg-sky-500 text-slate-700 dark:text-slate-200 font-bold transition shrink-0">👥 Squads</a>
+                </div>
+            </div>
+        @endif
 
         <!-- ============================================== -->
         <!-- CRICHEROES GIANT MATCH BANNER & SCORES -->

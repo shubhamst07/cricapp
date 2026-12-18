@@ -524,6 +524,8 @@ class CricketMatch extends Model
 
         $t1Code = $calcCode($this->team1_name);
         $t2Code = $calcCode($this->team2_name);
+        $parentTournament = $this->tournament_id ? $this->tournament : null;
+        $seriesLabel = $parentTournament ? $parentTournament->name : ($this->tournament_name ?: 'Corporate & Club Matches');
 
         return [
             'id' => 'local_' . $this->id,
@@ -536,8 +538,12 @@ class CricketMatch extends Model
             'name' => "{$this->team1_name} vs {$this->team2_name}",
             'status' => $status,
             'status_text' => $statusText,
-            'series' => $this->tournament_name ?: 'Corporate & Club Matches',
-            'series_name' => $this->tournament_name ?: 'Corporate & Club Matches',
+            'series' => $seriesLabel,
+            'series_name' => $seriesLabel,
+            'match_desc' => $this->tournament_name ?: '',
+            'tournament_id' => $parentTournament?->id,
+            'tournament_slug' => $parentTournament?->slug,
+            'tournament_url' => $parentTournament ? route('tournaments.show', $parentTournament) : null,
             'venue' => $this->venue ?: 'Ground Venue',
             'matchType' => $this->match_type ?: ($this->total_overs ? "{$this->total_overs} Overs" : 'Match'),
             'teams' => [$this->team1_name, $this->team2_name],
@@ -545,7 +551,7 @@ class CricketMatch extends Model
             'team2' => ['name' => $this->team2_name, 'short_name' => $t2Code, 'code' => $t2Code],
             'score' => $scores,
             'dateTimeGMT' => $this->match_date ? $this->match_date->format('Y-m-d') : '',
-            'match_url' => '/matches/' . $this->id,
+            'match_url' => '/matches/' . $this->id . '?from=local',
             'stream_url' => $this->stream_url,
             'players' => $allPlayerNames,
             'current_batsmen' => $currentBatsmen,
@@ -558,12 +564,13 @@ class CricketMatch extends Model
      */
     public static function getAllFormattedForLiveCenter(?int $currentUserId = null, ?string $currentUserPhone = null): array
     {
-        $cacheKey = 'local_platform_matches_' . ($currentUserId ?: 'guest');
+        $cacheKey = 'local_platform_matches_v2_' . ($currentUserId ?: 'guest');
         return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($currentUserId, $currentUserPhone) {
             try {
                 $matches = static::select([
                         'id',
                         'user_id',
+                        'tournament_id',
                         'team1_name',
                         'team2_name',
                         'match_date',
@@ -578,6 +585,7 @@ class CricketMatch extends Model
                         'live_state',
                     ])
                     ->with([
+                        'tournament:id,name,slug',
                         'scores:id,match_id,inning_number,batting_team,runs,wickets,overs,status',
                         'players:id,match_id,user_id,player_name,player_phone,runs_scored,balls_faced,fours,sixes,overs_bowled,maidens,runs_conceded,wickets_taken',
                     ])
