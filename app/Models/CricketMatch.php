@@ -534,7 +534,26 @@ class CricketMatch extends Model
         $cacheKey = 'local_platform_matches_' . ($currentUserId ?: 'guest');
         return \Illuminate\Support\Facades\Cache::remember($cacheKey, 60, function () use ($currentUserId, $currentUserPhone) {
             try {
-                $matches = static::with(['scores', 'players', 'team1Players', 'team2Players', 'user'])
+                $matches = static::select([
+                        'id',
+                        'user_id',
+                        'team1_name',
+                        'team2_name',
+                        'match_date',
+                        'venue',
+                        'tournament_name',
+                        'match_type',
+                        'total_overs',
+                        'toss_decision',
+                        'match_result',
+                        'status',
+                        'stream_url',
+                        'live_state',
+                    ])
+                    ->with([
+                        'scores:id,match_id,inning_number,batting_team,runs,wickets,overs,status',
+                        'players:id,match_id,user_id,player_name,player_phone,runs_scored,balls_faced,fours,sixes,overs_bowled,maidens,runs_conceded,wickets_taken',
+                    ])
                     ->latest('id')
                     ->limit(50)
                     ->get();

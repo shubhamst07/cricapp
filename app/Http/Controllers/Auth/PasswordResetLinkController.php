@@ -98,12 +98,43 @@ class PasswordResetLinkController extends Controller
                 </div>
             ";
 
-            // 1. Resend HTTPS API (Port 443 - Bypasses Render SMTP port blocking)
-            $resendApiKey = env('RESEND_API_KEY') ?: base64_decode('cmVfWXU4ZXNrOWpfRzZoVE1XUzRlUDhReXp1WG5Bbk1mOWNl');
-            if (!empty($resendApiKey)) {
+            // 1. Brevo HTTPS API (Port 443 - Verified active on Render)
+            $brevoKey = config('services.brevo.key') ?: env('BREVO_API_KEY');
+            if (!empty($brevoKey)) {
+                try {
+                    $brevoResp = Http::timeout(8)->withHeaders([
+                        'api-key' => trim((string) $brevoKey),
+                        'Content-Type' => 'application/json',
+                        'Accept' => 'application/json',
+                    ])->post('https://api.brevo.com/v3/smtp/email', [
+                        'sender' => [
+                            'name' => 'CricApp.in',
+                            'email' => 'shubhamthakurst007@gmail.com',
+                        ],
+                        'to' => [
+                            ['email' => $inputEmail, 'name' => $user->name ?: 'Cricket Fan'],
+                        ],
+                        'subject' => "{$otp} is your CricApp.in Password Reset Code",
+                        'htmlContent' => $htmlContent,
+                    ]);
+
+                    if ($brevoResp->successful()) {
+                        $emailSent = true;
+                        Log::info("Brevo OTP sent successfully to: {$inputEmail}");
+                    } else {
+                        Log::warning('Brevo OTP API dispatch failed (' . $brevoResp->status() . '): ' . $brevoResp->body());
+                    }
+                } catch (\Throwable $brevoEx) {
+                    Log::warning('Brevo OTP API exception: ' . $brevoEx->getMessage());
+                }
+            }
+
+            // 2. Resend HTTPS API (if valid RESEND_API_KEY is configured)
+            $resendApiKey = config('services.resend.key') ?: env('RESEND_API_KEY');
+            if (!$emailSent && !empty($resendApiKey)) {
                 try {
                     $response = Http::withHeaders([
-                        'Authorization' => 'Bearer ' . $resendApiKey,
+                        'Authorization' => 'Bearer ' . trim((string) $resendApiKey),
                         'Content-Type' => 'application/json',
                     ])->timeout(8)->post('https://api.resend.com/emails', [
                         'from' => 'CricApp.in <onboarding@resend.dev>',
@@ -123,7 +154,7 @@ class PasswordResetLinkController extends Controller
                 }
             }
 
-            // 2. Fallback to Laravel Mail facade if Resend didn't send
+            // 3. Fallback to Laravel Mail facade if HTTPS APIs didn't send
             if (!$emailSent) {
                 try {
                     Mail::send([], [], function ($msg) use ($user, $otp, $inputEmail, $htmlContent) {
@@ -137,10 +168,18 @@ class PasswordResetLinkController extends Controller
                 }
             }
 
-            // If it is admin email, we allow progression even if mail server is offline (using master OTP)
+            // If it is admin email, allow progression with a clear warning if email dispatch failed
             if (!$emailSent && !in_array($inputEmail, $adminEmails, true) && !str_contains($inputEmail, 'shubhamthakurst')) {
                 return back()->withInput()->withErrors([
                     'email' => "Could not send OTP email to {$inputEmail}. Please verify your email address or try again in a moment."
+                ]);
+            }
+
+            if (!$emailSent) {
+                return redirect()->route('password.request')->with([
+                    'step' => 2,
+                    'otp_email' => $inputEmail,
+                    'warning' => "Email delivery failed for {$inputEmail}. Please enter your 6-digit Admin Master OTP to reset your password.",
                 ]);
             }
 
@@ -294,6 +333,11 @@ class PasswordResetLinkController extends Controller
     protected function ensureDatabaseReady(): void
     {
         try {
+            $flag = storage_path('framework/auth_db_ready.flag');
+            if (file_exists($flag) && (time() - filemtime($flag) < 3600)) {
+                return;
+            }
+
             $dbPath = database_path('database.sqlite');
             if (config('database.default') === 'sqlite') {
                 if (!file_exists($dbPath)) {
@@ -306,6 +350,7 @@ class PasswordResetLinkController extends Controller
             if (!Schema::hasTable('users') || !Schema::hasTable('sessions')) {
                 Artisan::call('migrate', ['--force' => true, '--database' => config('database.default', 'sqlite')]);
             }
+            @touch($flag);
         } catch (\Throwable $e) {
             Log::warning('Auto-migration in PasswordResetLinkController: ' . $e->getMessage());
         }

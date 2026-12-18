@@ -39,7 +39,7 @@ class SeoController extends Controller
      */
     public function sitemap(CricketDataService $cricket): Response
     {
-        $xml = Cache::remember('sitemap_xml_v2', 180, function () use ($cricket) {
+        $xml = Cache::remember('sitemap_xml_v2', 600, function () use ($cricket) {
             $baseUrl = $this->baseUrl();
 
             $urls = [
@@ -178,7 +178,7 @@ class SeoController extends Controller
      */
     public function newsSitemap(): Response
     {
-        $xml = Cache::remember('news_sitemap_xml_v1', 180, function () {
+        $xml = Cache::remember('news_sitemap_xml_v1', 300, function () {
             $baseUrl = $this->baseUrl();
             $articles = collect();
 
@@ -236,7 +236,7 @@ class SeoController extends Controller
      */
     public function rssFeed(): Response
     {
-        $xml = Cache::remember('rss_feed_xml_v1', 300, function () {
+        $xml = Cache::remember('rss_feed_xml_v1', 600, function () {
             $baseUrl = $this->baseUrl();
             $articles = collect();
 

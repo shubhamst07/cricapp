@@ -41,6 +41,14 @@
                 </div>
             @endif
 
+            <!-- Delivery Warning -->
+            @if (session('warning'))
+                <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-bold flex items-start gap-2">
+                    <span class="text-base leading-none">⚠️</span>
+                    <span class="flex-1">{{ session('warning') }}</span>
+                </div>
+            @endif
+
 
 
             <!-- Validation Errors -->

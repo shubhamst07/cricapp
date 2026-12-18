@@ -1,0 +1,156 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Article;
+use App\Models\CricketMatch;
+use App\Models\MatchPlayer;
+use App\Models\MatchPost;
+use App\Models\PostComment;
+use App\Models\Score;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class DatabaseOptimizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_performance_indexes_migration_creates_expected_indexes(): void
+    {
+        $this->assertTrue(Schema::hasIndex('articles', 'articles_status_author_pub_idx'));
+        $this->assertTrue(Schema::hasIndex('articles', 'articles_status_cat_pub_idx'));
+        $this->assertTrue(Schema::hasIndex('articles', 'articles_status_feat_pub_idx'));
+
+        $this->assertTrue(Schema::hasIndex('match_posts', 'match_posts_created_at_idx'));
+        $this->assertTrue(Schema::hasIndex('match_posts', 'match_posts_match_created_idx'));
+        $this->assertTrue(Schema::hasIndex('match_posts', 'match_posts_match_app_created_idx'));
+        $this->assertTrue(Schema::hasIndex('match_posts', 'match_posts_user_created_idx'));
+
+        $this->assertTrue(Schema::hasIndex('post_comments', 'post_comments_post_created_idx'));
+        $this->assertTrue(Schema::hasIndex('matches', 'matches_status_date_idx'));
+        $this->assertTrue(Schema::hasIndex('matches', 'matches_created_at_idx'));
+        $this->assertTrue(Schema::hasIndex('scores', 'scores_match_id_idx'));
+        $this->assertTrue(Schema::hasIndex('match_players', 'match_players_match_team_idx'));
+        $this->assertTrue(Schema::hasIndex('match_players', 'match_players_user_id_idx'));
+        $this->assertTrue(Schema::hasIndex('match_players', 'match_players_name_idx'));
+    }
+
+    public function test_live_center_query_avoids_redundant_eager_loads(): void
+    {
+        $user = User::factory()->create();
+
+        $match = CricketMatch::create([
+            'user_id' => $user->id,
+            'team1_name' => 'Mumbai Lions',
+            'team2_name' => 'Delhi Titans',
+            'match_date' => now()->toDateString(),
+            'venue' => 'Wankhede',
+            'status' => 'live',
+        ]);
+
+        Score::create([
+            'match_id' => $match->id,
+            'inning_number' => 1,
+            'batting_team' => 'Mumbai Lions',
+            'runs' => 120,
+            'wickets' => 2,
+            'overs' => '14.2',
+            'status' => 'live',
+        ]);
+
+        MatchPlayer::create([
+            'match_id' => $match->id,
+            'user_id' => $user->id,
+            'team_number' => 1,
+            'team_name' => 'Mumbai Lions',
+            'player_name' => 'R. Sharma',
+        ]);
+
+        Cache::forget('local_platform_matches_guest');
+
+        DB::enableQueryLog();
+        $formatted = CricketMatch::getAllFormattedForLiveCenter();
+        $queries = DB::getQueryLog();
+        DB::disableQueryLog();
+
+        $this->assertCount(1, $formatted);
+        $this->assertSame('Mumbai Lions vs Delhi Titans', $formatted[0]['name']);
+        // Only matches, scores, and match_players should be queried (3 queries total)
+        $this->assertCount(3, $queries);
+    }
+
+    public function test_article_views_are_buffered_and_flushed_in_batches(): void
+    {
+        $article = Article::create([
+            'title' => 'IPL 2027 Auction Strategy',
+            'slug' => 'ipl-2027-auction-strategy-test',
+            'category' => 'Tournament News',
+            'content' => '<p>Auction tactical guide</p>',
+            'status' => 'published',
+            'views_count' => 10,
+            'published_at' => now(),
+        ]);
+
+        // Hits 1..4 should buffer in cache without writing to DB
+        for ($i = 1; $i <= 4; $i++) {
+            $res = $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Chrome/120.0'])
+                ->get(route('articles.show', $article->slug));
+            $res->assertStatus(200);
+        }
+
+        $this->assertSame(10, (int) $article->fresh()->views_count);
+        $this->assertSame(4, (int) Cache::get("article_pending_views_{$article->id}"));
+
+        // 5th hit should flush +5 to DB and clear pending buffer
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 Chrome/120.0'])
+            ->get(route('articles.show', $article->slug))
+            ->assertStatus(200);
+
+        $this->assertSame(15, (int) $article->fresh()->views_count);
+        $this->assertNull(Cache::get("article_pending_views_{$article->id}"));
+    }
+
+    public function test_feed_caches_posts_and_invalidates_on_comment_and_like(): void
+    {
+        $post = MatchPost::create([
+            'match_id' => 'global_feed',
+            'user_name' => 'Cricket Fan',
+            'content' => 'What a finish in the final over!',
+            'post_type' => 'text',
+            'likes_count' => 1,
+            'is_approved' => true,
+        ]);
+
+        PostComment::create([
+            'match_post_id' => $post->id,
+            'user_name' => 'Viewer 1',
+            'comment' => 'Unbelievable yorker!',
+        ]);
+
+        Cache::forget('feed_latest_posts_v1');
+
+        $this->get('/feed')->assertStatus(200);
+        $this->assertTrue(Cache::has('feed_latest_posts_v1'));
+        $cachedPosts = Cache::get('feed_latest_posts_v1');
+        $this->assertSame(1, (int) $cachedPosts->first()->comments_count);
+
+        // Liking invalidates feed cache
+        $this->postJson("/api/posts/{$post->id}/like")->assertStatus(200);
+        $this->assertFalse(Cache::has('feed_latest_posts_v1'));
+
+        // Re-populate and test comment invalidation
+        $this->get('/feed')->assertStatus(200);
+        $this->assertTrue(Cache::has('feed_latest_posts_v1'));
+
+        $this->postJson("/api/posts/{$post->id}/comments", [
+            'comment' => 'Clutch bowling!',
+            'user_name' => 'Viewer 2',
+        ])->assertStatus(201);
+
+        $this->assertFalse(Cache::has('feed_latest_posts_v1'));
+    }
+}

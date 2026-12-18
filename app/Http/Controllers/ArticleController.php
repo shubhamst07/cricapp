@@ -128,7 +128,16 @@ class ArticleController extends Controller
         $isCrawler = $userAgent !== '' && preg_match('/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless/i', $userAgent);
         if (!$isCrawler) {
             try {
-                Article::where('id', $article->id)->increment('views_count');
+                // Buffer view increments in cache and flush every 5 human visits to reduce Neon DB writes
+                $pendingKey = "article_pending_views_{$article->id}";
+                $pending = (int) Cache::get($pendingKey, 0) + 1;
+                if ($pending >= 5) {
+                    Cache::forget($pendingKey);
+                    Article::where('id', $article->id)->increment('views_count', $pending);
+                    Cache::forget("article_detail_{$slug}");
+                } else {
+                    Cache::put($pendingKey, $pending, 86400);
+                }
             } catch (\Throwable $e) {
                 // ignore
             }
@@ -537,8 +546,9 @@ class ArticleController extends Controller
         if ($articleId) {
             Cache::forget("article_related_{$articleId}");
         }
-        for ($p = 1; $p <= 5; $p++) {
+        for ($p = 1; $p <= 10; $p++) {
             Cache::forget("articles_index_page_{$p}");
+            Cache::forget("articles_index_v2_page_{$p}");
         }
     }
 

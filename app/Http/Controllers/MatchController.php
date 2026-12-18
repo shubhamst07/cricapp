@@ -35,11 +35,13 @@ class MatchController extends Controller
         if ($user) {
             $userOwnedIds = CricketMatch::where('user_id', $userId)->pluck('id')->toArray();
 
-            $userPlayingIds = MatchPlayer::where('user_id', $userId)
-                ->when($user->phone, fn($q) => $q->orWhere('player_phone', $user->phone))
-                ->orWhere('player_name', $user->name)
+            $userPlayingIds = MatchPlayer::where(function ($q) use ($user, $userId) {
+                    $q->where('user_id', $userId)
+                        ->when($user->phone, fn ($pq) => $pq->orWhere('player_phone', $user->phone))
+                        ->orWhere('player_name', $user->name);
+                })
+                ->distinct()
                 ->pluck('match_id')
-                ->unique()
                 ->toArray();
 
             $followingIds = $user->following()->pluck('users.id')->toArray();
@@ -51,7 +53,10 @@ class MatchController extends Controller
         }
 
         // 2. Query Builder with Eager Loading (index cards only need scores & creator)
-        $query = CricketMatch::with(['scores', 'user']);
+        $query = CricketMatch::with([
+            'scores:id,match_id,inning_number,batting_team,runs,wickets,overs,status',
+            'user',
+        ]);
 
         // Scope filter: 'my' (only user network) vs 'all' (all matches across community)
         $scope = $request->get('scope', 'all');
@@ -106,7 +111,7 @@ class MatchController extends Controller
 
         try {
             if ($isDefaultGuest) {
-                $bundle = \Illuminate\Support\Facades\Cache::remember("matches_index_page_{$page}", 60, function () use ($query) {
+                $bundle = \Illuminate\Support\Facades\Cache::remember("matches_index_page_{$page}", 120, function () use ($query) {
                     $statusCounts = CricketMatch::selectRaw('status, COUNT(*) as cnt')
                         ->groupBy('status')
                         ->pluck('cnt', 'status');
@@ -2127,15 +2132,45 @@ class MatchController extends Controller
 
         $freshPosts = function ($matches) {
             try {
-                $posts = MatchPost::with('comments')->latest()->take(25)->get();
-                $posts->transform(function ($post) use ($matches) {
-                    $matched = $matches->firstWhere('id', (string) $post->match_id);
-                    $post->match_name = $matched ? $matched['title'] : ($post->team_tag ? $post->team_tag . ' Match' : 'Live Cricket Match');
-                    $post->series_name = $matched ? $matched['series'] : 'Cricket Series';
-                    $post->match_status = $matched ? $matched['status'] : 'Live';
-                    return $post;
+                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 60, function () {
+                    return MatchPost::select([
+                            'id',
+                            'match_id',
+                            'user_id',
+                            'user_name',
+                            'avatar_color',
+                            'content',
+                            'content_hi',
+                            'content_hn',
+                            'post_type',
+                            'media_url',
+                            'insta_url',
+                            'team_tag',
+                            'likes_count',
+                            'is_approved',
+                            'over_metric',
+                            'ball_metric',
+                            'created_at',
+                        ])
+                        ->withCount('comments')
+                        ->with(['comments' => function ($q) {
+                            $q->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'])
+                                ->latest()
+                                ->take(25);
+                        }])
+                        ->latest()
+                        ->take(25)
+                        ->get();
                 });
-                return $posts;
+
+                return $cachedPosts->map(function ($post) use ($matches) {
+                    $item = clone $post;
+                    $matched = $matches->firstWhere('id', (string) $item->match_id);
+                    $item->match_name = $matched ? $matched['title'] : ($item->team_tag ? $item->team_tag . ' Match' : 'Live Cricket Match');
+                    $item->series_name = $matched ? $matched['series'] : 'Cricket Series';
+                    $item->match_status = $matched ? $matched['status'] : 'Live';
+                    return $item;
+                });
             } catch (\Throwable $e) {
                 return collect([]);
             }
@@ -2198,6 +2233,7 @@ class MatchController extends Controller
                                 'team_tag' => strtoupper($newsContext),
                                 'likes_count' => rand(15, 85),
                             ]);
+                            \Illuminate\Support\Facades\Cache::forget('feed_latest_posts_v1');
                         }
                     }
                 }
@@ -2229,23 +2265,7 @@ class MatchController extends Controller
             $cricbuzzMatches = collect([]);
         }
 
-        $allPosts = collect([]);
-        try {
-            $allPosts = MatchPost::with('comments')
-                ->latest()
-                ->take(25)
-                ->get();
-        } catch (\Throwable $e) {
-            $allPosts = collect([]);
-        }
-
-        $allPosts->transform(function ($post) use ($cricbuzzMatches) {
-            $matched = $cricbuzzMatches->firstWhere('id', (string) $post->match_id);
-            $post->match_name = $matched ? $matched['title'] : ($post->team_tag ? $post->team_tag . ' Match' : 'Live Cricket Match');
-            $post->series_name = $matched ? $matched['series'] : 'Cricket Series';
-            $post->match_status = $matched ? $matched['status'] : 'Live';
-            return $post;
-        });
+        $allPosts = $freshPosts($cricbuzzMatches);
 
         $data = [
             'totalMatches' => $totalMatches,

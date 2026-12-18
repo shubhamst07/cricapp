@@ -158,18 +158,23 @@
             const file = e.target.files[0];
             if (!file) return;
             this.selectedFile = file;
+            this.isVideoSelected = file.type.startsWith('video/') || /\.(mp4|mov|webm)$/i.test(file.name);
             this.previewUrl = URL.createObjectURL(file);
             this.newPostMedia = '';
         },
+        isVideoSelected: false,
+        postError: '',
         removeFile() {
             if (this.previewUrl) URL.revokeObjectURL(this.previewUrl);
             this.selectedFile = null;
+            this.isVideoSelected = false;
             this.previewUrl = null;
             if (this.$refs.fileInput) this.$refs.fileInput.value = '';
         },
         async submitNewPost() {
             if (!this.newPostContent.trim()) return;
             this.isPosting = true;
+            this.postError = '';
             try {
                 const author = this.newPostName.trim() || 'Cricket Fan';
                 localStorage.setItem('cricket_fan_name', author);
@@ -181,7 +186,7 @@
                 if (this.newPostMedia.trim()) formData.append('media_url', this.newPostMedia.trim());
                 if (this.selectedFile) {
                     formData.append('image', this.selectedFile);
-                    formData.append('post_type', 'meme');
+                    formData.append('post_type', this.isVideoSelected ? 'video' : 'meme');
                 }
 
                 const res = await fetch('/api/matches/' + this.newMatchId + '/posts', {
@@ -194,12 +199,16 @@
                     body: formData
                 });
 
+                const data = await res.json().catch(() => ({}));
                 if (res.ok) {
                     this.showToast('Your post is live in Cricket Feed! 🔥');
-                    setTimeout(() => { window.location.reload(); }, 600);
+                    setTimeout(() => { window.location.href = '{{ route('feed') }}?refresh=true'; }, 500);
+                } else {
+                    this.postError = data.message || 'Could not publish post. Please try again.';
                 }
             } catch(e) {
                 console.error(e);
+                this.postError = 'Network error while uploading post.';
             } finally {
                 this.isPosting = false;
             }
@@ -552,46 +561,103 @@
                                 @endif
                             </div>
                         @elseif(!empty($post->insta_url))
-                            <!-- Instagram Reel Video Card -->
-                            <div class="p-4 bg-gradient-to-br from-pink-100/30 via-purple-100/30 to-slate-100 dark:from-pink-950/20 dark:via-purple-950/20 dark:to-slate-900 border-y border-slate-100 dark:border-white/5">
-                                <a
-                                    href="{{ $post->insta_url }}"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="block rounded-2xl overflow-hidden aspect-[9/10] sm:aspect-video bg-black/90 relative group/reel shadow-xl"
-                                >
-                                    <img
-                                        src="{{ $post->media_url ?: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80' }}"
-                                        alt="Instagram Reel Cover"
-                                        class="w-full h-full object-cover opacity-85 group-hover/reel:scale-105 transition duration-300"
-                                    />
-                                    <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-between p-4">
-                                        <div class="flex items-center justify-between">
-                                            <span class="px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-xl text-xs font-bold text-white flex items-center gap-1.5 border border-white/20">
-                                                <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
-                                                Instagram Reel 🎬
-                                            </span>
-                                            <span class="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold text-white group-hover/reel:bg-rose-600 transition">
-                                                Watch on IG ↗
-                                            </span>
+                            @php
+                                $embedVideoUrl = null;
+                                $rawInsta = (string) $post->insta_url;
+                                if (preg_match('/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/', $rawInsta, $ytm)) {
+                                    $embedVideoUrl = 'https://www.youtube.com/embed/' . $ytm[1] . '?autoplay=1&playsinline=1&rel=0';
+                                } elseif (preg_match('/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/', $rawInsta, $igm)) {
+                                    $embedVideoUrl = 'https://www.instagram.com/reel/' . $igm[1] . '/embed';
+                                }
+                            @endphp
+                            <!-- Inline Reel / Short Player Card -->
+                            <div x-data="{ playingInline: false }" class="p-4 bg-gradient-to-br from-pink-100/30 via-purple-100/30 to-slate-100 dark:from-pink-950/20 dark:via-purple-950/20 dark:to-slate-900 border-y border-slate-100 dark:border-white/5">
+                                @if($embedVideoUrl)
+                                    <template x-if="playingInline">
+                                        <div class="rounded-2xl overflow-hidden aspect-[9/14] sm:aspect-video max-h-[540px] mx-auto bg-black shadow-xl relative">
+                                            <iframe src="{{ $embedVideoUrl }}"
+                                                    class="w-full h-full border-0"
+                                                    allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                                                    allowfullscreen></iframe>
                                         </div>
+                                    </template>
+                                    <template x-if="!playingInline">
+                                        <div @click="playingInline = true"
+                                             class="block rounded-2xl overflow-hidden aspect-[9/10] sm:aspect-video bg-black/90 relative group/reel shadow-xl cursor-pointer">
+                                            <img
+                                                src="{{ $post->media_url ?: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80' }}"
+                                                alt="Cricket Reel Cover"
+                                                class="w-full h-full object-cover opacity-85 group-hover/reel:scale-105 transition duration-300"
+                                            />
+                                            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-between p-4">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-xl text-xs font-bold text-white flex items-center gap-1.5 border border-white/20">
+                                                        <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                                                        Watch Reel Here 🎬
+                                                    </span>
+                                                    <a href="{{ $post->insta_url }}" target="_blank" rel="noopener noreferrer" @click.stop
+                                                       class="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold text-white hover:bg-rose-600 transition">
+                                                        External ↗
+                                                    </a>
+                                                </div>
 
-                                        <div class="self-center">
-                                            <div class="w-14 h-14 rounded-full bg-white/95 text-rose-600 shadow-2xl flex items-center justify-center group-hover/reel:scale-110 transition duration-200">
-                                                <svg class="w-6 h-6 fill-rose-600 ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                                <div class="self-center">
+                                                    <div class="w-14 h-14 rounded-full bg-white/95 text-rose-600 shadow-2xl flex items-center justify-center group-hover/reel:scale-110 transition duration-200">
+                                                        <svg class="w-6 h-6 fill-rose-600 ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex items-center justify-between text-xs text-white/90">
+                                                    <span class="font-bold flex items-center gap-1">
+                                                        <span>♫</span> Play Inside CricApp
+                                                    </span>
+                                                    <span class="text-pink-300 font-bold">
+                                                        Tap to Play ▶
+                                                    </span>
+                                                </div>
                                             </div>
                                         </div>
+                                    </template>
+                                @else
+                                    <a
+                                        href="{{ $post->insta_url }}"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="block rounded-2xl overflow-hidden aspect-[9/10] sm:aspect-video bg-black/90 relative group/reel shadow-xl"
+                                    >
+                                        <img
+                                            src="{{ $post->media_url ?: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80' }}"
+                                            alt="Instagram Reel Cover"
+                                            class="w-full h-full object-cover opacity-85 group-hover/reel:scale-105 transition duration-300"
+                                        />
+                                        <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent flex flex-col justify-between p-4">
+                                            <div class="flex items-center justify-between">
+                                                <span class="px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-xl text-xs font-bold text-white flex items-center gap-1.5 border border-white/20">
+                                                    <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
+                                                    Instagram Reel 🎬
+                                                </span>
+                                                <span class="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold text-white group-hover/reel:bg-rose-600 transition">
+                                                    Watch on IG ↗
+                                                </span>
+                                            </div>
 
-                                        <div class="flex items-center justify-between text-xs text-white/90">
-                                            <span class="font-bold flex items-center gap-1">
-                                                <span>♫</span> Original Audio • Trending
-                                            </span>
-                                            <span class="text-pink-300 font-bold group-hover/reel:underline">
-                                                Tap to Open Reel ↗
-                                            </span>
+                                            <div class="self-center">
+                                                <div class="w-14 h-14 rounded-full bg-white/95 text-rose-600 shadow-2xl flex items-center justify-center group-hover/reel:scale-110 transition duration-200">
+                                                    <svg class="w-6 h-6 fill-rose-600 ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                                </div>
+                                            </div>
+
+                                            <div class="flex items-center justify-between text-xs text-white/90">
+                                                <span class="font-bold flex items-center gap-1">
+                                                    <span>♫</span> Original Audio • Trending
+                                                </span>
+                                                <span class="text-pink-300 font-bold group-hover/reel:underline">
+                                                    Tap to Open Reel ↗
+                                                </span>
+                                            </div>
                                         </div>
-                                    </div>
-                                </a>
+                                    </a>
+                                @endif
                             </div>
                         @endif
 
@@ -770,74 +836,85 @@
         >
             <div
                 @click.away="showCreateModal = false"
-                class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl max-w-lg w-full p-6 text-slate-900 dark:text-white space-y-4 shadow-2xl relative"
+                class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-white/10 rounded-3xl max-w-lg w-full overflow-hidden text-slate-900 dark:text-white shadow-2xl relative"
             >
+                <div class="h-1.5 w-full bg-gradient-to-r from-amber-500 via-rose-500 to-indigo-500"></div>
+                <div class="p-5 sm:p-6 space-y-4">
                 <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
-                    <div class="flex items-center gap-2">
-                        <span class="w-8 h-8 rounded-xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white text-sm">
-                            📸
+                    <div class="flex items-center gap-3">
+                        <span class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 flex items-center justify-center text-white text-lg shadow-md">
+                            🏏
                         </span>
                         <div>
                             <h3 class="font-black text-base text-slate-900 dark:text-white">Create Cricket Feed Post</h3>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Share your match take, meme, or reel</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Share match thoughts, photos, videos, or Reels</p>
                         </div>
                     </div>
-                    <button type="button" @click="showCreateModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 text-sm font-bold">
+                    <button type="button" @click="showCreateModal = false" class="w-8 h-8 rounded-xl bg-slate-100 dark:bg-white/5 text-slate-400 hover:text-slate-700 dark:hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer">
                         ✕
                     </button>
                 </div>
 
                 <form @submit.prevent="submitNewPost" class="space-y-4">
-                    <!-- Select Match -->
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Select Cricket Match</label>
-                        <select
-                            x-model="newMatchId"
-                            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
-                            required
-                        >
-                            @if(empty($cricbuzzMatches) || count($cricbuzzMatches) === 0)
-                                <option value="general">🏏 General Cricket / IPL / Trending Discussion</option>
-                            @else
-                                @foreach($cricbuzzMatches as $cm)
-                                    <option value="{{ $cm['id'] }}">
-                                        {{ $cm['name'] }} ({{ $cm['series'] ?? 'Cricbuzz' }})
-                                    </option>
-                                @endforeach
-                                <option value="general">🏏 General Cricket / IPL / Trending Discussion</option>
-                            @endif
-                        </select>
-                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <!-- Select Match -->
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Match / Topic</label>
+                            <select
+                                x-model="newMatchId"
+                                class="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-amber-500 cursor-pointer"
+                                required
+                            >
+                                @if(empty($cricbuzzMatches) || count($cricbuzzMatches) === 0)
+                                    <option value="general">🏏 General Cricket / IPL</option>
+                                @else
+                                    @foreach($cricbuzzMatches as $cm)
+                                        <option value="{{ $cm['id'] }}">
+                                            {{ $cm['name'] }} ({{ $cm['series'] ?? 'Cricbuzz' }})
+                                        </option>
+                                    @endforeach
+                                    <option value="general">🏏 General Cricket / IPL</option>
+                                @endif
+                            </select>
+                        </div>
 
-                    <!-- Author Name -->
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Your Name / Handle</label>
-                        <input
-                            type="text"
-                            placeholder="e.g. Cricket Fanatic / @viratfan"
-                            x-model="newPostName"
-                            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500"
-                        />
+                        <!-- Author Name -->
+                        <div>
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Your Name / Handle</label>
+                            <input
+                                type="text"
+                                placeholder="e.g. Cricket Fanatic"
+                                x-model="newPostName"
+                                class="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                            />
+                        </div>
                     </div>
 
                     <!-- Caption -->
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Post Caption & Thoughts</label>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Caption & Thoughts</label>
+                            <span class="text-[10px] font-mono text-slate-400" x-text="(newPostContent || '').length + '/1000'"></span>
+                        </div>
                         <textarea
                             rows="3"
-                            placeholder="What's happening in this match? Drop a meme review or reaction..."
+                            maxlength="1000"
+                            placeholder="What's happening in this match? Share your take, meme, or highlight..."
                             x-model="newPostContent"
-                            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500 resize-none"
+                            class="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 resize-none"
                             required
                         ></textarea>
                     </div>
 
-                    <!-- Photo Upload / Meme Selection -->
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Photo / Meme (Device File or URL)</label>
+                    <!-- Photo / Video Upload Dropzone -->
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-dashed border-slate-300 dark:border-white/15 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">📸 Photo or 🎬 Video (Max 30MB)</label>
+                            <span class="text-[10px] text-emerald-500 font-bold">JPG, PNG, MP4, WebM</span>
+                        </div>
                         <input
                             type="file"
-                            accept="image/*"
+                            accept="image/*,video/mp4,video/webm,video/quicktime"
                             x-ref="fileInput"
                             @change="handleFileChange"
                             class="hidden"
@@ -848,65 +925,74 @@
                             <button
                                 type="button"
                                 @click="$refs.fileInput.click()"
-                                class="inline-flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition cursor-pointer shrink-0 shadow-sm"
+                                class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white rounded-xl text-xs font-black transition cursor-pointer shrink-0 shadow-sm"
                             >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-                                <span>Select Photo</span>
+                                <span>📁 Choose Photo / Video</span>
                             </button>
-                            <span class="text-xs text-slate-400">or</span>
+                            <span class="text-[11px] text-slate-400 font-bold">or</span>
                             <input
                                 type="url"
-                                placeholder="paste image URL..."
+                                placeholder="Paste image / video URL..."
                                 x-model="newPostMedia"
                                 :disabled="!!selectedFile"
-                                class="flex-1 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"
+                                class="flex-1 bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-500 disabled:opacity-50"
                             />
                         </div>
 
-                        <!-- Preview Box -->
+                        <!-- Preview Box (Image or Video) -->
                         <template x-if="previewUrl">
-                            <div class="mt-2.5 p-2 bg-slate-100 dark:bg-slate-800/80 border border-indigo-500/40 rounded-xl flex items-center justify-between">
-                                <div class="flex items-center gap-2.5">
-                                    <img :src="previewUrl" class="w-12 h-12 rounded-lg object-cover border border-slate-200 dark:border-white/10" />
-                                    <div class="text-[11px]">
-                                        <p class="font-bold text-slate-900 dark:text-white truncate max-w-[200px]" x-text="selectedFile?.name"></p>
-                                        <p class="text-slate-500 dark:text-slate-400" x-text="(selectedFile?.size / 1024).toFixed(1) + ' KB'"></p>
+                            <div class="p-2.5 bg-white dark:bg-slate-950 border border-indigo-500/40 rounded-xl flex items-center justify-between gap-3">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <template x-if="isVideoSelected">
+                                        <video :src="previewUrl" class="w-16 h-16 rounded-lg object-cover bg-black shrink-0" muted playsinline></video>
+                                    </template>
+                                    <template x-if="!isVideoSelected">
+                                        <img :src="previewUrl" class="w-14 h-14 rounded-lg object-cover border border-slate-200 dark:border-white/10 shrink-0" />
+                                    </template>
+                                    <div class="text-[11px] min-w-0">
+                                        <p class="font-bold text-slate-900 dark:text-white truncate" x-text="selectedFile?.name"></p>
+                                        <p class="text-slate-500 dark:text-slate-400" x-text="((selectedFile?.size || 0) / (1024 * 1024) >= 1 ? ((selectedFile?.size / (1024 * 1024)).toFixed(2) + ' MB') : ((selectedFile?.size / 1024).toFixed(1) + ' KB'))"></p>
                                     </div>
                                 </div>
-                                <button type="button" @click="removeFile" class="text-rose-500 dark:text-rose-400 hover:text-rose-600 dark:hover:text-rose-300 p-1 text-sm font-bold">✕</button>
+                                <button type="button" @click="removeFile" class="px-2 py-1 rounded-lg bg-rose-500/15 text-rose-500 hover:bg-rose-500/25 text-xs font-bold cursor-pointer">✕</button>
                             </div>
                         </template>
                     </div>
 
-                    <!-- Instagram Link (Optional) -->
+                    <!-- YouTube Short / Instagram Reel Link (Optional) -->
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Instagram Reel Link (Optional)</label>
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">YouTube Short / Instagram Reel Link (Plays Inline)</label>
                         <input
                             type="url"
-                            placeholder="https://instagram.com/reel/..."
+                            placeholder="https://youtube.com/shorts/... or https://instagram.com/reel/..."
                             x-model="newPostInsta"
-                            class="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-500"
+                            class="w-full bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-pink-500"
                         />
                     </div>
+
+                    <template x-if="postError">
+                        <div class="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-400 text-xs font-bold" x-text="postError"></div>
+                    </template>
 
                     <!-- Submit Button -->
                     <div class="pt-3 border-t border-slate-200 dark:border-white/10 flex justify-end gap-2">
                         <button
                             type="button"
                             @click="showCreateModal = false"
-                            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition"
+                            class="px-4 py-2 rounded-xl text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer transition"
                         >
                             Cancel
                         </button>
                         <button
                             type="submit"
                             :disabled="isPosting || !newPostContent.trim()"
-                            class="px-5 py-2.5 bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-700 hover:to-pink-700 text-white rounded-xl text-xs font-bold shadow-lg shadow-rose-500/20 transition disabled:opacity-50 cursor-pointer"
+                            class="px-6 py-2.5 bg-gradient-to-r from-amber-500 via-rose-500 to-pink-600 hover:from-amber-400 hover:to-pink-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-lg shadow-rose-500/25 transition disabled:opacity-50 cursor-pointer"
                         >
-                            <span x-text="isPosting ? 'Publishing...' : 'Share Post'"></span>
+                            <span x-text="isPosting ? 'Uploading & Publishing...' : '🚀 Share Post'"></span>
                         </button>
                     </div>
                 </form>
+                </div>
             </div>
         </div>
     </div>

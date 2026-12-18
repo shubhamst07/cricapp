@@ -39,6 +39,7 @@ class MatchPostController extends Controller
     protected function forgetMatchPostsCache(string $matchId): void
     {
         Cache::forget("match_posts_feed_{$matchId}");
+        Cache::forget('feed_latest_posts_v1');
         Cache::forget('dashboard_view_data_guest');
         Cache::forget('dashboard_view_data_guest_stale');
         if ($uid = Auth::id()) {
@@ -96,10 +97,10 @@ class MatchPostController extends Controller
             'content' => 'required|string|max:1000',
             'user_name' => 'nullable|string|max:60',
             'media_url' => 'nullable|string|max:500',
-            'image' => 'nullable|file|image|mimes:jpeg,png,jpg,gif,webp|max:10240',
+            'image' => 'nullable|file|mimes:jpeg,png,jpg,gif,webp,mp4,mov,webm|max:30720',
             'insta_url' => 'nullable|string|max:500',
             'team_tag' => 'nullable|string|max:50',
-            'post_type' => 'nullable|string|in:text,meme,instagram,highlight,commentary',
+            'post_type' => 'nullable|string|in:text,meme,image,video,reel,instagram,highlight,commentary',
             'over_metric' => 'nullable|string|max:20',
             'ball_metric' => 'nullable|numeric',
         ]);
@@ -168,11 +169,13 @@ class MatchPostController extends Controller
         // Set cooldown cache for 12 seconds
         \Illuminate\Support\Facades\Cache::put($rateKey, true, 12);
 
-        // Handle uploaded photo / meme file via ImageKit Cloud
+        // Handle uploaded photo / meme / video file via ImageKit Cloud
         if ($request->hasFile('image')) {
             $file = $request->file('image');
+            $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+            $isVideo = in_array($ext, ['mp4', 'mov', 'webm'], true);
             $imageKit = app(\App\Services\ImageKitService::class);
-            $cloudUrl = $imageKit->upload($file, '/cricapp/posts');
+            $cloudUrl = $imageKit->upload($file, $isVideo ? '/cricapp/reels' : '/cricapp/posts');
             if ($cloudUrl) {
                 $mediaUrl = $cloudUrl;
             } else {
@@ -180,13 +183,13 @@ class MatchPostController extends Controller
                 if (!file_exists($uploadDir)) {
                     mkdir($uploadDir, 0775, true);
                 }
-                $filename = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
+                $filename = time() . '_' . uniqid() . '.' . $ext;
                 $file->move($uploadDir, $filename);
                 $mediaUrl = '/uploads/match-memes/' . $filename;
             }
-            $postType = 'meme';
+            $postType = $isVideo ? 'video' : 'meme';
         } elseif ($mediaUrl) {
-            $postType = 'meme';
+            $postType = preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $mediaUrl) ? 'video' : 'meme';
         }
 
         // Auto-detect Instagram link from content or insta_url field
@@ -391,7 +394,11 @@ class MatchPostController extends Controller
             return response()->json(['status' => 'error', 'message' => 'Post not found'], 404);
         }
 
-        $comments = $post->comments()->latest()->get();
+        $comments = $post->comments()
+            ->select(['id', 'match_post_id', 'user_id', 'user_name', 'avatar_color', 'comment', 'created_at'])
+            ->latest()
+            ->take(100)
+            ->get();
 
         return response()->json([
             'status' => 'success',

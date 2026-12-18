@@ -60,7 +60,7 @@ class LiveScoreController extends Controller
             // Top published articles for homepage showcase (cached to avoid per-request DB query)
             $articles = collect([]);
             try {
-                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 120, function () {
+                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 600, function () {
                     return \App\Models\Article::published()
                         ->where(function ($q) {
                             $q->whereNull('author_name')->orWhere('author_name', '!=', 'CricApp Desk');

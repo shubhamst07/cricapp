@@ -75,6 +75,11 @@ class RegisteredUserController extends Controller
     protected function ensureDatabaseReady(): void
     {
         try {
+            $flag = storage_path('framework/auth_db_ready.flag');
+            if (file_exists($flag) && (time() - filemtime($flag) < 3600)) {
+                return;
+            }
+
             $conn = config('database.default', 'sqlite');
             $dbPath = database_path('database.sqlite');
             if ($conn === 'sqlite') {
@@ -88,6 +93,7 @@ class RegisteredUserController extends Controller
             if (!Schema::hasTable('users') || !Schema::hasTable('sessions')) {
                 Artisan::call('migrate', ['--force' => true, '--database' => $conn ?: 'sqlite']);
             }
+            @touch($flag);
         } catch (\Throwable $e) {
             Log::warning('Auto-migration in RegisteredUserController: ' . $e->getMessage());
         }
