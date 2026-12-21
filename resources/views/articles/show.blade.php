@@ -3,6 +3,18 @@
 @php
     $articleDesc = \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/', ' ', strip_tags($article->excerpt ?: $article->content))), 158);
     $articleUrl = route('articles.show', $article->slug);
+    $safeAtomDate = static function ($value): ?string {
+        if (!$value) {
+            return null;
+        }
+        try {
+            return ($value instanceof \Carbon\CarbonInterface ? $value : \Illuminate\Support\Carbon::parse($value))->toAtomString();
+        } catch (\Throwable $e) {
+            return null;
+        }
+    };
+    $publishedAtom = $safeAtomDate($article->published_at ?? $article->created_at);
+    $modifiedAtom = $safeAtomDate($article->updated_at ?? $article->published_at ?? $article->created_at);
 @endphp
 
 @section('title', $article->title . ' | CricApp.in')
@@ -12,11 +24,11 @@
 @section('og_image', $article->cover_image_url)
 
 @push('meta')
-    @if($article->published_at ?? $article->created_at)
-        <meta property="article:published_time" content="{{ ($article->published_at ?? $article->created_at)->toAtomString() }}">
+    @if($publishedAtom)
+        <meta property="article:published_time" content="{{ $publishedAtom }}">
     @endif
-    @if($article->updated_at)
-        <meta property="article:modified_time" content="{{ $article->updated_at->toAtomString() }}">
+    @if($modifiedAtom)
+        <meta property="article:modified_time" content="{{ $modifiedAtom }}">
     @endif
     <meta property="article:section" content="{{ $article->category }}">
 @endpush
@@ -29,8 +41,8 @@
             'description' => $articleDesc,
             'articleSection' => $article->category,
             'image' => [$article->cover_image_url],
-            'datePublished' => ($article->published_at ?? $article->created_at)?->toAtomString(),
-            'dateModified' => ($article->updated_at ?? $article->published_at ?? $article->created_at)?->toAtomString(),
+            'datePublished' => $publishedAtom,
+            'dateModified' => $modifiedAtom,
             'author' => [
                 '@type' => 'Person',
                 'name' => $article->author_name ?: 'CricApp Editorial Team',
@@ -450,10 +462,6 @@
                     <a href="{{ route('live-scores.index') }}"
                        class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition shadow-sm whitespace-nowrap">
                         Live Scores →
-                    </a>
-                    <a href="{{ route('tournaments.index') }}"
-                       class="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 font-bold text-xs transition whitespace-nowrap">
-                        Points Table
                     </a>
                 </div>
             </div>

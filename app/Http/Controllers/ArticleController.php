@@ -130,9 +130,11 @@ class ArticleController extends Controller
      */
     public function show(string $slug): View|RedirectResponse
     {
-        $article = Cache::remember("article_detail_{$slug}", 300, function () use ($slug) {
-            return Article::where('slug', $slug)->first();
+        $cachedArticleAttrs = Cache::remember("article_detail_v2_{$slug}", 300, function () use ($slug) {
+            $found = Article::where('slug', $slug)->first();
+            return $found ? $found->getAttributes() : null;
         });
+        $article = is_array($cachedArticleAttrs) ? (new Article())->newFromBuilder($cachedArticleAttrs) : null;
 
         if (!$article) {
             $redirectSlug = $this->resolveClosestPublishedSlug($slug);
@@ -154,6 +156,7 @@ class ArticleController extends Controller
                     Cache::forget($pendingKey);
                     Article::where('id', $article->id)->increment('views_count', $pending);
                     Cache::forget("article_detail_{$slug}");
+                    Cache::forget("article_detail_v2_{$slug}");
                 } else {
                     Cache::put($pendingKey, $pending, 86400);
                 }
@@ -162,11 +165,11 @@ class ArticleController extends Controller
             }
         }
 
-        // Related articles (narrow projection excluding heavy multi-language content columns, cached 5m)
+        // Related articles (narrow projection excluding heavy multi-language content columns, cached 5m as plain arrays)
         $relatedArticles = collect();
         try {
             $relatedColumns = ['id', 'title', 'slug', 'category', 'excerpt', 'featured_image', 'author_name', 'reading_time', 'published_at', 'is_featured'];
-            $relatedArticles = Cache::remember("article_related_{$article->id}", 300, function () use ($article, $relatedColumns) {
+            $cachedRelatedAttrs = Cache::remember("article_related_v2_{$article->id}", 300, function () use ($article, $relatedColumns) {
                 $items = Article::published()
                     ->select($relatedColumns)
                     ->where('id', '!=', $article->id)
@@ -187,8 +190,11 @@ class ArticleController extends Controller
                         ->get();
                 }
 
-                return $items;
+                return $items->map(fn (Article $a) => $a->getAttributes())->all();
             });
+            $relatedArticles = collect($cachedRelatedAttrs)
+                ->filter(fn ($row) => is_array($row))
+                ->map(fn (array $row) => (new Article())->newFromBuilder($row));
         } catch (\Throwable $e) {
             Log::warning('Related articles query error: ' . $e->getMessage());
         }
@@ -610,9 +616,11 @@ class ArticleController extends Controller
         Cache::forget('rss_feed_xml_v1');
         if ($slug) {
             Cache::forget("article_detail_{$slug}");
+            Cache::forget("article_detail_v2_{$slug}");
         }
         if ($articleId) {
             Cache::forget("article_related_{$articleId}");
+            Cache::forget("article_related_v2_{$articleId}");
         }
         for ($p = 1; $p <= 20; $p++) {
             Cache::forget("articles_index_page_{$p}");
