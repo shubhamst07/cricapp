@@ -437,6 +437,27 @@
             </div>
 
             <!-- Ad Placement 1: Above the fold (below title & featured image) -->
+            <!-- Live Scores Funnel Strip (converts article readers into repeat live score users) -->
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-gradient-to-r from-rose-500/10 via-amber-500/10 to-indigo-500/10 border border-rose-500/25 px-4 py-3">
+                <div class="flex items-center gap-2.5 text-xs sm:text-sm font-bold text-slate-900 dark:text-white">
+                    <span class="relative flex h-2.5 w-2.5 shrink-0">
+                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
+                    </span>
+                    <span>Watch Live Cricket Scores, Ball-by-Ball Commentary &amp; Full Scorecards</span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="{{ route('live-scores.index') }}"
+                       class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition shadow-sm whitespace-nowrap">
+                        Live Scores →
+                    </a>
+                    <a href="{{ route('tournaments.index') }}"
+                       class="px-3 py-1.5 rounded-xl bg-white/80 dark:bg-white/10 hover:bg-white dark:hover:bg-white/20 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-white/10 font-bold text-xs transition whitespace-nowrap">
+                        Points Table
+                    </a>
+                </div>
+            </div>
+
             @include('articles.partials.ad-unit', [
                 'slot' => config('services.adsense.article_top_slot'),
                 'placement' => 'above-the-fold',
@@ -469,13 +490,17 @@
                 </div>
             @endif
 
-            <!-- Bottom Share CTA -->
+            <!-- Bottom Share & Live Scores CTA -->
             <div class="p-5 rounded-2xl bg-gradient-to-r from-amber-500/10 via-orange-500/10 to-amber-600/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                     <h4 class="font-black text-sm text-slate-900 dark:text-white">Loved this cricket story?</h4>
-                    <p class="text-xs text-slate-600 dark:text-slate-400">Share it with your teammates and cricket circle!</p>
+                    <p class="text-xs text-slate-600 dark:text-slate-400">Track live ball-by-ball scores &amp; share with your cricket circle!</p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <a href="{{ route('live-scores.index') }}"
+                       class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition shadow-sm">
+                        <span>🔴 Open Live Scores →</span>
+                    </a>
                     <a href="https://api.whatsapp.com/send?text={{ $shareText }}" target="_blank"
                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition flex items-center gap-2 shadow-sm">
                         <span>💬 Share on WhatsApp</span>

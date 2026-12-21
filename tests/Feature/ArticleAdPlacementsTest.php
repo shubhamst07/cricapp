@@ -150,4 +150,17 @@ MD;
         $this->assertStringContainsString('Multan Sultans (PSL)', $html);
         $this->assertStringNotContainsString('| :--- | :--- |', $html);
     }
+
+    public function test_article_view_includes_live_scores_funnel_cta(): void
+    {
+        $html = view('articles.show', [
+            'article' => $this->makeArticle("## Match Analysis\nSome analysis."),
+            'relatedArticles' => collect(),
+            'isAdmin' => false,
+        ])->render();
+
+        $this->assertStringContainsString(route('live-scores.index'), $html);
+        $this->assertStringContainsString('Live Scores →', $html);
+        $this->assertStringContainsString('🔴 Open Live Scores →', $html);
+    }
 }
