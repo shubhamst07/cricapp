@@ -163,6 +163,9 @@
                                 <x-dropdown-link :href="route('admin.post')">
                                     <span class="text-pink-600 dark:text-pink-400 font-bold">{{ __('📸 Post Studio (Admin)') }}</span>
                                 </x-dropdown-link>
+                                <x-dropdown-link :href="route('growth.index')">
+                                    <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{ __('🚀 Growth Agent (Admin)') }}</span>
+                                </x-dropdown-link>
                             @endif
                             <x-dropdown-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">
                                 {{ __('My Profile') }}
@@ -308,6 +311,9 @@
                             </x-responsive-nav-link>
                             <x-responsive-nav-link :href="route('admin.post')" :active="request()->routeIs('admin.post') || request()->routeIs('articles.post')">
                                 <span class="text-pink-600 dark:text-pink-400 font-bold">{{ __('📸 Post Studio (Admin)') }}</span>
+                            </x-responsive-nav-link>
+                            <x-responsive-nav-link :href="route('growth.index')" :active="request()->routeIs('growth.*')">
+                                <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{ __('🚀 Growth Agent (Admin)') }}</span>
                             </x-responsive-nav-link>
                         @endif
                         <x-responsive-nav-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">
