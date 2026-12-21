@@ -197,12 +197,19 @@
         $lines = explode("\n", (string) $contentStr);
         $isFaqHeading = static fn (string $trimmed): bool => (bool) preg_match('/^#{2,3}\s+.*?(?:Frequently Asked Questions|FAQ)/i', $trimmed);
         $isHeading = static fn (string $trimmed): bool => str_starts_with($trimmed, '### ') || str_starts_with($trimmed, '## ') || str_starts_with($trimmed, '# ');
+        $isTableRow = static fn (string $trimmed): bool => str_starts_with($trimmed, '|') && str_ends_with($trimmed, '|') && substr_count($trimmed, '|') >= 2;
+        $isTableSeparator = static fn (string $trimmed): bool => (bool) preg_match('/^\|(?:\s*:?-{2,}:?\s*\|)+$/', $trimmed);
+        $parseTableCells = static function (string $row): array {
+            $inner = trim($row);
+            $inner = trim($inner, '|');
+            return array_map(static fn (string $cell): string => trim($cell), explode('|', $inner));
+        };
 
         $totalNonFaqHeadings = 0;
         $totalParagraphs = 0;
         foreach ($lines as $line) {
             $t = trim($line);
-            if ($t === '') {
+            if ($t === '' || $isTableRow($t)) {
                 continue;
             }
             if ($isHeading($t)) {
@@ -222,10 +229,54 @@
         $headingCount = 0;
         $paragraphCount = 0;
         $inAdInserted = false;
+        $lineCount = count($lines);
 
-        foreach ($lines as $line) {
-            $trimmed = trim($line);
+        for ($i = 0; $i < $lineCount; $i++) {
+            $trimmed = trim($lines[$i]);
             if ($trimmed === '') {
+                continue;
+            }
+
+            // Render Markdown pipe tables into responsive styled HTML tables
+            if ($isTableRow($trimmed)) {
+                $tableRows = [];
+                while ($i < $lineCount && $isTableRow(trim($lines[$i]))) {
+                    $tableRows[] = trim($lines[$i]);
+                    $i++;
+                }
+                $i--; // rewind one since for-loop increments
+
+                if (count($tableRows) >= 2 && $isTableSeparator($tableRows[1])) {
+                    $headerCells = $parseTableCells($tableRows[0]);
+                    $bodyRows = array_slice($tableRows, 2);
+
+                    $html .= '<div class="my-5 overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm">';
+                    $html .= '<table class="w-full min-w-[420px] border-collapse text-left text-xs sm:text-sm">';
+                    $html .= '<thead class="bg-slate-100 dark:bg-white/5 text-slate-900 dark:text-amber-300 border-b border-slate-200 dark:border-white/10"><tr>';
+                    foreach ($headerCells as $cell) {
+                        $html .= '<th class="px-4 py-3 font-black uppercase tracking-wider text-[11px] sm:text-xs">' . $formatInline($cell) . '</th>';
+                    }
+                    $html .= '</tr></thead>';
+                    $html .= '<tbody class="divide-y divide-slate-200 dark:divide-white/10 bg-white dark:bg-[#0d1424]">';
+                    foreach ($bodyRows as $rowIdx => $bodyRow) {
+                        $cells = $parseTableCells($bodyRow);
+                        $rowBg = ($rowIdx % 2 === 1) ? ' bg-slate-50/70 dark:bg-white/[0.02]' : '';
+                        $html .= '<tr class="hover:bg-amber-50/50 dark:hover:bg-white/[0.04] transition-colors' . $rowBg . '">';
+                        foreach ($cells as $colIdx => $cell) {
+                            $colClass = $colIdx === 0 ? 'font-bold text-slate-900 dark:text-white whitespace-nowrap' : 'text-slate-700 dark:text-slate-300';
+                            $html .= '<td class="px-4 py-3 leading-relaxed ' . $colClass . '">' . $formatInline($cell) . '</td>';
+                        }
+                        $html .= '</tr>';
+                    }
+                    $html .= '</tbody></table></div>';
+                    continue;
+                }
+
+                // Not a valid header+separator table, fall back to plain lines
+                foreach ($tableRows as $rawRow) {
+                    $paragraphCount++;
+                    $html .= '<p class="text-slate-700 dark:text-slate-300 leading-relaxed text-sm sm:text-base">' . nl2br($formatInline($rawRow)) . '</p>';
+                }
                 continue;
             }
 

@@ -125,4 +125,29 @@ MD;
 
         $this->assertStringNotContainsString('data-ad-placement=', $html);
     }
+
+    public function test_renders_markdown_pipe_tables_as_html_table(): void
+    {
+        $content = <<<'MD'
+Intro text.
+
+| Detail | Travis Head PSL Offer Summary |
+| :--- | :--- |
+| **Franchise** | Multan Sultans (PSL) |
+| **Total Contract Value** | **AUD 23.2 Million** (~₹138.46 Crore) |
+MD;
+
+        $html = view('articles.show', [
+            'article' => $this->makeArticle($content),
+            'relatedArticles' => collect(),
+            'isAdmin' => false,
+        ])->render();
+
+        $this->assertStringContainsString('<table', $html);
+        $this->assertStringContainsString('<thead', $html);
+        $this->assertStringContainsString('<tbody', $html);
+        $this->assertStringContainsString('Travis Head PSL Offer Summary', $html);
+        $this->assertStringContainsString('Multan Sultans (PSL)', $html);
+        $this->assertStringNotContainsString('| :--- | :--- |', $html);
+    }
 }
