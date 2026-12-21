@@ -386,12 +386,33 @@ class GrowthAgentService
     /**
      * Build an unsaved in-memory Article object for Reel-Only generation (zero DB writes).
      */
+    /**
+     * Resolve human-readable match result/status text instead of raw enum values like "completed" or "live".
+     */
+    protected function resolveMatchStatusText(array $match, string $fallback = 'Match update'): string
+    {
+        foreach ([$match['status_text'] ?? null, $match['match_result'] ?? null, $match['result'] ?? null, $match['status'] ?? null] as $cand) {
+            $text = trim((string) $cand);
+            if ($text !== '' && !in_array(strtolower($text), ['completed', 'live', 'scheduled', 'upcoming', 'finished', 'ended'], true)) {
+                return $text;
+            }
+        }
+
+        $raw = strtolower(trim((string) ($match['status'] ?? '')));
+        return match ($raw) {
+            'completed', 'finished', 'ended' => 'Match Completed — Check full scorecard for final result',
+            'live' => 'Live — Match in progress',
+            'scheduled', 'upcoming' => 'Scheduled — Match yet to start',
+            default => $fallback,
+        };
+    }
+
     protected function buildEphemeralMatchArticle(array $match, string $phase): Article
     {
         $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
         $series = trim((string) ($match['series'] ?? 'Cricket'));
         $venue = trim((string) ($match['venue'] ?? 'Stadium'));
-        $status = trim((string) ($match['status'] ?? 'Match update'));
+        $status = $this->resolveMatchStatusText($match, 'Match update');
 
         return new Article([
             'title' => "{$matchName} ({$series}) — {$phase} & Pitch Report",
@@ -411,7 +432,7 @@ class GrowthAgentService
         $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
         $series = trim((string) ($match['series'] ?? 'International & T20 Cricket'));
         $venue = trim((string) ($match['venue'] ?? 'Stadium Ground'));
-        $status = trim((string) ($match['status'] ?? 'Match scheduled'));
+        $status = $this->resolveMatchStatusText($match, 'Match scheduled');
         $matchType = strtoupper(trim((string) ($match['matchType'] ?? 'T20')));
 
         $teams = preg_split('/\s+vs\.?\s+/i', $matchName) ?: [];
@@ -489,7 +510,7 @@ class GrowthAgentService
         $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
         $series = trim((string) ($match['series'] ?? 'International & T20 Cricket'));
         $venue = trim((string) ($match['venue'] ?? 'International Cricket Ground'));
-        $status = trim((string) ($match['status'] ?? 'Match scheduled'));
+        $status = $this->resolveMatchStatusText($match, 'Match scheduled');
         $matchType = strtoupper(trim((string) ($match['matchType'] ?? 'T20')));
 
         $teams = preg_split('/\s+vs\.?\s+/i', $matchName) ?: [];
@@ -719,7 +740,7 @@ class GrowthAgentService
 
             $matchId = (string) ($match['id'] ?? $match['match_id'] ?? '');
             $matchName = trim((string) ($match['name'] ?? 'Cricket Match'));
-            $rawStatus = trim((string) ($match['status'] ?? ''));
+            $rawStatus = $this->resolveMatchStatusText($match, '');
             $status = strtolower($rawStatus);
             if ($matchId === '' || $rawStatus === '') {
                 continue;

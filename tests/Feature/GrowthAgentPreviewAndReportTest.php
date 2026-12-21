@@ -122,4 +122,42 @@ class GrowthAgentPreviewAndReportTest extends TestCase
             ->assertDontSee('Growth Agent (Admin)')
             ->assertDontSee(route('growth.index'));
     }
+
+    public function test_report_uses_status_text_instead_of_raw_completed_enum(): void
+    {
+        $cricket = $this->createMock(CricketDataService::class);
+        $indexNow = $this->createMock(IndexNowService::class);
+        $serverReel = $this->createMock(ServerReelService::class);
+
+        $service = new GrowthAgentService($cricket, new ArticleGeneratorService(), $indexNow, $serverReel);
+
+        $withStatusText = $service->generateMatchArticle([
+            'id' => '554433',
+            'name' => 'England vs South Africa',
+            'series' => 'SA v ENG 2026-27',
+            'venue' => 'Centurion',
+            'status' => 'completed',
+            'status_text' => 'South Africa won by 5 wickets',
+            'matchType' => 'test',
+            'matchStarted' => true,
+            'matchEnded' => true,
+        ], 'report');
+
+        $this->assertStringContainsString('South Africa won by 5 wickets', $withStatusText->content);
+        $this->assertStringNotContainsString('Final result: **completed**', $withStatusText->content);
+
+        $withoutStatusText = $service->generateMatchArticle([
+            'id' => '554434',
+            'name' => 'India vs Australia',
+            'series' => 'BGT 2026-27',
+            'venue' => 'MCG',
+            'status' => 'completed',
+            'matchType' => 'test',
+            'matchStarted' => true,
+            'matchEnded' => true,
+        ], 'report');
+
+        $this->assertStringNotContainsString('Final result: **completed**', $withoutStatusText->content);
+        $this->assertStringContainsString('Match Completed', $withoutStatusText->content);
+    }
 }
