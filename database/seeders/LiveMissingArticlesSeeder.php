@@ -16,6 +16,88 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'WTC 2025–27 Points Table & Final Scenarios After NZ Beat Australia in Adelaide & England Beat South Africa',
+                'slug' => 'wtc-2025-27-points-table-final-scenarios-after-nz-beat-australia-adelaide-england-beat-south-africa',
+                'category' => 'Match Report',
+                'excerpt' => 'New Zealand stunned Australia by 77 runs at Adelaide Oval (1st Test win in Australia in 15 years) just a day after England beat South Africa by 218 runs. Updated WTC 2025–27 points table, PCT% calculation, and Final qualification scenarios.',
+                'content' => 'Two massive away Test victories in 24 hours have blown the **ICC World Test Championship (WTC) 2025–27** final race wide open. On **December 21, 2026**, **New Zealand beat Australia by 77 runs** at the Adelaide Oval—securing their **first Test win on Australian soil in 15 years**—just a day after **England defeated South Africa by 218 runs** at The Wanderers in Johannesburg on **December 20, 2026**.
+
+Follow all live international Test scores and ball-by-ball updates on [CricApp Live Scores](https://www.cricapp.in/live-scores), and compare tournament standings rules with our [Net Run Rate (NRR) & Points Table Guide](https://www.cricapp.in/articles/how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide).
+
+## 1. Australia vs New Zealand, 2nd Test Match Summary (Adelaide Oval)
+
+New Zealand produced a complete four-innings performance at Adelaide Oval to claim a **1–0 lead** in the four-match Trans-Tasman Test series:
+
+| Innings | Team | Score | Key Performers |
+| :--- | :--- | :--- | :--- |
+| **1st Innings** | **New Zealand** | **384 all out** (131.3 ov) | Tom Latham 82, Jacob Duffy 63, Devon Conway 61; Mitchell Starc 3/73, Mitchell Swepson 3/93 |
+| **1st Innings** | **Australia** | **363 all out** (116.5 ov) | Travis Head 151, Josh Inglis 99; Nathan Smith 5/45, Michael Rae 4/64 |
+| **2nd Innings** | **New Zealand** | **329/8 dec** (90.5 ov) | Devon Conway 86, Glenn Phillips 65; Scott Boland 3/54, Michael Neser 3/60 |
+| **2nd Innings** | **Australia** | **273 all out** (88.1 ov) | Steve Smith 50, Matt Renshaw 47; Matthew Fisher 4/48 |
+
+**Result:** **New Zealand won by 77 runs** — their first Test victory in Australia since 2011. Read more on Australia’s star opener in our report on [Travis Head’s Record ₹138 Crore PSL Offer](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
+
+## 2. South Africa vs England, 1st Test Recap (Johannesburg)
+
+At The Wanderers (Dec 17–20, 2026), **England** dominated **South Africa** to take a **1–0 lead** in the three-match Basil D’Oliveira Trophy series:
+
+| Innings | Team | Score | Key Performers |
+| :--- | :--- | :--- | :--- |
+| **1st Innings** | **England** | **372 all out** (93.2 ov) | Strong first-innings batting foundation |
+| **1st Innings** | **South Africa** | **150 all out** (50.5 ov) | England pace attack skittled SA cheaply |
+| **2nd Innings** | **England** | **328/8 dec** (72 ov) | Joe Root **148*** |
+| **2nd Innings** | **South Africa** | **332 all out** (92.2 ov) | Temba Bavuma 81; Gus Atkinson 4 wickets (Target: 551) |
+
+**Result:** **England won by 218 runs**, denting South Africa’s unbeaten aura and putting early pressure on the table leaders.
+
+## 3. Updated ICC WTC 2025–27 Points Table (Post-Adelaide Test)
+
+Because **New Zealand gained 12 points** while **Australia got 0** at Adelaide Oval, the Black Caps jump above Australia into **2nd place** on Points Percentage (PCT). Check official cycle rules on the [ICC WTC Standings Portal](https://www.icc-cricket.com/tournaments/world-test-championship/standings).
+
+| Pos | Team | Played | Won | Lost | Drawn | Points | **PCT %** |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **1** | **South Africa** | 10 | 7 | 3 | 0 | 84 | **70.00%** |
+| **2** | **New Zealand** | 10 | 5 | 1 | 4 | 76 | **63.33%** |
+| **3** | **Australia** | 15 | 9 | 5 | 1 | 112 | **62.22%** |
+| **4** | **India** | 13 | 5 | 4 | 4 | 76 | **48.72%** |
+| **5** | **England** | 17 | 8 | 8 | 1 | 86 *(14 pts deducted)* | **42.16%** |
+| **6** | **Bangladesh** | 10 | 3 | 5 | 2 | 44 | **36.67%** |
+| **7** | **West Indies** | 14 | 3 | 8 | 3 | 46 | **27.38%** |
+| **8** | **Sri Lanka** | 8 | 1 | 3 | 4 | 13 | **13.54%** |
+| **9** | **Pakistan** | 11 | 3 | 7 | 1 | 16 | **12.12%** |
+
+## 4. WTC 2025–27 Final Qualification Scenarios: Who Will Reach the Final?
+
+- **South Africa (70.00% PCT — Still Drivers Seat):** Despite losing to England by 218 runs, SA remain **#1**. Winning at least one of the remaining two Tests against England keeps them firmly on track for the top two. Another loss, however, brings both NZ and Australia dangerously close.
+- **New Zealand (63.33% PCT — Biggest Surge):** Leaping from `59.26%` to **`63.33%`**, the Black Caps now control their own destiny. With only **1 defeat in 10 Tests** and two more matches left in Australia, even a 1–1 or 2–0 series finish gives them a massive shot at the WTC Final.
+- **Australia (62.22% PCT — Must Bounce Back):** Dropping from `66.67%` to **`62.22%`** leaves Australia in **3rd place** with zero margin for error in the final two Tests against New Zealand. Australia virtually must win both remaining matches (or at least win one and draw one while hoping SA drop points) to reclaim a top-two slot.
+- **India (48.72% PCT — Outside Chance):** Sitting in **4th**, India need an almost flawless finish in their remaining WTC fixtures AND favorable upsets among the top three.
+- **England (42.16% PCT — Spoiler Role):** Over-rate penalties (**14 points deducted**) have effectively kept England out of the final race, but beating South Africa proves they can play giant-killer and reshape who qualifies for the WTC Final.
+
+Browse all breaking international cricket reports on [CricApp Cricket Articles](https://www.cricapp.in/articles) and follow live points tables in [CricApp Tournaments](https://www.cricapp.in/tournaments).
+
+## Frequently Asked Questions (FAQ)
+
+### Who won Australia vs New Zealand 2nd Test at Adelaide Oval (Dec 2026)?
+- **New Zealand beat Australia by 77 runs** on Day 5 (December 21, 2026)—their first Test win in Australia in 15 years—taking a 1–0 lead in the four-match series.
+
+### Who won England vs South Africa 1st Test in Johannesburg (Dec 2026)?
+- **England defeated South Africa by 218 runs** (December 17–20, 2026), powered by Joe Root’s unbeaten **148*** in the second innings and Gus Atkinson’s 4 wickets.
+
+### What is the updated WTC 2025–27 points table after NZ beat Australia?
+- **South Africa** lead at **`70.00%`**, **New Zealand** jump to **2nd (`63.33%`)**, **Australia** slip to **3rd (`62.22%`)**, **India** sit **4th (`48.72%`)**, and **England** are **5th (`42.16%`)**.
+
+### Can Australia still qualify for the WTC 2025–27 Final?
+- **Yes.** Australia are just `1.11` percentage points behind New Zealand (`62.22%` vs `63.33%`) and can reclaim a top-two spot by bouncing back in the final two Tests of the series.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'WTC 2025-27 Points Table, Australia vs New Zealand 2nd Test, NZ beat AUS Adelaide, England vs South Africa 1st Test, WTC Final Scenarios, WTC Standings Dec 2026, Travis Head 151, Joe Root 148',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-21T08:15:00+00:00'),
+            ],
+            [
                 'title' => 'Virat Kohli vs Gautam Gambhir Dressing Room Rumours: What Really Happened Behind the Viral Handshake Clips?',
                 'slug' => 'virat-kohli-vs-gautam-gambhir-dressing-room-rumours-fact-check-viral-videos',
                 'category' => 'Match Analysis',
