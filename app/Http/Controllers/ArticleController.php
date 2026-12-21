@@ -41,7 +41,7 @@ class ArticleController extends Controller
             };
 
             if ($isDefaultBrowse) {
-                $bundle = Cache::remember("articles_index_v2_page_{$page}", 120, function () use ($indexColumns, $regularOnly) {
+                $bundle = Cache::remember("articles_index_v3_page_{$page}", 120, function () use ($indexColumns, $regularOnly, $page) {
                     $feat = Article::published()
                         ->where($regularOnly)
                         ->select($indexColumns)
@@ -60,17 +60,28 @@ class ArticleController extends Controller
                     if ($feat) {
                         $listQuery->where('id', '!=', $feat->id);
                     }
-                    $list = $listQuery->paginate(9)->withQueryString();
-                    $list->withPath(route('articles.index'));
+                    $total = (clone $listQuery)->count();
+                    $items = $listQuery->forPage($page, 9)->get()->map(fn (Article $a) => $a->getAttributes())->all();
 
                     return [
-                        'featuredArticle' => $feat,
-                        'articles' => $list,
+                        'featuredAttrs' => $feat ? $feat->getAttributes() : null,
+                        'itemsAttrs' => $items,
+                        'total' => $total,
                     ];
                 });
 
-                $featuredArticle = $bundle['featuredArticle'] ?? null;
-                $articles = $bundle['articles'] ?? $articles;
+                $featuredArticle = !empty($bundle['featuredAttrs']) ? (new Article())->newFromBuilder($bundle['featuredAttrs']) : null;
+                $hydratedItems = collect($bundle['itemsAttrs'] ?? [])->map(fn (array $attrs) => (new Article())->newFromBuilder($attrs));
+                $articles = new LengthAwarePaginator(
+                    $hydratedItems,
+                    (int) ($bundle['total'] ?? 0),
+                    9,
+                    $page,
+                    [
+                        'path' => route('articles.index'),
+                        'query' => $request->query(),
+                    ]
+                );
             } else {
                 $query = Article::published()->select($indexColumns)->latest('published_at');
 
@@ -603,9 +614,10 @@ class ArticleController extends Controller
         if ($articleId) {
             Cache::forget("article_related_{$articleId}");
         }
-        for ($p = 1; $p <= 10; $p++) {
+        for ($p = 1; $p <= 20; $p++) {
             Cache::forget("articles_index_page_{$p}");
             Cache::forget("articles_index_v2_page_{$p}");
+            Cache::forget("articles_index_v3_page_{$p}");
         }
     }
 

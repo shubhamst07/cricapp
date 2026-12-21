@@ -695,4 +695,32 @@ class DatabaseOptimizationTest extends TestCase
         $afterUpdate = $provider->retrieveById($user->id);
         $this->assertSame('Updated Player Name', $afterUpdate?->name);
     }
+
+    public function test_articles_pagination_page_2_renders_articles_from_cache(): void
+    {
+        for ($i = 1; $i <= 14; $i++) {
+            Article::create([
+                'title' => "Pagination Story #{$i}",
+                'slug' => "pagination-story-{$i}",
+                'category' => 'Tournament News',
+                'excerpt' => "Summary for story {$i}",
+                'content' => "Body content for story {$i}",
+                'author_name' => 'Shubham Thakur',
+                'status' => 'published',
+                'is_featured' => ($i === 14),
+                'published_at' => now()->subMinutes(20 - $i),
+            ]);
+        }
+
+        // First call populates plain-array cache, second call serves from cache
+        $this->get('/articles?page=2')
+            ->assertStatus(200)
+            ->assertDontSee('No articles found in this category')
+            ->assertSee('Pagination Story #');
+
+        $this->get('/articles?page=2')
+            ->assertStatus(200)
+            ->assertDontSee('No articles found in this category')
+            ->assertSee('Pagination Story #');
+    }
 }
