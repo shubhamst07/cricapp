@@ -16,6 +16,79 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Travis Head Gets Record ₹138 Crore (AUD 23.2M) PSL Offer From Multan Sultans: Contract Details, IPL 2027 Exit & 2028 Plan',
+                'slug' => 'travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained',
+                'category' => 'IPL 2027',
+                'excerpt' => 'PSL franchise Multan Sultans has offered Australia opener Travis Head a historic 3-year deal worth AUD 23.2 million (~₹138.46 crore) starting in 2028 after he opted out of IPL 2027. Full contract breakdown, Tim Paine connection, and Head’s response.',
+                'content' => 'World franchise cricket has been rocked by reports of a **historic three-year contract offer worth AUD 23.2 million (approx. ₹138.46 crore / US$15 million)** tabled to Australian opener **Travis Head** by Pakistan Super League (PSL) franchise **Multan Sultans**. If accepted, the mega-deal—worth roughly **₹46 crore per season** including performance bonuses—would become the richest contract in franchise cricket history.
+
+Follow breaking IPL 2027, PSL, and international cricket news on [CricApp Live Scores](https://www.cricapp.in/live-scores) and check our full breakdown of [why overseas players are leaving IPL 2027 for PSL direct deals](https://www.cricapp.in/articles/why-overseas-players-are-leaving-ipl-2027-psl-direct-deals-bcci-rules).
+
+## 1. Travis Head PSL Offer: Full Contract Breakdown
+
+After losing several marquee overseas names to direct PSL contracts ahead of the 2027 season—including [Jake Fraser-McGurk joining Multan Sultans](https://www.cricapp.in/articles/jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl) and [Mitchell Marsh & Kusal Mendis pulling out of IPL 2027](https://www.cricapp.in/articles/mitchell-marsh-kusal-mendis-pull-out-of-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change-what-it-means-for-teams)—the Multan franchise coached by former Australian Test captain **Tim Paine** has gone after cricket’s biggest white-ball match-winner.
+
+| Detail | Travis Head PSL Offer Summary |
+| :--- | :--- |
+| **Franchise** | Multan Sultans (Pakistan Super League) |
+| **Head Coach Connection** | Tim Paine (former Australia Test captain) |
+| **Total Contract Value** | **AUD 23.2 Million** (~**₹138.46 Crore** / ~**US$15 Million**) |
+| **Annual Value (Approx.)** | ~**₹46 Crore per season** (including bonuses) |
+| **Contract Duration** | **3 Years** |
+| **Target Start Year** | **2028** (Not PSL 2027) |
+| **Current Status** | Offer tabled — **Not yet signed or rejected** |
+
+To put the numbers in perspective, even the most expensive bid in IPL auction history—**Matheesha Pathirana’s ₹28 crore deal** from the [IPL 2027 Goa mini-auction](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars)—is dwarfed by a per-season package worth roughly **₹46 crore**. It also more than triples Travis Head’s previous annual salary with **Sunrisers Hyderabad (SRH)**.
+
+## 2. Why Did Travis Head Opt Out of IPL 2027?
+
+Before the PSL offer made headlines, Travis Head had already made a major career call: **he opted out of the IPL 2027 season** and was subsequently not retained by Sunrisers Hyderabad (SRH).
+
+His decision was driven by three clear priorities:
+- **Workload Management:** Australia faces an exhausting international calendar featuring the **World Test Championship (WTC) Final**, **The Ashes**, and the **2027 ODI World Cup**.
+- **Family Time:** Head has repeatedly emphasized stepping back from back-to-back T20 franchise tours to spend more time at home with his young family.
+- **Peak International Form:** By keeping his 2027 window clear of franchise commitments, Head aims to arrive fresh for every ICC trophy and Test series.
+
+## 3. Will Travis Head Play in PSL 2027?
+
+**No.** Travis Head has firmly stated that he **will not play any franchise cricket in 2027**—meaning fans will not see him in either **IPL 2027** or **PSL 2027**.
+
+That is precisely why Multan Sultans structured their mega-proposal to begin in **2028**, giving Australia’s explosive opener a full year to complete his international obligations before revisiting T20 leagues.
+
+## 4. What Has Travis Head Said About 2028 and Beyond?
+
+While Head has **neither signed nor officially rejected** Multan Sultans’ AUD 23.2 million offer, he has kept the door open for franchise cricket starting in **2028**.
+
+Speaking on his future plans, Head indicated that any return to leagues like the **PSL**, **The Hundred**, or the **Big Bash League (BBL)** will depend on evaluating the **"days per year" commitment**—ensuring franchise windows do not compromise his Australian national duties or family balance.
+
+## 5. What This Means for IPL vs PSL’s Global Talent Battle
+
+If Travis Head eventually puts pen to paper for 2028, it would trigger a seismic shift in franchise cricket economics:
+- **Direct Long-Term Contracts vs Auctions:** Multi-year guaranteed offers give marquee stars financial certainty without risking auction volatility.
+- **Higher Overseas Price Floors:** Other PSL franchises and global leagues may mirror Multan’s aggressive strategy to lure elite Australian, English, and South African stars.
+- **BCCI Policy Debate:** With players opting out of the IPL auction pool for direct rival-league deals, calls for stricter retention and replacement rules ahead of the next IPL cycle are only growing louder.
+
+For complete IPL 2027 squad analysis, read our [IPL 2027 Strongest Playing XI for All 10 Teams](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction) and keep up with every live scorecard on [CricApp.in](https://www.cricapp.in/live-scores).
+
+## Frequently Asked Questions (FAQ)
+
+### How much is Travis Head’s PSL offer from Multan Sultans?
+- Multan Sultans reportedly offered Travis Head a **3-year contract worth AUD 23.2 million** (approximately **₹138.46 crore** or **US$15 million**), averaging roughly **₹46 crore per season** including performance bonuses.
+
+### Has Travis Head signed for Multan Sultans in PSL 2027?
+- No. Head has **not signed or accepted** the offer yet, and he has confirmed he will **not play any franchise cricket in 2027**. The proposed contract is targeted to begin in **2028**.
+
+### Why is Travis Head not playing in IPL 2027?
+- Travis Head opted out of **IPL 2027** to manage his workload, prioritize family time, and stay fresh for Australia’s packed international calendar—including the WTC Final, Ashes, and 2027 ODI World Cup.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Travis Head PSL Offer, Travis Head Multan Sultans, Travis Head 138 Crore, Travis Head IPL 2027, AUD 23.2 Million PSL Deal, Tim Paine Multan Sultans, IPL vs PSL',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-21T04:00:00+00:00'),
+            ],
+            [
                 'title' => 'How Is Net Run Rate (NRR) Calculated in Cricket? Exact Formula & Examples',
                 'slug' => 'how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide',
                 'category' => 'Tournament News',
@@ -591,6 +664,8 @@ Read our detailed breakdown of Ashwin’s reaction here: [Mitchell Marsh & Kusal
 
 With fewer marquee overseas openers and all-rounders available, franchises with big purses—led by **Lucknow Super Giants (₹47.45 crore)**—will have to pivot toward uncapped Indian talent and backup overseas specialists. While the IPL remains the richest T20 league in the world, the 2027 mini-auction proves that rival leagues and player workload are reshaping global T20 dynamics.
 
+Also read the latest blockbuster development: [Travis Head Gets Record ₹138 Crore (AUD 23.2M) PSL Offer From Multan Sultans](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
+
 ## Frequently Asked Questions (FAQ)
 
 ### Why are overseas players pulling out of the IPL 2027 auction?
@@ -739,6 +814,7 @@ Rather than entering the competitive 66-slot Goa bidding room, **Jake Fraser-McG
 
 - **Base Price Dropped:** Fraser-McGurk had been listed among the [25 marquee ₹2 crore base price players](https://www.cricapp.in/articles/ipl-2027-auction-all-25-marquee-rs2-crore-base-price-players-10-team-remaining-purse-66-slots-breakdown) for the Goa auction.
 - **Guaranteed Role:** A direct PSL deal offers assured playing time and salary certainty compared to the unpredictability of a mini-auction where only **25 overseas slots** are available across all 10 franchises.
+- **Bigger Multan Sultans Push:** Read how the same franchise later made cricket history with a mega bid: [Travis Head Gets Record ₹138 Crore (AUD 23.2M) PSL Offer From Multan Sultans](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
 
 ## Growing Overseas Exodus: Marsh, Mendis, Jansen & Now Fraser-McGurk
 
@@ -2730,6 +2806,8 @@ Both withdrawals highlight a shifting dynamic in global T20 franchise contracts 
 
 - **Mitchell Marsh’s Exit from LSG:** Citing family commitments and the demanding 11-week IPL calendar compared to the PSL’s five-week window, the 35-year-old Australian white-ball star relinquished his ₹3.40 crore LSG contract just a day after captaining Perth Scorchers in the [BBL 2026-27 opener in Chennai](/articles/bbl-2026-27-opener-today-in-chennai-melbourne-renegades-vs-perth-scorchers-pitch-report-playing-xi-live-updates).
 - **Kusal Mendis’s Three-Year PSL Deal:** Listed in the ₹1 crore bracket of the final auction shortlist, the Sri Lankan skipper—currently facing India in the [IND vs SL ODI series](/articles/ind-vs-sl-1st-odi-preview-visakhapatnam-probable-playing-xi-pitch-report-full-schedule-live-streaming-details)—pulled out after accepting a direct three-year Peshawar Zalmi offer worth roughly US$1.5 million (US$500,000 per season) under the PCB’s new direct-signing rule outside the salary cap.
+
+**Latest Update:** Following these exits, Multan Sultans also tabled a historic 3-year deal to Australia’s opener — read [Travis Head Gets Record ₹138 Crore (AUD 23.2M) PSL Offer](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
 
 ### 2. R Ashwin’s Demand: "Hefty Compensation and 3-Month Notice"
 
