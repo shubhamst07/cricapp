@@ -16,6 +16,59 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Virat Kohli vs Gautam Gambhir Dressing Room Rumours: What Really Happened Behind the Viral Handshake Clips?',
+                'slug' => 'virat-kohli-vs-gautam-gambhir-dressing-room-rumours-fact-check-viral-videos',
+                'category' => 'Match Analysis',
+                'excerpt' => 'Viral post-match handshake clips and crowd chants have reignited debate over Virat Kohli and head coach Gautam Gambhir’s equation inside the Indian dressing room. Here is the full fact-check behind the rumours.',
+                'content' => 'Social media never misses a frame when **Virat Kohli** and India head coach **Gautam Gambhir** appear in the same camera shot. Over the past few days, a wave of viral clips—from brief post-match handshakes to loud stadium chants—has sparked intense speculation about a possible "cold war" inside Team India’s dressing room.
+
+Follow live Team India matches and scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores) and check our latest milestone coverage on [Virat Kohli’s 56th ODI Century](https://www.cricapp.in/articles/virat-kohli-56th-odi-century-rohit-sharma-36th-odi-ton-in-ind-vs-sl-1st-odi-complete-records-broken-230-run-stand-highlights).
+
+## 1. What Sparked the Dressing Room Rumours?
+
+Three viral moments kept fans and cricket commentators debating online:
+- **Brief Post-Match Handshakes:** Clips following India’s white-ball games (including the home ODI series against Sri Lanka) went viral because viewers noticed quick handshakes and minimal eye contact between Kohli and Gambhir.
+- **Comparison With Other Players:** Fan pages compared Gambhir’s warmer post-match interactions with younger players like **Shubman Gill** against his shorter exchange with Kohli.
+- **Boundary-Line Crowd Chants:** Videos of spectators chanting Kohli’s name near the dugout and dressing-room area in front of Gambhir further amplified the online chatter.
+
+## 2. Rumours vs Reality: Full Fact-Check Table
+
+| Claim Going Viral Online | Verified Reality |
+| :--- | :--- |
+| **Confirmed dressing-room fight** | **Unconfirmed.** No official BCCI statement or verified report confirms any confrontation. |
+| **Viral brief handshake clip** | **Clip exists**, but short post-match greetings are common during packed broadcast schedules. |
+| **Public rift comments from Kohli or Gambhir** | **None.** Neither has publicly addressed or confirmed any personal friction. |
+| **Impact on on-field cricket** | Team India continues its international campaigns with Kohli delivering match-winning ODI knocks. |
+
+## 3. Why Social Media Amplifies Every Frame
+
+Ever since Gambhir took charge as head coach, fans and media outlets have naturally looked through the lens of their **intense past IPL rivalries**. A two-second clip stripped of context can easily collect millions of views on X (Twitter), Instagram Reels, and YouTube Shorts—even when both professionals are simply focused on match routines.
+
+For more on how modern Indian cricket handles high-pressure transitions and big personalities, browse all [CricApp Cricket Articles](https://www.cricapp.in/articles) and read [Travis Head’s Record ₹138 Crore PSL Offer Breakdown](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
+
+## 4. What Really Matters for Team India
+
+Heading toward major global tournaments, the dressing room’s real test is **results on the scoreboard**. As long as seniors like Kohli and head coach Gambhir remain aligned on winning games for India, isolated handshake clips remain social media talking points rather than confirmed team crises.
+
+## Frequently Asked Questions (FAQ)
+
+### Is there a confirmed rift between Virat Kohli and Gautam Gambhir?
+- **No.** Despite viral social media clips and fan speculation, neither Virat Kohli, Gautam Gambhir, nor the BCCI has confirmed any dressing-room conflict.
+
+### Why did the Kohli–Gambhir handshake video go viral?
+- Fans noticed a brief post-match handshake with minimal eye contact during India’s white-ball coverage and compared it with Gambhir’s greetings to other teammates.
+
+### Has this affected Virat Kohli’s form for India?
+- No—Kohli has continued performing strongly in international cricket, including his recent ODI century milestone against Sri Lanka.',
+                'featured_image' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Virat Kohli, Gautam Gambhir, Indian Cricket Dressing Room, Kohli vs Gambhir, Team India News, Viral Cricket Video',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-21T04:45:00+00:00'),
+            ],
+            [
                 'title' => 'Travis Head Gets Record ₹138 Crore (AUD 23.2M) PSL Offer From Multan Sultans: Contract Details, IPL 2027 Exit & 2028 Plan',
                 'slug' => 'travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained',
                 'category' => 'IPL 2027',
