@@ -16,6 +16,144 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IND vs SL 1st T20I Preview: Playing XI, Rajkot Pitch Report & Live Score (Dec 22)',
+                'slug' => 'ind-vs-sl-1st-t20i-rajkot-preview-playing-xi-pitch-report-live-score-dec-22-2026',
+                'category' => 'Match Previews',
+                'excerpt' => 'India vs Sri Lanka 1st T20I starts today (Dec 22, 2026) at 7:00 PM IST in Rajkot. Check probable Playing XIs, Niranjan Shah Stadium pitch report, toss factor, squads & live score.',
+                'content' => '**India take on Sri Lanka in the 1st T20I today (Tuesday, December 22, 2026)** at the **Niranjan Shah Stadium in Rajkot**, with the toss scheduled for **6:30 PM IST** and the first ball at **7:00 PM IST**. Led by **Shreyas Iyer**, India enter with an explosive new-look batting unit featuring **Abhishek Sharma** and teenage sensation **Vaibhav Sooryavanshi**.
+
+Follow live ball-by-ball commentary, toss updates, and full scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## 1. IND vs SL 1st T20I Match Details
+
+| Detail | Match Information |
+| :--- | :--- |
+| **Fixture** | India vs Sri Lanka, 1st T20I |
+| **Date & Day** | Tuesday, December 22, 2026 |
+| **Match Time** | **7:00 PM IST** (Toss: **6:30 PM IST**) |
+| **Venue** | Niranjan Shah Stadium, Rajkot |
+| **Captains** | **Shreyas Iyer** (India) vs **Kusal Mendis** (Sri Lanka) |
+| **Live Scorecard** | [Follow IND vs SL Live Score](https://www.cricapp.in/live-scores) |
+
+## 2. Rajkot Pitch Report & Toss Factor
+
+- **Batting Paradise:** The surface at **Niranjan Shah Stadium, Rajkot** traditionally offers true bounce, fast outfields, and short boundaries—making 185–205+ totals common in T20Is.
+- **Pace vs Spin:** New-ball seamers like **Arshdeep Singh** and **Mohammed Siraj** can extract brief movement early, while wrist-spinners (**Varun Chakaravarthy**) and clever cutters become crucial through the middle overs.
+- **Toss Strategy:** Dew can settle under lights during the second innings in Rajkot, so **winning the toss and bowling first** is often preferred—unless a team backs its top order to post a scoreboard-pressure total above 200.
+
+## 3. Probable Playing XIs: India vs Sri Lanka
+
+### India Probable Playing XI
+1. **Abhishek Sharma**
+2. **Vaibhav Sooryavanshi** *(read about his explosive [102 off 42 balls vs Tamil Nadu](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27))*
+3. **Shreyas Iyer (c)**
+4. **Tilak Varma (vc)**
+5. **Shivam Dube**
+6. **Ishan Kishan (wk)**
+7. **Axar Patel**
+8. **Varun Chakaravarthy**
+9. **Arshdeep Singh**
+10. **Mohammed Siraj**
+11. **Prince Yadav / Gurnoor Brar**
+
+### Sri Lanka Probable Playing XI
+1. **Pathum Nissanka**
+2. **Kusal Mendis (c & wk)**
+3. **Lahiru Udara**
+4. **Kamindu Mendis**
+5. **Janith Liyanage**
+6. **Dasun Shanaka**
+7. **Sineth Jayawardena**
+8. **Dushmantha Chameera**
+9. **Binura Fernando**
+10. **Maheesh Theekshana**
+11. **Matheesha Pathirana** *(also see his record [₹28 Cr IPL 2027 MI deal](https://www.cricapp.in/articles/matheesha-pathirana-becomes-most-expensive-player-in-ipl-history-sold-to-mumbai-indians-for-rs28-crore-in-ipl-2027-auction))*
+
+## 4. Key Battles & Fantasy / Match Prediction
+
+- **Powerplay Fireworks:** **Abhishek Sharma & Vaibhav Sooryavanshi** vs **Dushmantha Chameera** inside the first 6 overs will set the tone of the match.
+- **Middle-Over Control:** **Varun Chakaravarthy** vs **Kusal Mendis & Kamindu Mendis** could decide whether Sri Lanka accelerate past 180.
+- **Match Prediction:** Playing in batting-friendly home conditions with stronger bowling depth, **India hold a slight edge** going into the 1st T20I in Rajkot.
+
+Also check out our [IPL 2027 All 10 Teams Captains List](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking) (featuring India skipper Shreyas Iyer), [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams), and official fixtures on [BCCI.tv](https://www.bcci.tv/).
+
+## Frequently Asked Questions (FAQ)
+
+### What time does IND vs SL 1st T20I start today (Dec 22, 2026)?
+- The **1st T20I** starts at **7:00 PM IST** at Niranjan Shah Stadium, Rajkot, with the **toss at 6:30 PM IST**.
+
+### Who is India’s captain for IND vs SL 1st T20I in Rajkot?
+- **Shreyas Iyer** is captaining **India**, while **Kusal Mendis** leads **Sri Lanka** in the 1st T20I.
+
+### What is the pitch report for Niranjan Shah Stadium, Rajkot?
+- Rajkot is traditionally a **high-scoring batting pitch** with true bounce and short boundaries; dew under lights often favors chasing teams.
+
+### Where can I follow IND vs SL 1st T20I live score and scorecard?
+- Track real-time ball-by-ball updates, toss news, confirmed Playing XI, and full scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IND vs SL 1st T20I, India vs Sri Lanka Dec 22 2026, Rajkot Pitch Report, IND vs SL Playing XI, Shreyas Iyer, Vaibhav Sooryavanshi, IND vs SL Live Score, Kusal Mendis',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-22T07:55:00+00:00'),
+            ],
+            [
+                'title' => 'IPL 2027 All 10 Teams Captains List & Leadership Ranking (Updated)',
+                'slug' => 'ipl-2027-all-10-teams-captains-list-leadership-ranking',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Check the complete IPL 2027 captains list for all 10 teams—Rohit Sharma (MI), Ben Stokes (KKR), KL Rahul (DC), Shreyas Iyer (PBKS), Ruturaj Gaikwad (CSK), Shubman Gill (GT) & more.',
+                'content' => '**IPL 2027 Captains List:** All 10 franchises head into the new season with fascinating leadership storylines—from **Rohit Sharma returning to captain Mumbai Indians (MI)** and **Ben Stokes taking charge of Kolkata Knight Riders (KKR)** to **KL Rahul replacing Axar Patel at Delhi Capitals (DC)** and **Nicholas Pooran leading Lucknow Super Giants (LSG)**.
+
+Compare overall squad balance in our [IPL 2027 Strongest Team & Best Playing XI Ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction) and bowling firepower in [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams).
+
+## Complete IPL 2027 Captains List (All 10 Teams Ranked)
+
+| Rank | Team | IPL 2027 Captain | Leadership Style & Key Edge | Rating |
+| :--- | :--- | :--- | :--- | :---: |
+| **1** | **Mumbai Indians (MI)** | **Rohit Sharma** | 5-time IPL champion tactician & calm finisher | **9.6/10** |
+| **2** | **Sunrisers Hyderabad (SRH)** | **Pat Cummins** | World Cup-winning bowling skipper | **9.2/10** |
+| **3** | **Punjab Kings (PBKS)** | **Shreyas Iyer** | Proven IPL title-winning Indian captain | **9.0/10** |
+| **4** | **Kolkata Knight Riders (KKR)** | **Ben Stokes** | Fearless attack-first leader at Eden Gardens | **8.8/10** |
+| **5** | **Delhi Capitals (DC)** | **KL Rahul** | Experienced skipper teamed with Sourav Ganguly | **8.6/10** |
+| **6** | **Chennai Super Kings (CSK)** | **Ruturaj Gaikwad** | Composed batting anchor carrying CSK legacy | **8.4/10** |
+| **7** | **Gujarat Titans (GT)** | **Shubman Gill** | Rising Indian white-ball & Test leader | **8.2/10** |
+| **8** | **Lucknow Super Giants (LSG)** | **Nicholas Pooran** | Aggressive T20 strategist & big-hitter | **8.0/10** |
+| **9** | **Royal Challengers Bengaluru (RCB)** | **Rajat Patidar** | Calm spin-crushing leader backed by core | **7.8/10** |
+| **10** | **Rajasthan Royals (RR)** | **Riyan Parag** | Bold young captaincy bet for the future | **7.4/10** |
+
+## Biggest Captaincy Changes Heading Into IPL 2027
+
+- **Mumbai Indians (Rohit Sharma):** One of the biggest headlines ahead of 2027—read our breakdown on [Rohit Sharma as MI Captain in IPL 2027](https://www.cricapp.in/articles/rohit-sharma-mumbai-indians-captain-ipl-2027-hardik-arshdeep-trade).
+- **Kolkata Knight Riders (Ben Stokes):** Signed for ₹14 crore in Goa, Stokes brings aggressive overseas leadership to Eden Gardens—read our full verdict on [Ben Stokes as KKR Captain for IPL 2027](https://www.cricapp.in/articles/kkr-captain-ben-stokes-ipl-2027-analysis-eden-gardens).
+- **Delhi Capitals (KL Rahul):** After Axar Patel stepped down to focus on batting and bowling, DC turned to [new captain KL Rahul](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly) alongside coach Sourav Ganguly.
+- **Lucknow Super Giants (Nicholas Pooran):** Handed the reins to maximize LSG’s fearless T20 batting approach alongside record uncapped buy Siddharth Joon.
+- **Punjab Kings (Shreyas Iyer):** Leading a powerhouse PBKS side armed with Trent Boult and Akash Deep.
+
+Follow live scores and team updates on [CricApp Live Scores](https://www.cricapp.in/live-scores), revisit the [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars), and check official announcements on the [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who are all 10 team captains in IPL 2027?
+- **CSK:** Ruturaj Gaikwad, **DC:** KL Rahul, **GT:** Shubman Gill, **KKR:** Ben Stokes, **LSG:** Nicholas Pooran, **MI:** Rohit Sharma, **PBKS:** Shreyas Iyer, **RR:** Riyan Parag, **RCB:** Rajat Patidar, and **SRH:** Pat Cummins.
+
+### Who is the captain of KKR in IPL 2027?
+- **Ben Stokes** is leading **Kolkata Knight Riders (KKR)** in IPL 2027 after joining the franchise at the Goa mini-auction.
+
+### Who replaced Axar Patel as Delhi Capitals captain in IPL 2027?
+- **KL Rahul** replaced **Axar Patel** as the captain of **Delhi Capitals (DC)** ahead of IPL 2027.
+
+### Who is the best captain in IPL 2027?
+- **Rohit Sharma (MI)** ranks #1 on proven IPL titles and big-match tactical experience, closely followed by **Pat Cummins (SRH)** and **Shreyas Iyer (PBKS)**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Captains List, All 10 Teams Captain IPL 2027, MI Captain Rohit Sharma, KKR Captain Ben Stokes, DC Captain KL Rahul, PBKS Captain Shreyas Iyer, LSG Captain Nicholas Pooran',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-22T07:45:00+00:00'),
+            ],
+            [
                 'title' => 'IPL 2027 Best Bowling Attack & Death-Over Pair Ranking (All 10 Teams)',
                 'slug' => 'ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams',
                 'category' => 'IPL 2027',
