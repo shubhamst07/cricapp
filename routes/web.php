@@ -174,8 +174,23 @@ Route::post('/tournaments/{tournament:slug}/awards', [\App\Http\Controllers\Tour
 Route::post('/tournaments/{tournament:slug}/sponsors', [\App\Http\Controllers\TournamentController::class, 'updateSponsors'])->middleware('auth')->name('tournaments.sponsors.update');
 Route::get('/matches/{match}/players/{player}/career', [MatchController::class, 'playerCareer'])->name('matches.players.career');
 Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])->name('matches.broadcast');
-Route::get('/matches/{match}/broadcast/state', [MatchController::class, 'broadcastState'])->name('matches.broadcast.state');
-Route::post('/matches/{match}/stream-signal', [MatchController::class, 'updateStreamSignal'])->name('matches.stream-signal');
+    Route::get('/matches/{match}/broadcast/state', [MatchController::class, 'broadcastState'])->name('matches.broadcast.state');
+    Route::post('/matches/{match}/stream-signal', [MatchController::class, 'updateStreamSignal'])->name('matches.stream-signal');
+
+    // New Self-Hosted WebRTC Broadcast System
+    Route::get('/broadcast/camera/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
+        $roomId = $roomId ?? $request->query('room');
+        return view('broadcast.camera', compact('roomId'));
+    })->name('broadcast.camera');
+
+    Route::get('/broadcast/director/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
+        $roomId = $roomId ?? $request->query('room');
+        return view('broadcast.director', compact('roomId'));
+    })->middleware('auth')->name('broadcast.director');
+
+    Route::get('/live/{roomId}', function (\Illuminate\Http\Request $request, $roomId) {
+        return view('broadcast.live', compact('roomId'));
+    })->name('broadcast.live');
 
 // Cricket News, Articles & Blog (Public)
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
