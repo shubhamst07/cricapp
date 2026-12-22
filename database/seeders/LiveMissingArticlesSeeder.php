@@ -16,6 +16,72 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IPL 2027 Best Bowling Attack & Death-Over Pair Ranking (All 10 Teams)',
+                'slug' => 'ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Which team has the best bowling attack in IPL 2027 after the Goa mini-auction? Full ranking of all 10 teams—MI, DC, PBKS, CSK, LSG, SRH, GT, KKR, RCB & RR—with ratings.',
+                'content' => '**Best bowling attack in IPL 2027: Mumbai Indians (MI) stand at #1** by a clear margin after pairing **Jasprit Bumrah** with record ₹28 crore signing **Matheesha Pathirana**—creating the deadliest death-over duo in T20 cricket.
+
+Following the Goa mini-auction, bowling attacks have completely reshaped title odds. Compare full squad strength in our [IPL 2027 Strongest Team & Best Playing XI Ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction) and follow live scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## IPL 2027 Best Bowling Attack Rankings (All 10 Teams Rated)
+
+| Rank | Team | Key Bowling Additions (Goa Auction) | Biggest Weapon | Rating |
+| :--- | :--- | :--- | :--- | :---: |
+| **1** | **Mumbai Indians (MI)** | Matheesha Pathirana (₹28 Cr) | Bumrah + Pathirana death overs | **9.7/10** |
+| **2** | **Delhi Capitals (DC)** | Sonny Baker (₹24 Cr), Jaydev Unadkat, Sukhdeep Bajwa | Pace depth + Axar Patel control | **9.1/10** |
+| **3** | **Punjab Kings (PBKS)** | Trent Boult (₹5.20 Cr), Akash Deep (₹3.20 Cr) | Lethal Powerplay swing wickets | **8.9/10** |
+| **4** | **Chennai Super Kings (CSK)** | Avesh Khan (₹3.20 Cr), Tushar Deshpande (₹3.20 Cr), Nathan Smith (₹2 Cr) | Indian seam depth at Chepauk | **8.7/10** |
+| **5** | **Lucknow Super Giants (LSG)** | Deepak Chahar (₹4 Cr), Raj Limbani | New-ball swing + youthful pace | **8.5/10** |
+| **6** | **Sunrisers Hyderabad (SRH)** | Bailapudi Yeswanth (₹15.25 Cr) | Mystery wrist-spin in middle overs | **8.4/10** |
+| **7** | **Gujarat Titans (GT)** | Anrich Nortje (₹3.20 Cr) | Express 145+ kmph hit-the-deck pace | **8.2/10** |
+| **8** | **Kolkata Knight Riders (KKR)** | Ben Stokes (₹14 Cr), Onkar Tarmale | Hard-length all-rounder seam option | **8.0/10** |
+| **9** | **Royal Challengers Bengaluru (RCB)** | Tom Curran (₹2 Cr) | Slower-ball variations at Chinnaswamy | **7.7/10** |
+| **10** | **Rajasthan Royals (RR)** | Vikalp Tiwari (₹2.60 Cr) | Domestic pace backup & control | **7.5/10** |
+
+## 1. Mumbai Indians (MI) – Unstoppable Death-Over Pair (9.7/10)
+Landing [Matheesha Pathirana for ₹28 crore](https://www.cricapp.in/articles/matheesha-pathirana-becomes-most-expensive-player-in-ipl-history-sold-to-mumbai-indians-for-rs28-crore-in-ipl-2027-auction) alongside **Jasprit Bumrah** solves the hardest four overs in T20 cricket. With pinpoint yorkers and slingy angles from both ends in overs 16–20, MI boast the **best death-over bowling attack in IPL 2027**.
+
+## 2. Delhi Capitals (DC) – Express Pace & Left-Arm Spin (9.1/10)
+Led by [new captain KL Rahul](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly), DC invested heavily in English speedster [Sonny Baker (₹24 crore)](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan) and experienced left-arm pacer **Jaydev Unadkat**, complementing **Axar Patel’s** economical middle overs.
+
+## 3. Punjab Kings (PBKS) – Best New-Ball Swing Threat (8.9/10)
+Signing **Trent Boult (₹5.20 crore)** alongside **Akash Deep (₹3.20 crore)** gives PBKS one of the strongest Powerplay attacks in the tournament. Early wickets inside overs 1–6 remain Boult’s signature superpower.
+
+## 4. Chennai Super Kings (CSK) – Indian Seam Reliability (8.7/10)
+CSK rebuilt smartly with **Avesh Khan (₹3.20 Cr)**, **Tushar Deshpande (₹3.20 Cr)**, and Kiwi all-rounder **Nathan Smith (₹2 Cr)**—giving them reliable hit-the-deck options and death-over flexibility at Chepauk.
+
+## 5. Lucknow Super Giants (LSG) & Sunrisers Hyderabad (SRH)
+- **LSG (8.5/10):** **Deepak Chahar (₹4 Cr)** brings lethal Powerplay swing alongside young pacer **Raj Limbani**.
+- **SRH (8.4/10):** Signing 21-year-old Andhra leg-spinner [Bailapudi Yeswanth (₹15.25 crore)](https://www.cricapp.in/articles/who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction) gives SRH a genuine wicket-taking wrist-spinner through overs 7–15.
+
+## 6. GT, KKR, RCB & RR – Key Bowling X-Factors
+- **GT (8.2/10):** **Anrich Nortje (₹3.20 Cr)** adds genuine 145+ kmph raw speed.
+- **KKR (8.0/10):** [Ben Stokes (₹14 Cr)](https://www.cricapp.in/articles/kkr-captain-ben-stokes-ipl-2027-analysis-eden-gardens) offers crucial hard-length seam overs alongside **Onkar Tarmale**.
+- **RCB (7.7/10):** **Tom Curran (₹2 Cr)** provides clever cutters and slower balls suited to high-scoring venues.
+- **RR (7.5/10):** **Vikalp Tiwari (₹2.60 Cr)** strengthens domestic squad depth for long league stretches.
+
+Read our complete [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars), brush up on pace tactics in [What Is Hard Length in Cricket](https://www.cricapp.in/articles/what-is-hard-length-in-cricket-why-fast-bowlers-use-it-to-beat-batters), and check official IPL rosters on the [IPL Official Website](https://www.iplt20.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Which team has the best bowling attack in IPL 2027?
+- **Mumbai Indians (MI)** have the best bowling attack in IPL 2027 on paper (`9.7/10`), powered by **Jasprit Bumrah** and ₹28 crore signing **Matheesha Pathirana**.
+
+### Which team has the best death-over bowling pair in IPL 2027?
+- **MI’s Jasprit Bumrah & Matheesha Pathirana** form the strongest death-over pair in IPL 2027, offering lethal yorkers and pinpoint control in overs 16–20.
+
+### Which team has the best Powerplay bowling attack in IPL 2027?
+- **Punjab Kings (PBKS)** with **Trent Boult (₹5.20 Cr)** and **Akash Deep (₹3.20 Cr)**, alongside **LSG** (**Deepak Chahar**), are top contenders for Powerplay wickets.',
+                'featured_image' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Best Bowling Attack, Best Death Bowling Pair IPL 2027, MI Bumrah Pathirana, IPL 2027 Bowling Rankings, PBKS Trent Boult, DC Sonny Baker, SRH Bailapudi Yeswanth',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-22T05:10:00+00:00'),
+            ],
+            [
                 'title' => 'WTC 2025–27 Points Table & Final Scenarios After NZ Beat Australia in Adelaide & England Beat South Africa',
                 'slug' => 'wtc-2025-27-points-table-final-scenarios-after-nz-beat-australia-adelaide-england-beat-south-africa',
                 'category' => 'Match Report',
@@ -298,13 +364,30 @@ For more tactical breakdowns on how teams build championship squads and exploit 
                 'published_at' => Carbon::parse('2026-12-18T11:15:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Strongest Playing XI for All 10 Teams After Goa Mini-Auction: MI, CSK, RCB, KKR & LSG',
+                'title' => 'IPL 2027 Strongest Team & Best Playing XI (All 10 Teams Ranked)',
                 'slug' => 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Check the strongest predicted playing XI and impact options for all 10 franchises—MI, CSK, RCB, KKR, LSG, DC, SRH, PBKS, RR, and GT—after the IPL 2027 Goa mini-auction.',
-                'content' => 'With the **TATA IPL 2027 Mini-Auction** in Goa wrapped up, all 10 franchises now have their finalized squads—and fans are already debating which team looks strongest on paper. After record-shattering bids like **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, and **Siddharth Joon (₹19.75 crore to LSG)**, several combinations have transformed overnight.
+                'excerpt' => 'Which team is strongest in IPL 2027 after the Goa mini-auction? Compare MI, DC, LSG, KKR, SRH, CSK, PBKS, RCB, GT & RR best playing XI and power rankings.',
+                'content' => '**Strongest team in IPL 2027: Mumbai Indians (MI) edge ahead of Delhi Capitals (DC), Lucknow Super Giants (LSG), and Kolkata Knight Riders (KKR)** on paper after the Goa mini-auction—led by MI’s deadly Jasprit Bumrah & Matheesha Pathirana pairing.
+
+With the **TATA IPL 2027 Mini-Auction** in Goa wrapped up, all 10 franchises now have their finalized squads—and fans are debating **which team is the strongest in IPL 2027**. After record-shattering bids like **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, and **Siddharth Joon (₹19.75 crore to LSG)**, several combinations have transformed overnight.
 
 For full auction results, live scores, and team news, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars).
+
+## IPL 2027 Power Rankings: All 10 Teams at a Glance
+
+| Rank | Team | Biggest Strength | Key Mini-Auction Signing | Rating |
+| :--- | :--- | :--- | :--- | :---: |
+| **1** | **Mumbai Indians (MI)** | Deadliest death-bowling duo | Matheesha Pathirana (₹28 Cr) | **9.5/10** |
+| **2** | **Delhi Capitals (DC)** | KL Rahul captaincy & pace depth | Sonny Baker (₹24 Cr) | **9.1/10** |
+| **3** | **Lucknow Super Giants (LSG)** | Explosive youth & new-ball swing | Siddharth Joon (₹19.75 Cr) | **9.0/10** |
+| **4** | **Kolkata Knight Riders (KKR)** | Batting depth down to No. 8 | Ben Stokes (₹14 Cr) | **8.9/10** |
+| **5** | **Sunrisers Hyderabad (SRH)** | Wrist-spin & middle-order punch | Bailapudi Yeswanth (₹15.25 Cr) | **8.6/10** |
+| **6** | **Chennai Super Kings (CSK)** | Indian pace core & experience | Avesh Khan & Tushar Deshpande | **8.3/10** |
+| **7** | **Punjab Kings (PBKS)** | Lethal Powerplay swing bowling | Trent Boult (₹5.20 Cr) | **8.1/10** |
+| **8** | **Royal Challengers Bengaluru (RCB)** | Lower-order finishing firepower | Tom Curran (₹2 Cr) | **7.9/10** |
+| **9** | **Gujarat Titans (GT)** | Express pace attack | Anrich Nortje (₹3.20 Cr) | **7.8/10** |
+| **10** | **Rajasthan Royals (RR)** | Domestic core stability | Vikalp Tiwari (₹2.60 Cr) | **7.6/10** |
 
 ## 1. Mumbai Indians (MI) – Deadliest Death-Bowling Pair
 By landing record-breaker [Matheesha Pathirana for ₹28 crore](https://www.cricapp.in/articles/matheesha-pathirana-becomes-most-expensive-player-in-ipl-history-sold-to-mumbai-indians-for-rs28-crore-in-ipl-2027-auction), **Mumbai Indians** now boast the most lethal death-over combination in world cricket alongside **Jasprit Bumrah**. With their retained Indian batting core intact, MI look balanced across Powerplay, middle overs, and death bowling.
@@ -332,14 +415,17 @@ Official squad rosters and tournament rules are published on the [IPL Official W
 
 ## Frequently Asked Questions (FAQ)
 
-### Which team looks strongest on paper after the IPL 2027 auction?
-- **Mumbai Indians (MI)** with Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana, along with **KKR** (Ben Stokes + Dan Lawrence) and **LSG** (Siddharth Joon + Deepak Chahar), stand out as early title contenders.
+### Which is the strongest team in IPL 2027 after the mini-auction?
+- **Mumbai Indians (MI)** rank #1 on paper with Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana, closely followed by **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** (Ben Stokes + Dan Lawrence).
+
+### Which team has the best Playing XI in IPL 2027?
+- **MI**, **LSG**, and **KKR** boast the most balanced Playing XIs across batting depth, spin, and death-over pace bowling heading into IPL 2027.
 
 ### Who is the captain of Delhi Capitals in IPL 2027?
 - **KL Rahul** will captain **Delhi Capitals** in IPL 2027 after replacing Axar Patel.',
                 'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'Shubham Thakur',
-                'tags' => 'IPL 2027 Playing XI, IPL 2027 All Teams Squad, Mumbai Indians IPL 2027, LSG IPL 2027, DC IPL 2027, KKR IPL 2027',
+                'tags' => 'Strongest Team in IPL 2027, IPL 2027 Best Team, IPL 2027 Best Playing XI, IPL 2027 Power Rankings, MI vs DC vs LSG vs KKR, IPL 2027 All Teams Squad',
                 'status' => 'published',
                 'is_featured' => true,
                 'reading_time' => 5,
@@ -4517,7 +4603,10 @@ Cricket fans across India can catch every delivery of the historic Chennai opene
 
         foreach ($articles as $data) {
             $data['user_id'] = $userId;
-            if ($data['slug'] === 'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details') {
+            if (in_array($data['slug'], [
+                'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details',
+                'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
+            ], true)) {
                 Article::updateOrCreate(
                     ['slug' => $data['slug']],
                     $data
