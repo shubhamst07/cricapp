@@ -16,6 +16,117 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Rajeev Nayyar’s 1,015-Minute Marathon: The Himachal Batter Who Broke Hanif Mohammad’s World Record',
+                'slug' => 'rajeev-nayyar-himachal-pradesh-1015-minutes-longest-innings-cricket-history-ranji-1999',
+                'category' => 'Local Stories',
+                'excerpt' => 'In November 1999 at Chamba, Himachal Pradesh captain Rajeev Nayyar batted 1,015 minutes (16h 55m) for 271 off 728 balls vs J&K—breaking Hanif Mohammad’s 41-year-old world record.',
+                'content' => 'Ask any cricket fan who played the **longest innings in cricket history**, and most will guess **Rahul Dravid**, **Alastair Cook**, or **Hanif Mohammad**. Very few know the real world record belongs to **Himachal Pradesh captain Rajeev Nayyar**—who batted an astonishing **1,015 minutes (16 hours and 55 minutes)** in a Ranji Trophy match at **Chamba in November 1999**.
+
+Celebrating grassroots and Himalayan cricket talent? Check out our live [Himalayan Premier League Points Table & Stats](https://www.cricapp.in/tournaments/himalayan-premier-league-2026?tab=table) and follow every match on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## 1. The Historic Scorecard at Police Stadium, Chamba (Nov 1–3, 1999)
+
+Playing against **Jammu & Kashmir** in the **1999–2000 Ranji Trophy**, Jammu & Kashmir were bowled out for **249** in their first innings. **Rajeev Nayyar** walked in early on Day 2 and simply refused to leave the crease—batting across nearly **three days** to guide Himachal Pradesh to **567 all out** in a match that ended in a draw.
+
+| Record Detail | Rajeev Nayyar (Himachal Pradesh) | Hanif Mohammad (Pakistan) |
+| :--- | :--- | :--- |
+| **Time Batted** | **1,015 Minutes (16h 55m)** | **970 Minutes (16h 10m)** |
+| **Runs Scored** | **271 runs** (728 balls) | **337 runs** |
+| **Boundaries** | **26 fours & 1 six** | — |
+| **Opponent & Venue** | vs J&K, **Police Stadium, Chamba** | vs West Indies, Bridgetown |
+| **Year** | **November 1–3, 1999** | **1958** |
+| **Historic Milestone** | **First batter ever to cross 1,000 mins** | Held world record for **41 years** |
+
+## 2. How Nayyar Broke a 41-Year-Old Guinness World Record
+
+For **41 years**, Pakistan legend **Hanif Mohammad’s 970-minute marathon** against the West Indies in 1958 stood as the ultimate endurance benchmark in recognized first-class cricket. On **November 3, 1999**, **Rajeev Nayyar** not only passed 970 minutes—he became the **first cricketer in first-class history to bat past 1,000 minutes**, earning a place in the [Guinness World Records](https://www.guinnessworldrecords.com/world-records/longest-innings-in-first-class-cricket-%28time%29) before finally falling to J&K captain **Kanwaljit Singh**.
+
+## 3. Why This Record Is Even Harder to Break Today
+
+Modern cricket is dominated by **T20 power-hitting**, Bazball tempo, and four-day result-oriented pitches. Even in Test cricket, teams rarely allow a single batter to occupy the crease for **728 deliveries** and nearly **17 hours**. That is why **Rajeev Nayyar’s 1,015-minute epic for Himachal Pradesh** remains one of the most untouchable endurance records in world cricket more than **27 years later**.
+
+Discover more unforgettable stories, domestic records, and live local tournaments on [CricApp Cricket Articles](https://www.cricapp.in/articles) and [CricApp Local Tournaments](https://www.cricapp.in/tournaments).
+
+## Frequently Asked Questions (FAQ)
+
+### Who holds the world record for the longest innings in first-class cricket by time?
+- **Rajeev Nayyar** of **Himachal Pradesh** holds the recognized first-class record for batting **1,015 minutes (16 hours, 55 minutes)** against Jammu & Kashmir in November 1999.
+
+### How many runs and balls did Rajeev Nayyar face in his 1,015-minute innings?
+- He scored **271 runs off 728 balls**, hitting **26 fours and 1 six** before being dismissed by J&K captain **Kanwaljit Singh**.
+
+### Whose world record did Rajeev Nayyar break?
+- He broke Pakistan legend **Hanif Mohammad’s 41-year-old world record** of **970 minutes** set against the West Indies in 1958.
+
+### Where did Rajeev Nayyar play his historic Ranji Trophy innings?
+- He played the marathon knock at the **Police Stadium in Chamba, Himachal Pradesh**, during the 1999–2000 Ranji Trophy season.',
+                'featured_image' => 'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Rajeev Nayyar, Rajeev Nayyar 1015 Minutes, Longest Innings in Cricket History, Himachal Pradesh Cricket, Ranji Trophy Record, Chamba Cricket, Guinness World Record Cricket',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-23T04:00:00+00:00'),
+            ],
+            [
+                'title' => 'Multan Sultans PSL 2027 Mega Strategy: Steve Smith, Jake Fraser-McGurk & Travis Head ₹138 Cr Offer',
+                'slug' => 'multan-sultans-psl-2027-strategy-steve-smith-jake-fraser-mcgurk-travis-head-tim-paine',
+                'category' => 'Tournament News',
+                'excerpt' => 'How head coach Tim Paine’s Multan Sultans reshaped global franchise cricket with Steve Smith’s $4.5M deal, Jake Fraser-McGurk’s IPL exit, and Travis Head’s record AUD 23.2M offer.',
+                'content' => 'Few franchise cricket stories have shaken both **Australia** and the **subcontinent** quite like **Multan Sultans’ aggressive recruitment drive** ahead of **PSL 2027**. Led by head coach and former Australian Test captain **Tim Paine**, Multan have turned direct long-term contracts into the biggest weapon in global T20 cricket—headlined by **Steve Smith**, **Jake Fraser-McGurk**, and a record-shattering proposal to **Travis Head**.
+
+Follow live cricket scores and PSL/IPL updates on [CricApp Live Scores](https://www.cricapp.in/live-scores) and explore our full breakdown of [why overseas players are leaving IPL 2027 for PSL direct deals](https://www.cricapp.in/articles/why-overseas-players-are-leaving-ipl-2027-psl-direct-deals-bcci-rules).
+
+## Multan Sultans’ Australian Star Strategy (At a Glance)
+
+| Player | Contract / Offer Status | Timeline | Key Value & Role |
+| :--- | :--- | :--- | :--- |
+| **Steve Smith** | **Signed (3-Year Extension)** | **2027–2029** | **~$4.5M total** (~$1.5M/season) — anchor & leader |
+| **Jake Fraser-McGurk** | **Signed (1-Year Direct Deal)** | **PSL 2027** | Pulled out of IPL 2027 Goa auction (₹2 Cr base) |
+| **Travis Head** | **Offer Tabled (Not Signed Yet)** | **2028–2030** | **AUD 23.2M (~₹138.46 Cr)** — record 3-year deal |
+| **Tim Paine** | **Head Coach** | **Active** | Architect of Multan’s Australian core push |
+
+## 1. Steve Smith’s $4.5 Million Commitment (2027–2029)
+After impressing in his 2026 PSL debut season—scoring **380 runs at a strike rate of 161.7** including a century—**Steve Smith** locked in a **three-year extension worth ~$4.5 million (~$1.5 million per season)**. That roughly doubles his previous annual PSL fee and keeps the Australian great playing franchise T20 cricket close to age 40, while eyeing the **2028 Los Angeles Olympics** cycle.
+
+## 2. Jake Fraser-McGurk Picks Direct PSL Deal Over IPL Auction
+Just days before the **IPL 2027 Goa mini-auction**, explosive young opener **Jake Fraser-McGurk** withdrew from his ₹2 crore bracket and signed a **guaranteed one-year direct deal** with Multan Sultans. Read our full report on [Jake Fraser-McGurk pulling out of the IPL 2027 auction](https://www.cricapp.in/articles/jake-fraser-mcgurk-pulls-out-of-ipl-2027-auction-goa-signs-multan-sultans-psl).
+
+- **Why It Worked:** Guaranteed playing time + fixed fee beat the risk of sitting on the bench across only **25 overseas slots** in a mini-auction.
+
+## 3. Travis Head’s Historic ₹138 Crore (AUD 23.2M) Offer
+Multan’s boldest swing is their unprecedented **3-year proposal worth AUD 23.2 million (~₹138.46 crore / ~US$15M)** tabled to **Travis Head**, averaging roughly **₹46 crore per season** including bonuses. While Head confirmed he will **not play any franchise cricket in 2027** (focusing on Australia’s WTC Final, Ashes & 2027 ODI World Cup), the deal targets a **2028 start**. Full details here: [Travis Head Gets Record ₹138 Crore PSL Offer From Multan Sultans](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
+
+## 4. What Multan’s Playbook Means for Global T20 Cricket
+With rivals like Peshawar Zalmi also locking in direct multi-year deals—covered in our piece on [Mitchell Marsh & Kusal Mendis leaving IPL 2027 for PSL](https://www.cricapp.in/articles/mitchell-marsh-kusal-mendis-pull-out-of-ipl-2027-for-psl-r-ashwin-demands-bcci-rule-change-what-it-means-for-teams)—the **direct contract vs auction** battle is heating up:
+- **Shorter Window Appeal:** A 5-week PSL stint is far easier to fit around international Test/ODI schedules than a demanding 10–11 week window.
+- **Coaching Network Effect:** Having **Tim Paine** as head coach gives Australian players a trusted dressing-room environment.
+- **Higher Price Floor:** Global T20 superstars now have real leverage to negotiate multi-year guaranteed packages.
+
+For IPL squad comparisons and rankings, check our [IPL 2027 Strongest Team & Best Playing XI](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction), [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams), and official international fixtures on [CricApp Articles](https://www.cricapp.in/articles).
+
+## Frequently Asked Questions (FAQ)
+
+### Who are the Australian stars targeted or signed by Multan Sultans for PSL 2027 and beyond?
+- **Steve Smith** (signed 2027–2029 extension), **Jake Fraser-McGurk** (signed for PSL 2027), and **Travis Head** (offered a 3-year deal starting in 2028) are the headline Australian stars under head coach **Tim Paine**.
+
+### How much is Steve Smith’s new Multan Sultans PSL contract worth?
+- Reports place **Steve Smith’s** three-year extension at roughly **USD 4.5 million total** (~USD 1.5 million per season) for 2027–2029.
+
+### Will Travis Head play for Multan Sultans in PSL 2027?
+- **No.** Travis Head confirmed he will skip all franchise cricket in **2027** to prioritize family and international duties; Multan’s **AUD 23.2 million** offer is targeted to start in **2028**.
+
+### Why are Australian players signing directly with Multan Sultans?
+- Direct guaranteed contracts, a shorter 5-week PSL window, and former Australian Test captain **Tim Paine’s** presence as head coach make Multan an attractive option alongside international workloads.',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Multan Sultans PSL 2027, Steve Smith PSL Contract, Travis Head PSL Offer, Jake Fraser-McGurk Multan Sultans, Tim Paine PSL, IPL vs PSL, Australian Players PSL',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-23T03:45:00+00:00'),
+            ],
+            [
                 'title' => 'IND vs SL 1st T20I Preview: Playing XI, Rajkot Pitch Report & Live Score (Dec 22)',
                 'slug' => 'ind-vs-sl-1st-t20i-rajkot-preview-playing-xi-pitch-report-live-score-dec-22-2026',
                 'category' => 'Match Previews',
@@ -553,17 +664,20 @@ Official squad rosters and tournament rules are published on the [IPL Official W
 
 ## Frequently Asked Questions (FAQ)
 
-### Which is the strongest team in IPL 2027 after the mini-auction?
-- **Mumbai Indians (MI)** rank #1 on paper with Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana, closely followed by **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** (Ben Stokes + Dan Lawrence).
+### Which is the most dangerous team in IPL 2027?
+- **Mumbai Indians (MI)** look like the **most dangerous team in IPL 2027** thanks to **Jasprit Bumrah** and **Matheesha Pathirana (₹28 Cr)** locking down overs 16–20—making them the toughest side to beat in close finishes.
 
-### Which team has the best Playing XI in IPL 2027?
-- **MI**, **LSG**, and **KKR** boast the most balanced Playing XIs across batting depth, spin, and death-over pace bowling heading into IPL 2027.
+### Which is the strongest team in IPL 2027 after the mini-auction?
+- **Mumbai Indians (MI)** rank #1 on paper in the **IPL team ranking 2027**, closely followed by **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** (Ben Stokes + Dan Lawrence).
+
+### Which is the best team in IPL 2027 with the strongest Playing XI?
+- If you ask **which IPL team is strong in 2027**, **MI**, **DC**, **LSG**, and **KKR** stand out as the **best teams in IPL 2027** across batting depth, spin, and death-over pace bowling.
 
 ### Who is the captain of Delhi Capitals in IPL 2027?
 - **KL Rahul** will captain **Delhi Capitals** in IPL 2027 after replacing Axar Patel.',
                 'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'Shubham Thakur',
-                'tags' => 'Strongest Team in IPL 2027, IPL 2027 Best Team, IPL 2027 Best Playing XI, IPL 2027 Power Rankings, MI vs DC vs LSG vs KKR, IPL 2027 All Teams Squad',
+                'tags' => 'Strongest Team in IPL 2027, Most Dangerous Team in IPL 2027, Best Team in IPL 2027, Which IPL Team Is Strong in 2027, IPL Team Ranking 2027, IPL 2027 Playing XI',
                 'status' => 'published',
                 'is_featured' => true,
                 'reading_time' => 5,
