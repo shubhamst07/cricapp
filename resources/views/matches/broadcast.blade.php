@@ -19,7 +19,7 @@
             </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
             @if($isTrueOwner ?? $isOwner)
                 @if($isPublicPreview ?? false)
                     <a href="{{ route('matches.broadcast', $match) }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md">
@@ -27,6 +27,21 @@
                         <span>Back to Studio</span>
                     </a>
                 @else
+                    <a href="{{ route('broadcast.director', ['roomId' => 'match-' . $match->id]) }}" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md" title="Open Multi-Camera OB-Van Director Studio">
+                        <span>🎬</span>
+                        <span class="hidden sm:inline">Director</span><span>Studio</span>
+                    </a>
+                    <a href="{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id]) }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md" title="Open Mobile Camera Broadcaster">
+                        <span>📹</span>
+                        <span class="hidden sm:inline">Add</span><span>Camera</span>
+                    </a>
+                    <button type="button"
+                            onclick="(async () => { const url = '{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id]) }}'; if (navigator.share) { try { await navigator.share({ title: 'Join as Camera Broadcaster', url }); return; } catch(e) {} } await navigator.clipboard.writeText(url); this.innerHTML = '<span>✅</span><span>Copied!</span>'; setTimeout(() => { this.innerHTML = '<span>🔗</span><span class=\'hidden sm:inline\'>Share</span><span>Cam Link</span>'; }, 2000); })()"
+                            class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center gap-1.5 shadow-md cursor-pointer"
+                            title="Copy or Share Camera Broadcaster Link">
+                        <span>🔗</span>
+                        <span class="hidden sm:inline">Share</span><span>Cam Link</span>
+                    </button>
                     <a href="{{ route('matches.broadcast', [$match, 'public' => 1]) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-white/10 transition flex items-center gap-1.5" title="Preview what unauthorized public viewers see">
                         <span>👁️</span>
                         <span class="hidden sm:inline">Public</span><span>View</span>

@@ -41,6 +41,23 @@
         <span class="text-xs font-bold" x-text="cameras.length"></span>
       </div>
 
+      <!-- Share Camera & Live Links (Admin/Director) -->
+      <button type="button"
+              @click="const url = `${window.location.origin}/broadcast/camera/${roomId}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
+              class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center gap-1 cursor-pointer"
+              title="Share link to make someone a Camera Broadcaster">
+        <span>🔗</span>
+        <span class="hidden sm:inline">Share Cam Link</span>
+      </button>
+
+      <button type="button"
+              @click="const url = `${window.location.origin}/live/${roomId}`; if (navigator.share) { navigator.share({ title: 'Watch Live Match', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('📺 Public Live link copied!')); }"
+              class="px-2.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1 cursor-pointer"
+              title="Share public live stream link">
+        <span>📺</span>
+        <span class="hidden sm:inline">Live Link</span>
+      </button>
+
       <!-- Mobile Menu Toggle -->
       <button @click="showMobileMenu = !showMobileMenu" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white lg:hidden" style="min-width: 44px; min-height: 44px;" aria-label="Menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" :class="{ 'rotate-90': showMobileMenu }">
