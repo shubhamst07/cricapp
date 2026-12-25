@@ -11,6 +11,8 @@ export class CricWebRTCClient {
 
     this.socket = null;
     this.peerConnections = new Map(); // remoteId -> RTCPeerConnection
+    this.pendingIceCandidates = new Map(); // remoteId -> RTCIceCandidateInit[]
+    this.remoteStreams = new Map(); // cameraId -> MediaStream
     this.localStream = null;
     this.isConnected = false;
     this.isCameraActive = false;
@@ -23,6 +25,8 @@ export class CricWebRTCClient {
     // Callbacks
     this.onCamerasUpdate = options.onCamerasUpdate || (() => {});
     this.onActiveCameraChange = options.onActiveCameraChange || (() => {});
+    this.onRemoteTrack = options.onRemoteTrack || (() => {});
+    this.onRoomViewersUpdate = options.onRoomViewersUpdate || (() => {});
     this.onScoreboardUpdate = options.onScoreboardUpdate || (() => {});
     this.onGraphicsUpdate = options.onGraphicsUpdate || (() => {});
     this.onCameraStatusChange = options.onCameraStatusChange || (() => {});
@@ -80,11 +84,24 @@ export class CricWebRTCClient {
             reconnectionDelayMax: 5000
           });
 
+          let settled = false;
+
           this.socket.on('connect', () => {
             console.log('[CricWebRTC] Connected to signaling server');
             this.isConnected = true;
-            this.joinRoom();
-            this.onConnected();
+            this.joinRoom().then(() => {
+              this.onConnected();
+              if (!settled) {
+                settled = true;
+                resolve();
+              }
+            }).catch((err) => {
+              this.onError(err);
+              if (!settled) {
+                settled = true;
+                reject(err);
+              }
+            });
           });
 
           this.socket.on('disconnect', (reason) => {
@@ -94,9 +111,13 @@ export class CricWebRTCClient {
           });
 
           this.socket.on('connect_error', (err) => {
-            console.error('[CricWebRTC] Connection error:', err);
-            this.onError(err);
-            if (!this.isConnected) reject(err);
+            const safeErr = err instanceof Error ? err : new Error(err?.message || 'Signaling server unreachable');
+            console.error('[CricWebRTC] Connection error:', safeErr);
+            this.onError(safeErr);
+            if (!settled) {
+              settled = true;
+              reject(safeErr);
+            }
           });
 
           // Room events
@@ -154,29 +175,31 @@ export class CricWebRTCClient {
             this.onDRSControl(data);
           });
 
+          this.socket.on('room-viewers-update', (data) => {
+            this.onRoomViewersUpdate(data?.viewerCount ?? 0);
+          });
+
           // WebRTC signaling
+          this.socket.on('request-offer', async (data) => {
+            await this.createAndSendOffer(data.targetId);
+          });
+
           this.socket.on('camera-offer', async (data) => {
             await this.handleOffer(data.cameraId, data.offer);
           });
 
           this.socket.on('camera-answer', async (data) => {
-            await this.handleAnswer(data.cameraId, data.answer);
+            await this.handleAnswer(data.fromId || data.cameraId, data.answer);
           });
 
           this.socket.on('camera-ice-candidate', async (data) => {
-            await this.handleIceCandidate(data.cameraId, data.candidate);
+            const remoteKey = this.role === 'camera' ? (data.fromId || data.cameraId) : (data.cameraId || data.fromId);
+            await this.handleIceCandidate(remoteKey, data.candidate);
           });
-
-          this.socket.on('viewer-offer', async (data) => {
-            await this.handleViewerOffer(data.viewerId, data.offer);
-          });
-
-          this.socket.on('viewer-ice-candidate', async (data) => {
-            await this.handleViewerIceCandidate(data.viewerId, data.candidate);
-          });
-
-          resolve();
-        }).catch(reject);
+        }).catch((err) => {
+          const safeErr = err instanceof Error ? err : new Error('Failed to load Socket.IO client from ' + this.signalingUrl);
+          reject(safeErr);
+        });
       } catch (err) {
         reject(err);
       }
@@ -192,25 +215,51 @@ export class CricWebRTCClient {
       const script = document.createElement('script');
       script.src = `${this.signalingUrl}/socket.io/socket.io.js`;
       script.onload = resolve;
-      script.onerror = reject;
+      script.onerror = () => reject(new Error('Cannot reach signaling server at ' + this.signalingUrl));
       document.head.appendChild(script);
     });
   }
 
   joinRoom() {
-    this.socket.emit('join-room', {
-      roomId: this.roomId,
-      role: this.role,
-      cameraLabel: this.cameraLabel,
-      cameraMetadata: this.cameraMetadata
-    }, (response) => {
-      if (response.success) {
-        this.cameraId = response.cameraId;
-        console.log('[CricWebRTC] Joined room:', this.roomId, 'as', this.role, 'cameraId:', this.cameraId);
-      } else {
-        console.error('[CricWebRTC] Join room failed:', response.error);
-        this.onError(new Error(response.error));
-      }
+    return new Promise((resolve, reject) => {
+      this.socket.emit('join-room', {
+        roomId: this.roomId,
+        role: this.role,
+        cameraLabel: this.cameraLabel,
+        cameraMetadata: this.cameraMetadata
+      }, (response) => {
+        if (response && response.success) {
+          this.cameraId = response.cameraId || null;
+          if (response.activeCameraId !== undefined) {
+            this.activeCameraId = response.activeCameraId;
+          }
+          if (Array.isArray(response.cameras)) {
+            this.cameras = response.cameras;
+            this.onCamerasUpdate(response.cameras, response.activeCameraId);
+          }
+          if (response.isActive !== undefined) {
+            this.isCameraActive = !!response.isActive;
+            this.onCameraStatusChange(this.isCameraActive);
+          }
+          if (response.scoreboard) {
+            this.scoreboard = response.scoreboard;
+            this.onScoreboardUpdate(response.scoreboard);
+          }
+          if (response.graphics) {
+            this.graphics = response.graphics;
+            this.onGraphicsUpdate(response.graphics);
+          }
+          if (response.viewerCount !== undefined) {
+            this.onRoomViewersUpdate(response.viewerCount);
+          }
+          console.log('[CricWebRTC] Joined room:', this.roomId, 'as', this.role, 'cameraId:', this.cameraId);
+          resolve(response);
+        } else {
+          const err = new Error(response?.error || 'Failed to join room');
+          console.error('[CricWebRTC] Join room failed:', err.message);
+          reject(err);
+        }
+      });
     });
   }
 
@@ -221,6 +270,11 @@ export class CricWebRTCClient {
         video: this.videoConstraints,
         audio: this.audioConstraints
       });
+
+      // Notify signaling server that camera media is ready so Director/Viewers receive offers
+      if (this.socket && this.socket.connected) {
+        this.socket.emit('camera-broadcast-ready');
+      }
 
       // Start sending replay buffer chunks
       this.startReplayBuffer();
@@ -234,6 +288,10 @@ export class CricWebRTCClient {
   }
 
   async stopCamera() {
+    if (this.socket && this.socket.connected && this.role === 'camera') {
+      this.socket.emit('camera-broadcast-stopped');
+    }
+
     if (this.localStream) {
       this.localStream.getTracks().forEach(track => track.stop());
       this.localStream = null;
@@ -241,10 +299,11 @@ export class CricWebRTCClient {
     this.stopReplayBuffer();
 
     // Close all peer connections
-    this.peerConnections.forEach((pc, id) => {
+    this.peerConnections.forEach((pc) => {
       pc.close();
     });
     this.peerConnections.clear();
+    this.pendingIceCandidates.clear();
   }
 
   flipCamera() {
@@ -305,17 +364,23 @@ export class CricWebRTCClient {
   }
 
   // ===== WEBRTC SIGNALING =====
-  createPeerConnection(remoteId, isViewer = false) {
+  createPeerConnection(remoteId) {
+    const existing = this.peerConnections.get(remoteId);
+    if (existing) {
+      existing.close();
+      this.peerConnections.delete(remoteId);
+    }
+
     const pc = new RTCPeerConnection({
       iceServers: this.iceServers,
       bundlePolicy: 'max-bundle'
     });
 
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        if (isViewer) {
+      if (event.candidate && this.socket) {
+        if (this.role === 'camera') {
           this.socket.emit('camera-ice-candidate', {
-            viewerId: remoteId,
+            targetId: remoteId,
             candidate: event.candidate
           });
         } else {
@@ -327,15 +392,21 @@ export class CricWebRTCClient {
       }
     };
 
+    pc.ontrack = (event) => {
+      const stream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
+      this.remoteStreams.set(remoteId, stream);
+      this.onRemoteTrack(remoteId, stream);
+    };
+
     pc.onconnectionstatechange = () => {
       console.log(`[CricWebRTC] Connection ${remoteId} state:`, pc.connectionState);
-      if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+      if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
         pc.close();
         this.peerConnections.delete(remoteId);
       }
     };
 
-    if (this.localStream) {
+    if (this.localStream && this.role === 'camera') {
       this.localStream.getTracks().forEach(track => {
         pc.addTrack(track, this.localStream);
       });
@@ -345,13 +416,39 @@ export class CricWebRTCClient {
     return pc;
   }
 
-  async handleOffer(cameraId, offer) {
-    let pc = this.peerConnections.get(cameraId);
-    if (!pc) {
-      pc = this.createPeerConnection(cameraId, false);
+  async createAndSendOffer(targetId) {
+    if (this.role !== 'camera' || !this.localStream || !targetId) return;
+    try {
+      const pc = this.createPeerConnection(targetId);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      this.socket.emit('camera-offer', {
+        targetId,
+        offer: pc.localDescription
+      });
+    } catch (err) {
+      console.warn('[CricWebRTC] Failed to create offer for', targetId, err);
     }
+  }
 
+  async flushIceCandidates(remoteId, pc) {
+    const queued = this.pendingIceCandidates.get(remoteId);
+    if (!queued || !queued.length) return;
+    this.pendingIceCandidates.delete(remoteId);
+    for (const candidate of queued) {
+      try {
+        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+      } catch (err) {
+        console.warn('[CricWebRTC] Queued ICE candidate error:', err);
+      }
+    }
+  }
+
+  async handleOffer(cameraId, offer) {
+    const pc = this.createPeerConnection(cameraId);
     await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    await this.flushIceCandidates(cameraId, pc);
+
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
 
@@ -361,62 +458,33 @@ export class CricWebRTCClient {
     });
   }
 
-  async handleAnswer(cameraId, answer) {
-    const pc = this.peerConnections.get(cameraId);
+  async handleAnswer(remoteId, answer) {
+    const pc = this.peerConnections.get(remoteId);
     if (pc) {
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
+      await this.flushIceCandidates(remoteId, pc);
     }
   }
 
-  async handleIceCandidate(cameraId, candidate) {
-    const pc = this.peerConnections.get(cameraId);
+  async handleIceCandidate(remoteId, candidate) {
+    const pc = this.peerConnections.get(remoteId);
     if (pc && pc.remoteDescription) {
       try {
         await pc.addIceCandidate(new RTCIceCandidate(candidate));
       } catch (err) {
         console.warn('[CricWebRTC] ICE candidate error:', err);
       }
-    }
-  }
-
-  async handleViewerOffer(viewerId, offer) {
-    const pc = this.createPeerConnection(viewerId, true);
-    await pc.setRemoteDescription(new RTCSessionDescription(offer));
-    const answer = await pc.createAnswer();
-    await pc.setLocalDescription(answer);
-
-    this.socket.emit('viewer-answer', {
-      viewerId,
-      answer: pc.localDescription
-    });
-  }
-
-  async handleViewerIceCandidate(viewerId, candidate) {
-    const pc = this.peerConnections.get(viewerId);
-    if (pc && pc.remoteDescription) {
-      try {
-        await pc.addIceCandidate(new RTCIceCandidate(candidate));
-      } catch (err) {
-        console.warn('[CricWebRTC] Viewer ICE candidate error:', err);
+    } else {
+      if (!this.pendingIceCandidates.has(remoteId)) {
+        this.pendingIceCandidates.set(remoteId, []);
       }
+      this.pendingIceCandidates.get(remoteId).push(candidate);
     }
   }
 
   async renegotiateAll() {
-    for (const [id, pc] of this.peerConnections) {
-      if (pc.connectionState === 'connected') {
-        try {
-          const offer = await pc.createOffer();
-          await pc.setLocalDescription(offer);
-          if (id.startsWith('viewer_')) {
-            this.socket.emit('viewer-offer', { viewerId: id, offer: pc.localDescription });
-          } else {
-            this.socket.emit('camera-offer', { cameraId: id, offer: pc.localDescription });
-          }
-        } catch (err) {
-          console.warn('[CricWebRTC] Renegotiation failed for', id, err);
-        }
-      }
+    for (const [targetId] of this.peerConnections) {
+      await this.createAndSendOffer(targetId);
     }
   }
 

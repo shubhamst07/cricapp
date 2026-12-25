@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- OB-Van Style Director Control Room -->
-<div x-data="directorControlRoom()" x-init="init()" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
+<div x-data="directorControlRoom()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
   <!-- Top Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between flex-wrap gap-2 pt-safe-top">
     <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -283,7 +283,7 @@
     <div class="space-y-3 lg:space-y-4 min-w-0">
       <!-- Program Monitor (Large Preview) -->
       <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
-        <video ref="programVideo" 
+        <video x-ref="programVideo" 
                class="w-full h-full object-cover" 
                playsinline 
                muted 
@@ -682,6 +682,7 @@ function directorControlRoom() {
     programVideo: null,
     webrtcClient: null,
     previewElements: {},
+    remoteStreams: {},
     replayCountdownInterval: null,
 
     // Toast
@@ -692,6 +693,7 @@ function directorControlRoom() {
     settingsCamera: null,
 
     async init() {
+      this.programVideo = this.$refs.programVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.roomId = 'match_' + Date.now();
@@ -712,10 +714,19 @@ function directorControlRoom() {
           }));
           this.activeCameraId = activeId;
           this.updateActiveCameraLabel();
+          this.$nextTick(() => this.attachAllStreams());
         },
         onActiveCameraChange: (data) => {
           this.activeCameraId = data.activeCameraId;
           this.updateActiveCameraLabel();
+          this.attachProgramStream();
+        },
+        onRemoteTrack: (cameraId, stream) => {
+          this.remoteStreams[cameraId] = stream;
+          this.$nextTick(() => this.attachAllStreams());
+        },
+        onRoomViewersUpdate: (count) => {
+          this.viewerCount = count;
         },
         onScoreboardUpdate: (data) => {
           this.scoreboard = { ...this.scoreboard, ...data };
@@ -808,6 +819,26 @@ function directorControlRoom() {
             this.updateDRSZoom();
           }
           break;
+      }
+    },
+
+    attachAllStreams() {
+      Object.entries(this.remoteStreams).forEach(([camId, stream]) => {
+        const previewEl = document.getElementById('preview-' + camId);
+        if (previewEl && previewEl.srcObject !== stream) {
+          previewEl.srcObject = stream;
+          previewEl.play().catch(() => {});
+        }
+      });
+      this.attachProgramStream();
+    },
+
+    attachProgramStream() {
+      if (!this.programVideo) return;
+      const activeStream = this.activeCameraId ? this.remoteStreams[this.activeCameraId] : null;
+      if (activeStream && this.programVideo.srcObject !== activeStream) {
+        this.programVideo.srcObject = activeStream;
+        this.programVideo.play().catch(() => {});
       }
     },
 

@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Mobile Camera Source Page Component -->
-<div x-data="mobileCameraPage()" x-init="init()" class="min-h-screen bg-black text-white overflow-hidden">
+<div x-data="mobileCameraPage()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-hidden">
   <!-- Status Bar - Compact, safe-area-aware -->
   <header class="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -23,7 +23,7 @@
             :class="isConnected ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'">
         <span class="flex items-center gap-1">
           <span class="w-1.5 h-1.5 rounded-full" :class="isConnected ? 'bg-emerald-400' : 'bg-rose-400'"></span>
-          <span class="hidden sm:inline" x-text="isConnected ? 'Connected' : 'Connecting...'"></span>
+          <span x-text="isConnected ? 'Connected' : 'Connecting...'"></span>
         </span>
       </span>
     </div>
@@ -33,7 +33,7 @@
   <main class="fixed inset-0 z-10 pt-safe-top pb-safe-bottom flex flex-col">
     <!-- Video Container - Full viewport minus header/footer -->
     <div class="flex-1 relative w-full min-h-0 flex items-center justify-center">
-      <video ref="previewVideo" 
+      <video x-ref="previewVideo" 
              class="w-full h-full object-cover" 
              playsinline 
              muted 
@@ -196,6 +196,7 @@ function mobileCameraPage() {
     maxReconnectAttempts: 5,
 
     async init() {
+      this.previewVideo = this.$refs.previewVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.roomId = 'match_' + Date.now();
@@ -213,31 +214,40 @@ function mobileCameraPage() {
         cameraLabel: this.cameraLabel,
         cameraMetadata: { device: navigator.userAgent },
         onCamerasUpdate: (cameras, activeId) => {
-          this.viewerCount = cameras.length;
+          const myId = this.webrtcClient?.cameraId || this.cameraId;
+          if (myId) {
+            this.cameraId = myId;
+            this.isOnAir = activeId === myId;
+          }
+        },
+        onRoomViewersUpdate: (count) => {
+          this.viewerCount = count;
         },
         onActiveCameraChange: (data) => {
-          this.isOnAir = data.activeCameraId === this.cameraId;
+          const myId = this.webrtcClient?.cameraId || this.cameraId;
+          this.isOnAir = !!myId && data.activeCameraId === myId;
         },
         onCameraStatusChange: (isActive) => {
           this.isOnAir = isActive;
         },
         onConnected: () => {
           this.isConnected = true;
+          this.cameraId = this.webrtcClient?.cameraId || this.cameraId;
           this.showToast('Connected to broadcast server');
           this.startStatsMonitoring();
         },
         onDisconnected: (reason) => {
           this.isConnected = false;
-          this.showToast('Disconnected: ' + reason);
+          this.showToast('Disconnected: ' + (reason || 'connection lost'));
           this.attemptReconnect();
         },
-        onError: (err) => this.showToast('Error: ' + err.message)
+        onError: (err) => this.showToast('Error: ' + (err?.message || 'Connection error'))
       });
 
       try {
         await this.webrtcClient.connect();
       } catch (err) {
-        this.showToast('Failed to connect: ' + err.message);
+        this.showToast('Failed to connect: ' + (err?.message || 'Check signaling server'));
       }
     },
 
@@ -345,16 +355,25 @@ function mobileCameraPage() {
         role: 'camera',
         cameraLabel: this.cameraLabel,
         onCamerasUpdate: (cameras, activeId) => {
-          this.viewerCount = cameras.length;
+          const myId = this.webrtcClient?.cameraId || this.cameraId;
+          if (myId) {
+            this.cameraId = myId;
+            this.isOnAir = activeId === myId;
+          }
+        },
+        onRoomViewersUpdate: (count) => {
+          this.viewerCount = count;
         },
         onActiveCameraChange: (data) => {
-          this.isOnAir = data.activeCameraId === this.cameraId;
+          const myId = this.webrtcClient?.cameraId || this.cameraId;
+          this.isOnAir = !!myId && data.activeCameraId === myId;
         },
         onCameraStatusChange: (isActive) => {
           this.isOnAir = isActive;
         },
         onConnected: () => {
           this.isConnected = true;
+          this.cameraId = this.webrtcClient?.cameraId || this.cameraId;
           this.showToast('Reconnected!');
           this.startStatsMonitoring();
         },
@@ -362,13 +381,13 @@ function mobileCameraPage() {
           this.isConnected = false;
           this.attemptReconnect();
         },
-        onError: (err) => this.showToast('Error: ' + err.message)
+        onError: (err) => this.showToast('Error: ' + (err?.message || 'Connection error'))
       });
       
       try {
         await this.webrtcClient.connect();
       } catch (err) {
-        this.showToast('Reconnect failed: ' + err.message);
+        this.showToast('Reconnect failed: ' + (err?.message || 'Signaling server unreachable'));
       }
     },
 

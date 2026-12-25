@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Public Live Viewer Page -->
-<div x-data="publicLiveViewer()" x-init="init()" class="min-h-screen bg-black text-white overflow-x-hidden">
+<div x-data="publicLiveViewer()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-x-hidden">
   <!-- Header Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-black/90 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -52,16 +52,17 @@
   <main class="fixed inset-0 z-10 flex flex-col pt-safe-top">
     <!-- Video Container - Aspect ratio preserved -->
     <div class="flex-1 relative w-full min-h-0 flex items-center justify-center bg-black">
-      <video ref="liveVideo" 
+      <video x-ref="liveVideo" 
              class="w-full h-full object-contain" 
              playsinline 
+             autoplay
              controls
              :muted="isMuted"
-             @play="onPlay"
-             @pause="onPause"
-             @error="onVideoError"
-             @waiting="onWaiting"
-             @canplay="onCanPlay"
+             x-on:play="onPlay"
+             x-on:pause="onPause"
+             x-on:error="onVideoError"
+             x-on:waiting="onWaiting"
+             x-on:canplay="onCanPlay"
              style="touch-action: none;"></video>
 
       <!-- Loading Spinner -->
@@ -252,6 +253,7 @@ function publicLiveViewer() {
     toastTimer: null,
 
     async init() {
+      this.liveVideo = this.$refs.liveVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.showToast('No room specified');
@@ -266,6 +268,17 @@ function publicLiveViewer() {
         onActiveCameraChange: (data) => {
           this.handleCameraSwitch(data.activeCameraId);
         },
+        onRemoteTrack: (cameraId, stream) => {
+          if (this.liveVideo) {
+            this.liveVideo.srcObject = stream;
+            this.liveVideo.play().catch(() => {});
+          }
+          this.isLoading = false;
+          this.connectionQuality = 'Excellent';
+        },
+        onRoomViewersUpdate: (count) => {
+          this.viewerCount = count;
+        },
         onScoreboardUpdate: (data) => {
           this.scoreboard = { ...this.scoreboard, ...data };
         },
@@ -274,7 +287,7 @@ function publicLiveViewer() {
         },
         onConnected: () => {
           this.isConnected = true;
-          this.isLoading = false;
+          this.loadingText = 'Waiting for camera stream...';
           this.showToast('Connected to live stream');
           this.startQualityMonitoring();
         },
@@ -292,12 +305,14 @@ function publicLiveViewer() {
       try {
         await this.webrtcClient.connect();
       } catch (err) {
-        this.showToast('Failed to connect: ' + err.message);
+        this.showToast('Failed to connect: ' + (err?.message || 'Signaling server unreachable'));
         this.attemptReconnect();
       }
 
-      this.liveVideo.addEventListener('play', () => this.isLoading = false);
-      this.liveVideo.addEventListener('waiting', () => this.isLoading = true);
+      if (this.liveVideo) {
+        this.liveVideo.addEventListener('play', () => this.isLoading = false);
+        this.liveVideo.addEventListener('waiting', () => this.isLoading = true);
+      }
     },
 
     async handleCameraSwitch(cameraId) {

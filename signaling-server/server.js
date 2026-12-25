@@ -103,14 +103,19 @@ io.on('connection', (socket) => {
 
     if (role === 'camera') {
       const cameraId = `cam_${socket.id}`;
+      const isFirstCamera = room.cameras.size === 0 && !room.activeCameraId;
       room.cameras.set(cameraId, {
         id: cameraId,
         label: cameraLabel || `Camera ${room.cameras.size + 1}`,
         socketId: socket.id,
-        isActive: false,
+        isActive: isFirstCamera,
+        isBroadcasting: false,
         lastSeen: Date.now(),
         metadata: cameraMetadata || {}
       });
+      if (isFirstCamera) {
+        room.activeCameraId = cameraId;
+      }
       socket.data.cameraId = cameraId;
 
       // Notify everyone of camera roster update
@@ -119,17 +124,35 @@ io.on('connection', (socket) => {
           id: c.id,
           label: c.label,
           isActive: c.isActive,
+          isBroadcasting: c.isBroadcasting,
           metadata: c.metadata
         })),
         activeCameraId: room.activeCameraId
       });
 
-      callback?.({ success: true, cameraId, roomId });
+      callback?.({
+        success: true,
+        cameraId,
+        roomId,
+        isActive: isFirstCamera,
+        activeCameraId: room.activeCameraId,
+        viewerCount: room.viewers.size
+      });
       console.log(`Camera joined: ${cameraId} (${cameraLabel}) in room ${roomId}`);
 
     } else if (role === 'director') {
       room.directorSocketId = socket.id;
       socket.data.isDirector = true;
+
+      // Request WebRTC offers from any camera that is already broadcasting
+      room.cameras.forEach((cam) => {
+        if (cam.isBroadcasting) {
+          io.to(cam.socketId).emit('request-offer', {
+            targetId: socket.id,
+            targetRole: 'director'
+          });
+        }
+      });
 
       // Send full room state to director
       callback?.({
@@ -139,28 +162,120 @@ io.on('connection', (socket) => {
           id: c.id,
           label: c.label,
           isActive: c.isActive,
+          isBroadcasting: c.isBroadcasting,
           metadata: c.metadata
         })),
         activeCameraId: room.activeCameraId,
         scoreboard: room.scoreboard,
-        graphics: room.graphics
+        graphics: room.graphics,
+        viewerCount: room.viewers.size
       });
       console.log(`Director joined room ${roomId}`);
 
     } else if (role === 'viewer') {
       room.viewers.add(socket.id);
+      io.to(roomId).emit('room-viewers-update', { viewerCount: room.viewers.size });
+
+      // Ask active camera (if broadcasting) to send an offer to this viewer
+      if (room.activeCameraId) {
+        const activeCam = room.cameras.get(room.activeCameraId);
+        if (activeCam && activeCam.isBroadcasting) {
+          io.to(activeCam.socketId).emit('request-offer', {
+            targetId: socket.id,
+            targetRole: 'viewer'
+          });
+        }
+      }
+
       callback?.({
         success: true,
         roomId,
         activeCameraId: room.activeCameraId,
         scoreboard: room.scoreboard,
-        graphics: room.graphics
+        graphics: room.graphics,
+        viewerCount: room.viewers.size
       });
       console.log(`Viewer joined room ${roomId} (total: ${room.viewers.size})`);
     }
   });
 
   // ===== CAMERA SIGNALING =====
+  socket.on('camera-broadcast-ready', () => {
+    const roomId = socket.data.roomId;
+    const cameraId = socket.data.cameraId;
+    if (!roomId || !cameraId) return;
+
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    const camera = room.cameras.get(cameraId);
+    if (!camera) return;
+
+    camera.isBroadcasting = true;
+    camera.lastSeen = Date.now();
+
+    if (!room.activeCameraId) {
+      room.activeCameraId = cameraId;
+      camera.isActive = true;
+      io.to(camera.socketId).emit('camera-status', { isActive: true });
+      io.to(roomId).emit('active-camera-changed', {
+        activeCameraId: cameraId,
+        cameraLabel: camera.label
+      });
+    }
+
+    io.to(roomId).emit('camera-roster-update', {
+      cameras: Array.from(room.cameras.values()).map(c => ({
+        id: c.id,
+        label: c.label,
+        isActive: c.isActive,
+        isBroadcasting: c.isBroadcasting,
+        metadata: c.metadata
+      })),
+      activeCameraId: room.activeCameraId
+    });
+
+    if (room.directorSocketId) {
+      io.to(camera.socketId).emit('request-offer', {
+        targetId: room.directorSocketId,
+        targetRole: 'director'
+      });
+    }
+
+    if (room.activeCameraId === cameraId) {
+      room.viewers.forEach((viewerSocketId) => {
+        io.to(camera.socketId).emit('request-offer', {
+          targetId: viewerSocketId,
+          targetRole: 'viewer'
+        });
+      });
+    }
+  });
+
+  socket.on('camera-broadcast-stopped', () => {
+    const roomId = socket.data.roomId;
+    const cameraId = socket.data.cameraId;
+    if (!roomId || !cameraId) return;
+
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    const camera = room.cameras.get(cameraId);
+    if (camera) {
+      camera.isBroadcasting = false;
+      io.to(roomId).emit('camera-roster-update', {
+        cameras: Array.from(room.cameras.values()).map(c => ({
+          id: c.id,
+          label: c.label,
+          isActive: c.isActive,
+          isBroadcasting: c.isBroadcasting,
+          metadata: c.metadata
+        })),
+        activeCameraId: room.activeCameraId
+      });
+    }
+  });
+
   socket.on('camera-offer', (data) => {
     const roomId = socket.data.roomId;
     const cameraId = socket.data.cameraId;
@@ -169,54 +284,80 @@ io.on('connection', (socket) => {
     const room = rooms.get(roomId);
     if (!room) return;
 
-    // Update last seen
     const camera = room.cameras.get(cameraId);
     if (camera) camera.lastSeen = Date.now();
 
-    // Forward offer to director
+    if (data.targetId) {
+      io.to(data.targetId).emit('camera-offer', {
+        cameraId,
+        offer: data.offer,
+        label: camera?.label || cameraId
+      });
+      return;
+    }
+
     if (room.directorSocketId) {
       io.to(room.directorSocketId).emit('camera-offer', {
         cameraId,
         offer: data.offer,
-        label: camera.label
+        label: camera?.label || cameraId
       });
     }
+  });
 
-    // Also forward to viewers if this is the active camera
-    if (room.activeCameraId === cameraId) {
-      room.viewers.forEach(viewerId => {
-        io.to(viewerId).emit('camera-offer', {
-          cameraId,
-          offer: data.offer
-        });
+  socket.on('camera-answer', (data) => {
+    const roomId = socket.data.roomId;
+    if (!roomId) return;
+
+    const room = rooms.get(roomId);
+    if (!room) return;
+
+    const camera = room.cameras.get(data.cameraId);
+    if (camera) {
+      io.to(camera.socketId).emit('camera-answer', {
+        cameraId: data.cameraId,
+        fromId: socket.id,
+        answer: data.answer
       });
     }
   });
 
   socket.on('camera-ice-candidate', (data) => {
     const roomId = socket.data.roomId;
-    const cameraId = socket.data.cameraId;
-    if (!roomId || !cameraId) return;
+    if (!roomId) return;
 
     const room = rooms.get(roomId);
     if (!room) return;
 
-    // Forward ICE candidate to director
-    if (room.directorSocketId) {
-      io.to(room.directorSocketId).emit('camera-ice-candidate', {
-        cameraId,
-        candidate: data.candidate
-      });
-    }
-
-    // Forward to viewers if active camera
-    if (room.activeCameraId === cameraId) {
-      room.viewers.forEach(viewerId => {
-        io.to(viewerId).emit('camera-ice-candidate', {
+    // Camera -> Director/Viewer
+    if (socket.data.role === 'camera') {
+      const cameraId = socket.data.cameraId;
+      if (data.targetId) {
+        io.to(data.targetId).emit('camera-ice-candidate', {
           cameraId,
+          fromId: cameraId,
           candidate: data.candidate
         });
-      });
+      } else if (room.directorSocketId) {
+        io.to(room.directorSocketId).emit('camera-ice-candidate', {
+          cameraId,
+          fromId: cameraId,
+          candidate: data.candidate
+        });
+      }
+      return;
+    }
+
+    // Director/Viewer -> Camera
+    if (data.cameraId) {
+      const camera = room.cameras.get(data.cameraId);
+      if (camera) {
+        io.to(camera.socketId).emit('camera-ice-candidate', {
+          cameraId: data.cameraId,
+          fromId: socket.id,
+          candidate: data.candidate
+        });
+      }
     }
   });
 
@@ -273,6 +414,16 @@ io.on('connection', (socket) => {
       activeCameraId: cameraId,
       cameraLabel: camera.label
     });
+
+    // Ask newly active camera to send WebRTC offers to all connected viewers
+    if (camera.isBroadcasting) {
+      room.viewers.forEach((viewerSocketId) => {
+        io.to(camera.socketId).emit('request-offer', {
+          targetId: viewerSocketId,
+          targetRole: 'viewer'
+        });
+      });
+    }
 
     callback?.({ success: true, activeCameraId: cameraId });
     console.log(`Director switched to camera: ${cameraId} in room ${roomId}`);
@@ -524,8 +675,8 @@ io.on('connection', (socket) => {
 
     if (roomId) {
       const room = rooms.get(roomId);
-      if (room) {
-        room.viewers.delete(socket.id);
+      if (room && room.viewers.delete(socket.id)) {
+        io.to(roomId).emit('room-viewers-update', { viewerCount: room.viewers.size });
       }
     }
   });
