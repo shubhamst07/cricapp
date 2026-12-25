@@ -110,4 +110,11 @@ return [
         'cron_secret' => env('GROWTH_CRON_SECRET'),
     ],
 
+    'signaling' => [
+        'url' => env('VITE_SIGNALING_SERVER_URL', 'http://localhost:3001'),
+        'turn_urls' => env('VITE_TURN_URLS', ''),
+        'turn_username' => env('VITE_TURN_USERNAME', ''),
+        'turn_password' => env('VITE_TURN_PASSWORD', ''),
+    ],
+
 ];

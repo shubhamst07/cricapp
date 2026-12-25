@@ -1,0 +1,917 @@
+@extends('layouts.broadcast')
+
+@section('title', 'OB-Van Director | CricApp Live')
+
+@section('content')
+<!-- OB-Van Style Director Control Room -->
+<div x-data="directorControlRoom()" x-init="init()" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
+  <!-- Top Bar - Compact, responsive -->
+  <header class="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between flex-wrap gap-2 pt-safe-top">
+    <div class="flex items-center gap-2 min-w-0 flex-1">
+      <h1 class="font-black text-base tracking-wider truncate">🎬 OB-Van Director</h1>
+      <span class="px-2 py-1 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5 shrink-0">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+        LIVE
+      </span>
+      <span class="px-2 py-1 rounded-full text-[10px] font-bold bg-slate-700 text-slate-300 border border-white/10 shrink-0" x-text="roomId"></span>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0 flex-wrap">
+      <!-- Connection Status -->
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-800 border border-white/10 hidden sm:flex">
+        <span class="w-1.5 h-1.5 rounded-full" :class="isConnected ? 'bg-emerald-400' : 'bg-rose-400'"></span>
+        <span class="text-xs font-mono" x-text="isConnected ? 'Connected' : 'Disconnected'"></span>
+      </div>
+
+      <!-- Viewer Count -->
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-800 border border-white/10">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7z" />
+        </svg>
+        <span class="text-xs font-bold" x-text="viewerCount"></span>
+      </div>
+
+      <!-- Camera Count -->
+      <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-slate-800 border border-white/10">
+        <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-xs font-bold" x-text="cameras.length"></span>
+      </div>
+
+      <!-- Mobile Menu Toggle -->
+      <button @click="showMobileMenu = !showMobileMenu" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white lg:hidden" style="min-width: 44px; min-height: 44px;" aria-label="Menu">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" :class="{ 'rotate-90': showMobileMenu }">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Sidebar Overlay -->
+  <div x-show="showMobileMenu" x-transition.opacity class="fixed inset-0 z-45 bg-black/50 lg:hidden" @click="showMobileMenu = false"></div>
+  
+  <!-- Mobile Sidebar -->
+  <aside x-show="showMobileMenu" x-transition class="fixed top-0 right-0 h-full w-full max-w-sm z-50 bg-slate-950 border-l border-white/10 lg:hidden" @click.outside="showMobileMenu = false">
+    <div class="h-full flex flex-col">
+      <div class="p-4 border-b border-white/10 flex items-center justify-between">
+        <h2 class="font-bold text-lg">Controls</h2>
+        <button @click="showMobileMenu = false" class="p-2 rounded-xl hover:bg-white/10">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- Audio Mixer Mobile -->
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6m0 0H8" />
+            </svg>
+            Audio Mixer
+          </h3>
+          <div class="space-y-3">
+            <div>
+              <label class="flex items-center justify-between text-sm mb-1">
+                <span class="text-slate-400">Master</span>
+                <span class="font-mono" x-text="audioMixer.master + '%'"></span>
+              </label>
+              <input type="range" min="0" max="100" step="1" 
+                     x-model="audioMixer.master"
+                     @change="updateAudioMixer()"
+                     class="w-full h-2 bg-slate-800 rounded-lg appearance-none accent-emerald-500 cursor-pointer">
+            </div>
+            <template x-for="cam in cameras" :key="cam.id">
+              <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
+                <div class="flex items-center gap-2 mb-2 flex-wrap">
+                  <span class="px-2 py-1 rounded bg-slate-800 text-xs font-medium text-white" x-text="cam.label"></span>
+                  <span class="text-xs text-slate-400" x-text="cam.id === activeCameraId ? '● LIVE' : 'STANDBY'"></span>
+                  <span class="ml-auto px-2 py-0.5 rounded-full text-xs"
+                        :class="cam.audioEnabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'">
+                    <span x-text="cam.audioEnabled ? 'ON' : 'MUTED'"></span>
+                  </span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button @click="toggleCameraAudio(cam.id)" 
+                          class="px-3 py-1.5 rounded-lg text-sm font-medium transition min-h-[40px]"
+                          :class="cam.audioEnabled ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'">
+                    <span x-text="cam.audioEnabled ? 'Mute' : 'Unmute'"></span>
+                  </button>
+                  <input type="range" min="0" max="100" step="5"
+                         x-model="cam.audioLevel"
+                         @change="updateAudioMixer()"
+                         class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                  <span class="font-mono text-sm w-10" x-text="cam.audioLevel + '%'"></span>
+                </div>
+              </div>
+            </template>
+            <div class="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3">
+              <div class="flex items-center gap-2 mb-2">
+                <span class="px-2 py-1 rounded bg-amber-600 text-xs font-black text-white">COMMENTARY</span>
+                <span class="text-xs text-slate-400">Director microphone</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="toggleCommentaryMic" 
+                        class="px-3 py-2 rounded-lg font-medium transition min-h-[40px]"
+                        :class="commentaryMicOn ? 'bg-amber-600 text-white' : 'bg-slate-800 border border-white/10 text-white'">
+                  <span x-text="commentaryMicOn ? '🔴 LIVE' : 'Start Commentary'"></span>
+                </button>
+                <input type="range" min="0" max="100" step="5"
+                       x-model="commentaryLevel"
+                       @change="updateAudioMixer()"
+                       class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                <span class="font-mono text-sm w-10" x-text="commentaryLevel + '%'"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Scoreboard Mobile -->
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Live Scoreboard
+          </h3>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="rounded-xl bg-slate-900 p-3">
+              <p class="text-xs text-slate-400" x-text="scoreboard.team1.name"></p>
+              <p class="font-black text-xl" x-text="scoreboard.team1.runs + '/' + scoreboard.team1.wickets"></p>
+              <p class="text-xs text-slate-400" x-text="scoreboard.team1.overs + ' ov'"></p>
+            </div>
+            <div class="rounded-xl bg-slate-900 p-3">
+              <p class="text-xs text-slate-400" x-text="scoreboard.team2.name"></p>
+              <p class="font-black text-xl" x-text="scoreboard.team2.runs + '/' + scoreboard.team2.wickets"></p>
+              <p class="text-xs text-slate-400" x-text="scoreboard.team2.overs + ' ov'"></p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <input type="number" x-model.number="scoreboard.team1.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
+            <input type="number" x-model.number="scoreboard.team1.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+            <input type="number" x-model.number="scoreboard.team2.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
+            <input type="number" x-model.number="scoreboard.team2.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <input type="text" x-model="scoreboard.team1.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
+            <input type="text" x-model="scoreboard.team2.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
+          </div>
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <option value="1">1st Innings</option>
+              <option value="2">2nd Innings</option>
+            </select>
+            <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <option value="scheduled">Scheduled</option>
+              <option value="live">Live</option>
+              <option value="completed">Completed</option>
+              <option value="abandoned">Abandoned</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Graphics & Events Mobile -->
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
+            </svg>
+            Graphics & Events
+          </h3>
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <button @click="triggerEvent('four', '🏏 FOUR RUNS!')" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-sm transition min-h-[40px]">4</button>
+            <button @click="triggerEvent('six', '💥 MAXIMUM SIX!')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition min-h-[40px]">6</button>
+            <button @click="triggerEvent('wicket', '☝️ WICKET! OUT!')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm transition min-h-[40px]">W</button>
+            <button @click="triggerEvent('no-ball', '⚪ NO BALL!')" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-sm transition min-h-[40px]">NB</button>
+            <button @click="triggerEvent('free-hit', '🆓 FREE HIT!')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm transition min-h-[40px]">FH</button>
+            <button @click="triggerEvent('drinks', '🥤 DRINKS BREAK')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition min-h-[40px]">🥤</button>
+          </div>
+          <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
+            <label class="flex items-center gap-2 mb-2">
+              <input type="checkbox" x-model="graphics.sponsorLogo.visible" class="rounded text-emerald-500 border-white/20">
+              <span class="text-sm font-medium">Sponsor Logo</span>
+            </label>
+            <input type="url" x-model="graphics.sponsorLogo.url" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+          </div>
+        </div>
+
+        <!-- Replay & DRS Mobile -->
+        <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4" x-show="cameras.length > 0">
+          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+            <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Replay & DRS
+          </h3>
+          <div v-if="!graphics.replayMode" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2">
+              <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+                <option value="">Select Camera</option>
+                <template x-for="cam in cameras" :key="cam.id">
+                  <option :value="cam.id" x-text="cam.label"></option>
+                </template>
+              </select>
+              <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+                <option value="1.0">1.0x (Live)</option>
+                <option value="0.5">0.5x (Slow)</option>
+                <option value="0.25">0.25x (Ultra Slow)</option>
+                <option value="0.1">0.1x (Frame-by-frame)</option>
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center">
+              <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm transition min-h-[40px]" :disabled="!replayCameraId">
+                🔁 Trigger Replay
+              </button>
+            </div>
+            <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
+          </div>
+
+          <div v-if="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
+            <div class="flex items-center gap-2 p-3 rounded-xl bg-rose-600/20 border border-rose-500/30">
+              <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-sm animate-pulse">REPLAY ACTIVE</div>
+              <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
+            </div>
+            <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
+              <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
+              <div class="grid grid-cols-2 gap-2">
+                <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏸ Pause</button>
+                <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2 mt-2">
+                <button @click="drsStep('prev')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏮ Prev</button>
+                <button @click="drsStep('next')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏭ Next</button>
+              </div>
+              <div class="mt-2">
+                <label class="flex items-center gap-2 text-sm">
+                  <span class="text-slate-400">Zoom</span>
+                  <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                  <span class="font-mono w-8" x-text="drsZoom + 'x'"></span>
+                </label>
+              </div>
+              <div class="mt-2">
+                <button @click="saveReplayHighlight" class="w-full px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition min-h-[40px]">
+                  💾 Save Highlight
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  <main class="pt-14 pb-6 px-3 grid grid-cols-1 lg:grid-cols-[1fr_400px] gap-4">
+    <!-- Left Column: Multiview + Program Monitor -->
+    <div class="space-y-3 lg:space-y-4 min-w-0">
+      <!-- Program Monitor (Large Preview) -->
+      <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
+        <video ref="programVideo" 
+               class="w-full h-full object-cover" 
+               playsinline 
+               muted 
+               :class="{ 'grayscale': graphics.replayMode }"></video>
+
+        <!-- Replay Badge -->
+        <div v-if="graphics.replayMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-20">
+          <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-1.5 animate-pulse">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span>REPLAY</span>
+            <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replaySpeed + 'x'"></span>
+            <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replayCameraLabel"></span>
+          </div>
+        </div>
+
+        <!-- Live Badge -->
+        <div v-if="!graphics.replayMode" class="absolute top-2 left-2 z-20">
+          <span class="px-2.5 py-1 rounded-full bg-red-600 text-white font-black text-xs tracking-wider animate-pulse flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+            LIVE
+          </span>
+        </div>
+
+        <!-- Camera Label -->
+        <div class="absolute bottom-2 left-1/2 -translate-x-1/2 z-20">
+          <span class="px-3 py-1.5 rounded-full bg-black/70 backdrop-blur text-xs font-medium text-white">
+            <span x-text="activeCameraLabel"></span>
+          </span>
+        </div>
+
+        <!-- Event Banner Overlay -->
+        <div v-if="graphics.eventBanner.visible" class="absolute bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md px-4">
+          <div class="rounded-xl bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 p-3 text-center animate-slide-down" x-transition:enter>
+            <p class="font-black text-base tracking-wider" x-text="graphics.eventBanner.text"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multiview Grid - Responsive: 2-col mobile, horizontal scroll on very small -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-bold text-base">Multiview — All Cameras</h2>
+          <span class="text-xs text-slate-400" x-text="cameras.length + ' sources'"></span>
+        </div>
+
+        <div class="overflow-x-auto pb-2 -mx-3 px-3" x-show="cameras.length > 0">
+          <!-- 2-col grid on mobile, 3 on tablet, 4 on desktop -->
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 min-w-max" style="min-width: 600px;">
+            <template x-for="cam in cameras" :key="cam.id">
+              <div class="relative aspect-video rounded-xl overflow-hidden bg-slate-900 border border-white/10 flex-shrink-0 w-full sm:w-auto"
+                   :class="{ 'ring-2 ring-emerald-400': activeCameraId === cam.id, 'opacity-50': !cam.isActive }"
+                   @click="switchCamera(cam.id)"
+                   style="min-width: 280px;">
+                <video class="w-full h-full object-cover" playsinline muted :id="'preview-' + cam.id"></video>
+
+                <!-- Status Indicators -->
+                <div class="absolute top-1.5 left-1.5 right-1.5 flex justify-between">
+                  <span class="px-2 py-1 rounded-full text-xs font-bold"
+                        :class="cam.id === activeCameraId ? 'bg-emerald-600 text-white' : 'bg-slate-600 text-slate-300'">
+                    <span x-text="cam.id === activeCameraId ? 'ON AIR' : 'STANDBY'"></span>
+                  </span>
+                  <span class="px-2 py-1 rounded-full bg-black/70 text-xs font-medium text-white" x-text="cam.label"></span>
+                </div>
+
+                <!-- Connection Quality -->
+                <div class="absolute bottom-1.5 left-1.5 right-1.5 flex justify-between">
+                  <div class="flex items-center gap-1">
+                    <span class="w-1.5 h-1.5 rounded-full" :class="cam.quality === 'Excellent' ? 'bg-emerald-400' : cam.quality === 'Good' ? 'bg-amber-400' : 'bg-rose-400'"></span>
+                    <span class="text-xs text-slate-300 font-mono" x-text="cam.latency + 'ms'"></span>
+                  </div>
+                  <button @click.stop="showCameraSettings(cam)" class="p-1.5 rounded bg-white/10 hover:bg-white/20 text-slate-400 hover:text-white" style="min-width: 32px; min-height: 32px;">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </template>
+          </div>
+        </div>
+
+        <div x-show="cameras.length === 0" class="aspect-video flex flex-col items-center justify-center text-slate-500 py-8">
+          <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <p class="font-medium">No cameras connected</p>
+          <p class="text-xs mt-1">Waiting for mobile cameras...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: Controls - Stacked on mobile, sidebar on desktop -->
+    <div class="space-y-3 lg:sticky lg:top-16 lg:space-y-4 min-w-0">
+      <!-- Audio Mixer -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4">
+        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+          <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6m0 0H8" />
+          </svg>
+          Audio Mixer
+        </h3>
+        <div class="space-y-3">
+          <div>
+            <label class="flex items-center justify-between text-sm mb-1">
+              <span class="text-slate-400">Master</span>
+              <span class="font-mono" x-text="audioMixer.master + '%'"></span>
+            </label>
+            <input type="range" min="0" max="100" step="1" 
+                   x-model="audioMixer.master"
+                   @change="updateAudioMixer()"
+                   class="w-full h-2 bg-slate-800 rounded-lg appearance-none accent-emerald-500 cursor-pointer">
+          </div>
+          <template x-for="cam in cameras" :key="cam.id">
+            <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
+              <div class="flex items-center gap-2 mb-2 flex-wrap">
+                <span class="px-2 py-1 rounded bg-slate-800 text-xs font-medium text-white" x-text="cam.label"></span>
+                <span class="text-xs text-slate-400" x-text="cam.id === activeCameraId ? '● LIVE' : 'STANDBY'"></span>
+                <span class="ml-auto px-2 py-0.5 rounded-full text-xs"
+                      :class="cam.audioEnabled ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'">
+                  <span x-text="cam.audioEnabled ? 'ON' : 'MUTED'"></span>
+                </span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button @click="toggleCameraAudio(cam.id)" 
+                        class="px-3 py-1.5 rounded-lg text-sm font-medium transition min-h-[40px]"
+                        :class="cam.audioEnabled ? 'bg-rose-600 hover:bg-rose-500 text-white' : 'bg-emerald-600 hover:bg-emerald-500 text-white'">
+                  <span x-text="cam.audioEnabled ? 'Mute' : 'Unmute'"></span>
+                </button>
+                <input type="range" min="0" max="100" step="5"
+                       x-model="cam.audioLevel"
+                       @change="updateAudioMixer()"
+                       class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                <span class="font-mono text-sm w-10" x-text="cam.audioLevel + '%'"></span>
+              </div>
+            </div>
+          </template>
+          <div class="rounded-xl bg-amber-500/10 border border-amber-500/20 p-3">
+            <div class="flex items-center gap-2 mb-2">
+              <span class="px-2 py-1 rounded bg-amber-600 text-xs font-black text-white">COMMENTARY</span>
+              <span class="text-xs text-slate-400">Director microphone</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button @click="toggleCommentaryMic" 
+                      class="px-3 py-2 rounded-lg font-medium transition min-h-[40px]"
+                      :class="commentaryMicOn ? 'bg-amber-600 text-white' : 'bg-slate-800 border border-white/10 text-white'">
+                <span x-text="commentaryMicOn ? '🔴 LIVE' : 'Start Commentary'"></span>
+              </button>
+              <input type="range" min="0" max="100" step="5"
+                     x-model="commentaryLevel"
+                     @change="updateAudioMixer()"
+                     class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+              <span class="font-mono text-sm w-10" x-text="commentaryLevel + '%'"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scoreboard Controls -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4">
+        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+          <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+          </svg>
+          Live Scoreboard
+        </h3>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <div class="rounded-xl bg-slate-900 p-3">
+            <p class="text-xs text-slate-400" x-text="scoreboard.team1.name"></p>
+            <p class="font-black text-xl" x-text="scoreboard.team1.runs + '/' + scoreboard.team1.wickets"></p>
+            <p class="text-xs text-slate-400" x-text="scoreboard.team1.overs + ' ov'"></p>
+          </div>
+          <div class="rounded-xl bg-slate-900 p-3">
+            <p class="text-xs text-slate-400" x-text="scoreboard.team2.name"></p>
+            <p class="font-black text-xl" x-text="scoreboard.team2.runs + '/' + scoreboard.team2.wickets"></p>
+            <p class="text-xs text-slate-400" x-text="scoreboard.team2.overs + ' ov'"></p>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <input type="number" x-model.number="scoreboard.team1.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
+          <input type="number" x-model.number="scoreboard.team1.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+          <input type="number" x-model.number="scoreboard.team2.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
+          <input type="number" x-model.number="scoreboard.team2.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <input type="text" x-model="scoreboard.team1.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
+          <input type="text" x-model="scoreboard.team2.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
+        </div>
+        <div class="grid grid-cols-2 gap-2 mb-3">
+          <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <option value="1">1st Innings</option>
+            <option value="2">2nd Innings</option>
+          </select>
+          <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <option value="scheduled">Scheduled</option>
+            <option value="live">Live</option>
+            <option value="completed">Completed</option>
+            <option value="abandoned">Abandoned</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Graphics & Event Controls -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4">
+        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
+          </svg>
+          Graphics & Events
+        </h3>
+        <!-- Event Buttons - Responsive grid -->
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <button @click="triggerEvent('four', '🏏 FOUR RUNS!')" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-sm transition min-h-[40px]">4</button>
+          <button @click="triggerEvent('six', '💥 MAXIMUM SIX!')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition min-h-[40px]">6</button>
+          <button @click="triggerEvent('wicket', '☝️ WICKET! OUT!')" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm transition min-h-[40px]">W</button>
+          <button @click="triggerEvent('no-ball', '⚪ NO BALL!')" class="px-3 py-2 rounded-xl bg-orange-600 hover:bg-orange-500 text-white font-black text-sm transition min-h-[40px]">NB</button>
+          <button @click="triggerEvent('free-hit', '🆓 FREE HIT!')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm transition min-h-[40px]">FH</button>
+          <button @click="triggerEvent('drinks', '🥤 DRINKS BREAK')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition min-h-[40px]">🥤</button>
+        </div>
+        <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
+          <label class="flex items-center gap-2 mb-2">
+            <input type="checkbox" x-model="graphics.sponsorLogo.visible" class="rounded text-emerald-500 border-white/20">
+            <span class="text-sm font-medium">Sponsor Logo</span>
+          </label>
+          <input type="url" x-model="graphics.sponsorLogo.url" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+        </div>
+      </div>
+
+      <!-- Replay & DRS Controls -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4" x-show="cameras.length > 0">
+        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
+          <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Replay & DRS
+        </h3>
+        <div v-if="!graphics.replayMode" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2">
+            <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <option value="">Select Camera</option>
+              <template x-for="cam in cameras" :key="cam.id">
+                <option :value="cam.id" x-text="cam.label"></option>
+              </template>
+            </select>
+            <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <option value="1.0">1.0x (Live)</option>
+              <option value="0.5">0.5x (Slow)</option>
+              <option value="0.25">0.25x (Ultra Slow)</option>
+              <option value="0.1">0.1x (Frame-by-frame)</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center">
+            <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-sm transition min-h-[40px]" :disabled="!replayCameraId">
+              🔁 Trigger Replay
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
+        </div>
+
+        <div v-if="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
+          <div class="flex items-center gap-2 p-3 rounded-xl bg-rose-600/20 border border-rose-500/30">
+            <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-sm animate-pulse">REPLAY ACTIVE</div>
+            <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
+          </div>
+          <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
+            <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
+            <div class="grid grid-cols-2 gap-2">
+              <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏸ Pause</button>
+              <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <button @click="drsStep('prev')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏮ Prev</button>
+              <button @click="drsStep('next')" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏭ Next</button>
+            </div>
+            <div class="mt-2">
+              <label class="flex items-center gap-2 text-sm">
+                <span class="text-slate-400">Zoom</span>
+                <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                <span class="font-mono w-8" x-text="drsZoom + 'x'"></span>
+              </label>
+            </div>
+            <div class="mt-2">
+              <button @click="saveReplayHighlight" class="w-full px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition min-h-[40px]">
+                💾 Save Highlight
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Shortcuts - Hidden on mobile -->
+      <div class="hidden lg:block rounded-2xl bg-slate-900/50 border border-white/5 p-3 text-xs text-slate-500">
+        <p class="font-bold mb-2">Keyboard Shortcuts</p>
+        <div class="grid grid-cols-2 gap-1">
+          <span>1-5</span><span>Switch Camera</span>
+          <span>Space</span><span>Toggle Broadcast</span>
+          <span>M</span><span>Mute/Unmute Master</span>
+          <span>R</span><span>Trigger Replay</span>
+          <span>P</span><span>Pause Replay (DRS)</span>
+          <span>←/→</span><span>Frame Step (DRS)</span>
+          <span>+/-</span><span>Zoom (DRS)</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Toast Notifications -->
+  <div class="fixed bottom-6 right-3 left-3 z-50 flex flex-col gap-1.5 items-end lg:items-end lg:right-6 lg:left-auto" x-show="toastMsg" x-transition>
+    <div class="px-3 py-2.5 rounded-xl bg-slate-900/95 backdrop-blur border border-white/10 text-white text-sm max-w-md animate-slide-up">
+      <span x-text="toastMsg"></span>
+    </div>
+  </div>
+
+  <!-- Camera Settings Modal -->
+  <div v-if="settingsCamera" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur p-3" @click.self="settingsCamera = null" x-transition>
+    <div class="w-full max-w-md bg-slate-900 rounded-2xl border border-white/10 p-4">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="font-bold text-base" x-text="settingsCamera.label + ' Settings'"></h3>
+        <button @click="settingsCamera = null" class="p-2 rounded-xl hover:bg-white/10 text-slate-400" style="min-width: 40px; min-height: 40px;">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Camera Label</label>
+          <input type="text" x-model="settingsCamera.label" @change="updateCameraLabel()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+        </div>
+        <div>
+          <label class="flex items-center gap-2">
+            <input type="checkbox" x-model="settingsCamera.audioEnabled" @change="updateAudioMixer()">
+            <span class="text-sm">Audio Enabled</span>
+          </label>
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Audio Level</label>
+          <input type="range" min="0" max="100" step="5" x-model="settingsCamera.audioLevel" @change="updateAudioMixer()" class="w-full h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500">
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+function directorControlRoom() {
+  return {
+    // State
+    roomId: null,
+    isConnected: false,
+    cameras: [],
+    activeCameraId: null,
+    activeCameraLabel: 'No Camera',
+    viewerCount: 0,
+    showMobileMenu: false,
+    
+    // Audio Mixer
+    audioMixer: {
+      master: 80,
+      commentaryLevel: 60,
+      commentaryMicOn: false
+    },
+    commentaryMicOn: false,
+    commentaryLevel: 60,
+
+    // Scoreboard
+    scoreboard: {
+      team1: { name: 'Team A', runs: 0, wickets: 0, overs: '0.0' },
+      team2: { name: 'Team B', runs: 0, wickets: 0, overs: '0.0' },
+      activeInning: 1,
+      matchStatus: 'live'
+    },
+
+    // Graphics
+    graphics: {
+      eventBanner: { type: '', text: '', visible: false },
+      sponsorLogo: { url: '', visible: false },
+      replayMode: false,
+      replayCameraId: null,
+      replaySpeed: 0.5,
+      replayCameraLabel: ''
+    },
+
+    // Replay & DRS
+    replayCameraId: '',
+    replaySpeed: 0.5,
+    replayDuration: 15000,
+    replayTimeRemaining: 0,
+    drsZoom: 1.0,
+
+    // Refs
+    programVideo: null,
+    webrtcClient: null,
+    previewElements: {},
+    replayCountdownInterval: null,
+
+    // Toast
+    toastMsg: '',
+    toastTimer: null,
+
+    // Settings Modal
+    settingsCamera: null,
+
+    async init() {
+      this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
+      if (!this.roomId) {
+        this.roomId = 'match_' + Date.now();
+        window.history.replaceState({}, '', `?room=${this.roomId}`);
+      }
+
+      this.webrtcClient = new CricWebRTCClient({
+        signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
+        roomId: this.roomId,
+        role: 'director',
+        onCamerasUpdate: (cameras, activeId) => {
+          this.cameras = cameras.map(c => ({
+            ...c,
+            quality: 'Excellent',
+            latency: Math.floor(Math.random() * 50) + 20,
+            audioEnabled: true,
+            audioLevel: 80
+          }));
+          this.activeCameraId = activeId;
+          this.updateActiveCameraLabel();
+        },
+        onActiveCameraChange: (data) => {
+          this.activeCameraId = data.activeCameraId;
+          this.updateActiveCameraLabel();
+        },
+        onScoreboardUpdate: (data) => {
+          this.scoreboard = { ...this.scoreboard, ...data };
+        },
+        onGraphicsUpdate: (data) => {
+          this.graphics = { ...this.graphics, ...data };
+        },
+        onAudioMixerUpdate: (data) => {
+          if (data.master !== undefined) this.audioMixer.master = data.master;
+          if (data.commentaryLevel !== undefined) this.commentaryLevel = data.commentaryLevel;
+        },
+        onDirectorCommentary: (data) => {},
+        onReplayStart: (data) => {
+          this.graphics.replayMode = true;
+          this.graphics.replayCameraId = data.cameraId || this.replayCameraId;
+          this.graphics.replaySpeed = data.speed || this.replaySpeed;
+          this.replayTimeRemaining = Math.ceil((data.duration || this.replayDuration) / 1000 / (data.speed || this.replaySpeed));
+          this.startReplayCountdown();
+        },
+        onReplayEnd: () => {
+          this.graphics.replayMode = false;
+          this.graphics.replayCameraId = null;
+          this.stopReplayCountdown();
+        },
+        onDRSControl: (data) => {
+          if (data.action === 'pause') this.stopReplayCountdown();
+          if (data.action === 'zoom') this.drsZoom = data.zoom;
+        },
+        onConnected: () => {
+          this.isConnected = true;
+          this.showToast('Connected to broadcast server');
+        },
+        onDisconnected: (reason) => {
+          this.isConnected = false;
+          this.showToast('Disconnected: ' + reason);
+        },
+        onError: (err) => this.showToast('Error: ' + err.message)
+      });
+
+      try {
+        await this.webrtcClient.connect();
+      } catch (err) {
+        this.showToast('Failed to connect: ' + err.message);
+      }
+
+      window.addEventListener('keydown', this.handleKeydown.bind(this));
+    },
+
+    handleKeydown(e) {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT') return;
+
+      switch (e.key) {
+        case '1': case '2': case '3': case '4': case '5':
+          const idx = parseInt(e.key) - 1;
+          if (this.cameras[idx]) this.switchCamera(this.cameras[idx].id);
+          break;
+        case ' ':
+          e.preventDefault();
+          this.toggleBroadcast();
+          break;
+        case 'm':
+        case 'M':
+          this.audioMixer.master = this.audioMixer.master > 0 ? 0 : 80;
+          this.updateAudioMixer();
+          break;
+        case 'r':
+        case 'R':
+          if (this.replayCameraId) this.triggerReplay();
+          break;
+        case 'p':
+        case 'P':
+          if (this.graphics.replayMode) this.drsPause();
+          break;
+        case 'ArrowLeft':
+          if (this.graphics.replayMode) this.drsStep('prev');
+          break;
+        case 'ArrowRight':
+          if (this.graphics.replayMode) this.drsStep('next');
+          break;
+        case '=':
+        case '+':
+          if (this.graphics.replayMode) {
+            this.drsZoom = Math.min(4, this.drsZoom + 0.1);
+            this.updateDRSZoom();
+          }
+          break;
+        case '-':
+          if (this.graphics.replayMode) {
+            this.drsZoom = Math.max(1, this.drsZoom - 0.1);
+            this.updateDRSZoom();
+          }
+          break;
+      }
+    },
+
+    updateActiveCameraLabel() {
+      const cam = this.cameras.find(c => c.id === this.activeCameraId);
+      this.activeCameraLabel = cam ? cam.label : 'No Camera';
+    },
+
+    async switchCamera(cameraId) {
+      if (cameraId === this.activeCameraId) return;
+      this.webrtcClient.switchCamera(cameraId);
+      this.showToast(`Switched to ${this.cameras.find(c => c.id === cameraId)?.label || cameraId}`);
+    },
+
+    toggleBroadcast() {},
+
+    updateAudioMixer() {
+      const data = { master: this.audioMixer.master, commentaryLevel: this.commentaryLevel };
+      this.cameras.forEach(cam => {
+        data[`cam_${cam.id}_audio`] = { enabled: cam.audioEnabled, level: cam.audioLevel };
+      });
+      this.webrtcClient.updateAudioMixer(data);
+    },
+
+    toggleCameraAudio(cameraId) {
+      const cam = this.cameras.find(c => c.id === cameraId);
+      if (cam) { cam.audioEnabled = !cam.audioEnabled; this.updateAudioMixer(); }
+    },
+
+    toggleCommentaryMic() {
+      this.commentaryMicOn = !this.commentaryMicOn;
+      this.updateAudioMixer();
+      this.showToast(this.commentaryMicOn ? '🎙️ Commentary LIVE' : '🎙️ Commentary muted');
+    },
+
+    updateScoreboard() { this.webrtcClient.updateScoreboard(this.scoreboard); },
+    updateGraphics() { this.webrtcClient.updateGraphics(this.graphics); },
+
+    triggerEvent(type, text) { this.webrtcClient.triggerEventBanner(type, text); this.showToast(`Event: ${text}`); },
+
+    triggerReplay() {
+      if (!this.replayCameraId) { this.showToast('Select a camera first'); return; }
+      this.webrtcClient.triggerReplay(this.replayCameraId, this.replayDuration, this.replaySpeed);
+      this.showToast(`🔁 Replay triggered on ${this.cameras.find(c => c.id === this.replayCameraId)?.label}`);
+    },
+
+    drsPause() { this.webrtcClient.drsPause(); this.showToast('⏸ Replay paused'); },
+    drsStep(direction) { this.webrtcClient.drsStep(direction); this.showToast(direction === 'prev' ? '⏮ Previous frame' : '⏭ Next frame'); },
+    drsExit() { this.webrtcClient.drsExit(); this.showToast('Exited replay mode'); },
+    updateDRSZoom() { this.webrtcClient.drsZoom(this.drsZoom); },
+
+    saveReplayHighlight() {
+      if (!this.graphics.replayCameraId) return;
+      const filename = `highlight_${this.cameras.find(c => c.id === this.graphics.replayCameraId)?.label}_${Date.now()}.webm`;
+      this.webrtcClient.saveReplayHighlight(this.graphics.replayCameraId, filename);
+      this.showToast('💾 Highlight clip saved!');
+    },
+
+    startReplayCountdown() {
+      if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
+      this.replayCountdownInterval = setInterval(() => {
+        this.replayTimeRemaining = Math.max(0, this.replayTimeRemaining - 1);
+        if (this.replayTimeRemaining <= 0) clearInterval(this.replayCountdownInterval);
+      }, 1000);
+    },
+
+    stopReplayCountdown() {
+      if (this.replayCountdownInterval) { clearInterval(this.replayCountdownInterval); this.replayCountdownInterval = null; }
+    },
+
+    showCameraSettings(cam) { this.settingsCamera = { ...cam }; },
+    updateCameraLabel() { if (this.settingsCamera) { const cam = this.cameras.find(c => c.id === this.settingsCamera.id); if (cam) cam.label = this.settingsCamera.label; this.settingsCamera = null; } },
+
+    toggleFullscreen(cam) { const video = document.getElementById('preview-' + cam.id); if (video) video.requestFullscreen().catch(() => {}); },
+
+    showToast(msg) {
+      this.toastMsg = msg;
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      this.toastTimer = setTimeout(() => { this.toastMsg = ''; }, 3000);
+    },
+
+    destroy() {
+      window.removeEventListener('keydown', this.handleKeydown.bind(this));
+      if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
+      if (this.toastTimer) clearTimeout(this.toastTimer);
+      if (this.webrtcClient) this.webrtcClient.disconnect();
+    }
+  }
+}
+</script>
+
+<style>
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-slide-down { animation: slide-down 0.3s ease-out; }
+
+/* Safe area */
+@supports (padding-top: env(safe-area-inset-top)) { .pt-safe-top { padding-top: max(1rem, env(safe-area-inset-top)); } }
+@supports (padding-bottom: env(safe-area-inset-bottom)) { .pb-safe-bottom { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); } }
+
+/* Prevent horizontal scroll */
+html, body { overflow-x: hidden; width: 100%; max-width: 100vw; }
+
+/* Input font size fix for iOS zoom */
+@media screen and (max-width: 768px) { select, input { font-size: 16px !important; } }
+
+/* Horizontal scroll for multiview on mobile */
+.overflow-x-auto { -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.overflow-x-auto::-webkit-scrollbar { height: 4px; }
+.overflow-x-auto::-webkit-scrollbar-track { background: #0f172a; }
+.overflow-x-auto::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+/* Touch targets */
+@media (max-width: 640px) {
+  button, [role="button"] { min-height: 44px; min-width: 44px; }
+  select, input { font-size: 16px !important; }
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0f172a; }
+::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #475569; }
+</style>
