@@ -100,6 +100,7 @@ class CricketDataService
         $result = $this->doRequest($endpoint, $params);
         $isError = !is_array($result) || isset($result['error']) || (($result['status'] ?? '') === 'failure');
 
+        // If CricAPI says endpoint is paid/unavailable, cache that notice briefly so we don't burn daily hits
         if (!$isError) {
             if ($ttl > 0) {
                 Cache::put($cKey, $result, $ttl);
@@ -114,6 +115,8 @@ class CricketDataService
                 Cache::put($cKey, $backup, 120);
                 return $backup;
             }
+            // Cache error response for 10 minutes so repeated page loads/polls don't hammer CricAPI
+            Cache::put($cKey, $result, min($ttl, 600));
         }
 
         return $result;
@@ -836,13 +839,16 @@ class CricketDataService
             });
         }
 
-        $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("scorecard_{$matchId}"));
-        if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
-            if (!empty($raw['data']['innings']) || !empty($raw['data']['batting'])) {
-                return ['status' => 'success', 'data' => $raw['data']];
-            }
-            if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
-                return $this->normalizeCricApiScorecard($raw['data']);
+        $raw = null;
+        if (config('services.cricket.allow_scorecard_api', false)) {
+            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("scorecard_{$matchId}"));
+            if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
+                if (!empty($raw['data']['innings']) || !empty($raw['data']['batting'])) {
+                    return ['status' => 'success', 'data' => $raw['data']];
+                }
+                if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
+                    return $this->normalizeCricApiScorecard($raw['data']);
+                }
             }
         }
 
@@ -862,10 +868,17 @@ class CricketDataService
         }
 
         $innings = [];
-        foreach ($rawInnings as $inn) {
+        foreach ($rawInnings as $idx => $inn) {
             if (!is_array($inn)) {
                 continue;
             }
+
+            $rawTeam = (string) ($inn['inning'] ?? ('Innings ' . ($idx + 1)));
+            $cleanTeam = trim(preg_replace('/\s*inning\s*\d*/i', '', explode(',', $rawTeam)[0]));
+            $scoreEntry = $data['score'][$idx] ?? null;
+            $runs = (int) ($scoreEntry['r'] ?? 0);
+            $wickets = (int) ($scoreEntry['w'] ?? 0);
+            $overs = (string) ($scoreEntry['o'] ?? '0');
 
             $batting = [];
             foreach (($inn['batting'] ?? []) as $b) {
@@ -903,7 +916,15 @@ class CricketDataService
             }
 
             $innings[] = [
-                'inning' => (string) ($inn['inning'] ?? 'Innings'),
+                'team' => $cleanTeam ?: $rawTeam,
+                'short_name' => $cleanTeam ?: $rawTeam,
+                'inning' => $rawTeam,
+                'score' => "{$runs}/{$wickets}",
+                'runs' => $runs,
+                'wickets' => $wickets,
+                'overs' => $overs,
+                'run_rate' => ((float) $overs > 0) ? number_format($runs / (float) $overs, 2) : 'N/A',
+                'is_batting' => false,
                 'batting' => $batting,
                 'bowling' => $bowling,
             ];

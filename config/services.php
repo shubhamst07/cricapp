@@ -45,6 +45,7 @@ return [
         'api_key' => env('CRICKET_API_KEY', '1508e78a-cc6d-46ee-93c0-e80c0d86a60b'),
         'stats_secret' => env('STATS_SECRET'),
         'refresh_cooldown' => env('CRICKET_REFRESH_COOLDOWN', 300),
+        'allow_scorecard_api' => (bool) env('CRICKET_ALLOW_SCORECARD_API', false),
         'ttl' => [
             'current_matches' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_CACHE_TTL', 900),
             'match_detail' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_DETAIL_TTL', 1800),
