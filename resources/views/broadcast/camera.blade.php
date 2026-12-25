@@ -35,6 +35,7 @@
     <div class="flex-1 relative w-full min-h-0 flex items-center justify-center">
       <video x-ref="previewVideo" 
              class="w-full h-full object-cover" 
+             autoplay
              playsinline 
              muted 
              :class="{ 'opacity-50': !isBroadcasting }"
@@ -238,8 +239,13 @@ function mobileCameraPage() {
         },
         onDisconnected: (reason) => {
           this.isConnected = false;
-          this.showToast('Disconnected: ' + (reason || 'connection lost'));
-          this.attemptReconnect();
+          // Let Socket.IO's built-in reconnection handle transient drops without stopping the camera
+          if (reason === 'io server disconnect' || reason === 'io client disconnect') {
+            this.showToast('Disconnected: ' + (reason || 'connection lost'));
+            this.attemptReconnect();
+          } else {
+            this.showToast('Reconnecting signaling...');
+          }
         },
         onError: (err) => this.showToast('Error: ' + (err?.message || 'Connection error'))
       });
@@ -344,16 +350,18 @@ function mobileCameraPage() {
     async reconnect() {
       this.showToast('Reconnecting...');
       this.reconnectAttempts = 0;
-      
+
       if (this.webrtcClient) {
-        this.webrtcClient.disconnect();
+        // Keep active camera stream alive across signaling reconnect!
+        this.webrtcClient.disconnect(false);
       }
-      
+
       this.webrtcClient = new CricWebRTCClient({
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
         roomId: this.roomId,
         role: 'camera',
         cameraLabel: this.cameraLabel,
+        cameraMetadata: { device: navigator.userAgent },
         onCamerasUpdate: (cameras, activeId) => {
           const myId = this.webrtcClient?.cameraId || this.cameraId;
           if (myId) {
@@ -379,11 +387,17 @@ function mobileCameraPage() {
         },
         onDisconnected: (reason) => {
           this.isConnected = false;
-          this.attemptReconnect();
+          if (reason === 'io server disconnect') {
+            this.attemptReconnect();
+          }
         },
         onError: (err) => this.showToast('Error: ' + (err?.message || 'Connection error'))
       });
-      
+
+      if (this.isBroadcasting && this.localStream) {
+        this.webrtcClient.localStream = this.localStream;
+      }
+
       try {
         await this.webrtcClient.connect();
       } catch (err) {

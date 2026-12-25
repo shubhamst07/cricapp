@@ -10,12 +10,14 @@ config();
 const app = express();
 const httpServer = createServer(app);
 
+const corsOrigin = process.env.CORS_ORIGIN || '*';
 const io = new Server(httpServer, {
   cors: {
-    origin: process.env.CORS_ORIGIN || '*',
+    origin: corsOrigin,
     methods: ['GET', 'POST'],
-    credentials: true
+    credentials: corsOrigin !== '*'
   },
+  maxHttpBufferSize: 5e6,
   pingTimeout: 60000,
   pingInterval: 25000
 });

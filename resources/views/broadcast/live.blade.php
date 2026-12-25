@@ -295,7 +295,9 @@ function publicLiveViewer() {
           this.isConnected = false;
           this.isLoading = true;
           this.loadingText = 'Reconnecting...';
-          this.attemptReconnect();
+          if (reason === 'io server disconnect') {
+            this.attemptReconnect();
+          }
         },
         onError: (err) => {
           console.error('Viewer error:', err);

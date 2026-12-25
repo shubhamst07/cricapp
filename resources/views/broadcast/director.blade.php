@@ -285,6 +285,7 @@
       <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
         <video x-ref="programVideo" 
                class="w-full h-full object-cover" 
+               autoplay
                playsinline 
                muted 
                :class="{ 'grayscale': graphics.replayMode }"></video>
@@ -339,7 +340,7 @@
                    :class="{ 'ring-2 ring-emerald-400': activeCameraId === cam.id, 'opacity-50': !cam.isActive }"
                    @click="switchCamera(cam.id)"
                    style="min-width: 280px;">
-                <video class="w-full h-full object-cover" playsinline muted :id="'preview-' + cam.id"></video>
+                <video class="w-full h-full object-cover" autoplay playsinline muted :id="'preview-' + cam.id"></video>
 
                 <!-- Status Indicators -->
                 <div class="absolute top-1.5 left-1.5 right-1.5 flex justify-between">

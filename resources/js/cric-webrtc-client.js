@@ -42,7 +42,9 @@ export class CricWebRTCClient {
     // ICE servers configuration
     this.iceServers = [
       { urls: 'stun:stun.l.google.com:19302' },
-      { urls: 'stun:stun1.l.google.com:19302' }
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+      { urls: 'stun:stun3.l.google.com:19302' }
     ];
 
     // Add TURN servers if configured
@@ -252,6 +254,9 @@ export class CricWebRTCClient {
           if (response.viewerCount !== undefined) {
             this.onRoomViewersUpdate(response.viewerCount);
           }
+          if (this.role === 'camera' && this.localStream) {
+            this.socket.emit('camera-broadcast-ready');
+          }
           console.log('[CricWebRTC] Joined room:', this.roomId, 'as', this.role, 'cameraId:', this.cameraId);
           resolve(response);
         } else {
@@ -331,29 +336,9 @@ export class CricWebRTCClient {
     }
   }
 
-  // ===== REPLAY BUFFER =====
+  // ===== REPLAY BUFFER (Local in-memory, avoids flooding Socket.IO with >1MB blobs) =====
   startReplayBuffer() {
-    if (!this.localStream) return;
-
-    const canvas = document.createElement('canvas');
-    canvas.width = 1280;
-    canvas.height = 720;
-    const ctx = canvas.getContext('2d');
-
-    const video = document.createElement('video');
-    video.srcObject = this.localStream;
-    video.play();
-
-    this.replayInterval = setInterval(() => {
-      if (!this.localStream || this.localStream.active === false) return;
-
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      canvas.toBlob((blob) => {
-        if (blob && this.socket && this.socket.connected) {
-          this.socket.emit('camera-replay-chunk', { chunk: blob });
-        }
-      }, 'image/webm', 0.8);
-    }, 2000); // 2-second chunks
+    this.stopReplayBuffer();
   }
 
   stopReplayBuffer() {
@@ -550,8 +535,14 @@ export class CricWebRTCClient {
   }
 
   // ===== CLEANUP =====
-  disconnect() {
-    this.stopCamera();
+  disconnect(stopMedia = true) {
+    if (stopMedia) {
+      this.stopCamera();
+    } else {
+      this.peerConnections.forEach((pc) => pc.close());
+      this.peerConnections.clear();
+      this.pendingIceCandidates.clear();
+    }
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
