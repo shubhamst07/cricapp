@@ -88,12 +88,115 @@ class CricketDataService
     protected function get(string $endpoint, array $params = [], int $ttl = 0, string $cacheKey = ''): mixed
     {
         $cKey = $cacheKey ?: $this->cacheKey(md5($endpoint . serialize($params)));
+        $backupKey = "{$cKey}_backup";
 
         if ($ttl > 0) {
-            return Cache::remember($cKey, $ttl, fn() => $this->doRequest($endpoint, $params));
+            $cached = Cache::get($cKey);
+            if ($cached !== null) {
+                return $cached;
+            }
         }
 
-        return $this->doRequest($endpoint, $params);
+        $result = $this->doRequest($endpoint, $params);
+        $isError = !is_array($result) || isset($result['error']) || (($result['status'] ?? '') === 'failure');
+
+        if (!$isError) {
+            if ($ttl > 0) {
+                Cache::put($cKey, $result, $ttl);
+                Cache::put($backupKey, $result, now()->addHours(24));
+            }
+            return $result;
+        }
+
+        if ($ttl > 0) {
+            $backup = Cache::get($backupKey);
+            if (is_array($backup) && !empty($backup['data'])) {
+                Cache::put($cKey, $backup, 120);
+                return $backup;
+            }
+        }
+
+        return $result;
+    }
+
+    protected function recordApiHit(string $provider, string $endpoint): void
+    {
+        $date = now()->utc()->toDateString();
+        $ttl = now()->addDays(14);
+        $base = $this->cacheKey("api_hits_{$date}");
+        $cleanEndpoint = trim(strtok($endpoint, '?') ?: $endpoint, '/');
+
+        foreach ([
+            "{$base}_total",
+            "{$base}_{$provider}",
+            "{$base}_ep_{$provider}_" . md5($cleanEndpoint),
+        ] as $key) {
+            if (!Cache::has($key)) {
+                Cache::add($key, 0, $ttl);
+            }
+            Cache::increment($key);
+        }
+
+        $endpointsKey = "{$base}_endpoints";
+        $endpoints = Cache::get($endpointsKey, []);
+        $epTag = "{$provider}:/{$cleanEndpoint}";
+        if (!in_array($epTag, $endpoints, true)) {
+            $endpoints[] = $epTag;
+            Cache::put($endpointsKey, $endpoints, $ttl);
+        }
+
+        Cache::put("{$base}_meta", [
+            'last_hit_at' => now()->utc()->toIso8601String(),
+            'last_provider' => $provider,
+            'last_endpoint' => "/{$cleanEndpoint}",
+        ], $ttl);
+    }
+
+    public function getApiStats(?string $date = null): array
+    {
+        $targetDate = ($date && preg_match('/^\d{4}-\d{2}-\d{2}$/', $date))
+            ? $date
+            : now()->utc()->toDateString();
+
+        $readDay = function (string $day): array {
+            $base = $this->cacheKey("api_hits_{$day}");
+            $endpoints = [];
+            foreach (Cache::get("{$base}_endpoints", []) as $epTag) {
+                [$prov, $path] = array_pad(explode(':', $epTag, 2), 2, '');
+                $clean = ltrim($path, '/');
+                $endpoints[$epTag] = (int) Cache::get("{$base}_ep_{$prov}_" . md5($clean), 0);
+            }
+            arsort($endpoints);
+
+            return [
+                'date' => $day,
+                'total' => (int) Cache::get("{$base}_total", 0),
+                'local' => (int) Cache::get("{$base}_local", 0),
+                'cricapi' => (int) Cache::get("{$base}_cricapi", 0),
+                'endpoints' => $endpoints,
+                'meta' => Cache::get("{$base}_meta"),
+            ];
+        };
+
+        $recent = [];
+        for ($i = 0; $i < 7; $i++) {
+            $d = now()->utc()->subDays($i)->toDateString();
+            $dayBase = $this->cacheKey("api_hits_{$d}");
+            $recent[] = [
+                'date' => $d,
+                'total' => (int) Cache::get("{$dayBase}_total", 0),
+                'local' => (int) Cache::get("{$dayBase}_local", 0),
+                'cricapi' => (int) Cache::get("{$dayBase}_cricapi", 0),
+            ];
+        }
+
+        return [
+            'provider' => $this->provider,
+            'cricapi_configured' => !empty($this->apiKey),
+            'timezone' => 'UTC',
+            'stats' => $readDay($targetDate),
+            'last_7_days' => $recent,
+        ];
     }
 
     protected function doRequest(string $endpoint, array $params = []): mixed
@@ -102,6 +205,7 @@ class CricketDataService
         if ($this->provider === 'local') {
             try {
                 $url = "{$this->localUrl}/" . ltrim($endpoint, '/');
+                $this->recordApiHit('local', $endpoint);
                 $response = Http::timeout(20)
                     ->withHeaders(['Accept' => 'application/json'])
                     ->get($url, $params);
@@ -117,12 +221,17 @@ class CricketDataService
         // 2. CricAPI fallback if API key is set
         if (!empty($this->apiKey)) {
             try {
+                $this->recordApiHit('cricapi', $endpoint);
                 $response = Http::timeout(10)
                     ->withHeaders(['Accept' => 'application/json'])
                     ->get("{$this->baseUrl}/{$endpoint}", array_merge($params, ['apikey' => $this->apiKey]));
 
                 if ($response->successful()) {
-                    return $response->json();
+                    $json = $response->json();
+                    if (is_array($json) && (($json['status'] ?? '') === 'failure')) {
+                        return ['error' => (string) ($json['reason'] ?? 'CricAPI request failed')];
+                    }
+                    return $json;
                 }
 
                 if ($response->status() === 429) {
@@ -143,8 +252,18 @@ class CricketDataService
         $cacheKey = $this->cacheKey('local_current_matches');
         $staleKey = $cacheKey . '_stale';
         if ($forceRefresh) {
-            Cache::forget($cacheKey);
-            Cache::forget($staleKey);
+            if ($this->provider === 'local') {
+                Cache::forget($cacheKey);
+                Cache::forget($staleKey);
+            } else {
+                $cooldownKey = $this->cacheKey('manual_refresh_cooldown');
+                if (!Cache::has($cooldownKey)) {
+                    $cooldown = (int) config('services.cricket.refresh_cooldown', 300);
+                    Cache::put($cooldownKey, true, max(60, $cooldown));
+                    Cache::forget($cacheKey);
+                    Cache::forget($this->cacheKey('cricapi_current_matches'));
+                }
+            }
         }
 
         $cached = Cache::get($cacheKey);
@@ -156,6 +275,7 @@ class CricketDataService
             $fresh = null;
             if ($this->provider === 'local') {
                 try {
+                    $this->recordApiHit('local', 'matches');
                     $response = Http::timeout(6)->get("{$this->localUrl}/matches");
                     if ($response->successful()) {
                         $raw = $response->json();
@@ -166,17 +286,17 @@ class CricketDataService
                 } catch (\Throwable $e) {
                     // ignore and try fallback
                 }
-            }
 
-            if (empty($fresh)) {
-                // Direct PHP Cricbuzz scraper fallback: guaranteed to work if score-engine or CricAPI fails!
-                try {
-                    $direct = $this->scrapeCricbuzzCurrentMatchesDirectly();
-                    if (!empty($direct)) {
-                        $fresh = $this->normalizeMatches(['data' => $direct]);
+                if (empty($fresh)) {
+                    // Direct PHP Cricbuzz scraper fallback (local provider mode only)
+                    try {
+                        $direct = $this->scrapeCricbuzzCurrentMatchesDirectly();
+                        if (!empty($direct)) {
+                            $fresh = $this->normalizeMatches(['data' => $direct]);
+                        }
+                    } catch (\Throwable $e) {
+                        // ignore
                     }
-                } catch (\Throwable $e) {
-                    // ignore
                 }
             }
 
@@ -187,8 +307,9 @@ class CricketDataService
             }
 
             if (!empty($fresh)) {
-                Cache::put($cacheKey, $fresh, 30);
-                Cache::put($staleKey, $fresh, 600); // 10-minute fallback
+                $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
+                Cache::put($cacheKey, $fresh, $putTtl);
+                Cache::put($staleKey, $fresh, now()->addHours(24)); // 24-hour fallback
                 return $fresh;
             }
         } catch (\Throwable $e) {
@@ -242,27 +363,29 @@ class CricketDataService
                 }
             }
 
-            // 1. Direct high-fidelity Cricbuzz points table scraper (contains full Pool/Group breakdown: Group A, B, C, D)
-            if ($seriesId && is_numeric($seriesId)) {
-                $direct = $this->scrapeCricbuzzPointsTableDirectly($seriesId, $seriesName);
-                if (!empty($direct) && !empty($direct['groups'])) {
-                    return $direct;
-                }
-            }
-
-            // 2. Try local score engine
-            try {
-                $params = array_filter(['series_id' => $seriesId, 'series_name' => $seriesName]);
-                $url = "{$this->localUrl}/points-table";
-                $response = Http::timeout(8)->get($url, $params);
-                if ($response->successful()) {
-                    $json = $response->json();
-                    if (!empty($json['groups'])) {
-                        return $json;
+            if ($this->provider === 'local') {
+                // 1. Direct high-fidelity Cricbuzz points table scraper (contains full Pool/Group breakdown: Group A, B, C, D)
+                if ($seriesId && is_numeric($seriesId)) {
+                    $direct = $this->scrapeCricbuzzPointsTableDirectly($seriesId, $seriesName);
+                    if (!empty($direct) && !empty($direct['groups'])) {
+                        return $direct;
                     }
                 }
-            } catch (\Throwable $e) {
-                // fall through
+
+                // 2. Try local score engine
+                try {
+                    $params = array_filter(['series_id' => $seriesId, 'series_name' => $seriesName]);
+                    $url = "{$this->localUrl}/points-table";
+                    $response = Http::timeout(8)->get($url, $params);
+                    if ($response->successful()) {
+                        $json = $response->json();
+                        if (!empty($json['groups'])) {
+                            return $json;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // fall through
+                }
             }
 
             // 3. Try CricAPI if series_id is available
@@ -385,8 +508,7 @@ class CricketDataService
                 }
             }
 
-            // 1. Direct high-speed Cricbuzz series scraper
-            if ($seriesId && is_numeric($seriesId)) {
+            if ($this->provider === 'local' && $seriesId && is_numeric($seriesId)) {
                 $scraped = $this->scrapeCricbuzzSeriesMatchesDirectly($seriesId, $seriesName);
                 if (!empty($scraped) && !empty($scraped['matches'])) {
                     return $scraped;
@@ -644,10 +766,12 @@ class CricketDataService
             return $res;
         }
 
-        // Resilient fallback: Direct Cricbuzz scraper for match info
-        $scraped = $this->scrapeCricbuzzMatchDirectly($matchId);
-        if (!empty($scraped)) {
-            return $scraped;
+        if ($this->provider === 'local') {
+            // Resilient fallback: Direct Cricbuzz scraper for match info (local mode only)
+            $scraped = $this->scrapeCricbuzzMatchDirectly($matchId);
+            if (!empty($scraped)) {
+                return $scraped;
+            }
         }
 
         // Fallback: If match has saved overs, synthesize match info from saved data
@@ -713,8 +837,13 @@ class CricketDataService
         }
 
         $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("scorecard_{$matchId}"));
-        if (!empty($raw) && ($raw['status'] ?? '') === 'success' && !empty($raw['data']) && (!empty($raw['data']['innings']) || !empty($raw['data']['batting']))) {
-            return $raw;
+        if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
+            if (!empty($raw['data']['innings']) || !empty($raw['data']['batting'])) {
+                return ['status' => 'success', 'data' => $raw['data']];
+            }
+            if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
+                return $this->normalizeCricApiScorecard($raw['data']);
+            }
         }
 
         $synth = $this->synthesizeScorecardFromMatch($matchId);
@@ -722,7 +851,74 @@ class CricketDataService
             return ['status' => 'success', 'data' => $synth];
         }
 
-        return $raw ?: ['status' => 'error', 'data' => ['batting' => [], 'bowling' => [], 'innings' => []]];
+        return ['status' => 'error', 'data' => ['batting' => [], 'bowling' => [], 'innings' => []]];
+    }
+
+    protected function normalizeCricApiScorecard(array $data): array
+    {
+        $rawInnings = $data['scorecard'] ?? [];
+        if (!is_array($rawInnings)) {
+            $rawInnings = [];
+        }
+
+        $innings = [];
+        foreach ($rawInnings as $inn) {
+            if (!is_array($inn)) {
+                continue;
+            }
+
+            $batting = [];
+            foreach (($inn['batting'] ?? []) as $b) {
+                if (!is_array($b)) {
+                    continue;
+                }
+                $batsman = $b['batsman'] ?? [];
+                $batting[] = [
+                    'id' => (string) ($batsman['id'] ?? ''),
+                    'name' => (string) ($batsman['name'] ?? ($b['name'] ?? 'Batter')),
+                    'out' => (string) ($b['dismissal-text'] ?? ''),
+                    'runs' => (int) ($b['r'] ?? 0),
+                    'balls' => (int) ($b['b'] ?? 0),
+                    'fours' => (int) ($b['4s'] ?? 0),
+                    'sixes' => (int) ($b['6s'] ?? 0),
+                    'strikeRate' => (string) ($b['sr'] ?? 0),
+                ];
+            }
+
+            $bowling = [];
+            foreach (($inn['bowling'] ?? []) as $bw) {
+                if (!is_array($bw)) {
+                    continue;
+                }
+                $bowler = $bw['bowler'] ?? [];
+                $bowling[] = [
+                    'id' => (string) ($bowler['id'] ?? ''),
+                    'name' => (string) ($bowler['name'] ?? ($bw['name'] ?? 'Bowler')),
+                    'overs' => (string) ($bw['o'] ?? 0),
+                    'maidens' => (int) ($bw['m'] ?? 0),
+                    'runs' => (int) ($bw['r'] ?? 0),
+                    'wickets' => (int) ($bw['w'] ?? 0),
+                    'economy' => (string) ($bw['eco'] ?? 0),
+                ];
+            }
+
+            $innings[] = [
+                'inning' => (string) ($inn['inning'] ?? 'Innings'),
+                'batting' => $batting,
+                'bowling' => $bowling,
+            ];
+        }
+
+        $firstInning = $innings[0] ?? ['batting' => [], 'bowling' => []];
+
+        return [
+            'status' => 'success',
+            'data' => [
+                'innings' => $innings,
+                'batting' => $firstInning['batting'],
+                'bowling' => $firstInning['bowling'],
+            ],
+        ];
     }
 
     /**
@@ -869,8 +1065,8 @@ class CricketDataService
                 }
             }
 
-            // 2. Direct Cricbuzz scraper fallback in PHP
-            if (!$fresh || empty($fresh['data'])) {
+            // 2. Direct Cricbuzz scraper fallback in PHP (local mode only)
+            if ($this->provider === 'local' && (!$fresh || empty($fresh['data']))) {
                 $fresh = $this->scrapeCricbuzzCommentaryDirectly($matchId);
             }
 
@@ -2467,6 +2663,10 @@ class CricketDataService
 
     public function getPlayerProfile(string $playerId, string $name = ''): array
     {
+        if ($this->provider !== 'local') {
+            return ['status' => 'error', 'message' => 'Player profile is not available in CricAPI mode'];
+        }
+
         $cacheKey = $this->cacheKey("player_{$playerId}");
         return Cache::remember($cacheKey, 3600, function () use ($playerId, $name) {
             try {
@@ -2871,6 +3071,15 @@ class CricketDataService
 
     public function clearMatchCache(?string $matchId = null): void
     {
+        if ($this->provider !== 'local') {
+            $cooldownKey = $this->cacheKey('manual_refresh_cooldown');
+            if (Cache::has($cooldownKey)) {
+                return;
+            }
+            $cooldown = (int) config('services.cricket.refresh_cooldown', 300);
+            Cache::put($cooldownKey, true, max(60, $cooldown));
+        }
+
         if ($matchId) {
             Cache::forget($this->cacheKey("match_{$matchId}"));
             Cache::forget($this->cacheKey("scorecard_{$matchId}"));
