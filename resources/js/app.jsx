@@ -1,4 +1,8 @@
 import Alpine from 'alpinejs';
+import { CricWebRTCClient } from './cric-webrtc-client';
+
+// Expose WebRTC client globally for broadcast Blade views before Alpine initializes
+window.CricWebRTCClient = CricWebRTCClient;
 
 // Start Alpine immediately for navigation & Blade interactivity without waiting on React
 window.Alpine = Alpine;
