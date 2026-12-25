@@ -27,7 +27,7 @@
           <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
           <span x-text="graphics.replayMode ? 'REPLAY' : 'LIVE'"></span>
         </span>
-        <span v-if="graphics.replayMode" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono" x-text="graphics.replaySpeed + 'x'"></span>
+        <span x-show="graphics.replayMode" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono" x-text="graphics.replaySpeed + 'x'"></span>
       </div>
 
       <!-- Viewer Count -->
@@ -65,7 +65,7 @@
              style="touch-action: none;"></video>
 
       <!-- Loading Spinner -->
-      <div v-if="isLoading" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
+      <div x-show="isLoading" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
         <div class="flex flex-col items-center gap-4">
           <div class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
           <p class="text-slate-300" x-text="loadingText"></p>
@@ -79,7 +79,7 @@
       </div>
 
       <!-- Replay Badge Overlay - Top center -->
-      <div v-if="graphics.replayMode" class="fixed top-14 left-1/2 -translate-x-1/2 z-30">
+      <div x-show="graphics.replayMode" class="fixed top-14 left-1/2 -translate-x-1/2 z-30">
         <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-2 animate-pulse">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -95,7 +95,7 @@
     <div class="fixed bottom-0 left-0 right-0 z-20 pb-safe-bottom" x-show="scoreboardVisible">
       <div class="bg-gradient-to-t from-black via-black/95 to-transparent">
         <!-- Event Banner (if active) -->
-        <div v-if="graphics.eventBanner.visible" class="px-3 py-2 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 animate-slide-down">
+        <div x-show="graphics.eventBanner.visible" class="px-3 py-2 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 animate-slide-down">
           <p class="font-black text-sm text-center" x-text="graphics.eventBanner.text"></p>
         </div>
 
@@ -149,7 +149,7 @@
         </div>
 
         <!-- Sponsor Logo (Bottom Right) -->
-        <div v-if="graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="absolute bottom-3 right-3 w-16 h-8 sm:w-20 sm:h-10 opacity-80">
+        <div x-show="graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="absolute bottom-3 right-3 w-16 h-8 sm:w-20 sm:h-10 opacity-80">
           <img :src="graphics.sponsorLogo.url" alt="Sponsor" class="w-full h-full object-contain">
         </div>
       </div>

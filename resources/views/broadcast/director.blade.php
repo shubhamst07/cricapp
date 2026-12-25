@@ -221,7 +221,7 @@
             </svg>
             Replay & DRS
           </h3>
-          <div v-if="!graphics.replayMode" class="space-y-3">
+          <div x-show="!graphics.replayMode" class="space-y-3">
             <div class="grid grid-cols-2 gap-2">
               <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
                 <option value="">Select Camera</option>
@@ -245,7 +245,7 @@
             <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
           </div>
 
-          <div v-if="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
+          <div x-show="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
             <div class="flex items-center gap-2 p-3 rounded-xl bg-rose-600/20 border border-rose-500/30">
               <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-sm animate-pulse">REPLAY ACTIVE</div>
               <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
@@ -290,7 +290,7 @@
                :class="{ 'grayscale': graphics.replayMode }"></video>
 
         <!-- Replay Badge -->
-        <div v-if="graphics.replayMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-20">
+        <div x-show="graphics.replayMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-20">
           <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-1.5 animate-pulse">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
@@ -302,7 +302,7 @@
         </div>
 
         <!-- Live Badge -->
-        <div v-if="!graphics.replayMode" class="absolute top-2 left-2 z-20">
+        <div x-show="!graphics.replayMode" class="absolute top-2 left-2 z-20">
           <span class="px-2.5 py-1 rounded-full bg-red-600 text-white font-black text-xs tracking-wider animate-pulse flex items-center gap-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
             LIVE
@@ -317,7 +317,7 @@
         </div>
 
         <!-- Event Banner Overlay -->
-        <div v-if="graphics.eventBanner.visible" class="absolute bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md px-4">
+        <div x-show="graphics.eventBanner.visible" class="absolute bottom-16 left-1/2 -translate-x-1/2 w-full max-w-md px-4">
           <div class="rounded-xl bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 p-3 text-center animate-slide-down" x-transition:enter>
             <p class="font-black text-base tracking-wider" x-text="graphics.eventBanner.text"></p>
           </div>
@@ -523,7 +523,7 @@
           </svg>
           Replay & DRS
         </h3>
-        <div v-if="!graphics.replayMode" class="space-y-3">
+        <div x-show="!graphics.replayMode" class="space-y-3">
           <div class="grid grid-cols-2 gap-2">
             <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
               <option value="">Select Camera</option>
@@ -547,7 +547,7 @@
           <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
         </div>
 
-        <div v-if="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
+        <div x-show="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
           <div class="flex items-center gap-2 p-3 rounded-xl bg-rose-600/20 border border-rose-500/30">
             <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-sm animate-pulse">REPLAY ACTIVE</div>
             <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
@@ -602,32 +602,34 @@
   </div>
 
   <!-- Camera Settings Modal -->
-  <div v-if="settingsCamera" class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur p-3" @click.self="settingsCamera = null" x-transition>
-    <div class="w-full max-w-md bg-slate-900 rounded-2xl border border-white/10 p-4">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-bold text-base" x-text="settingsCamera.label + ' Settings'"></h3>
-        <button @click="settingsCamera = null" class="p-2 rounded-xl hover:bg-white/10 text-slate-400" style="min-width: 40px; min-height: 40px;">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
-        </button>
-      </div>
-      <div class="space-y-3">
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Camera Label</label>
-          <input type="text" x-model="settingsCamera.label" @change="updateCameraLabel()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+  <template x-if="settingsCamera">
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur p-3" @click.self="settingsCamera = null" x-transition>
+      <div class="w-full max-w-md bg-slate-900 rounded-2xl border border-white/10 p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-base" x-text="(settingsCamera?.label || 'Camera') + ' Settings'"></h3>
+          <button @click="settingsCamera = null" class="p-2 rounded-xl hover:bg-white/10 text-slate-400" style="min-width: 40px; min-height: 40px;">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+          </button>
         </div>
-        <div>
-          <label class="flex items-center gap-2">
-            <input type="checkbox" x-model="settingsCamera.audioEnabled" @change="updateAudioMixer()">
-            <span class="text-sm">Audio Enabled</span>
-          </label>
-        </div>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">Audio Level</label>
-          <input type="range" min="0" max="100" step="5" x-model="settingsCamera.audioLevel" @change="updateAudioMixer()" class="w-full h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500">
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Camera Label</label>
+            <input type="text" x-model="settingsCamera.label" @change="updateCameraLabel()" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+          </div>
+          <div>
+            <label class="flex items-center gap-2">
+              <input type="checkbox" x-model="settingsCamera.audioEnabled" @change="updateAudioMixer()">
+              <span class="text-sm">Audio Enabled</span>
+            </label>
+          </div>
+          <div>
+            <label class="block text-xs text-slate-400 mb-1">Audio Level</label>
+            <input type="range" min="0" max="100" step="5" x-model="settingsCamera.audioLevel" @change="updateAudioMixer()" class="w-full h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500">
+          </div>
         </div>
       </div>
     </div>
-  </div>
+  </template>
 </div>
 
 <script>
