@@ -28,6 +28,7 @@ export class CricWebRTCClient {
     // WebRTC peer state
     this.peerConnections = new Map(); // remotePeerId -> RTCPeerConnection
     this.peerMeta = new Map(); // remotePeerId -> { lastOfferAt, lastRequestAt, state, iceState, disconnectedSince }
+    this.camFirstSeenAt = new Map(); // cameraId -> timestamp
     this.pendingIceCandidates = new Map(); // remotePeerId -> RTCIceCandidateInit[]
     this.remoteStreams = new Map(); // remotePeerId -> MediaStream
     this.localStream = null;
@@ -344,6 +345,10 @@ export class CricWebRTCClient {
   }
 
   closePeer(remoteId) {
+    const meta = this.peerMeta.get(remoteId);
+    if (meta?.iceFlushTimer) {
+      clearTimeout(meta.iceFlushTimer);
+    }
     const pc = this.peerConnections.get(remoteId);
     if (pc) {
       try { pc.close(); } catch (e) {}
@@ -360,7 +365,7 @@ export class CricWebRTCClient {
   async sendOfferRequest(targetCameraId) {
     const now = Date.now();
     const meta = this.peerMeta.get(targetCameraId) || {};
-    if (meta.lastRequestAt && (now - meta.lastRequestAt) < 4000) {
+    if (meta.lastRequestAt && (now - meta.lastRequestAt) < 10000) {
       return;
     }
     meta.lastRequestAt = now;
@@ -395,9 +400,9 @@ export class CricWebRTCClient {
         const needsOffer = !pc ||
           pc.connectionState === 'failed' ||
           pc.connectionState === 'closed' ||
-          (pc.connectionState !== 'connected' && meta.lastOfferAt && (now - meta.lastOfferAt) > 12000);
+          (pc.connectionState !== 'connected' && meta.lastOfferAt && (now - meta.lastOfferAt) > 20000);
 
-        if (needsOffer && (!meta.lastOfferAt || (now - meta.lastOfferAt) > 3000)) {
+        if (needsOffer && (!meta.lastOfferAt || (now - meta.lastOfferAt) > 10000)) {
           await this.createAndSendOffer(dirId);
         }
       }
@@ -413,11 +418,22 @@ export class CricWebRTCClient {
       }
 
       for (const cam of this.cameras) {
-        if (!cam.isBroadcasting) continue;
+        if (!cam.isBroadcasting) {
+          this.camFirstSeenAt.delete(cam.id);
+          continue;
+        }
+        if (!this.camFirstSeenAt.has(cam.id)) {
+          this.camFirstSeenAt.set(cam.id, now);
+        }
+        // Give camera 5s to deliver its automatic initial offer before director requests one
+        if ((now - this.camFirstSeenAt.get(cam.id)) < 5000 && !this.peerConnections.has(cam.id)) {
+          continue;
+        }
         const pc = this.peerConnections.get(cam.id);
         const hasVideo = this.hasLiveVideoTrack(cam.id);
+        const meta = this.peerMeta.get(cam.id) || {};
         const broken = !pc || pc.connectionState === 'failed' || pc.connectionState === 'closed';
-        const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo;
+        const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo && meta.createdAt && (now - meta.createdAt) > 15000;
 
         if (broken || staleConnecting) {
           await this.sendOfferRequest(cam.id);
@@ -440,8 +456,9 @@ export class CricWebRTCClient {
 
       const pc = this.peerConnections.get(this.activeCameraId);
       const hasVideo = this.hasLiveVideoTrack(this.activeCameraId);
+      const meta = this.peerMeta.get(this.activeCameraId) || {};
       const broken = !pc || pc.connectionState === 'failed' || pc.connectionState === 'closed';
-      const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo;
+      const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo && meta.createdAt && (now - meta.createdAt) > 14000;
 
       if (broken || staleConnecting) {
         await this.sendOfferRequest(this.activeCameraId);
@@ -522,6 +539,11 @@ export class CricWebRTCClient {
   async handleIncomingSignal(sig) {
     if (!sig || !sig.type) return;
     if (sig.type === 'request-offer' && this.role === 'camera' && this.localStream && this.isBroadcasting) {
+      const existingPc = this.peerConnections.get(sig.fromId);
+      const meta = this.peerMeta.get(sig.fromId) || {};
+      if (existingPc && existingPc.connectionState !== 'failed' && existingPc.connectionState !== 'closed' && meta.lastOfferAt && (Date.now() - meta.lastOfferAt) < 10000) {
+        return;
+      }
       await this.createAndSendOffer(sig.fromId);
     } else if (sig.type === 'offer') {
       await this.handleOffer(sig.fromId, sig.payload);
@@ -529,6 +551,10 @@ export class CricWebRTCClient {
       await this.handleAnswer(sig.fromId, sig.payload);
     } else if (sig.type === 'ice') {
       await this.handleIceCandidate(sig.fromId, sig.payload);
+    } else if (sig.type === 'ice-batch' && Array.isArray(sig.payload)) {
+      for (const c of sig.payload) {
+        await this.handleIceCandidate(sig.fromId, c);
+      }
     } else if (sig.type === 'switch-camera' && this.role === 'viewer' && sig.payload?.activeCameraId) {
       const nextCam = sig.payload.activeCameraId;
       if (nextCam !== this.activeCameraId) {
@@ -538,31 +564,7 @@ export class CricWebRTCClient {
           activeCameraId: this.activeCameraId,
           activeCameraUid: this.activeCameraUid
         });
-        if (this.role === 'camera' && this.cameraId && !this.cameras.some(c => c.id === this.cameraId)) {
-        if (this.isBroadcasting) {
-          this.apiPost('/camera-ready', {
-            cameraId: this.cameraId,
-            label: this.cameraLabel,
-            uid: this.uid,
-            deviceId: this.getTabDeviceId()
-          }).catch(() => {});
-        } else {
-          this.apiPost('/join', {
-            role: 'camera',
-            cameraLabel: this.cameraLabel,
-            cameraMetadata: this.cameraMetadata,
-            deviceId: this.getTabDeviceId()
-          }).then((joinData) => {
-            if (joinData?.success) {
-              this.peerId = joinData.peerId;
-              this.cameraId = joinData.cameraId;
-              this.uid = joinData.uid;
-            }
-          }).catch(() => {});
-        }
-      }
-
-      await this.reconcileConnections();
+        await this.reconcileConnections();
       }
     }
   }
@@ -581,6 +583,7 @@ export class CricWebRTCClient {
     });
 
     const meta = this.peerMeta.get(remoteId) || {};
+    meta.createdAt = Date.now();
     meta.state = 'new';
     meta.iceState = 'new';
     meta.sdpSent = false;
@@ -588,19 +591,18 @@ export class CricWebRTCClient {
     this.peerMeta.set(remoteId, meta);
 
     pc.onicecandidate = (event) => {
-      if (!event.candidate) return;
       const m = this.peerMeta.get(remoteId);
-      if (m && !m.sdpSent) {
-        // Buffer until offer/answer lands on server so SDP always precedes ICE
-        m.localIceQueue.push(event.candidate);
+      if (!m) return;
+      if (!event.candidate) {
+        if (m.sdpSent && m.localIceQueue.length > 0) {
+          this.flushLocalIceQueue(remoteId);
+        }
         return;
       }
-      this.apiPost('/signal', {
-        targetId: remoteId,
-        fromId: this.peerId,
-        type: 'ice',
-        payload: event.candidate
-      }).catch(() => {});
+      m.localIceQueue.push(event.candidate);
+      if (m.sdpSent) {
+        this.scheduleIceFlush(remoteId);
+      }
     };
 
     pc.onconnectionstatechange = () => {
@@ -656,19 +658,31 @@ export class CricWebRTCClient {
     return pc;
   }
 
+  scheduleIceFlush(remoteId) {
+    const meta = this.peerMeta.get(remoteId);
+    if (!meta || meta.iceFlushTimer) return;
+    meta.iceFlushTimer = setTimeout(() => {
+      meta.iceFlushTimer = null;
+      this.flushLocalIceQueue(remoteId);
+    }, 150);
+  }
+
   flushLocalIceQueue(remoteId) {
     const meta = this.peerMeta.get(remoteId);
     if (!meta) return;
     meta.sdpSent = true;
-    const buffered = meta.localIceQueue.splice(0, meta.localIceQueue.length);
-    for (const candidate of buffered) {
-      this.apiPost('/signal', {
-        targetId: remoteId,
-        fromId: this.peerId,
-        type: 'ice',
-        payload: candidate
-      }).catch(() => {});
+    if (meta.iceFlushTimer) {
+      clearTimeout(meta.iceFlushTimer);
+      meta.iceFlushTimer = null;
     }
+    const buffered = meta.localIceQueue.splice(0, meta.localIceQueue.length);
+    if (buffered.length === 0) return;
+    this.apiPost('/signal', {
+      targetId: remoteId,
+      fromId: this.peerId,
+      type: 'ice-batch',
+      payload: buffered
+    }).catch(() => {});
   }
 
   async createAndSendOffer(targetId) {
