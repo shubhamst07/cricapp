@@ -342,7 +342,7 @@
                    style="min-width: 280px;">
                 <video class="w-full h-full object-cover" autoplay playsinline muted :id="'preview-' + cam.id"></video>
                 <div x-show="!remoteStreams[cam.id]" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-center px-2 pointer-events-none">
-                  <span class="text-[11px] font-bold text-slate-300" x-text="cam.isBroadcasting ? 'Connecting video...' : 'Standby (Not Live)'"></span>
+                  <span class="text-[11px] font-bold text-slate-300" x-text="cam.isBroadcasting ? (cam.statusDetail || 'Connecting video...') : 'Standby (Not Live)'"></span>
                 </div>
 
                 <!-- Status Indicators -->
@@ -814,13 +814,17 @@ function directorControlRoom() {
             if (st.rttMs !== null) cam.latency = st.rttMs;
             if (st.state === 'connected' && st.hasVideo) {
               cam.quality = (st.rttMs !== null && st.rttMs > 250) ? 'Good' : 'Excellent';
-            } else if (st.state === 'failed') {
+              cam.statusDetail = '';
+            } else if (st.state === 'failed' || st.iceState === 'failed') {
               cam.quality = 'Poor';
+              cam.statusDetail = 'NAT blocked (ICE failed)';
             } else {
               cam.quality = 'Connecting';
+              cam.statusDetail = `Connecting (${st.iceState || st.state || 'init'})...`;
             }
           } else {
             cam.quality = cam.isBroadcasting ? 'Connecting' : 'Standby';
+            cam.statusDetail = cam.isBroadcasting ? 'Requesting video offer...' : 'Standby (Not Live)';
           }
         });
       }, 2000);

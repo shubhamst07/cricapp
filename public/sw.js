@@ -79,7 +79,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Real-time Live API endpoints (/api/matches/...): Network-First
+  // 2. Broadcast room signaling is strictly live/network-only; other APIs use Network-First
+  if (url.pathname.startsWith('/api/broadcast-rooms/')) {
+    return;
+  }
+
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(request).catch(() => {

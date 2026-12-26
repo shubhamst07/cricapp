@@ -245,7 +245,8 @@ export class CricWebRTCClient {
     if (!this.isConnected || !this.peerId || this.isPolling) return;
     this.isPolling = true;
     try {
-      const qs = `?peerId=${encodeURIComponent(this.peerId)}&role=${encodeURIComponent(this.role)}`;
+      const bcastParam = this.role === 'camera' ? `&broadcasting=${this.isBroadcasting ? 1 : 0}` : '';
+      const qs = `?peerId=${encodeURIComponent(this.peerId)}&role=${encodeURIComponent(this.role)}${bcastParam}`;
       const data = await this.apiGet(`/state${qs}`);
       if (!data.success) return;
 

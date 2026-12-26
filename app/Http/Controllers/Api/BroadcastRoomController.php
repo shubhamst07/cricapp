@@ -351,8 +351,9 @@ class BroadcastRoomController extends Controller
     {
         $peerId = (string) $request->query('peerId', '');
         $role = (string) $request->query('role', '');
+        $broadcastingParam = $request->query('broadcasting');
 
-        $room = $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $peerId, $role) {
+        $room = $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $peerId, $role, $broadcastingParam) {
             $room = $this->getRoom($roomId);
             $now = now()->timestamp;
             $dirty = false;
@@ -360,6 +361,16 @@ class BroadcastRoomController extends Controller
             if ($peerId !== '') {
                 if ($role === 'camera' && isset($room['cameras'][$peerId])) {
                     $room['cameras'][$peerId]['lastSeen'] = $now;
+                    if ($broadcastingParam === '1' && empty($room['cameras'][$peerId]['isBroadcasting'])) {
+                        $room['cameras'][$peerId]['isBroadcasting'] = true;
+                        if (empty($room['activeCameraId']) || empty($room['cameras'][$room['activeCameraId']]['isBroadcasting'])) {
+                            foreach ($room['cameras'] as $id => $cam) {
+                                $room['cameras'][$id]['isActive'] = ($id === $peerId);
+                            }
+                            $room['activeCameraId'] = $peerId;
+                            $room['activeCameraUid'] = $room['cameras'][$peerId]['uid'];
+                        }
+                    }
                     $dirty = true;
                 } elseif ($role === 'director') {
                     if (empty($room['directorId']) || $room['directorId'] === $peerId) {

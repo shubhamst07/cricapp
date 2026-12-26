@@ -398,10 +398,20 @@ function mobileCameraPage() {
 
       if (this.isBroadcasting && this.localStream) {
         this.webrtcClient.localStream = this.localStream;
+        this.webrtcClient.isBroadcasting = true;
       }
 
       try {
         await this.webrtcClient.connect();
+        if (this.isBroadcasting && this.localStream) {
+          await this.webrtcClient.apiPost('/camera-ready', {
+            cameraId: this.webrtcClient.cameraId,
+            label: this.cameraLabel,
+            uid: this.webrtcClient.uid,
+            deviceId: this.webrtcClient.getTabDeviceId()
+          });
+          await this.webrtcClient.reconcileConnections();
+        }
       } catch (err) {
         this.showToast('Reconnect failed: ' + (err?.message || 'Signaling server unreachable'));
       }
