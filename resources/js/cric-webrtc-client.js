@@ -108,7 +108,12 @@ export class CricWebRTCClient {
       body: JSON.stringify(body)
     });
     if (!res.ok) {
-      throw new Error(`Broadcast API error (${res.status})`);
+      let detail = `Broadcast API error (${res.status})`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.error) detail = `${errJson.error} (${res.status})`;
+      } catch (e) {}
+      throw new Error(detail);
     }
     return res.json();
   }
@@ -118,7 +123,12 @@ export class CricWebRTCClient {
       headers: { 'Accept': 'application/json' }
     });
     if (!res.ok) {
-      throw new Error(`Broadcast API error (${res.status})`);
+      let detail = `Broadcast API error (${res.status})`;
+      try {
+        const errJson = await res.json();
+        if (errJson?.error) detail = `${errJson.error} (${res.status})`;
+      } catch (e) {}
+      throw new Error(detail);
     }
     return res.json();
   }
@@ -291,6 +301,30 @@ export class CricWebRTCClient {
         }
       }
 
+      if (this.role === 'camera' && this.cameraId && !this.cameras.some(c => c.id === this.cameraId)) {
+        if (this.isBroadcasting) {
+          this.apiPost('/camera-ready', {
+            cameraId: this.cameraId,
+            label: this.cameraLabel,
+            uid: this.uid,
+            deviceId: this.getTabDeviceId()
+          }).catch(() => {});
+        } else {
+          this.apiPost('/join', {
+            role: 'camera',
+            cameraLabel: this.cameraLabel,
+            cameraMetadata: this.cameraMetadata,
+            deviceId: this.getTabDeviceId()
+          }).then((joinData) => {
+            if (joinData?.success) {
+              this.peerId = joinData.peerId;
+              this.cameraId = joinData.cameraId;
+              this.uid = joinData.uid;
+            }
+          }).catch(() => {});
+        }
+      }
+
       await this.reconcileConnections();
     } catch (err) {
       console.warn('[CricWebRTC] Poll warning:', err?.message || err);
@@ -419,7 +453,9 @@ export class CricWebRTCClient {
 
     const readyRes = await this.apiPost('/camera-ready', {
       cameraId: this.cameraId,
-      label: this.cameraLabel
+      label: this.cameraLabel,
+      uid: this.uid,
+      deviceId: this.getTabDeviceId()
     });
 
     if (readyRes && readyRes.success) {
@@ -495,7 +531,31 @@ export class CricWebRTCClient {
           activeCameraId: this.activeCameraId,
           activeCameraUid: this.activeCameraUid
         });
-        await this.reconcileConnections();
+        if (this.role === 'camera' && this.cameraId && !this.cameras.some(c => c.id === this.cameraId)) {
+        if (this.isBroadcasting) {
+          this.apiPost('/camera-ready', {
+            cameraId: this.cameraId,
+            label: this.cameraLabel,
+            uid: this.uid,
+            deviceId: this.getTabDeviceId()
+          }).catch(() => {});
+        } else {
+          this.apiPost('/join', {
+            role: 'camera',
+            cameraLabel: this.cameraLabel,
+            cameraMetadata: this.cameraMetadata,
+            deviceId: this.getTabDeviceId()
+          }).then((joinData) => {
+            if (joinData?.success) {
+              this.peerId = joinData.peerId;
+              this.cameraId = joinData.cameraId;
+              this.uid = joinData.uid;
+            }
+          }).catch(() => {});
+        }
+      }
+
+      await this.reconcileConnections();
       }
     }
   }

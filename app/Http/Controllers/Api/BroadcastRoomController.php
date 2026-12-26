@@ -12,9 +12,9 @@ use Illuminate\Support\Str;
 class BroadcastRoomController extends Controller
 {
     private const ROOM_TTL_SECONDS = 21600; // 6 hours
-    private const CAMERA_STALE_SECONDS = 18;
-    private const DIRECTOR_STALE_SECONDS = 25;
-    private const VIEWER_STALE_SECONDS = 25;
+    private const CAMERA_STALE_SECONDS = 45;
+    private const DIRECTOR_STALE_SECONDS = 30;
+    private const VIEWER_STALE_SECONDS = 30;
 
     protected function safeRoomId(string $roomId): string
     {
@@ -406,19 +406,46 @@ class BroadcastRoomController extends Controller
 
     public function cameraReady(string $roomId, Request $request): JsonResponse
     {
-        $cameraId = (string) $request->input('cameraId', '');
+        $cameraId = trim((string) $request->input('cameraId', ''));
+        if ($cameraId === '') {
+            return response()->json(['success' => false, 'error' => 'Camera ID required'], 422);
+        }
 
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $cameraId, $request) {
             $room = $this->getRoom($roomId);
+            $now = now()->timestamp;
 
+            // Auto-re-register if room cache was cleared (container restart / mobile tab sleep)
             if (!isset($room['cameras'][$cameraId])) {
-                return response()->json(['success' => false, 'error' => 'Camera not registered'], 404);
-            }
-
-            $room['cameras'][$cameraId]['isBroadcasting'] = true;
-            $room['cameras'][$cameraId]['lastSeen'] = now()->timestamp;
-            if ($request->filled('label')) {
-                $room['cameras'][$cameraId]['label'] = substr(trim((string) $request->input('label')), 0, 40);
+                $deviceId = trim((string) $request->input('deviceId', ''));
+                if ($deviceId !== '') {
+                    foreach (($room['cameras'] ?? []) as $existingId => $existingCam) {
+                        if (($existingCam['deviceId'] ?? '') === $deviceId && $existingId !== $cameraId) {
+                            unset($room['cameras'][$existingId]);
+                        }
+                    }
+                }
+                $uid = (int) $request->input('uid', 0);
+                if ($uid <= 0) {
+                    $uid = preg_match('/^cam_(\d+)$/', $cameraId, $m) ? (int) $m[1] : random_int(100000, 9999999);
+                }
+                $label = trim((string) $request->input('label', '')) ?: ('Camera ' . (count($room['cameras']) + 1));
+                $room['cameras'][$cameraId] = [
+                    'id' => $cameraId,
+                    'uid' => $uid,
+                    'deviceId' => $deviceId,
+                    'label' => substr($label, 0, 40),
+                    'isActive' => false,
+                    'isBroadcasting' => true,
+                    'lastSeen' => $now,
+                    'metadata' => [],
+                ];
+            } else {
+                $room['cameras'][$cameraId]['isBroadcasting'] = true;
+                $room['cameras'][$cameraId]['lastSeen'] = $now;
+                if ($request->filled('label')) {
+                    $room['cameras'][$cameraId]['label'] = substr(trim((string) $request->input('label')), 0, 40);
+                }
             }
 
             if (empty($room['activeCameraId']) || empty($room['cameras'][$room['activeCameraId']]['isBroadcasting'])) {
