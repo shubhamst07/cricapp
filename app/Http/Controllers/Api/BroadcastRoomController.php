@@ -641,13 +641,24 @@ class BroadcastRoomController extends Controller
 
     public function relaySignal(string $roomId, Request $request): JsonResponse
     {
-        $targetId = (string) $request->input('targetId', '');
-        $fromId = (string) $request->input('fromId', '');
-        $type = (string) $request->input('type', '');
-        $payload = $request->input('payload');
+        // Decode raw JSON to bypass TrimStrings/ConvertEmptyStringsToNull which strip CRLF from WebRTC SDP
+        $raw = json_decode((string) $request->getContent(), true);
+        if (!is_array($raw)) {
+            $raw = [];
+        }
+
+        $targetId = trim((string) ($raw['targetId'] ?? $request->input('targetId', '')));
+        $fromId = trim((string) ($raw['fromId'] ?? $request->input('fromId', '')));
+        $type = trim((string) ($raw['type'] ?? $request->input('type', '')));
+        $payload = array_key_exists('payload', $raw) ? $raw['payload'] : $request->input('payload');
 
         if ($targetId === '' || $fromId === '' || $type === '') {
             return response()->json(['success' => false, 'error' => 'Invalid signal parameters'], 422);
+        }
+
+        if (is_array($payload) && isset($payload['sdp']) && is_string($payload['sdp'])) {
+            $sdp = preg_replace('/\r?\n/', "\r\n", $payload['sdp']);
+            $payload['sdp'] = rtrim($sdp, "\r\n") . "\r\n";
         }
 
         $this->pushSignal($roomId, $targetId, [

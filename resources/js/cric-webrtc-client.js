@@ -692,10 +692,18 @@ export class CricWebRTCClient {
     }
   }
 
+  normalizeSdp(desc) {
+    if (!desc || !desc.sdp) return desc;
+    let sdp = String(desc.sdp).replace(/\r?\n/g, '\r\n');
+    if (!sdp.endsWith('\r\n')) sdp += '\r\n';
+    return { type: desc.type, sdp };
+  }
+
   async handleOffer(remoteId, offer) {
     if (!offer || !offer.sdp) return;
+    const normalized = this.normalizeSdp(offer);
     const pc = this.createPeerConnection(remoteId);
-    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+    await pc.setRemoteDescription(new RTCSessionDescription(normalized));
     await this.flushIceCandidates(remoteId, pc);
     const answer = await pc.createAnswer();
     await pc.setLocalDescription(answer);
@@ -710,9 +718,10 @@ export class CricWebRTCClient {
 
   async handleAnswer(remoteId, answer) {
     if (!answer || !answer.sdp) return;
+    const normalized = this.normalizeSdp(answer);
     const pc = this.peerConnections.get(remoteId);
     if (pc && pc.signalingState === 'have-local-offer') {
-      await pc.setRemoteDescription(new RTCSessionDescription(answer));
+      await pc.setRemoteDescription(new RTCSessionDescription(normalized));
       await this.flushIceCandidates(remoteId, pc);
     }
   }
