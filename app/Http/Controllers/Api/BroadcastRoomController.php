@@ -123,6 +123,7 @@ class BroadcastRoomController extends Controller
             'activeCameraUid' => null,
             'directorId' => null,
             'directorLastSeen' => 0,
+            'directors' => [],
             'viewers' => [],
             'scoreboard' => $scoreboard,
             'graphics' => [
@@ -156,10 +157,23 @@ class BroadcastRoomController extends Controller
             }
         }
 
-        // Prune stale director
-        if (!empty($room['directorId']) && !empty($room['directorLastSeen']) && ($now - (int) $room['directorLastSeen']) > self::DIRECTOR_STALE_SECONDS) {
-            $room['directorId'] = null;
-            $room['directorLastSeen'] = 0;
+        // Prune stale directors
+        if (!isset($room['directors']) || !is_array($room['directors'])) {
+            $room['directors'] = [];
+            if (!empty($room['directorId'])) {
+                $room['directors'][$room['directorId']] = (int) ($room['directorLastSeen'] ?: $now);
+            }
+        }
+        foreach ($room['directors'] as $dId => $dLastSeen) {
+            if (($now - (int) $dLastSeen) > self::DIRECTOR_STALE_SECONDS) {
+                unset($room['directors'][$dId]);
+                $changed = true;
+            }
+        }
+        if (!empty($room['directorId']) && !isset($room['directors'][$room['directorId']])) {
+            $keys = array_keys($room['directors']);
+            $room['directorId'] = !empty($keys) ? end($keys) : null;
+            $room['directorLastSeen'] = $room['directorId'] ? $room['directors'][$room['directorId']] : 0;
             $changed = true;
         }
 
@@ -295,8 +309,9 @@ class BroadcastRoomController extends Controller
                     'cameraId' => $cameraId,
                     'uid' => $uid,
                     'roomId' => $roomId,
-                    'directorOnline' => !empty($room['directorId']),
+                    'directorOnline' => !empty($room['directors']) || !empty($room['directorId']),
                     'directorId' => $room['directorId'],
+                    'directorIds' => array_keys($room['directors'] ?? []),
                     'isActive' => $isFirst,
                     'activeCameraId' => $room['activeCameraId'],
                     'activeCameraUid' => $room['activeCameraUid'],
@@ -310,6 +325,10 @@ class BroadcastRoomController extends Controller
 
             if ($role === 'director') {
                 $peerId = 'dir_' . Str::random(10);
+                if (!isset($room['directors']) || !is_array($room['directors'])) {
+                    $room['directors'] = [];
+                }
+                $room['directors'][$peerId] = $now;
                 $room['directorId'] = $peerId;
                 $room['directorLastSeen'] = $now;
                 $this->saveRoom($roomId, $room);
@@ -373,11 +392,13 @@ class BroadcastRoomController extends Controller
                     }
                     $dirty = true;
                 } elseif ($role === 'director') {
-                    if (empty($room['directorId']) || $room['directorId'] === $peerId) {
-                        $room['directorId'] = $peerId;
-                        $room['directorLastSeen'] = $now;
-                        $dirty = true;
+                    if (!isset($room['directors']) || !is_array($room['directors'])) {
+                        $room['directors'] = [];
                     }
+                    $room['directors'][$peerId] = $now;
+                    $room['directorId'] = $peerId;
+                    $room['directorLastSeen'] = $now;
+                    $dirty = true;
                 } elseif ($role === 'viewer') {
                     $room['viewers'][$peerId] = $now;
                     $dirty = true;
@@ -403,8 +424,9 @@ class BroadcastRoomController extends Controller
         return response()->json([
             'success' => true,
             'roomId' => $roomId,
-            'directorOnline' => !empty($room['directorId']),
+            'directorOnline' => !empty($room['directors']) || !empty($room['directorId']),
             'directorId' => $room['directorId'],
+            'directorIds' => array_keys($room['directors'] ?? []),
             'cameras' => $this->publicCamerasList($room),
             'activeCameraId' => $room['activeCameraId'],
             'activeCameraUid' => $room['activeCameraUid'],
@@ -542,9 +564,15 @@ class BroadcastRoomController extends Controller
                             }
                         }
                     }
-                } elseif ($role === 'director' && $room['directorId'] === $peerId) {
-                    $room['directorId'] = null;
-                    $room['directorLastSeen'] = 0;
+                } elseif ($role === 'director') {
+                    if (isset($room['directors'][$peerId])) {
+                        unset($room['directors'][$peerId]);
+                    }
+                    if ($room['directorId'] === $peerId) {
+                        $keys = array_keys($room['directors'] ?? []);
+                        $room['directorId'] = !empty($keys) ? end($keys) : null;
+                        $room['directorLastSeen'] = $room['directorId'] ? ($room['directors'][$room['directorId']] ?? 0) : 0;
+                    }
                 } elseif ($role === 'viewer') {
                     unset($room['viewers'][$peerId]);
                 }

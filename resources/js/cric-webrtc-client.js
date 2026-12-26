@@ -22,6 +22,7 @@ export class CricWebRTCClient {
     this.isBroadcasting = false;
     this.directorOnline = false;
     this.directorId = null;
+    this.directorIds = [];
     this.transportMode = 'p2p';
 
     // WebRTC peer state
@@ -150,6 +151,7 @@ export class CricWebRTCClient {
     this.uid = data.uid || null;
     this.directorOnline = !!data.directorOnline;
     this.directorId = data.directorId || null;
+    this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
     this.activeCameraId = data.activeCameraId || null;
     this.activeCameraUid = data.activeCameraUid || null;
     this.cameras = data.cameras || [];
@@ -252,6 +254,7 @@ export class CricWebRTCClient {
 
       this.directorOnline = !!data.directorOnline;
       this.directorId = data.directorId || null;
+      this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
 
       const prevCamerasJson = JSON.stringify(this.cameras);
       this.cameras = data.cameras || [];
@@ -376,23 +379,26 @@ export class CricWebRTCClient {
     if (this.role === 'camera') {
       if (!this.isBroadcasting || !this.localStream) return;
 
-      // Clean up old director peer connections if director reloaded
+      const activeDirectors = new Set(this.directorIds || []);
+      if (this.directorId) activeDirectors.add(this.directorId);
+
+      // Clean up director peer connections only when that director tab actually left/expired
       for (const [remoteId] of this.peerConnections) {
-        if (remoteId.startsWith('dir_') && remoteId !== this.directorId) {
+        if (remoteId.startsWith('dir_') && !activeDirectors.has(remoteId)) {
           this.closePeer(remoteId);
         }
       }
 
-      if (this.directorOnline && this.directorId) {
-        const pc = this.peerConnections.get(this.directorId);
-        const meta = this.peerMeta.get(this.directorId) || {};
+      for (const dirId of activeDirectors) {
+        const pc = this.peerConnections.get(dirId);
+        const meta = this.peerMeta.get(dirId) || {};
         const needsOffer = !pc ||
           pc.connectionState === 'failed' ||
           pc.connectionState === 'closed' ||
           (pc.connectionState !== 'connected' && meta.lastOfferAt && (now - meta.lastOfferAt) > 12000);
 
         if (needsOffer && (!meta.lastOfferAt || (now - meta.lastOfferAt) > 3000)) {
-          await this.createAndSendOffer(this.directorId);
+          await this.createAndSendOffer(dirId);
         }
       }
       return;
@@ -773,7 +779,14 @@ export class CricWebRTCClient {
         this.onCamerasUpdate(this.cameras, this.activeCameraId);
         this.onActiveCameraChange({ activeCameraId: res.activeCameraId, activeCameraUid: res.activeCameraUid });
       }
-    }).catch((err) => this.onError(err));
+    }).catch((err) => {
+      if (err?.message?.includes('404')) {
+        this.pollRoomState();
+        this.onError(new Error('Camera disconnected — refreshing list'));
+        return;
+      }
+      this.onError(err);
+    });
   }
 
   updateCameraLabel(cameraId, label) {
