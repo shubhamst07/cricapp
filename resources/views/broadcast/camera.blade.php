@@ -307,16 +307,16 @@ function mobileCameraPage() {
 
     async flipCamera() {
       this.facingMode = this.facingMode === 'environment' ? 'user' : 'environment';
-      this.webrtcClient.videoConstraints.facingMode = { ideal: this.facingMode };
-      
       if (this.isBroadcasting) {
-        await this.webrtcClient.restartCamera();
+        this.localStream = await this.webrtcClient.flipCamera();
         if (this.previewVideo && this.localStream) {
           this.previewVideo.srcObject = this.localStream;
-          await this.previewVideo.play();
+          await this.previewVideo.play().catch(() => {});
         }
+      } else {
+        this.webrtcClient.videoConstraints.facingMode = { ideal: this.facingMode };
       }
-      
+
       this.showToast(this.facingMode === 'environment' ? '📷 Rear camera' : '🤳 Front camera');
     },
 
@@ -332,18 +332,18 @@ function mobileCameraPage() {
         '480p': { width: { ideal: 854 }, height: { ideal: 480 } },
         '360p': { width: { ideal: 640 }, height: { ideal: 360 } }
       };
-      
+
       this.webrtcClient.videoConstraints.width = qualityMap[this.videoQuality].width;
       this.webrtcClient.videoConstraints.height = qualityMap[this.videoQuality].height;
-      
+
       if (this.isBroadcasting) {
-        await this.webrtcClient.restartCamera();
+        this.localStream = await this.webrtcClient.restartCamera();
         if (this.previewVideo && this.localStream) {
           this.previewVideo.srcObject = this.localStream;
-          await this.previewVideo.play();
+          await this.previewVideo.play().catch(() => {});
         }
       }
-      
+
       this.showToast('Quality: ' + this.videoQuality);
     },
 
@@ -433,6 +433,12 @@ function mobileCameraPage() {
       if (!this.webrtcClient || !this.webrtcClient.peerConnections) {
         this.connectionQuality = 'Disconnected';
         this.connectionQualityWidth = '0%';
+        return;
+      }
+
+      if (this.webrtcClient.transportMode === 'agora' && this.webrtcClient.agoraJoined) {
+        this.connectionQuality = this.isBroadcasting ? 'Live (HD)' : 'Ready';
+        this.connectionQualityWidth = '95%';
         return;
       }
 

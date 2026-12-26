@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\BroadcastRoomController;
 use App\Http\Controllers\Api\MatchesController;
 use App\Http\Controllers\Api\MatchPostController;
 use Illuminate\Support\Facades\Route;
@@ -32,3 +33,16 @@ Route::post('/comments/{commentId}/like', [MatchPostController::class, 'likeComm
 Route::get('/player/{playerId}', [MatchesController::class, 'player'])->name('api.player');
 Route::get('/validate-key', [MatchesController::class, 'validateKey'])->name('api.validate-key');
 Route::get('/stats', [MatchesController::class, 'stats'])->name('api.stats');
+
+// Built-in Laravel Multi-Camera Broadcast Room & Signaling APIs (zero Node server required)
+Route::prefix('broadcast-rooms/{roomId}')->group(function () {
+    Route::post('/join', [BroadcastRoomController::class, 'join']);
+    Route::get('/state', [BroadcastRoomController::class, 'state']);
+    Route::post('/camera-ready', [BroadcastRoomController::class, 'cameraReady']);
+    Route::post('/camera-stop', [BroadcastRoomController::class, 'cameraStop']);
+    Route::post('/switch', [BroadcastRoomController::class, 'switchCamera']);
+    Route::post('/camera-label', [BroadcastRoomController::class, 'updateCameraLabel']);
+    Route::post('/scoreboard', [BroadcastRoomController::class, 'updateScoreboard']);
+    Route::post('/graphics', [BroadcastRoomController::class, 'updateGraphics']);
+    Route::post('/signal', [BroadcastRoomController::class, 'relaySignal']);
+});

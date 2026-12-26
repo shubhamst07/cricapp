@@ -67,9 +67,12 @@
 
       <!-- Loading Spinner -->
       <div x-show="isLoading" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
-        <div class="flex flex-col items-center gap-4">
+        <div class="flex flex-col items-center gap-4 px-4 text-center">
           <div class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
-          <p class="text-slate-300" x-text="loadingText"></p>
+          <p class="text-slate-200 font-semibold" x-text="loadingText"></p>
+          <a :href="`/broadcast/camera/${roomId}`" class="text-xs text-amber-400 hover:text-amber-300 underline">
+            Cameraman hain? Yahan click karke Camera Studio kholein →
+          </a>
         </div>
       </div>
 
@@ -281,6 +284,12 @@ function publicLiveViewer() {
         },
         onScoreboardUpdate: (data) => {
           this.scoreboard = { ...this.scoreboard, ...data };
+          if (data?.team1?.name && data?.team2?.name) {
+            this.matchTitle = `${data.team1.name} vs ${data.team2.name}`;
+          }
+          if (data?.venue) {
+            this.venue = data.venue;
+          }
         },
         onGraphicsUpdate: (data) => {
           this.graphics = { ...this.graphics, ...data };
@@ -344,7 +353,17 @@ function publicLiveViewer() {
     },
 
     checkConnectionQuality() {
-      if (!this.webrtcClient || !this.webrtcClient.peerConnections) {
+      if (!this.webrtcClient) {
+        this.connectionQuality = 'Disconnected';
+        return;
+      }
+
+      if (this.webrtcClient.transportMode === 'agora' && this.webrtcClient.agoraJoined) {
+        this.connectionQuality = this.webrtcClient.remoteStreams.size > 0 ? 'Excellent' : 'Connected';
+        return;
+      }
+
+      if (!this.webrtcClient.peerConnections) {
         this.connectionQuality = 'Disconnected';
         return;
       }

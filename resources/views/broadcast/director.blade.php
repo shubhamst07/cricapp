@@ -369,13 +369,24 @@
           </div>
         </div>
 
-        <div x-show="cameras.length === 0" class="aspect-video flex flex-col items-center justify-center text-slate-500 py-8">
-          <svg class="w-12 h-12 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div x-show="cameras.length === 0" class="aspect-video flex flex-col items-center justify-center text-slate-400 py-8 px-4 text-center">
+          <svg class="w-12 h-12 mb-3 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <p class="font-medium">No cameras connected</p>
-          <p class="text-xs mt-1">Waiting for mobile cameras...</p>
+          <p class="font-bold text-white text-base">No cameras connected yet</p>
+          <p class="text-xs text-slate-400 mt-1 max-w-md">Cameraman ke phone par <strong class="text-amber-400">Share Cam Link</strong> khol kar <strong class="text-emerald-400">START BROADCAST</strong> dabayein. (<strong class="text-slate-300">Live Link</strong> sirf viewers ke liye hai)</p>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
+            <button type="button"
+                    @click="const url = `${window.location.origin}/broadcast/camera/${roomId}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
+                    class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer">
+              🔗 Copy Camera Link (Phone)
+            </button>
+            <a :href="`/broadcast/camera/${roomId}`" target="_blank"
+               class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">
+              📹 Open Camera Here
+            </a>
+          </div>
         </div>
       </div>
     </div>
@@ -911,7 +922,16 @@ function directorControlRoom() {
     },
 
     showCameraSettings(cam) { this.settingsCamera = { ...cam }; },
-    updateCameraLabel() { if (this.settingsCamera) { const cam = this.cameras.find(c => c.id === this.settingsCamera.id); if (cam) cam.label = this.settingsCamera.label; this.settingsCamera = null; } },
+    updateCameraLabel() {
+      if (this.settingsCamera) {
+        const cam = this.cameras.find(c => c.id === this.settingsCamera.id);
+        if (cam) cam.label = this.settingsCamera.label;
+        if (this.webrtcClient) {
+          this.webrtcClient.updateCameraLabel(this.settingsCamera.id, this.settingsCamera.label);
+        }
+        this.settingsCamera = null;
+      }
+    },
 
     toggleFullscreen(cam) { const video = document.getElementById('preview-' + cam.id); if (video) video.requestFullscreen().catch(() => {}); },
 
