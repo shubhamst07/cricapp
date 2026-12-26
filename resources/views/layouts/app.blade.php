@@ -104,8 +104,11 @@
             }
         </script>
 
-        <!-- Non-blocking Fonts -->
+        <!-- Non-blocking Fonts & Preconnects -->
+        <link rel="dns-prefetch" href="https://fonts.bunny.net">
         <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>
+        <link rel="dns-prefetch" href="https://images.unsplash.com">
+        <link rel="preconnect" href="https://images.unsplash.com" crossorigin>
         <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
         <noscript><link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" /></noscript>
 
@@ -235,7 +238,7 @@
              style="display: none;" 
              class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 bg-[#131b2e]/95 backdrop-blur-xl border border-red-500/30 rounded-2xl p-3.5 sm:p-4 shadow-2xl text-white">
             <div class="flex items-center gap-3">
-                <img src="/icons/icon-192x192.png" alt="CricApp" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-md border border-white/10 shrink-0">
+                <img src="/icons/icon-192x192.png" alt="CricApp" width="48" height="48" loading="lazy" decoding="async" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-md border border-white/10 shrink-0">
                 <div class="flex-1 min-w-0">
                     <h4 class="font-black text-xs sm:text-sm text-white truncate flex items-center gap-1.5">
                         <span>CricApp.in</span>

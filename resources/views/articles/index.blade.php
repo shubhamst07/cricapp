@@ -87,9 +87,14 @@
             <div class="rounded-3xl bg-white dark:bg-gradient-to-br dark:from-[#1a233a] dark:via-[#131b2e] dark:to-slate-950 border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm dark:shadow-2xl relative group transition-colors">
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-0">
                     <!-- Image -->
-                    <div class="lg:col-span-7 relative min-h-[260px] sm:min-h-[360px] overflow-hidden bg-slate-100 dark:bg-slate-900">
+                    <div class="lg:col-span-7 relative aspect-video lg:aspect-auto lg:min-h-[360px] overflow-hidden bg-slate-100 dark:bg-slate-900">
                         <img src="{{ $featuredArticle->cover_image_url }}" 
                              alt="{{ $featuredArticle->title }}" 
+                             width="800"
+                             height="450"
+                             loading="eager"
+                             fetchpriority="high"
+                             decoding="async"
                              onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                              class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                         <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent lg:hidden"></div>
@@ -165,9 +170,13 @@
                         <article class="rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm hover:shadow-md dark:shadow-xl flex flex-col justify-between hover:border-amber-500/50 transition group">
                             <div>
                                 <!-- Image Banner -->
-                                <a href="{{ route('articles.show', $article->slug) }}" class="block relative h-48 overflow-hidden bg-slate-100 dark:bg-slate-900">
+                                <a href="{{ route('articles.show', $article->slug) }}" class="block relative aspect-video overflow-hidden bg-slate-100 dark:bg-slate-900">
                                     <img src="{{ $article->cover_image_url }}" 
                                          alt="{{ $article->title }}" 
+                                         width="640"
+                                         height="360"
+                                         loading="lazy"
+                                         decoding="async"
                                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                                          class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                                     <div class="absolute top-3 left-3">
