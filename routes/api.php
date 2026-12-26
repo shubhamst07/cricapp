@@ -40,6 +40,7 @@ Route::prefix('broadcast-rooms/{roomId}')->group(function () {
     Route::get('/state', [BroadcastRoomController::class, 'state']);
     Route::post('/camera-ready', [BroadcastRoomController::class, 'cameraReady']);
     Route::post('/camera-stop', [BroadcastRoomController::class, 'cameraStop']);
+    Route::post('/leave', [BroadcastRoomController::class, 'leave']);
     Route::post('/switch', [BroadcastRoomController::class, 'switchCamera']);
     Route::post('/camera-label', [BroadcastRoomController::class, 'updateCameraLabel']);
     Route::post('/scoreboard', [BroadcastRoomController::class, 'updateScoreboard']);

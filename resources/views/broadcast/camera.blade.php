@@ -273,8 +273,10 @@ function mobileCameraPage() {
         this.localStream = await this.webrtcClient.startCamera();
         
         if (this.previewVideo) {
+          this.previewVideo.muted = true;
+          this.previewVideo.playsInline = true;
           this.previewVideo.srcObject = this.localStream;
-          await this.previewVideo.play();
+          await this.previewVideo.play().catch(() => {});
         }
 
         this.isBroadcasting = true;
@@ -429,47 +431,45 @@ function mobileCameraPage() {
       }, 2000);
     },
 
-    updateConnectionQuality() {
-      if (!this.webrtcClient || !this.webrtcClient.peerConnections) {
+    async updateConnectionQuality() {
+      if (!this.webrtcClient || !this.webrtcClient.isConnected) {
         this.connectionQuality = 'Disconnected';
         this.connectionQualityWidth = '0%';
         return;
       }
 
-      if (this.webrtcClient.transportMode === 'agora' && this.webrtcClient.agoraJoined) {
-        this.connectionQuality = this.isBroadcasting ? 'Live (HD)' : 'Ready';
-        this.connectionQualityWidth = '95%';
+      if (!this.isBroadcasting) {
+        this.connectionQuality = 'Ready';
+        this.connectionQualityWidth = '50%';
         return;
       }
 
-      let totalRtt = 0;
-      let count = 0;
-      
-      for (const [id, pc] of this.webrtcClient.peerConnections) {
-        if (pc.connectionState === 'connected') {
-          pc.getStats().then(stats => {
-            stats.forEach(report => {
-              if (report.type === 'candidate-pair' && report.state === 'succeeded') {
-                totalRtt += report.currentRoundTripTime || 0;
-                count++;
-              }
-            });
-            
-            if (count > 0) {
-              const avgRtt = totalRtt / count;
-              if (avgRtt < 0.1) {
-                this.connectionQuality = 'Excellent';
-                this.connectionQualityWidth = '100%';
-              } else if (avgRtt < 0.3) {
-                this.connectionQuality = 'Good';
-                this.connectionQualityWidth = '66%';
-              } else {
-                this.connectionQuality = 'Poor';
-                this.connectionQualityWidth = '33%';
-              }
-            }
-          });
-        }
+      const statsMap = await this.webrtcClient.getPeerLatencyStats();
+      const entries = Object.values(statsMap);
+      if (entries.length === 0) {
+        this.connectionQuality = 'Standby (Live)';
+        this.connectionQualityWidth = '75%';
+        return;
+      }
+
+      const connectedEntries = entries.filter(e => e.state === 'connected');
+      if (connectedEntries.length === 0) {
+        this.connectionQuality = 'Connecting...';
+        this.connectionQualityWidth = '40%';
+        return;
+      }
+
+      const rtts = connectedEntries.map(e => e.rttMs).filter(v => v !== null);
+      const avgRtt = rtts.length > 0 ? (rtts.reduce((a, b) => a + b, 0) / rtts.length) : 50;
+      if (avgRtt < 120) {
+        this.connectionQuality = 'Excellent';
+        this.connectionQualityWidth = '100%';
+      } else if (avgRtt < 300) {
+        this.connectionQuality = 'Good';
+        this.connectionQualityWidth = '66%';
+      } else {
+        this.connectionQuality = 'Poor';
+        this.connectionQualityWidth = '33%';
       }
     },
 

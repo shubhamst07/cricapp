@@ -267,17 +267,40 @@ function publicLiveViewer() {
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
         roomId: this.roomId,
         role: 'viewer',
-        onCamerasUpdate: (cameras, activeId) => {},
+        onCamerasUpdate: (cameras, activeId) => {
+          const anyLive = cameras.some(c => c.isBroadcasting);
+          if (!anyLive) {
+            this.isLoading = true;
+            this.loadingText = 'Waiting for cameraman to press Start Broadcast...';
+            if (this.liveVideo && this.liveVideo.srcObject) {
+              this.liveVideo.srcObject = null;
+            }
+          }
+        },
         onActiveCameraChange: (data) => {
           this.handleCameraSwitch(data.activeCameraId);
         },
         onRemoteTrack: (cameraId, stream) => {
           if (this.liveVideo) {
-            this.liveVideo.srcObject = stream;
-            this.liveVideo.play().catch(() => {});
+            this.liveVideo.muted = this.isMuted;
+            this.liveVideo.playsInline = true;
+            if (this.liveVideo.srcObject !== stream) {
+              this.liveVideo.srcObject = stream;
+            }
+            const hasVideo = stream.getVideoTracks().some(t => t.readyState === 'live');
+            if (hasVideo) {
+              this.liveVideo.play().then(() => {
+                this.isLoading = false;
+                this.connectionQuality = 'Excellent';
+              }).catch(() => {
+                this.isMuted = true;
+                this.liveVideo.muted = true;
+                this.liveVideo.play().then(() => {
+                  this.isLoading = false;
+                }).catch(() => {});
+              });
+            }
           }
-          this.isLoading = false;
-          this.connectionQuality = 'Excellent';
         },
         onRoomViewersUpdate: (count) => {
           this.viewerCount = count;
@@ -322,7 +345,11 @@ function publicLiveViewer() {
 
       if (this.liveVideo) {
         this.liveVideo.addEventListener('play', () => this.isLoading = false);
-        this.liveVideo.addEventListener('waiting', () => this.isLoading = true);
+        this.liveVideo.addEventListener('playing', () => this.isLoading = false);
+        this.liveVideo.addEventListener('loadeddata', () => this.isLoading = false);
+        this.liveVideo.addEventListener('waiting', () => {
+          if (!this.liveVideo.srcObject) this.isLoading = true;
+        });
       }
     },
 
@@ -349,44 +376,33 @@ function publicLiveViewer() {
 
     startQualityMonitoring() {
       if (this.qualityCheckInterval) clearInterval(this.qualityCheckInterval);
-      this.qualityCheckInterval = setInterval(() => this.checkConnectionQuality(), 5000);
+      this.qualityCheckInterval = setInterval(() => this.checkConnectionQuality(), 2000);
     },
 
-    checkConnectionQuality() {
-      if (!this.webrtcClient) {
+    async checkConnectionQuality() {
+      if (!this.webrtcClient || !this.webrtcClient.isConnected) {
         this.connectionQuality = 'Disconnected';
         return;
       }
 
-      if (this.webrtcClient.transportMode === 'agora' && this.webrtcClient.agoraJoined) {
-        this.connectionQuality = this.webrtcClient.remoteStreams.size > 0 ? 'Excellent' : 'Connected';
-        return;
+      if (this.liveVideo && this.liveVideo.srcObject && this.liveVideo.readyState >= 2 && !this.liveVideo.paused) {
+        this.isLoading = false;
       }
 
-      if (!this.webrtcClient.peerConnections) {
-        this.connectionQuality = 'Disconnected';
-        return;
+      const statsMap = await this.webrtcClient.getPeerLatencyStats();
+      const entries = Object.values(statsMap);
+      const connected = entries.find(e => e.state === 'connected');
+      if (connected) {
+        const rtt = connected.rttMs;
+        if (rtt === null || rtt < 120) this.connectionQuality = 'Excellent';
+        else if (rtt < 300) this.connectionQuality = 'Good';
+        else this.connectionQuality = 'Poor';
+        if (connected.hasVideo) this.isLoading = false;
+      } else if (entries.length > 0) {
+        this.connectionQuality = 'Connecting...';
+      } else {
+        this.connectionQuality = 'Waiting...';
       }
-
-      let hasActiveConnection = false;
-      for (const [id, pc] of this.webrtcClient.peerConnections) {
-        if (pc.connectionState === 'connected') {
-          hasActiveConnection = true;
-          pc.getStats().then(stats => {
-            stats.forEach(report => {
-              if (report.type === 'candidate-pair' && report.state === 'succeeded') {
-                const rtt = report.currentRoundTripTime || 0;
-                if (rtt < 0.1) this.connectionQuality = 'Excellent';
-                else if (rtt < 0.3) this.connectionQuality = 'Good';
-                else this.connectionQuality = 'Poor';
-              }
-            });
-          });
-          break;
-        }
-      }
-
-      if (!hasActiveConnection) this.connectionQuality = 'Connecting...';
     },
 
     toggleMute() {

@@ -16,8 +16,7 @@
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" media="print" onload="this.media='all'" />
     <noscript><link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800,900&display=swap" rel="stylesheet" /></noscript>
 
-    <!-- Agora RTC SDK v4 for Reliable 5G/Wi-Fi Multi-Camera Streaming -->
-    <script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+    <!-- 100% Self-Hosted Pure WebRTC Multi-Camera Broadcast (Zero Agora / Zero External Node Server) -->
 
     <!-- Vite Assets (includes cric-webrtc-client.js) -->
     @vite(['resources/css/app.css', 'resources/js/app.jsx'])

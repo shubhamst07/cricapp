@@ -1,6 +1,5 @@
-// CricApp Multi-Camera Broadcast Client
-// Built-in Laravel HTTP Signaling (zero external Node server required!)
-// Media Transport: Agora RTC v4 (reliable across 5G/4G/Wi-Fi NATs) with WebRTC P2P fallback
+// CricApp Multi-Camera Pure WebRTC Broadcast Client
+// 100% Self-Hosted via Laravel HTTP Signaling (Zero Agora / Zero External Node Server)
 
 export class CricWebRTCClient {
   constructor(options = {}) {
@@ -21,22 +20,18 @@ export class CricWebRTCClient {
     this.isConnected = false;
     this.isCameraActive = false;
     this.isBroadcasting = false;
+    this.directorOnline = false;
+    this.directorId = null;
+    this.transportMode = 'p2p';
 
-    // Agora RTC state
-    this.agoraConfig = null;
-    this.agoraClient = null;
-    this.agoraJoined = false;
-    this.localAudioTrack = null;
-    this.localVideoTrack = null;
-    this.agoraRemoteUsers = new Map(); // uid -> { videoTrack, audioTrack }
-    this.transportMode = 'agora'; // 'agora' or 'p2p'
-
-    // WebRTC P2P fallback state
+    // WebRTC peer state
     this.peerConnections = new Map(); // remotePeerId -> RTCPeerConnection
-    this.pendingIceCandidates = new Map();
-    this.remoteStreams = new Map(); // cameraId -> MediaStream
+    this.peerMeta = new Map(); // remotePeerId -> { lastOfferAt, lastRequestAt, state, iceState, disconnectedSince }
+    this.pendingIceCandidates = new Map(); // remotePeerId -> RTCIceCandidateInit[]
+    this.remoteStreams = new Map(); // remotePeerId -> MediaStream
     this.localStream = null;
     this.pollTimer = null;
+    this.isPolling = false;
     this.lastActiveCamCheck = null;
     this.lastViewersCount = 0;
 
@@ -44,10 +39,12 @@ export class CricWebRTCClient {
     this.onCamerasUpdate = options.onCamerasUpdate || (() => {});
     this.onActiveCameraChange = options.onActiveCameraChange || (() => {});
     this.onRemoteTrack = options.onRemoteTrack || (() => {});
+    this.onCameraStreamRemoved = options.onCameraStreamRemoved || (() => {});
     this.onRoomViewersUpdate = options.onRoomViewersUpdate || (() => {});
     this.onScoreboardUpdate = options.onScoreboardUpdate || (() => {});
     this.onGraphicsUpdate = options.onGraphicsUpdate || (() => {});
     this.onCameraStatusChange = options.onCameraStatusChange || (() => {});
+    this.onPeerStatsChange = options.onPeerStatsChange || (() => {});
     this.onReplayStart = options.onReplayStart || (() => {});
     this.onReplayEnd = options.onReplayEnd || (() => {});
     this.onDRSControl = options.onDRSControl || (() => {});
@@ -57,20 +54,19 @@ export class CricWebRTCClient {
     this.onConnected = options.onConnected || (() => {});
     this.onDisconnected = options.onDisconnected || (() => {});
 
-    // ICE servers for WebRTC P2P fallback
+    // Default STUN/TURN servers (overridden/augmented by backend /join response)
     this.iceServers = [
       { urls: 'stun:stun.l.google.com:19302' },
       { urls: 'stun:stun1.l.google.com:19302' },
       { urls: 'stun:stun2.l.google.com:19302' },
-      { urls: 'stun:stun3.l.google.com:19302' }
+      { urls: 'stun:stun.cloudflare.com:3478' }
     ];
     if (window.CRIC_TURN_URLS) {
       window.CRIC_TURN_URLS.split(',').map(u => u.trim()).filter(Boolean).forEach(url => {
-        this.iceServers.push({
-          urls: url,
-          username: window.CRIC_TURN_USERNAME,
-          credential: window.CRIC_TURN_PASSWORD
-        });
+        const entry = { urls: url };
+        if (window.CRIC_TURN_USERNAME) entry.username = window.CRIC_TURN_USERNAME;
+        if (window.CRIC_TURN_PASSWORD) entry.credential = window.CRIC_TURN_PASSWORD;
+        this.iceServers.push(entry);
       });
     }
 
@@ -85,6 +81,21 @@ export class CricWebRTCClient {
       noiseSuppression: true,
       autoGainControl: true
     };
+  }
+
+  getTabDeviceId() {
+    if (this.role !== 'camera') return '';
+    try {
+      const storageKey = `cric_cam_tab_${this.roomId}`;
+      let id = sessionStorage.getItem(storageKey);
+      if (!id) {
+        id = 'tab_' + Math.random().toString(36).slice(2, 12);
+        sessionStorage.setItem(storageKey, id);
+      }
+      return id;
+    } catch (e) {
+      return '';
+    }
   }
 
   async apiPost(path, body = {}) {
@@ -116,7 +127,8 @@ export class CricWebRTCClient {
     const data = await this.apiPost('/join', {
       role: this.role,
       cameraLabel: this.cameraLabel,
-      cameraMetadata: this.cameraMetadata
+      cameraMetadata: this.cameraMetadata,
+      deviceId: this.getTabDeviceId()
     });
 
     if (!data.success) {
@@ -126,30 +138,18 @@ export class CricWebRTCClient {
     this.peerId = data.peerId;
     this.cameraId = data.cameraId || null;
     this.uid = data.uid || null;
+    this.directorOnline = !!data.directorOnline;
+    this.directorId = data.directorId || null;
     this.activeCameraId = data.activeCameraId || null;
     this.activeCameraUid = data.activeCameraUid || null;
     this.cameras = data.cameras || [];
     this.scoreboard = data.scoreboard || null;
     this.graphics = data.graphics || null;
-    this.agoraConfig = data.agora || null;
+    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+      this.iceServers = data.iceServers;
+    }
     this.lastActiveCamCheck = this.activeCameraId;
     this.lastViewersCount = data.viewerCount || 0;
-
-    // Initialize Agora subscriber for Director / Viewer if enabled
-    if (this.agoraConfig && this.agoraConfig.enabled && typeof window.AgoraRTC !== 'undefined') {
-      this.transportMode = 'agora';
-      if (this.role === 'director' || this.role === 'viewer') {
-        try {
-          await this.initAgoraAudience();
-        } catch (err) {
-          console.warn('[CricBroadcast] Agora audience fallback to P2P:', err);
-          this.transportMode = 'p2p';
-        }
-      }
-    } else {
-      this.transportMode = 'p2p';
-    }
-
     this.isConnected = true;
 
     // Fire initial state callbacks
@@ -163,126 +163,84 @@ export class CricWebRTCClient {
     this.onRoomViewersUpdate(this.lastViewersCount);
 
     this.onConnected();
+    this.reconcileConnections();
     this.startPolling();
 
-    // Auto-cleanup camera on tab close
-    if (this.role === 'camera') {
-      window.addEventListener('beforeunload', this._handleUnload = () => {
-        if (this.cameraId) {
-          fetch(`${this.apiBase}/${encodeURIComponent(this.roomId)}/camera-stop`, {
-            method: 'POST',
-            keepalive: true,
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ cameraId: this.cameraId, remove: true })
-          }).catch(() => {});
-        }
-      });
-    }
+    // Auto-cleanup peer on tab close
+    this._handleUnload = () => {
+      if (!this.peerId) return;
+      const payload = JSON.stringify({ peerId: this.peerId, role: this.role });
+      const url = `${this.apiBase}/${encodeURIComponent(this.roomId)}/leave`;
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+      } else {
+        fetch(url, {
+          method: 'POST',
+          keepalive: true,
+          headers: { 'Content-Type': 'application/json' },
+          body: payload
+        }).catch(() => {});
+      }
+    };
+    window.addEventListener('beforeunload', this._handleUnload);
+    window.addEventListener('pagehide', this._handleUnload);
 
     return data;
   }
 
-  async initAgoraAudience() {
-    if (this.agoraJoined || !this.agoraConfig?.enabled || typeof window.AgoraRTC === 'undefined') return;
-    const AgoraRTC = window.AgoraRTC;
-    AgoraRTC.setLogLevel(3); // errors only
-
-    this.agoraClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
-    await this.agoraClient.setClientRole('audience');
-
-    this.agoraClient.on('user-published', async (user, mediaType) => {
-      try {
-        await this.agoraClient.subscribe(user, mediaType);
-        const existing = this.agoraRemoteUsers.get(user.uid) || {};
-        if (mediaType === 'video') existing.videoTrack = user.videoTrack;
-        if (mediaType === 'audio') existing.audioTrack = user.audioTrack;
-        this.agoraRemoteUsers.set(user.uid, existing);
-        this.emitAgoraStreamForUid(user.uid);
-      } catch (e) {
-        console.warn('[CricBroadcast] Subscribe error for uid', user.uid, e);
-      }
-    });
-
-    this.agoraClient.on('user-unpublished', (user, mediaType) => {
-      const existing = this.agoraRemoteUsers.get(user.uid);
-      if (!existing) return;
-      if (mediaType === 'video') existing.videoTrack = null;
-      if (mediaType === 'audio') existing.audioTrack = null;
-      if (!existing.videoTrack && !existing.audioTrack) {
-        this.agoraRemoteUsers.delete(user.uid);
-      }
-    });
-
-    await this.agoraClient.join(
-      this.agoraConfig.appId,
-      this.agoraConfig.channel,
-      this.agoraConfig.token || null,
-      null
-    );
-    this.agoraJoined = true;
-
-    // Subscribe to any remote hosts already in the channel
-    for (const user of (this.agoraClient.remoteUsers || [])) {
-      if (user.hasVideo) {
-        await this.agoraClient.subscribe(user, 'video');
-        const existing = this.agoraRemoteUsers.get(user.uid) || {};
-        existing.videoTrack = user.videoTrack;
-        this.agoraRemoteUsers.set(user.uid, existing);
-      }
-      if (user.hasAudio) {
-        await this.agoraClient.subscribe(user, 'audio');
-        const existing = this.agoraRemoteUsers.get(user.uid) || {};
-        existing.audioTrack = user.audioTrack;
-        this.agoraRemoteUsers.set(user.uid, existing);
-      }
-      this.emitAgoraStreamForUid(user.uid);
+  getPollIntervalMs() {
+    // Fast poll while actively negotiating WebRTC peers or waiting for video
+    if (this.role === 'camera' && this.isBroadcasting && this.directorOnline && this.directorId) {
+      const pc = this.peerConnections.get(this.directorId);
+      if (!pc || pc.connectionState !== 'connected') return 600;
     }
-  }
-
-  emitAgoraStreamForUid(uid) {
-    const entry = this.agoraRemoteUsers.get(uid);
-    if (!entry) return;
-    const tracks = [];
-    if (entry.videoTrack && typeof entry.videoTrack.getMediaStreamTrack === 'function') {
-      tracks.push(entry.videoTrack.getMediaStreamTrack());
-    }
-    if (entry.audioTrack && typeof entry.audioTrack.getMediaStreamTrack === 'function') {
-      tracks.push(entry.audioTrack.getMediaStreamTrack());
-    }
-    if (tracks.length === 0) return;
-
-    const camId = `cam_${uid}`;
-    const stream = new MediaStream(tracks);
-    this.remoteStreams.set(camId, stream);
-
     if (this.role === 'director') {
-      this.onRemoteTrack(camId, stream);
-    } else if (this.role === 'viewer') {
-      if (!this.activeCameraId || this.activeCameraId === camId || Number(this.activeCameraUid) === Number(uid)) {
-        this.onRemoteTrack(camId, stream);
+      const waitingForVideo = this.cameras.some(c => {
+        if (!c.isBroadcasting) return false;
+        const stream = this.remoteStreams.get(c.id);
+        return !stream || stream.getVideoTracks().length === 0;
+      });
+      if (waitingForVideo) return 600;
+    }
+    if (this.role === 'viewer') {
+      const activeCam = this.cameras.find(c => c.id === this.activeCameraId);
+      if (activeCam && activeCam.isBroadcasting) {
+        const stream = this.remoteStreams.get(this.activeCameraId);
+        if (!stream || stream.getVideoTracks().length === 0) return 600;
       }
     }
+    return this.role === 'viewer' ? 1800 : 1200;
   }
 
   startPolling() {
     this.stopPolling();
-    const intervalMs = this.role === 'viewer' ? 2000 : 1500;
-    this.pollTimer = setInterval(() => this.pollRoomState(), intervalMs);
+    const tick = async () => {
+      if (!this.isConnected) return;
+      await this.pollRoomState();
+      if (this.isConnected) {
+        this.pollTimer = setTimeout(tick, this.getPollIntervalMs());
+      }
+    };
+    this.pollTimer = setTimeout(tick, 350);
   }
 
   stopPolling() {
     if (this.pollTimer) {
-      clearInterval(this.pollTimer);
+      clearTimeout(this.pollTimer);
       this.pollTimer = null;
     }
   }
 
   async pollRoomState() {
-    if (!this.isConnected || !this.peerId) return;
+    if (!this.isConnected || !this.peerId || this.isPolling) return;
+    this.isPolling = true;
     try {
       const qs = `?peerId=${encodeURIComponent(this.peerId)}&role=${encodeURIComponent(this.role)}`;
       const data = await this.apiGet(`/state${qs}`);
       if (!data.success) return;
+
+      this.directorOnline = !!data.directorOnline;
+      this.directorId = data.directorId || null;
 
       const prevCamerasJson = JSON.stringify(this.cameras);
       this.cameras = data.cameras || [];
@@ -305,11 +263,6 @@ export class CricWebRTCClient {
         if (this.role === 'camera') {
           this.isCameraActive = this.activeCameraId === this.cameraId;
           this.onCameraStatusChange(this.isCameraActive);
-        } else if (this.role === 'viewer' && this.activeCameraId) {
-          const stream = this.remoteStreams.get(this.activeCameraId);
-          if (stream) {
-            this.onRemoteTrack(this.activeCameraId, stream);
-          }
         }
       }
 
@@ -328,85 +281,139 @@ export class CricWebRTCClient {
         this.onGraphicsUpdate(data.graphics);
       }
 
-      // Process any P2P fallback signals addressed to this peer
-      if (this.transportMode === 'p2p') {
-        if (this.role === 'camera' && this.isBroadcasting && this.localStream && data.directorId && !this.peerConnections.has(data.directorId)) {
-          await this.createAndSendOffer(data.directorId);
-        }
-        if (this.role === 'viewer' && this.activeCameraId && !this.peerConnections.has(this.activeCameraId)) {
-          this.apiPost('/signal', {
-            targetId: this.activeCameraId,
-            fromId: this.peerId,
-            type: 'request-offer',
-            payload: {}
-          }).catch(() => {});
+      if (Array.isArray(data.signals) && data.signals.length > 0) {
+        for (const sig of data.signals) {
+          try {
+            await this.handleIncomingSignal(sig);
+          } catch (sigErr) {
+            console.warn('[CricWebRTC] Signal handling error:', sig?.type, sigErr);
+          }
         }
       }
 
-      if (Array.isArray(data.signals) && data.signals.length > 0) {
-        for (const sig of data.signals) {
-          await this.handleIncomingSignal(sig);
+      await this.reconcileConnections();
+    } catch (err) {
+      console.warn('[CricWebRTC] Poll warning:', err?.message || err);
+    } finally {
+      this.isPolling = false;
+    }
+  }
+
+  hasLiveVideoTrack(peerId) {
+    const stream = this.remoteStreams.get(peerId);
+    if (!stream) return false;
+    return stream.getVideoTracks().some(t => t.readyState === 'live');
+  }
+
+  closePeer(remoteId) {
+    const pc = this.peerConnections.get(remoteId);
+    if (pc) {
+      try { pc.close(); } catch (e) {}
+      this.peerConnections.delete(remoteId);
+    }
+    this.peerMeta.delete(remoteId);
+    this.pendingIceCandidates.delete(remoteId);
+    if (this.remoteStreams.has(remoteId)) {
+      this.remoteStreams.delete(remoteId);
+      this.onCameraStreamRemoved(remoteId);
+    }
+  }
+
+  async sendOfferRequest(targetCameraId) {
+    const now = Date.now();
+    const meta = this.peerMeta.get(targetCameraId) || {};
+    if (meta.lastRequestAt && (now - meta.lastRequestAt) < 4000) {
+      return;
+    }
+    meta.lastRequestAt = now;
+    this.peerMeta.set(targetCameraId, meta);
+    await this.apiPost('/signal', {
+      targetId: targetCameraId,
+      fromId: this.peerId,
+      type: 'request-offer',
+      payload: {}
+    }).catch(() => {});
+  }
+
+  async reconcileConnections() {
+    const now = Date.now();
+
+    if (this.role === 'camera') {
+      if (!this.isBroadcasting || !this.localStream) return;
+
+      // Clean up old director peer connections if director reloaded
+      for (const [remoteId] of this.peerConnections) {
+        if (remoteId.startsWith('dir_') && remoteId !== this.directorId) {
+          this.closePeer(remoteId);
         }
       }
-    } catch (err) {
-      // Transient polling errors do not kill broadcast
-      console.warn('[CricBroadcast] Poll warning:', err?.message || err);
+
+      if (this.directorOnline && this.directorId) {
+        const pc = this.peerConnections.get(this.directorId);
+        const meta = this.peerMeta.get(this.directorId) || {};
+        const needsOffer = !pc ||
+          pc.connectionState === 'failed' ||
+          pc.connectionState === 'closed' ||
+          (pc.connectionState !== 'connected' && meta.lastOfferAt && (now - meta.lastOfferAt) > 12000);
+
+        if (needsOffer && (!meta.lastOfferAt || (now - meta.lastOfferAt) > 3000)) {
+          await this.createAndSendOffer(this.directorId);
+        }
+      }
+      return;
+    }
+
+    if (this.role === 'director') {
+      const validIds = new Set(this.cameras.filter(c => c.isBroadcasting).map(c => c.id));
+      for (const [remoteId] of this.peerConnections) {
+        if (!validIds.has(remoteId)) {
+          this.closePeer(remoteId);
+        }
+      }
+
+      for (const cam of this.cameras) {
+        if (!cam.isBroadcasting) continue;
+        const pc = this.peerConnections.get(cam.id);
+        const hasVideo = this.hasLiveVideoTrack(cam.id);
+        const broken = !pc || pc.connectionState === 'failed' || pc.connectionState === 'closed';
+        const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo;
+
+        if (broken || staleConnecting) {
+          await this.sendOfferRequest(cam.id);
+        }
+      }
+      return;
+    }
+
+    if (this.role === 'viewer') {
+      // Keep only the active camera peer connection
+      for (const [remoteId] of this.peerConnections) {
+        if (remoteId !== this.activeCameraId) {
+          this.closePeer(remoteId);
+        }
+      }
+
+      if (!this.activeCameraId) return;
+      const activeCam = this.cameras.find(c => c.id === this.activeCameraId);
+      if (!activeCam || !activeCam.isBroadcasting) return;
+
+      const pc = this.peerConnections.get(this.activeCameraId);
+      const hasVideo = this.hasLiveVideoTrack(this.activeCameraId);
+      const broken = !pc || pc.connectionState === 'failed' || pc.connectionState === 'closed';
+      const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo;
+
+      if (broken || staleConnecting) {
+        await this.sendOfferRequest(this.activeCameraId);
+      }
     }
   }
 
   // ===== CAMERA METHODS =====
   async startCamera() {
-    let usedAgora = false;
-
-    if (this.agoraConfig && this.agoraConfig.enabled && typeof window.AgoraRTC !== 'undefined') {
-      try {
-        const AgoraRTC = window.AgoraRTC;
-        AgoraRTC.setLogLevel(3);
-
-        if (this.agoraClient && this.agoraJoined) {
-          try { await this.agoraClient.leave(); } catch (e) {}
-          this.agoraJoined = false;
-        }
-
-        this.agoraClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
-        await this.agoraClient.setClientRole('host');
-        await this.agoraClient.join(
-          this.agoraConfig.appId,
-          this.agoraConfig.channel,
-          this.agoraConfig.token || null,
-          Number(this.uid)
-        );
-        this.agoraJoined = true;
-
-        const encoderConfig = this.getAgoraEncoderConfig();
-        const [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks(
-          { AEC: true, ANS: true },
-          { facingMode: this.videoConstraints.facingMode?.ideal || 'environment', encoderConfig }
-        );
-
-        this.localAudioTrack = audioTrack;
-        this.localVideoTrack = videoTrack;
-        await this.agoraClient.publish([audioTrack, videoTrack]);
-
-        this.localStream = new MediaStream([
-          videoTrack.getMediaStreamTrack(),
-          audioTrack.getMediaStreamTrack()
-        ]);
-        usedAgora = true;
-        this.transportMode = 'agora';
-      } catch (agoraErr) {
-        console.warn('[CricBroadcast] Agora camera start failed, falling back to WebRTC P2P:', agoraErr);
-        usedAgora = false;
-      }
-    }
-
-    if (!usedAgora) {
-      this.transportMode = 'p2p';
-      this.localStream = await navigator.mediaDevices.getUserMedia({
-        video: this.videoConstraints,
-        audio: this.audioConstraints
-      });
-    }
+    this.localStream = await navigator.mediaDevices.getUserMedia({
+      video: this.videoConstraints,
+      audio: this.audioConstraints
+    });
 
     this.isBroadcasting = true;
 
@@ -421,14 +428,10 @@ export class CricWebRTCClient {
       this.onCameraStatusChange(this.isCameraActive);
     }
 
-    return this.localStream;
-  }
+    // Immediately initiate offer to Director if online
+    await this.reconcileConnections();
 
-  getAgoraEncoderConfig() {
-    const h = this.videoConstraints?.height?.ideal || 720;
-    if (h >= 720) return '720p_1';
-    if (h >= 480) return '480p_1';
-    return '360p_1';
+    return this.localStream;
   }
 
   async stopCamera() {
@@ -438,21 +441,6 @@ export class CricWebRTCClient {
       this.apiPost('/camera-stop', { cameraId: this.cameraId }).catch(() => {});
     }
 
-    if (this.localAudioTrack) {
-      try { this.localAudioTrack.stop(); this.localAudioTrack.close(); } catch (e) {}
-      this.localAudioTrack = null;
-    }
-    if (this.localVideoTrack) {
-      try { this.localVideoTrack.stop(); this.localVideoTrack.close(); } catch (e) {}
-      this.localVideoTrack = null;
-    }
-
-    if (this.agoraClient && this.agoraJoined) {
-      try { await this.agoraClient.leave(); } catch (e) {}
-      this.agoraJoined = false;
-      this.agoraClient = null;
-    }
-
     if (this.localStream) {
       this.localStream.getTracks().forEach(track => {
         try { track.stop(); } catch (e) {}
@@ -460,9 +448,9 @@ export class CricWebRTCClient {
       this.localStream = null;
     }
 
-    this.peerConnections.forEach((pc) => pc.close());
-    this.peerConnections.clear();
-    this.pendingIceCandidates.clear();
+    for (const [remoteId] of this.peerConnections) {
+      this.closePeer(remoteId);
+    }
   }
 
   async flipCamera() {
@@ -482,18 +470,15 @@ export class CricWebRTCClient {
   }
 
   toggleMic(muted) {
-    if (this.localAudioTrack && typeof this.localAudioTrack.setEnabled === 'function') {
-      this.localAudioTrack.setEnabled(!muted).catch(() => {});
-    }
     if (this.localStream) {
       this.localStream.getAudioTracks().forEach(track => { track.enabled = !muted; });
     }
   }
 
-  // ===== WEBRTC P2P FALLBACK SIGNALING =====
+  // ===== WEBRTC P2P SIGNALING =====
   async handleIncomingSignal(sig) {
     if (!sig || !sig.type) return;
-    if (sig.type === 'request-offer' && this.role === 'camera' && this.localStream) {
+    if (sig.type === 'request-offer' && this.role === 'camera' && this.localStream && this.isBroadcasting) {
       await this.createAndSendOffer(sig.fromId);
     } else if (sig.type === 'offer') {
       await this.handleOffer(sig.fromId, sig.payload);
@@ -501,31 +486,98 @@ export class CricWebRTCClient {
       await this.handleAnswer(sig.fromId, sig.payload);
     } else if (sig.type === 'ice') {
       await this.handleIceCandidate(sig.fromId, sig.payload);
+    } else if (sig.type === 'switch-camera' && this.role === 'viewer' && sig.payload?.activeCameraId) {
+      const nextCam = sig.payload.activeCameraId;
+      if (nextCam !== this.activeCameraId) {
+        this.activeCameraId = nextCam;
+        this.activeCameraUid = sig.payload.activeCameraUid || null;
+        this.onActiveCameraChange({
+          activeCameraId: this.activeCameraId,
+          activeCameraUid: this.activeCameraUid
+        });
+        await this.reconcileConnections();
+      }
     }
   }
 
   createPeerConnection(remoteId) {
     const existing = this.peerConnections.get(remoteId);
     if (existing) {
-      existing.close();
+      try { existing.close(); } catch (e) {}
       this.peerConnections.delete(remoteId);
     }
-    const pc = new RTCPeerConnection({ iceServers: this.iceServers, bundlePolicy: 'max-bundle' });
+
+    const pc = new RTCPeerConnection({
+      iceServers: this.iceServers,
+      bundlePolicy: 'max-bundle',
+      iceCandidatePoolSize: 4
+    });
+
+    const meta = this.peerMeta.get(remoteId) || {};
+    meta.state = 'new';
+    meta.iceState = 'new';
+    meta.sdpSent = false;
+    meta.localIceQueue = [];
+    this.peerMeta.set(remoteId, meta);
 
     pc.onicecandidate = (event) => {
-      if (event.candidate) {
-        this.apiPost('/signal', {
-          targetId: remoteId,
-          fromId: this.peerId,
-          type: 'ice',
-          payload: event.candidate
-        }).catch(() => {});
+      if (!event.candidate) return;
+      const m = this.peerMeta.get(remoteId);
+      if (m && !m.sdpSent) {
+        // Buffer until offer/answer lands on server so SDP always precedes ICE
+        m.localIceQueue.push(event.candidate);
+        return;
       }
+      this.apiPost('/signal', {
+        targetId: remoteId,
+        fromId: this.peerId,
+        type: 'ice',
+        payload: event.candidate
+      }).catch(() => {});
+    };
+
+    pc.onconnectionstatechange = () => {
+      const m = this.peerMeta.get(remoteId) || {};
+      m.state = pc.connectionState;
+      this.peerMeta.set(remoteId, m);
+      this.onPeerStatsChange(remoteId, {
+        connectionState: pc.connectionState,
+        iceConnectionState: pc.iceConnectionState
+      });
+    };
+
+    pc.oniceconnectionstatechange = () => {
+      const m = this.peerMeta.get(remoteId) || {};
+      m.iceState = pc.iceConnectionState;
+      this.peerMeta.set(remoteId, m);
+      this.onPeerStatsChange(remoteId, {
+        connectionState: pc.connectionState,
+        iceConnectionState: pc.iceConnectionState
+      });
     };
 
     pc.ontrack = (event) => {
-      const stream = event.streams && event.streams[0] ? event.streams[0] : new MediaStream([event.track]);
-      this.remoteStreams.set(remoteId, stream);
+      let stream = this.remoteStreams.get(remoteId);
+      if (!stream) {
+        stream = new MediaStream();
+        this.remoteStreams.set(remoteId, stream);
+      }
+
+      // Replace any older track of same kind cleanly
+      stream.getTracks().forEach((existingTrack) => {
+        if (existingTrack.kind === event.track.kind && existingTrack.id !== event.track.id) {
+          stream.removeTrack(existingTrack);
+        }
+      });
+
+      if (!stream.getTracks().some(t => t.id === event.track.id)) {
+        stream.addTrack(event.track);
+      }
+
+      event.track.onunmute = () => {
+        this.onRemoteTrack(remoteId, stream);
+      };
+
       this.onRemoteTrack(remoteId, stream);
     };
 
@@ -537,9 +589,29 @@ export class CricWebRTCClient {
     return pc;
   }
 
+  flushLocalIceQueue(remoteId) {
+    const meta = this.peerMeta.get(remoteId);
+    if (!meta) return;
+    meta.sdpSent = true;
+    const buffered = meta.localIceQueue.splice(0, meta.localIceQueue.length);
+    for (const candidate of buffered) {
+      this.apiPost('/signal', {
+        targetId: remoteId,
+        fromId: this.peerId,
+        type: 'ice',
+        payload: candidate
+      }).catch(() => {});
+    }
+  }
+
   async createAndSendOffer(targetId) {
     if (this.role !== 'camera' || !this.localStream || !targetId) return;
+    this.pendingIceCandidates.delete(targetId);
     const pc = this.createPeerConnection(targetId);
+    const meta = this.peerMeta.get(targetId) || {};
+    meta.lastOfferAt = Date.now();
+    this.peerMeta.set(targetId, meta);
+
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     await this.apiPost('/signal', {
@@ -548,6 +620,7 @@ export class CricWebRTCClient {
       type: 'offer',
       payload: pc.localDescription
     });
+    this.flushLocalIceQueue(targetId);
   }
 
   async flushIceCandidates(remoteId, pc) {
@@ -560,6 +633,7 @@ export class CricWebRTCClient {
   }
 
   async handleOffer(remoteId, offer) {
+    if (!offer || !offer.sdp) return;
     const pc = this.createPeerConnection(remoteId);
     await pc.setRemoteDescription(new RTCSessionDescription(offer));
     await this.flushIceCandidates(remoteId, pc);
@@ -571,17 +645,20 @@ export class CricWebRTCClient {
       type: 'answer',
       payload: pc.localDescription
     });
+    this.flushLocalIceQueue(remoteId);
   }
 
   async handleAnswer(remoteId, answer) {
+    if (!answer || !answer.sdp) return;
     const pc = this.peerConnections.get(remoteId);
-    if (pc) {
+    if (pc && pc.signalingState === 'have-local-offer') {
       await pc.setRemoteDescription(new RTCSessionDescription(answer));
       await this.flushIceCandidates(remoteId, pc);
     }
   }
 
   async handleIceCandidate(remoteId, candidate) {
+    if (!candidate) return;
     const pc = this.peerConnections.get(remoteId);
     if (pc && pc.remoteDescription) {
       try { await pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch (e) {}
@@ -589,6 +666,30 @@ export class CricWebRTCClient {
       if (!this.pendingIceCandidates.has(remoteId)) this.pendingIceCandidates.set(remoteId, []);
       this.pendingIceCandidates.get(remoteId).push(candidate);
     }
+  }
+
+  async getPeerLatencyStats() {
+    const result = {};
+    for (const [peerId, pc] of this.peerConnections) {
+      let rttMs = null;
+      if (pc.connectionState === 'connected') {
+        try {
+          const stats = await pc.getStats();
+          stats.forEach(report => {
+            if (report.type === 'candidate-pair' && report.state === 'succeeded' && report.currentRoundTripTime !== undefined) {
+              rttMs = Math.round(report.currentRoundTripTime * 1000);
+            }
+          });
+        } catch (e) {}
+      }
+      result[peerId] = {
+        state: pc.connectionState,
+        iceState: pc.iceConnectionState,
+        rttMs,
+        hasVideo: this.hasLiveVideoTrack(peerId)
+      };
+    }
+    return result;
   }
 
   // ===== DIRECTOR CONTROLS =====
@@ -667,13 +768,17 @@ export class CricWebRTCClient {
     this.stopPolling();
     if (this._handleUnload) {
       window.removeEventListener('beforeunload', this._handleUnload);
+      window.removeEventListener('pagehide', this._handleUnload);
+    }
+    if (this.peerId) {
+      this.apiPost('/leave', { peerId: this.peerId, role: this.role }).catch(() => {});
     }
     if (stopMedia) {
       await this.stopCamera();
     } else {
-      this.peerConnections.forEach((pc) => pc.close());
-      this.peerConnections.clear();
-      this.pendingIceCandidates.clear();
+      for (const [remoteId] of this.peerConnections) {
+        this.closePeer(remoteId);
+      }
     }
     this.isConnected = false;
   }

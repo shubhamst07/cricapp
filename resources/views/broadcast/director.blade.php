@@ -341,6 +341,9 @@
                    @click="switchCamera(cam.id)"
                    style="min-width: 280px;">
                 <video class="w-full h-full object-cover" autoplay playsinline muted :id="'preview-' + cam.id"></video>
+                <div x-show="!remoteStreams[cam.id]" class="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/75 text-center px-2 pointer-events-none">
+                  <span class="text-[11px] font-bold text-slate-300" x-text="cam.isBroadcasting ? 'Connecting video...' : 'Standby (Not Live)'"></span>
+                </div>
 
                 <!-- Status Indicators -->
                 <div class="absolute top-1.5 left-1.5 right-1.5 flex justify-between">
@@ -717,13 +720,21 @@ function directorControlRoom() {
         roomId: this.roomId,
         role: 'director',
         onCamerasUpdate: (cameras, activeId) => {
-          this.cameras = cameras.map(c => ({
-            ...c,
-            quality: 'Excellent',
-            latency: Math.floor(Math.random() * 50) + 20,
-            audioEnabled: true,
-            audioLevel: 80
-          }));
+          const prevMap = new Map(this.cameras.map(c => [c.id, c]));
+          this.cameras = cameras.map(c => {
+            const old = prevMap.get(c.id);
+            return {
+              ...c,
+              quality: old?.quality || (c.isBroadcasting ? 'Connecting' : 'Standby'),
+              latency: old?.latency ?? 0,
+              audioEnabled: old?.audioEnabled ?? true,
+              audioLevel: old?.audioLevel ?? 80
+            };
+          });
+          const activeSet = new Set(cameras.map(c => c.id));
+          Object.keys(this.remoteStreams).forEach(id => {
+            if (!activeSet.has(id)) delete this.remoteStreams[id];
+          });
           this.activeCameraId = activeId;
           this.updateActiveCameraLabel();
           this.$nextTick(() => this.attachAllStreams());
@@ -736,6 +747,10 @@ function directorControlRoom() {
         onRemoteTrack: (cameraId, stream) => {
           this.remoteStreams[cameraId] = stream;
           this.$nextTick(() => this.attachAllStreams());
+        },
+        onCameraStreamRemoved: (cameraId) => {
+          delete this.remoteStreams[cameraId];
+          this.attachProgramStream();
         },
         onRoomViewersUpdate: (count) => {
           this.viewerCount = count;
@@ -780,11 +795,35 @@ function directorControlRoom() {
 
       try {
         await this.webrtcClient.connect();
+        this.startStatsMonitoring();
       } catch (err) {
         this.showToast('Failed to connect: ' + err.message);
       }
 
       window.addEventListener('keydown', this.handleKeydown.bind(this));
+    },
+
+    startStatsMonitoring() {
+      if (this.statsTimer) clearInterval(this.statsTimer);
+      this.statsTimer = setInterval(async () => {
+        if (!this.webrtcClient) return;
+        const statsMap = await this.webrtcClient.getPeerLatencyStats();
+        this.cameras.forEach(cam => {
+          const st = statsMap[cam.id];
+          if (st) {
+            if (st.rttMs !== null) cam.latency = st.rttMs;
+            if (st.state === 'connected' && st.hasVideo) {
+              cam.quality = (st.rttMs !== null && st.rttMs > 250) ? 'Good' : 'Excellent';
+            } else if (st.state === 'failed') {
+              cam.quality = 'Poor';
+            } else {
+              cam.quality = 'Connecting';
+            }
+          } else {
+            cam.quality = cam.isBroadcasting ? 'Connecting' : 'Standby';
+          }
+        });
+      }, 2000);
     },
 
     handleKeydown(e) {
@@ -837,9 +876,15 @@ function directorControlRoom() {
     attachAllStreams() {
       Object.entries(this.remoteStreams).forEach(([camId, stream]) => {
         const previewEl = document.getElementById('preview-' + camId);
-        if (previewEl && previewEl.srcObject !== stream) {
-          previewEl.srcObject = stream;
-          previewEl.play().catch(() => {});
+        if (previewEl) {
+          previewEl.muted = true;
+          previewEl.playsInline = true;
+          if (previewEl.srcObject !== stream) {
+            previewEl.srcObject = stream;
+          }
+          if (previewEl.paused) {
+            previewEl.play().catch(() => {});
+          }
         }
       });
       this.attachProgramStream();
@@ -848,9 +893,17 @@ function directorControlRoom() {
     attachProgramStream() {
       if (!this.programVideo) return;
       const activeStream = this.activeCameraId ? this.remoteStreams[this.activeCameraId] : null;
-      if (activeStream && this.programVideo.srcObject !== activeStream) {
-        this.programVideo.srcObject = activeStream;
-        this.programVideo.play().catch(() => {});
+      if (activeStream) {
+        this.programVideo.muted = true;
+        this.programVideo.playsInline = true;
+        if (this.programVideo.srcObject !== activeStream) {
+          this.programVideo.srcObject = activeStream;
+        }
+        if (this.programVideo.paused) {
+          this.programVideo.play().catch(() => {});
+        }
+      } else if (this.programVideo.srcObject) {
+        this.programVideo.srcObject = null;
       }
     },
 
@@ -943,6 +996,7 @@ function directorControlRoom() {
 
     destroy() {
       window.removeEventListener('keydown', this.handleKeydown.bind(this));
+      if (this.statsTimer) clearInterval(this.statsTimer);
       if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
       if (this.toastTimer) clearTimeout(this.toastTimer);
       if (this.webrtcClient) this.webrtcClient.disconnect();
