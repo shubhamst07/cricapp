@@ -1,8 +1,38 @@
 @extends('layouts.app')
 
-@section('title', 'About CricApp.in - Cricket Live Scores, Turf Grounds & Umpires')
-@section('meta_description', 'Learn about CricApp.in, founded by Shubham Thakur, bringing live international and local cricket scoring, turf ground booking, and certified umpires across India.')
+@section('title', 'About CricApp.in | Founded by Shubham Thakur, Web Developer in Shimla')
+@section('meta_description', 'Learn about CricApp.in, founded by Shubham Thakur, a Full-Stack Web Developer based in Shimla, Himachal Pradesh, specializing in Laravel, Vue.js, and real-time cricket web apps.')
 @section('canonical', route('about'))
+
+@section('schema')
+    <script type="application/ld+json">{!! json_encode([
+        '@context' => 'https://schema.org',
+        '@type' => 'Person',
+        'name' => 'Shubham Thakur',
+        'alternateName' => 'Shubham Thakur Shimla',
+        'jobTitle' => 'Founder & Full-Stack Web Developer',
+        'description' => 'Founder of CricApp.in and Full-Stack Web Developer based in Shimla, Himachal Pradesh, specializing in Laravel, Vue.js, and real-time cricket web applications.',
+        'image' => 'https://cricapp.in/images/shubham-thakur.jpeg',
+        'url' => 'https://cricapp.in/about',
+        'worksFor' => [
+            '@type' => 'Organization',
+            'name' => 'CricApp.in',
+            'url' => 'https://cricapp.in',
+        ],
+        'address' => [
+            '@type' => 'PostalAddress',
+            'addressLocality' => 'Shimla',
+            'addressRegion' => 'Himachal Pradesh',
+            'addressCountry' => 'IN',
+        ],
+        'sameAs' => [
+            'https://www.instagram.com/MY_INSTAGRAM_USERNAME/',
+            'https://github.com/shubhamst07',
+            'https://www.linkedin.com/in/MY_LINKEDIN_USERNAME/',
+            'https://smartcalctech.com',
+        ],
+    ], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}</script>
+@endsection
 
 @section('header')
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
@@ -44,14 +74,22 @@
         </div>
     </div>
 
-    <!-- Founder Showcase Card -->
-    <div class="bg-white dark:bg-[#111827]/90 border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden transition-colors duration-200">
+    <!-- About the Founder Section -->
+    <section aria-labelledby="about-founder-heading" class="bg-white dark:bg-[#111827]/90 border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden transition-colors duration-200">
         <div class="flex flex-col lg:flex-row items-center lg:items-start gap-8">
-            <!-- Profile Avatar & Badge -->
+            <!-- Profile Photo & Badge -->
             <div class="shrink-0 text-center lg:text-left">
                 <div class="relative inline-block">
-                    <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-tr from-indigo-600 via-blue-600 to-teal-400 p-1 shadow-2xl">
-                        <div class="w-full h-full rounded-[22px] bg-slate-900 flex items-center justify-center text-4xl sm:text-5xl font-black text-white shadow-inner uppercase">
+                    <div class="w-32 h-32 sm:w-36 sm:h-36 rounded-3xl bg-gradient-to-tr from-indigo-600 via-blue-600 to-teal-400 p-1 shadow-2xl overflow-hidden">
+                        <img src="/images/shubham-thakur.jpeg"
+                             alt="Shubham Thakur - Founder of CricApp.in and Web Developer in Shimla"
+                             width="144"
+                             height="144"
+                             loading="eager"
+                             decoding="async"
+                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden'); this.nextElementSibling.classList.add('flex');"
+                             class="w-full h-full object-cover object-top rounded-[22px] bg-slate-900" />
+                        <div class="hidden w-full h-full rounded-[22px] bg-slate-900 items-center justify-center text-4xl sm:text-5xl font-black text-white shadow-inner uppercase">
                             ST
                         </div>
                     </div>
@@ -64,19 +102,49 @@
             <!-- Founder Details -->
             <div class="flex-1 space-y-4 text-center lg:text-left">
                 <div>
-                    <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Founder & Lead Developer</span>
-                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1">Shubham Thakur</h2>
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">About the Founder</span>
+                    <h2 id="about-founder-heading" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-1 leading-tight">
+                        Shubham Thakur — Founder &amp; Full-Stack Web Developer
+                    </h2>
                     <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-                        📍 Shimla, Himachal Pradesh & Mumbai, India
+                        📍 Shimla, Himachal Pradesh, India
                     </p>
                 </div>
 
                 <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
-                    "Cricket is in our DNA. We designed CricApp.in to give grassroots players, umpires, and ground owners a complete home where every boundary, wicket, and maiden over is recorded in real-time, giving local athletes the visibility they truly deserve."
+                    I am <strong>Shubham Thakur</strong>, a Full-Stack Web Developer based in <strong>Shimla, Himachal Pradesh</strong>, and the founder of <strong>CricApp.in</strong>. Specializing in <strong>Laravel</strong>, <strong>Vue.js</strong>, and modern real-time web applications, I built CricApp.in to bring fast, international-grade live scoring, scorecards, turf ground discovery, and certified umpire access to grassroots and club cricket across India.
                 </p>
 
+                <!-- Verified Profile Links (rel="me noopener") -->
+                <div class="flex flex-wrap items-center justify-center lg:justify-start gap-2.5 pt-1">
+                    <a href="https://www.instagram.com/MY_INSTAGRAM_USERNAME/" target="_blank" rel="me noopener" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-gradient-to-r from-pink-500/10 to-orange-500/10 hover:from-pink-500/20 hover:to-orange-500/20 text-pink-600 dark:text-pink-400 font-bold text-xs transition border border-pink-500/25">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/>
+                        </svg>
+                        <span>Instagram</span>
+                    </a>
+
+                    <a href="https://github.com/shubhamst07" target="_blank" rel="me noopener" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-900 dark:text-white font-bold text-xs transition border border-slate-200 dark:border-white/10">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clip-rule="evenodd"/>
+                        </svg>
+                        <span>GitHub</span>
+                    </a>
+
+                    <a href="https://www.linkedin.com/in/MY_LINKEDIN_USERNAME/" target="_blank" rel="me noopener" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 text-blue-600 dark:text-blue-400 font-bold text-xs transition border border-blue-500/25">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        <span>LinkedIn</span>
+                    </a>
+
+                    <a href="https://smartcalctech.com" target="_blank" rel="me noopener" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 font-bold text-xs transition border border-indigo-500/25">
+                        <span>🌐 smartcalctech.com</span>
+                    </a>
+                </div>
+
                 <!-- Founder Contact Info Buttons -->
-                <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3">
+                <div class="pt-2 flex flex-wrap items-center justify-center lg:justify-start gap-3 border-t border-slate-100 dark:border-white/5">
                     <a href="tel:+918219795479" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-900 dark:text-white font-bold text-xs transition border border-slate-200 dark:border-white/10">
                         <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
@@ -97,7 +165,7 @@
                 </div>
             </div>
         </div>
-    </div>
+    </section>
 
     <!-- Core Platform Pillars -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
