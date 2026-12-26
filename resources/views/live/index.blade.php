@@ -12,7 +12,8 @@
          data-completed='@json($completed)'
          data-cache-ttl='{{ ($cacheTtl["current_matches"] ?? 900) / 60 }}'
          data-initial-tab='{{ $tab ?? "live" }}'
-         data-initial-section='{{ $section ?? "international" }}'>
+         data-initial-section='{{ $section ?? "international" }}'
+         data-needs-fetch='{{ !empty($needsFetch) ? "true" : "false" }}'>
         {{-- Matching-height SSR Header & Skeleton Placeholders while React mounts (prevents CLS & improves FCP/LCP) --}}
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
             {{-- Top Header Card Skeleton (renders real H1 for fast FCP/LCP) --}}

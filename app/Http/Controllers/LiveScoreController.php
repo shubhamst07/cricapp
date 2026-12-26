@@ -27,22 +27,56 @@ class LiveScoreController extends Controller
             $ver = CricketMatch::localCenterCacheVersion();
             $indexCacheKey = 'live_index_matches_v2_' . $ver . '_' . ($currentUserId ?: 'guest');
             $staleCacheKey = $indexCacheKey . '_stale';
+            $refreshLockKey = $indexCacheKey . '_refresh_lock';
             if ($forceRefresh) {
                 \Illuminate\Support\Facades\Cache::forget($indexCacheKey);
                 \Illuminate\Support\Facades\Cache::forget($staleCacheKey);
+                \Illuminate\Support\Facades\Cache::forget($refreshLockKey);
             }
 
             $bundle = \Illuminate\Support\Facades\Cache::get($indexCacheKey);
+            $needsFetch = false;
 
             if (!$bundle) {
                 $staleBundle = \Illuminate\Support\Facades\Cache::get($staleCacheKey);
                 if ($staleBundle && !$forceRefresh) {
-                    // Immediate sub-second response using warm stale cache
+                    // Instant TTFB using warm stale cache; refresh asynchronously after response is sent
                     $bundle = $staleBundle;
-                } else {
-                    $bundle = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, $forceRefresh);
+                    if (\Illuminate\Support\Facades\Cache::add($refreshLockKey, 1, 30)) {
+                        app()->terminating(function () use ($cricket, $currentUserId, $currentUserPhone, $indexCacheKey, $staleCacheKey, $refreshLockKey) {
+                            try {
+                                $fresh = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, false);
+                                \Illuminate\Support\Facades\Cache::put($indexCacheKey, $fresh, 90);
+                                \Illuminate\Support\Facades\Cache::put($staleCacheKey, $fresh, 3600);
+                            } catch (\Throwable $e) {
+                                // Keep serving stale cache on transient API failure
+                            } finally {
+                                \Illuminate\Support\Facades\Cache::forget($refreshLockKey);
+                            }
+                        });
+                    }
+                } elseif ($forceRefresh) {
+                    $bundle = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, true);
                     \Illuminate\Support\Facades\Cache::put($indexCacheKey, $bundle, 90);
-                    \Illuminate\Support\Facades\Cache::put($staleCacheKey, $bundle, 900);
+                    \Illuminate\Support\Facades\Cache::put($staleCacheKey, $bundle, 3600);
+                } else {
+                    // Cold cache: never block initial HTML response on slow external API calls.
+                    // Client fetches /api/matches/summary immediately; warm cache after response.
+                    $needsFetch = true;
+                    $bundle = ['live' => [], 'scheduled' => [], 'completed' => [], 'matches' => []];
+                    if (\Illuminate\Support\Facades\Cache::add($refreshLockKey, 1, 30)) {
+                        app()->terminating(function () use ($cricket, $currentUserId, $currentUserPhone, $indexCacheKey, $staleCacheKey, $refreshLockKey) {
+                            try {
+                                $fresh = $this->buildLiveIndexBundle($cricket, $currentUserId, $currentUserPhone, false);
+                                \Illuminate\Support\Facades\Cache::put($indexCacheKey, $fresh, 90);
+                                \Illuminate\Support\Facades\Cache::put($staleCacheKey, $fresh, 3600);
+                            } catch (\Throwable $e) {
+                                // Ignore background warm failure
+                            } finally {
+                                \Illuminate\Support\Facades\Cache::forget($refreshLockKey);
+                            }
+                        });
+                    }
                 }
             }
 
@@ -61,7 +95,7 @@ class LiveScoreController extends Controller
             // Top published articles for homepage showcase (cached to avoid per-request DB query)
             $articles = collect([]);
             try {
-                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 600, function () {
+                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 1800, function () {
                     return \App\Models\Article::published()
                         ->where(function ($q) {
                             $q->whereNull('author_name')->orWhere('author_name', '!=', 'CricApp Desk');
@@ -73,7 +107,7 @@ class LiveScoreController extends Controller
                 });
             } catch (\Throwable $e) {}
 
-            return view('live.index', compact('live', 'scheduled', 'completed', 'matches', 'cacheTtl', 'tab', 'section', 'articles'));
+            return view('live.index', compact('live', 'scheduled', 'completed', 'matches', 'cacheTtl', 'tab', 'section', 'articles', 'needsFetch'));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('LiveScoreController@index error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             return view('live.index', [
@@ -85,6 +119,7 @@ class LiveScoreController extends Controller
                 'tab' => 'upcoming',
                 'section' => $section,
                 'articles' => collect([]),
+                'needsFetch' => true,
             ]);
         }
     }

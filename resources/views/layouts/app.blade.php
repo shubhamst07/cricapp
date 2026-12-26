@@ -74,13 +74,36 @@
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192x192.png">
         <link rel="icon" type="image/png" sizes="512x512" href="/icons/icon-512x512.png">
 
-        <!-- Google AdSense Tag (cached safely via config/services.php) -->
+        <!-- Google AdSense Tag (deferred until idle or first interaction to reduce unused JS & protect FCP/LCP) -->
         @if($adsenseClientId)
             <meta name="adsense-client" content="{{ $adsenseClientId }}">
             @if(config('services.adsense.banner_slot'))
                 <meta name="adsense-banner-slot" content="{{ config('services.adsense.banner_slot') }}">
             @endif
-            <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClientId }}" crossorigin="anonymous"></script>
+            <script>
+                (function () {
+                    var adLoaded = false;
+                    var events = ['scroll', 'pointerdown', 'keydown', 'touchstart'];
+                    function loadAdsense() {
+                        if (adLoaded) return;
+                        adLoaded = true;
+                        events.forEach(function (ev) { window.removeEventListener(ev, loadAdsense); });
+                        var s = document.createElement('script');
+                        s.async = true;
+                        s.crossOrigin = 'anonymous';
+                        s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={{ $adsenseClientId }}';
+                        document.head.appendChild(s);
+                    }
+                    events.forEach(function (ev) { window.addEventListener(ev, loadAdsense, { once: true, passive: true }); });
+                    window.addEventListener('load', function () {
+                        if ('requestIdleCallback' in window) {
+                            requestIdleCallback(function () { setTimeout(loadAdsense, 2500); }, { timeout: 4500 });
+                        } else {
+                            setTimeout(loadAdsense, 3500);
+                        }
+                    }, { once: true });
+                })();
+            </script>
         @endif
 
         <x-analytics-head />

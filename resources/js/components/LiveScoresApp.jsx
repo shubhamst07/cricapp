@@ -35,7 +35,8 @@ export default function LiveScoresApp({
     initialCompleted = [],
     cacheTtl = 15,
     initialTab = 'live',
-    initialSection = 'international'
+    initialSection = 'international',
+    needsFetch = false
 }) {
     useEffect(() => {
         document.title = 'CricApp - Real-Time Cricket Scores & Updates';
@@ -367,12 +368,15 @@ export default function LiveScoresApp({
         }
     };
 
-    // Auto-fetch series schedule on mount if pre-selected in URL
+    // Auto-fetch series schedule on mount if pre-selected in URL, or fetch matches immediately on cold SSR cache
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         const s = urlParams.get('series');
         if (s && s !== 'all') {
             handleSeriesSelect(s);
+        }
+        if (needsFetch) {
+            fetchLatestData(false);
         }
     }, []);
 
