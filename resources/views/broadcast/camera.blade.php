@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Mobile Camera Source Page Component -->
-<div x-data="mobileCameraPage()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-hidden">
+<div x-data="mobileCameraPage()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-hidden">
   <!-- Status Bar - Compact, safe-area-aware -->
   <header class="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -94,8 +94,8 @@
     <div class="max-w-2xl mx-auto space-y-3 pb-2">
       <!-- Main Broadcast Toggle - Large 56px height -->
       <button @click="toggleBroadcast" 
-              :disabled="isStarting"
-              class="w-full py-4 rounded-2xl font-black text-base transition-all duration-200 flex items-center justify-center gap-3 shadow-lg"
+              :disabled="isStarting || !isConnected"
+              class="w-full py-4 rounded-2xl font-black text-base transition-all duration-200 flex items-center justify-center gap-3 shadow-lg disabled:opacity-60"
               :class="isBroadcasting 
                 ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-rose-600/30' 
                 : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-emerald-600/30'"
@@ -197,6 +197,8 @@ function mobileCameraPage() {
     maxReconnectAttempts: 5,
 
     async init() {
+      if (this._initialized) return;
+      this._initialized = true;
       this.previewVideo = this.$refs.previewVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {

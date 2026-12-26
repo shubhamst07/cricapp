@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Public Live Viewer Page -->
-<div x-data="publicLiveViewer()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-x-hidden">
+<div x-data="publicLiveViewer()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-x-hidden">
   <!-- Header Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-black/90 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -256,6 +256,8 @@ function publicLiveViewer() {
     toastTimer: null,
 
     async init() {
+      if (this._initialized) return;
+      this._initialized = true;
       this.liveVideo = this.$refs.liveVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {

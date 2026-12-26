@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- OB-Van Style Director Control Room -->
-<div x-data="directorControlRoom()" x-init="init()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
+<div x-data="directorControlRoom()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
   <!-- Top Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between flex-wrap gap-2 pt-safe-top">
     <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -708,6 +708,8 @@ function directorControlRoom() {
     settingsCamera: null,
 
     async init() {
+      if (this._initialized) return;
+      this._initialized = true;
       this.programVideo = this.$refs.programVideo;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {

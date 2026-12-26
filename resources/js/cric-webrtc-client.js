@@ -136,69 +136,73 @@ export class CricWebRTCClient {
   }
 
   async connect() {
-    const data = await this.apiPost('/join', {
-      role: this.role,
-      cameraLabel: this.cameraLabel,
-      cameraMetadata: this.cameraMetadata,
-      deviceId: this.getTabDeviceId()
-    });
+    if (this._connectPromise) return this._connectPromise;
+    this._connectPromise = (async () => {
+      const data = await this.apiPost('/join', {
+        role: this.role,
+        cameraLabel: this.cameraLabel,
+        cameraMetadata: this.cameraMetadata,
+        deviceId: this.getTabDeviceId()
+      });
 
-    if (!data.success) {
-      throw new Error(data.error || 'Failed to join broadcast room');
-    }
-
-    this.peerId = data.peerId;
-    this.cameraId = data.cameraId || null;
-    this.uid = data.uid || null;
-    this.directorOnline = !!data.directorOnline;
-    this.directorId = data.directorId || null;
-    this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
-    this.activeCameraId = data.activeCameraId || null;
-    this.activeCameraUid = data.activeCameraUid || null;
-    this.cameras = data.cameras || [];
-    this.scoreboard = data.scoreboard || null;
-    this.graphics = data.graphics || null;
-    if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
-      this.iceServers = data.iceServers;
-    }
-    this.lastActiveCamCheck = this.activeCameraId;
-    this.lastViewersCount = data.viewerCount || 0;
-    this.isConnected = true;
-
-    // Fire initial state callbacks
-    this.onCamerasUpdate(this.cameras, this.activeCameraId);
-    if (this.role === 'camera' && data.isActive !== undefined) {
-      this.isCameraActive = !!data.isActive;
-      this.onCameraStatusChange(this.isCameraActive);
-    }
-    if (this.scoreboard) this.onScoreboardUpdate(this.scoreboard);
-    if (this.graphics) this.onGraphicsUpdate(this.graphics);
-    this.onRoomViewersUpdate(this.lastViewersCount);
-
-    this.onConnected();
-    this.reconcileConnections();
-    this.startPolling();
-
-    // Auto-cleanup peer on tab close
-    this._handleUnload = () => {
-      if (!this.peerId) return;
-      const payload = JSON.stringify({ peerId: this.peerId, role: this.role });
-      const url = `${this.apiBase}/${encodeURIComponent(this.roomId)}/leave`;
-      if (navigator.sendBeacon) {
-        navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
-      } else {
-        fetch(url, {
-          method: 'POST',
-          keepalive: true,
-          headers: { 'Content-Type': 'application/json' },
-          body: payload
-        }).catch(() => {});
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to join broadcast room');
       }
-    };
-    window.addEventListener('beforeunload', this._handleUnload);
-    window.addEventListener('pagehide', this._handleUnload);
 
-    return data;
+      this.peerId = data.peerId;
+      this.cameraId = data.cameraId || null;
+      this.uid = data.uid || null;
+      this.directorOnline = !!data.directorOnline;
+      this.directorId = data.directorId || null;
+      this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
+      this.activeCameraId = data.activeCameraId || null;
+      this.activeCameraUid = data.activeCameraUid || null;
+      this.cameras = data.cameras || [];
+      this.scoreboard = data.scoreboard || null;
+      this.graphics = data.graphics || null;
+      if (Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+        this.iceServers = data.iceServers;
+      }
+      this.lastActiveCamCheck = this.activeCameraId;
+      this.lastViewersCount = data.viewerCount || 0;
+      this.isConnected = true;
+
+      // Fire initial state callbacks
+      this.onCamerasUpdate(this.cameras, this.activeCameraId);
+      if (this.role === 'camera' && data.isActive !== undefined) {
+        this.isCameraActive = !!data.isActive;
+        this.onCameraStatusChange(this.isCameraActive);
+      }
+      if (this.scoreboard) this.onScoreboardUpdate(this.scoreboard);
+      if (this.graphics) this.onGraphicsUpdate(this.graphics);
+      this.onRoomViewersUpdate(this.lastViewersCount);
+
+      this.onConnected();
+      this.reconcileConnections();
+      this.startPolling();
+
+      // Auto-cleanup peer on tab close
+      this._handleUnload = () => {
+        if (!this.peerId) return;
+        const payload = JSON.stringify({ peerId: this.peerId, role: this.role });
+        const url = `${this.apiBase}/${encodeURIComponent(this.roomId)}/leave`;
+        if (navigator.sendBeacon) {
+          navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));
+        } else {
+          fetch(url, {
+            method: 'POST',
+            keepalive: true,
+            headers: { 'Content-Type': 'application/json' },
+            body: payload
+          }).catch(() => {});
+        }
+      };
+      window.addEventListener('beforeunload', this._handleUnload);
+      window.addEventListener('pagehide', this._handleUnload);
+
+      return data;
+    })();
+    return this._connectPromise;
   }
 
   getPollIntervalMs() {
@@ -468,6 +472,10 @@ export class CricWebRTCClient {
 
   // ===== CAMERA METHODS =====
   async startCamera() {
+    if (!this.cameraId && this._connectPromise) {
+      await this._connectPromise;
+    }
+
     this.localStream = await navigator.mediaDevices.getUserMedia({
       video: this.videoConstraints,
       audio: this.audioConstraints
