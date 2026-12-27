@@ -326,21 +326,19 @@
             <div class="grid grid-cols-1 gap-2">
               <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-sm">
               <div class="grid grid-cols-2 gap-2">
-                <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px]" :disabled="!replayCameraId">
-                  🎞 Preview (Standby)
-                </button>
+                <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px]" :disabled="!replayCameraId" x-text="replayPreviewMode ? '🔄 New Replay' : '🎞 Preview (Standby)'"></button>
                 <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[40px]" :disabled="!replayCameraId">
-                  🔴 Replay ON AIR
+                  🔴 Instant Replay (New)
                 </button>
               </div>
             </div>
-            <p class="text-xs text-slate-400 text-center">Preview cues in Standby while Viewers keep Live</p>
+            <p class="text-xs text-slate-400 text-center">Preview/New Replay updates Standby • Instant Replay goes straight ON AIR</p>
 
             <!-- Standby Preview DRS Controls (Local to Director only!) -->
             <div x-show="replayPreviewMode" class="space-y-2 border-t border-amber-500/30 pt-3">
               <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-bold">
-                <span>🎞 STANDBY REPLAY PREVIEW</span>
-                <button @click="publishReplayOnAir()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black">Send ON AIR</button>
+                <span>🎞 STANDBY PREVIEW</span>
+                <button @click="publishReplayOnAir(true)" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black">Send This ON AIR</button>
               </div>
               <div class="grid grid-cols-3 gap-1.5">
                 <button @click="drsPause" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs" x-text="replayPaused ? '▶ Play' : '⏸ Pause'"></button>
@@ -516,10 +514,9 @@
                 <template x-if="!graphics.replayMode">
                   <div class="flex items-center gap-1.5 w-full">
                     <button type="button" @click.stop="cueReplayPreview()"
-                            class="flex-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer">
-                      🎞 Preview
-                    </button>
-                    <button type="button" @click.stop="publishReplayOnAir()"
+                            class="flex-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer"
+                            x-text="replayPreviewMode ? '🔄 New Clip' : '🎞 Preview'"></button>
+                    <button type="button" @click.stop="publishReplayOnAir(true)"
                             class="flex-1 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px] cursor-pointer">
                       🔴 Go ON AIR
                     </button>
@@ -835,21 +832,19 @@
           <div class="grid grid-cols-1 gap-2">
             <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-sm">
             <div class="grid grid-cols-2 gap-2">
-              <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px] cursor-pointer" :disabled="!replayCameraId">
-                🎞 Preview (Standby)
-              </button>
+              <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px] cursor-pointer" :disabled="!replayCameraId" x-text="replayPreviewMode ? '🔄 New Replay' : '🎞 Preview (Standby)'"></button>
               <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[40px] cursor-pointer" :disabled="!replayCameraId">
-                🔴 Replay ON AIR
+                🔴 Instant Replay (New)
               </button>
             </div>
           </div>
-          <p class="text-xs text-slate-400 text-center">Preview cues in Standby while Viewers keep Live</p>
+          <p class="text-xs text-slate-400 text-center">Preview/New Replay updates Standby • Instant Replay goes straight ON AIR</p>
 
           <!-- Standby Preview DRS Controls (Local to Director only!) -->
           <div x-show="replayPreviewMode" class="space-y-2 border-t border-amber-500/30 pt-3">
             <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-amber-500/20 border border-amber-400/30 text-amber-200 text-xs font-bold">
               <span>🎞 STANDBY PREVIEW</span>
-              <button @click="publishReplayOnAir()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer">Send ON AIR</button>
+              <button @click="publishReplayOnAir(true)" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer">Send This ON AIR</button>
             </div>
             <div class="grid grid-cols-3 gap-1.5">
               <button @click="drsPause" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs cursor-pointer" x-text="replayPaused ? '▶ Play' : '⏸ Pause'"></button>
@@ -1710,12 +1705,13 @@ function directorControlRoom() {
       }
     },
 
-    async publishReplayOnAir() {
+    async publishReplayOnAir(useCued = false) {
       let targetCam = this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
       let camObj = this.cameras.find(c => c.id === targetCam);
       let camLabel = camObj ? camObj.label : 'Main Cam';
 
-      if (!this.replayPreviewMode || this.replayFrames.length === 0 || (this.replayCuedCamId && this.replayCuedCamId !== targetCam)) {
+      const canReuseCued = useCued && this.replayPreviewMode && this.replayFrames.length > 0 && (!this.replayCuedCamId || this.replayCuedCamId === targetCam);
+      if (!canReuseCued) {
         const loaded = await this.loadReplayFramesForCam();
         if (!loaded) return;
         targetCam = loaded.targetCam;
@@ -1747,7 +1743,7 @@ function directorControlRoom() {
     },
 
     async triggerReplay() {
-      return this.publishReplayOnAir();
+      return this.publishReplayOnAir(false);
     },
 
     drsPause() {
