@@ -444,8 +444,8 @@ export class CricWebRTCClient {
         if (!this.camFirstSeenAt.has(cam.id)) {
           this.camFirstSeenAt.set(cam.id, now);
         }
-        // Give camera 5s to deliver its automatic initial offer before director requests one
-        if ((now - this.camFirstSeenAt.get(cam.id)) < 5000 && !this.peerConnections.has(cam.id)) {
+        // Give camera 1.2s to deliver its automatic initial offer before director requests one
+        if ((now - this.camFirstSeenAt.get(cam.id)) < 1200 && !this.peerConnections.has(cam.id)) {
           continue;
         }
         const pc = this.peerConnections.get(cam.id);

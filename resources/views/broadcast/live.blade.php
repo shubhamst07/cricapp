@@ -63,6 +63,17 @@
              x-on:waiting="onWaiting"
              x-on:canplay="onCanPlay"
              style="touch-action: none;"></video>
+      <canvas x-ref="localReplayCanvas"
+              x-show="graphics.replayMode && !hasReplayVideoReady && hasLocalReplayReady"
+              width="640"
+              height="360"
+              class="absolute inset-0 w-full h-full object-contain bg-black z-10 pointer-events-none"></canvas>
+      <video x-ref="replayVideo"
+             x-show="graphics.replayMode && hasReplayVideoReady"
+             class="absolute inset-0 w-full h-full object-contain bg-black z-20 pointer-events-none"
+             playsinline
+             autoplay
+             muted></video>
       <audio x-ref="commentaryAudio" autoplay playsinline :muted="isMuted" class="hidden"></audio>
 
       <!-- Loading Spinner -->
@@ -121,12 +132,15 @@
               <span class="text-[11px] sm:text-xs text-slate-300" x-text="'(' + scoreboard.team1.overs + ')'"></span>
             </div>
 
-            <!-- Inning & CRR Pill -->
-            <div class="flex items-center gap-1.5 shrink-0">
+            <!-- Inning, CRR & Target Pill -->
+            <div class="flex items-center gap-1.5 shrink-0 flex-wrap justify-center">
               <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-600/90 text-white"
                     x-text="(Number(scoreboard.activeInning || 1) === 2 ? '2nd Inn' : '1st Inn') + ' • ' + (scoreboard.matchStatus || 'live')"></span>
-              <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-emerald-400"
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-emerald-400"
                     x-text="'CRR ' + calculateCRR()"></span>
+              <span x-show="Number(scoreboard.activeInning || 1) === 2 && Number(scoreboard.target || 0) > 0"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 border border-amber-400/30 text-amber-300"
+                    x-text="formatChaseText()"></span>
             </div>
 
             <!-- Team 2 -->
@@ -138,13 +152,37 @@
             </div>
           </div>
 
-          <!-- Compact Ticker Row (Striker / Bowler / This Over) when available -->
-          <div x-show="scoreboard.striker || scoreboard.bowler || (scoreboard.thisOver && scoreboard.thisOver.length)" class="mt-1.5 pt-1.5 border-t border-white/10 overflow-hidden">
-            <div class="flex items-center gap-3 whitespace-nowrap text-[11px] text-slate-300">
-              <span x-show="scoreboard.striker"><strong class="text-slate-400">BAT:</strong> <span x-text="scoreboard.striker?.player_name || '—'"></span></span>
-              <span x-show="scoreboard.bowler"><strong class="text-slate-400">BOWL:</strong> <span x-text="scoreboard.bowler?.player_name || '—'"></span></span>
-              <span x-show="scoreboard.thisOver && scoreboard.thisOver.length"><strong class="text-slate-400">OVER:</strong> <span class="font-mono text-white" x-text="formatOver(scoreboard.thisOver)"></span></span>
-              <span><strong class="text-slate-400">CRR:</strong> <span class="text-emerald-400 font-bold" x-text="calculateCRR()"></span></span>
+          <!-- Full Live Scorecard Row (Batters, Bowler & Colored This Over Pills) -->
+          <div class="mt-1.5 pt-1.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[11px] text-slate-200">
+            <!-- Batters & Bowler -->
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+              <span class="inline-flex items-center gap-1">
+                <span class="text-[10px] font-black text-emerald-400">BAT*</span>
+                <span class="font-bold text-white truncate max-w-[90px] sm:max-w-[130px]" x-text="(scoreboard.striker && scoreboard.striker.player_name) ? scoreboard.striker.player_name : 'Batter 1'"></span>
+                <span class="font-mono text-emerald-300 font-bold" x-text="(scoreboard.striker?.runs_scored ?? 0) + '(' + (scoreboard.striker?.balls_faced ?? 0) + ')'"></span>
+              </span>
+              <span x-show="scoreboard.nonStriker && scoreboard.nonStriker.player_name" class="hidden sm:inline-flex items-center gap-1 text-slate-300">
+                <span class="font-semibold truncate max-w-[110px]" x-text="scoreboard.nonStriker?.player_name || ''"></span>
+                <span class="font-mono text-slate-400" x-text="(scoreboard.nonStriker?.runs_scored ?? 0) + '(' + (scoreboard.nonStriker?.balls_faced ?? 0) + ')'"></span>
+              </span>
+              <span class="inline-flex items-center gap-1">
+                <span class="text-[10px] font-black text-rose-400">BOWL</span>
+                <span class="font-bold text-white truncate max-w-[90px] sm:max-w-[130px]" x-text="(scoreboard.bowler && scoreboard.bowler.player_name) ? scoreboard.bowler.player_name : 'Bowler'"></span>
+                <span class="font-mono text-rose-300 font-bold" x-text="(scoreboard.bowler?.overs_bowled ?? '0.0') + '-' + (scoreboard.bowler?.runs_conceded ?? 0) + '-' + (scoreboard.bowler?.wickets_taken ?? 0)"></span>
+              </span>
+            </div>
+
+            <!-- This Over Ball-by-Ball Pills -->
+            <div class="flex items-center gap-1 flex-wrap">
+              <span class="text-[10px] font-bold text-slate-400 uppercase mr-0.5">Over:</span>
+              <template x-if="!scoreboard.thisOver || scoreboard.thisOver.length === 0">
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400">—</span>
+              </template>
+              <template x-for="(ball, bIdx) in (scoreboard.thisOver || []).slice(-8)" :key="'lv-ball-' + bIdx">
+                <span class="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[10px] font-black shadow-sm"
+                      :class="ballChipClass(ball)"
+                      x-text="formatBallLabel(ball)"></span>
+              </template>
             </div>
           </div>
         </div>
@@ -224,6 +262,9 @@ function publicLiveViewer() {
       nonStriker: null,
       bowler: null,
       thisOver: [],
+      totalOvers: 20,
+      target: 0,
+      activeInning: 1,
       matchStatus: 'live'
     },
 
@@ -233,14 +274,25 @@ function publicLiveViewer() {
       sponsorLogo: { url: '', visible: false },
       replayMode: false,
       replaySpeed: 1.0,
+      replayPaused: false,
+      replayZoom: 1.0,
       replayCameraLabel: ''
     },
 
     // Refs
     liveVideo: null,
+    replayVideo: null,
     commentaryAudio: null,
     cameraStream: null,
     directorReplayStream: null,
+    hasReplayVideoReady: false,
+    hasLocalReplayReady: false,
+    localLiveBuffer: [],
+    localReplayBitmaps: [],
+    localReplayIdx: 0,
+    localReplayTick: 0,
+    localBufferTimer: null,
+    localReplayPlayTimer: null,
     webrtcClient: null,
     qualityCheckInterval: null,
     reconnectAttempts: 0,
@@ -254,7 +306,10 @@ function publicLiveViewer() {
       if (this._initialized) return;
       this._initialized = true;
       this.liveVideo = this.$refs.liveVideo;
+      this.replayVideo = this.$refs.replayVideo;
       this.commentaryAudio = this.$refs.commentaryAudio;
+      this.setupReplayVideoEvents();
+      this.startLocalReplayCapture();
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.showToast('No room specified');
@@ -280,7 +335,6 @@ function publicLiveViewer() {
         },
         onRemoteTrack: (cameraId, stream) => {
           this.cameraStream = stream;
-          if (this.graphics.replayMode && this.directorReplayStream) return;
           if (this.liveVideo) {
             this.liveVideo.muted = this.isMuted;
             this.liveVideo.playsInline = true;
@@ -312,17 +366,23 @@ function publicLiveViewer() {
           const videoTracks = stream.getVideoTracks().filter(t => t.readyState === 'live');
           if (videoTracks.length > 0) {
             this.directorReplayStream = new MediaStream(videoTracks);
-            if (this.graphics.replayMode && this.liveVideo) {
-              this.liveVideo.srcObject = this.directorReplayStream;
-              this.liveVideo.play().catch(() => {});
-              this.isLoading = false;
+            if (this.replayVideo) {
+              this.hasReplayVideoReady = false;
+              this.replayVideo.muted = true;
+              this.replayVideo.playsInline = true;
+              this.replayVideo.srcObject = this.directorReplayStream;
+              this.replayVideo.play().catch(() => {});
             }
           }
         },
         onDirectorStreamRemoved: () => {
           this.directorReplayStream = null;
+          this.hasReplayVideoReady = false;
+          if (this.replayVideo) {
+            this.replayVideo.srcObject = null;
+          }
           if (this.commentaryAudio) this.commentaryAudio.srcObject = null;
-          if (!this.graphics.replayMode && this.cameraStream && this.liveVideo) {
+          if (this.cameraStream && this.liveVideo && this.liveVideo.srcObject !== this.cameraStream) {
             this.liveVideo.srcObject = this.cameraStream;
             this.liveVideo.play().catch(() => {});
           }
@@ -342,14 +402,23 @@ function publicLiveViewer() {
         onGraphicsUpdate: (data) => {
           const wasReplay = !!this.graphics.replayMode;
           this.graphics = { ...this.graphics, ...data };
-          if (!wasReplay && this.graphics.replayMode && this.directorReplayStream && this.liveVideo) {
-            this.liveVideo.srcObject = this.directorReplayStream;
-            this.liveVideo.play().catch(() => {});
-          } else if (wasReplay && !this.graphics.replayMode && this.cameraStream && this.liveVideo) {
-            if (this.liveVideo.srcObject !== this.cameraStream) {
-              this.liveVideo.srcObject = this.cameraStream;
-              this.liveVideo.play().catch(() => {});
+          if (!wasReplay && this.graphics.replayMode) {
+            if (this.directorReplayStream && this.replayVideo) {
+              this.replayVideo.srcObject = this.directorReplayStream;
+              this.replayVideo.play().catch(() => {});
+              if (this.replayVideo.readyState >= 2 && this.replayVideo.videoWidth > 0) {
+                this.hasReplayVideoReady = true;
+              }
             }
+            this.startLocalReplayFallback();
+          } else if (wasReplay && !this.graphics.replayMode) {
+            this.hasReplayVideoReady = false;
+            this.stopLocalReplayFallback();
+            if (this.replayVideo) {
+              this.replayVideo.pause();
+            }
+          } else if (this.graphics.replayMode && this.hasLocalReplayReady && !this.hasReplayVideoReady) {
+            this.drawLocalReplayFrame();
           }
         },
         onConnected: () => {
@@ -461,14 +530,140 @@ function publicLiveViewer() {
       }
     },
 
+    setupReplayVideoEvents() {
+      const rv = this.replayVideo;
+      if (!rv) return;
+      const markReady = () => {
+        if (this.graphics.replayMode && rv.videoWidth > 0 && rv.readyState >= 2) {
+          this.hasReplayVideoReady = true;
+        }
+      };
+      rv.addEventListener('loadeddata', markReady);
+      rv.addEventListener('playing', markReady);
+      rv.addEventListener('resize', markReady);
+      rv.addEventListener('emptied', () => { this.hasReplayVideoReady = false; });
+    },
+
+    startLocalReplayCapture() {
+      if (this.localBufferTimer) clearInterval(this.localBufferTimer);
+      const off = document.createElement('canvas');
+      off.width = 480;
+      off.height = 270;
+      const ctx = off.getContext('2d');
+      let busy = false;
+      this.localBufferTimer = setInterval(() => {
+        if (busy || !ctx || this.graphics.replayMode) return;
+        if (document.visibilityState !== 'visible') return;
+        const lv = this.liveVideo;
+        if (!lv || lv.readyState < 2 || lv.videoWidth <= 0) return;
+        busy = true;
+        try {
+          ctx.drawImage(lv, 0, 0, off.width, off.height);
+          off.toBlob(blob => {
+            if (blob) {
+              this.localLiveBuffer.push(blob);
+              if (this.localLiveBuffer.length > 80) this.localLiveBuffer.shift();
+            }
+            busy = false;
+          }, 'image/jpeg', 0.65);
+        } catch (e) {
+          busy = false;
+        }
+      }, 125);
+    },
+
+    drawLocalReplayFrame() {
+      const canvas = this.$refs.localReplayCanvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      const frame = this.localReplayBitmaps[this.localReplayIdx];
+      if (!frame) return;
+      const zoom = Math.max(1, Math.min(4, Number(this.graphics.replayZoom || 1)));
+      const sw = frame.width / zoom;
+      const sh = frame.height / zoom;
+      const sx = (frame.width - sw) / 2;
+      const sy = (frame.height - sh) / 2;
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(frame, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+    },
+
+    async startLocalReplayFallback() {
+      if (this.localReplayPlayTimer) clearInterval(this.localReplayPlayTimer);
+      if (this.localLiveBuffer.length === 0) return;
+      const snapshots = [...this.localLiveBuffer];
+      this.localReplayBitmaps.forEach(b => { try { b.close?.(); } catch (e) {} });
+      this.localReplayBitmaps = await Promise.all(snapshots.map(b => createImageBitmap(b)));
+      this.localReplayIdx = 0;
+      this.localReplayTick = 0;
+      if (!this.graphics.replayMode) {
+        this.localReplayBitmaps.forEach(b => { try { b.close?.(); } catch (e) {} });
+        this.localReplayBitmaps = [];
+        return;
+      }
+      this.hasLocalReplayReady = this.localReplayBitmaps.length > 0;
+      this.$nextTick(() => this.drawLocalReplayFrame());
+      this.localReplayPlayTimer = setInterval(() => {
+        if (!this.graphics.replayMode || this.hasReplayVideoReady || this.localReplayBitmaps.length === 0) return;
+        const speed = Math.max(0.1, Number(this.graphics.replaySpeed) || 0.5);
+        const ticksPerFrame = Math.max(1, Math.round(2.5 / speed));
+        this.localReplayTick++;
+        if (!this.graphics.replayPaused && (this.localReplayTick % ticksPerFrame === 0)) {
+          this.localReplayIdx = (this.localReplayIdx + 1) % this.localReplayBitmaps.length;
+        }
+        this.drawLocalReplayFrame();
+      }, 50);
+    },
+
+    stopLocalReplayFallback() {
+      if (this.localReplayPlayTimer) {
+        clearInterval(this.localReplayPlayTimer);
+        this.localReplayPlayTimer = null;
+      }
+      this.hasLocalReplayReady = false;
+      this.localReplayBitmaps.forEach(b => { try { b.close?.(); } catch (e) {} });
+      this.localReplayBitmaps = [];
+    },
+
+    formatBallLabel(ball) {
+      if (ball === null || ball === undefined) return '';
+      if (typeof ball === 'string' || typeof ball === 'number') return String(ball);
+      if (ball.label) return String(ball.label);
+      if (ball.wicket) return 'W';
+      if (ball.wide) return 'Wd';
+      if (ball.noBall) return 'NB';
+      return String(ball.runs ?? 0);
+    },
+
+    ballChipClass(ball) {
+      const lbl = this.formatBallLabel(ball).toUpperCase();
+      if (lbl === '6' || lbl.includes('6')) return 'bg-amber-500 text-slate-950';
+      if (lbl === '4' || lbl.includes('4')) return 'bg-emerald-500 text-slate-950';
+      if (lbl === 'W' || lbl.startsWith('W ')) return 'bg-rose-600 text-white';
+      if (lbl.includes('WD') || lbl.includes('NB')) return 'bg-orange-500 text-white';
+      if (lbl === '0' || lbl === '•') return 'bg-slate-800 text-slate-400 border border-white/10';
+      return 'bg-slate-700 text-white';
+    },
+
+    formatChaseText() {
+      const target = Number(this.scoreboard.target || 0);
+      if (target <= 0) return '';
+      const r2 = Number(this.scoreboard.team2?.runs || 0);
+      const need = Math.max(0, target - r2);
+      const totalOvers = Number(this.scoreboard.totalOvers || 0);
+      if (totalOvers > 0) {
+        const parts = String(this.scoreboard.team2?.overs || '0.0').split('.');
+        const bowledBalls = (parseInt(parts[0] || '0', 10) || 0) * 6 + (parseInt(parts[1] || '0', 10) || 0);
+        const remBalls = Math.max(0, (totalOvers * 6) - bowledBalls);
+        return `NEED ${need} (${remBalls}b)`;
+      }
+      return `TARGET ${target}`;
+    },
+
     formatOver(overArray) {
       if (!overArray || !overArray.length) return '—';
-      return overArray.slice(-6).map(ball => {
-        if (ball.wicket) return 'W';
-        if (ball.wide) return 'Wd';
-        if (ball.noBall) return 'Nb';
-        return ball.runs;
-      }).join(' ');
+      return overArray.slice(-6).map(ball => this.formatBallLabel(ball)).join(' ');
     },
 
     calculateCRR() {

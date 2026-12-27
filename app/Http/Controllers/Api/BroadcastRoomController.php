@@ -76,13 +76,34 @@ class BroadcastRoomController extends Controller
             return null;
         }
         try {
-            $matchModel = CricketMatch::with('scores')->find((int) $m[1]);
+            $matchModel = CricketMatch::with(['scores', 'players'])->find((int) $m[1]);
             if (!$matchModel) {
                 return null;
             }
             $s1 = $matchModel->getScoreForTeam($matchModel->team1_name);
             $s2 = $matchModel->getScoreForTeam($matchModel->team2_name);
             $state = $matchModel->live_state ?: [];
+            $formatPlayer = function ($player) {
+                if (!$player) {
+                    return null;
+                }
+                return [
+                    'id' => (int) $player->id,
+                    'player_name' => (string) ($player->player_name ?? ''),
+                    'team_number' => (int) ($player->team_number ?? 1),
+                    'player_role' => (string) ($player->player_role ?? ''),
+                    'runs_scored' => (int) ($player->runs_scored ?? 0),
+                    'balls_faced' => (int) ($player->balls_faced ?? 0),
+                    'fours' => (int) ($player->fours ?? 0),
+                    'sixes' => (int) ($player->sixes ?? 0),
+                    'overs_bowled' => (string) ($player->overs_bowled ?? '0.0'),
+                    'maidens' => (int) ($player->maidens ?? 0),
+                    'runs_conceded' => (int) ($player->runs_conceded ?? 0),
+                    'wickets_taken' => (int) ($player->wickets_taken ?? 0),
+                    'dismissal' => (string) ($player->dismissal ?? ''),
+                ];
+            };
+
             $base = $existing ?? [
                 'team1' => ['name' => 'Team A', 'runs' => 0, 'wickets' => 0, 'overs' => '0.0'],
                 'team2' => ['name' => 'Team B', 'runs' => 0, 'wickets' => 0, 'overs' => '0.0'],
@@ -92,13 +113,18 @@ class BroadcastRoomController extends Controller
                 'bowler' => null,
                 'thisOver' => [],
                 'commentary' => [],
+                'squad' => [],
+                'totalOvers' => 20,
+                'target' => 0,
                 'matchStatus' => 'live',
                 'matchResult' => '',
                 'venue' => 'Stadium',
             ];
+            $t1Runs = (int) ($s1->runs ?? 0);
+            $activeInn = (int) ($state['batting_team_number'] ?? 1);
             $base['team1'] = [
                 'name' => $matchModel->team1_name,
-                'runs' => (int) ($s1->runs ?? 0),
+                'runs' => $t1Runs,
                 'wickets' => (int) ($s1->wickets ?? 0),
                 'overs' => (string) ($s1->overs ?? '0.0'),
             ];
@@ -108,7 +134,19 @@ class BroadcastRoomController extends Controller
                 'wickets' => (int) ($s2->wickets ?? 0),
                 'overs' => (string) ($s2->overs ?? '0.0'),
             ];
-            $base['activeInning'] = (int) ($state['batting_team_number'] ?? 1);
+            $playersById = $matchModel->players->keyBy('id');
+            $strikerModel = !empty($state['striker_id']) ? $playersById->get((int) $state['striker_id']) : null;
+            $nonStrikerModel = !empty($state['non_striker_id']) ? $playersById->get((int) $state['non_striker_id']) : null;
+            $bowlerModel = !empty($state['bowler_id']) ? $playersById->get((int) $state['bowler_id']) : null;
+
+            $base['striker'] = $formatPlayer($strikerModel);
+            $base['nonStriker'] = $formatPlayer($nonStrikerModel);
+            $base['bowler'] = $formatPlayer($bowlerModel);
+            $base['thisOver'] = array_values(is_array($state['this_over'] ?? null) ? $state['this_over'] : []);
+            $base['squad'] = $matchModel->players->map($formatPlayer)->filter()->values()->all();
+            $base['totalOvers'] = (int) ($matchModel->total_overs ?? 20);
+            $base['target'] = $activeInn === 2 ? ($t1Runs + 1) : 0;
+            $base['activeInning'] = $activeInn;
             $base['matchStatus'] = (string) ($matchModel->status ?? 'live');
             $base['matchResult'] = (string) ($matchModel->match_result ?? '');
             $base['venue'] = (string) ($matchModel->venue ?? 'Stadium');
@@ -129,6 +167,9 @@ class BroadcastRoomController extends Controller
             'bowler' => null,
             'thisOver' => [],
             'commentary' => [],
+            'squad' => [],
+            'totalOvers' => 20,
+            'target' => 0,
             'matchStatus' => 'live',
             'matchResult' => '',
             'venue' => 'Stadium',

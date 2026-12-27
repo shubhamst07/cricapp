@@ -178,27 +178,111 @@
             <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
           </div>
           <div class="grid grid-cols-2 gap-2 mb-3">
-            <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
               <option value="1">1st Innings</option>
               <option value="2">2nd Innings</option>
             </select>
-            <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
               <option value="scheduled">Scheduled</option>
               <option value="live">Live</option>
               <option value="completed">Completed</option>
               <option value="abandoned">Abandoned</option>
             </select>
           </div>
+
+          <!-- Batters & Bowler Controls -->
+          <div class="rounded-xl bg-slate-900/90 border border-white/10 p-2.5 mb-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Batters &amp; Bowler</span>
+              <button type="button" @click="swapStrike()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-white/10 text-[11px] text-amber-300 font-bold">⇄ Swap Strike</button>
+            </div>
+            <div class="grid grid-cols-1 gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-black text-emerald-400 w-10 shrink-0">BAT*</span>
+                <input type="text" x-model="scoreboard.striker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+                <span class="text-[11px] font-mono text-emerald-300 shrink-0" x-text="(scoreboard.striker.runs_scored || 0) + '(' + (scoreboard.striker.balls_faced || 0) + ')'"></span>
+              </div>
+              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+                <select @change="pickPlayerFromSquad('striker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                  <option value="">↳ Pick Striker from Match Squad...</option>
+                  <template x-for="p in scoreboard.squad" :key="'ms1-' + p.id">
+                    <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
+                  </template>
+                </select>
+              </template>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-bold text-slate-400 w-10 shrink-0">BAT 2</span>
+                <input type="text" x-model="scoreboard.nonStriker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Non-striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+                <span class="text-[11px] font-mono text-slate-300 shrink-0" x-text="(scoreboard.nonStriker.runs_scored || 0) + '(' + (scoreboard.nonStriker.balls_faced || 0) + ')'"></span>
+              </div>
+              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+                <select @change="pickPlayerFromSquad('nonStriker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                  <option value="">↳ Pick Non-Striker from Match Squad...</option>
+                  <template x-for="p in scoreboard.squad" :key="'ms2-' + p.id">
+                    <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
+                  </template>
+                </select>
+              </template>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-black text-rose-400 w-10 shrink-0">BOWL</span>
+                <input type="text" x-model="scoreboard.bowler.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Bowler name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+                <span class="text-[11px] font-mono text-rose-300 shrink-0" x-text="(scoreboard.bowler.overs_bowled || '0.0') + '-' + (scoreboard.bowler.runs_conceded || 0) + '-' + (scoreboard.bowler.wickets_taken || 0)"></span>
+              </div>
+              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+                <select @change="pickPlayerFromSquad('bowler', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                  <option value="">↳ Pick Bowler from Match Squad...</option>
+                  <template x-for="p in scoreboard.squad" :key="'mbw-' + p.id">
+                    <option :value="p.id" x-text="p.player_name + ' (' + p.overs_bowled + '-' + p.wickets_taken + ')'"></option>
+                  </template>
+                </select>
+              </template>
+            </div>
+          </div>
+
+          <!-- Quick Ball-by-Ball Scorer -->
+          <div class="rounded-xl bg-slate-900/90 border border-white/10 p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Ball-by-Ball</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" @click="clearThisOver()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">New Over</button>
+                <button type="button" @click="undoLastBall()" :disabled="scoreHistory.length === 0" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[10px] text-amber-300 font-bold">↩ Undo</button>
+              </div>
+            </div>
+            <div class="grid grid-cols-5 gap-1.5">
+              <button type="button" @click="scoreBall({ runs: 0, legal: true, label: '0' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">0</button>
+              <button type="button" @click="scoreBall({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">1</button>
+              <button type="button" @click="scoreBall({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">2</button>
+              <button type="button" @click="scoreBall({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">3</button>
+              <button type="button" @click="scoreBall({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black">4</button>
+              <button type="button" @click="scoreBall({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black">6</button>
+              <button type="button" @click="scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' })" class="py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-black">W</button>
+              <button type="button" @click="scoreBall({ runs: 1, legal: false, wide: true, label: 'Wd' })" class="py-1.5 rounded-lg bg-orange-700 hover:bg-orange-600 text-xs font-black">Wd</button>
+              <button type="button" @click="scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' })" class="py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-black">NB</button>
+              <button type="button" @click="scoreBall({ runs: 4, legal: false, noBall: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black">NB+4</button>
+            </div>
+            <div x-show="scoreboard.thisOver && scoreboard.thisOver.length > 0" class="flex items-center gap-1 flex-wrap pt-1">
+              <span class="text-[10px] text-slate-400 mr-1">Over:</span>
+              <template x-for="(b, idx) in scoreboard.thisOver.slice(-8)" :key="'mo-' + idx">
+                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-800 border border-white/15" x-text="formatBallLabel(b)"></span>
+              </template>
+            </div>
+          </div>
         </div>
 
         <!-- Graphics & Events Mobile -->
         <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
-          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
-            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
-            </svg>
-            Graphics & Events
-          </h3>
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
+              </svg>
+              Graphics &amp; Events
+            </h3>
+            <label class="flex items-center gap-1 text-[11px] text-emerald-300 cursor-pointer">
+              <input type="checkbox" x-model="autoScoreFromEvents" class="rounded text-emerald-500">
+              <span>+Auto Score</span>
+            </label>
+          </div>
           <div class="grid grid-cols-3 gap-2 mb-3">
             <button @click="triggerEvent('four', '🏏 FOUR RUNS!')" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-sm transition min-h-[40px]">4</button>
             <button @click="triggerEvent('six', '💥 MAXIMUM SIX!')" class="px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition min-h-[40px]">6</button>
@@ -502,27 +586,111 @@
           <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
         </div>
         <div class="grid grid-cols-2 gap-2 mb-3">
-          <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+          <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
             <option value="1">1st Innings</option>
             <option value="2">2nd Innings</option>
           </select>
-          <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+          <select x-model="scoreboard.matchStatus" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
             <option value="scheduled">Scheduled</option>
             <option value="live">Live</option>
             <option value="completed">Completed</option>
             <option value="abandoned">Abandoned</option>
           </select>
         </div>
+
+        <!-- Batters & Bowler Controls -->
+        <div class="rounded-xl bg-slate-900/90 border border-white/10 p-2.5 mb-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Batters &amp; Bowler</span>
+            <button type="button" @click="swapStrike()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-white/10 text-[11px] text-amber-300 font-bold cursor-pointer">⇄ Swap Strike</button>
+          </div>
+          <div class="grid grid-cols-1 gap-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-black text-emerald-400 w-10 shrink-0">BAT*</span>
+              <input type="text" x-model="scoreboard.striker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+              <span class="text-[11px] font-mono text-emerald-300 shrink-0" x-text="(scoreboard.striker.runs_scored || 0) + '(' + (scoreboard.striker.balls_faced || 0) + ')'"></span>
+            </div>
+            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <select @change="pickPlayerFromSquad('striker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                <option value="">↳ Pick Striker from Match Squad...</option>
+                <template x-for="p in scoreboard.squad" :key="'ds1-' + p.id">
+                  <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
+                </template>
+              </select>
+            </template>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-bold text-slate-400 w-10 shrink-0">BAT 2</span>
+              <input type="text" x-model="scoreboard.nonStriker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Non-striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+              <span class="text-[11px] font-mono text-slate-300 shrink-0" x-text="(scoreboard.nonStriker.runs_scored || 0) + '(' + (scoreboard.nonStriker.balls_faced || 0) + ')'"></span>
+            </div>
+            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <select @change="pickPlayerFromSquad('nonStriker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                <option value="">↳ Pick Non-Striker from Match Squad...</option>
+                <template x-for="p in scoreboard.squad" :key="'ds2-' + p.id">
+                  <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
+                </template>
+              </select>
+            </template>
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] font-black text-rose-400 w-10 shrink-0">BOWL</span>
+              <input type="text" x-model="scoreboard.bowler.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Bowler name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+              <span class="text-[11px] font-mono text-rose-300 shrink-0" x-text="(scoreboard.bowler.overs_bowled || '0.0') + '-' + (scoreboard.bowler.runs_conceded || 0) + '-' + (scoreboard.bowler.wickets_taken || 0)"></span>
+            </div>
+            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <select @change="pickPlayerFromSquad('bowler', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
+                <option value="">↳ Pick Bowler from Match Squad...</option>
+                <template x-for="p in scoreboard.squad" :key="'dbw-' + p.id">
+                  <option :value="p.id" x-text="p.player_name + ' (' + p.overs_bowled + '-' + p.wickets_taken + ')'"></option>
+                </template>
+              </select>
+            </template>
+          </div>
+        </div>
+
+        <!-- Quick Ball-by-Ball Scorer -->
+        <div class="rounded-xl bg-slate-900/90 border border-white/10 p-2.5 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Ball-by-Ball</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" @click="clearThisOver()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 cursor-pointer">New Over</button>
+              <button type="button" @click="undoLastBall()" :disabled="scoreHistory.length === 0" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-[10px] text-amber-300 font-bold cursor-pointer">↩ Undo</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button type="button" @click="scoreBall({ runs: 0, legal: true, label: '0' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">0</button>
+            <button type="button" @click="scoreBall({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">1</button>
+            <button type="button" @click="scoreBall({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">2</button>
+            <button type="button" @click="scoreBall({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">3</button>
+            <button type="button" @click="scoreBall({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black cursor-pointer">4</button>
+            <button type="button" @click="scoreBall({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black cursor-pointer">6</button>
+            <button type="button" @click="scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' })" class="py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-black cursor-pointer">W</button>
+            <button type="button" @click="scoreBall({ runs: 1, legal: false, wide: true, label: 'Wd' })" class="py-1.5 rounded-lg bg-orange-700 hover:bg-orange-600 text-xs font-black cursor-pointer">Wd</button>
+            <button type="button" @click="scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' })" class="py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-black cursor-pointer">NB</button>
+            <button type="button" @click="scoreBall({ runs: 4, legal: false, noBall: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black cursor-pointer">NB+4</button>
+          </div>
+          <div x-show="scoreboard.thisOver && scoreboard.thisOver.length > 0" class="flex items-center gap-1 flex-wrap pt-1">
+            <span class="text-[10px] text-slate-400 mr-1">Over:</span>
+            <template x-for="(b, idx) in scoreboard.thisOver.slice(-8)" :key="'do-' + idx">
+              <span class="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-slate-800 border border-white/15" x-text="formatBallLabel(b)"></span>
+            </template>
+          </div>
+        </div>
       </div>
 
       <!-- Graphics & Event Controls -->
       <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4">
-        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
-          <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
-          </svg>
-          Graphics & Events
-        </h3>
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17a.75.75 0 00-.75.75v2a.75.75 0 001.5 0v-2A.75.75 0 007 17z" />
+            </svg>
+            Graphics &amp; Events
+          </h3>
+          <label class="flex items-center gap-1 text-[11px] text-emerald-300 cursor-pointer">
+            <input type="checkbox" x-model="autoScoreFromEvents" class="rounded text-emerald-500">
+            <span>+Auto Score</span>
+          </label>
+        </div>
         <!-- Event Buttons - Responsive grid -->
         <div class="grid grid-cols-3 gap-2 mb-3">
           <button @click="triggerEvent('four', '🏏 FOUR RUNS!')" class="px-3 py-2 rounded-xl bg-green-600 hover:bg-green-500 text-white font-black text-sm transition min-h-[40px]">4</button>
@@ -683,9 +851,18 @@ function directorControlRoom() {
     scoreboard: {
       team1: { name: 'Team A', runs: 0, wickets: 0, overs: '0.0' },
       team2: { name: 'Team B', runs: 0, wickets: 0, overs: '0.0' },
+      striker: { player_name: '', runs_scored: 0, balls_faced: 0, fours: 0, sixes: 0 },
+      nonStriker: { player_name: '', runs_scored: 0, balls_faced: 0, fours: 0, sixes: 0 },
+      bowler: { player_name: '', overs_bowled: '0.0', maidens: 0, runs_conceded: 0, wickets_taken: 0 },
+      thisOver: [],
+      squad: [],
+      totalOvers: 20,
+      target: 0,
       activeInning: 1,
       matchStatus: 'live'
     },
+    autoScoreFromEvents: true,
+    scoreHistory: [],
 
     // Graphics
     graphics: {
@@ -761,16 +938,16 @@ function directorControlRoom() {
             if (!activeSet.has(id)) delete this.remoteStreams[id];
           });
           this.activeCameraId = activeId;
-          if (!this.replayCameraId && (activeId || cameras[0]?.id)) {
-            this.replayCameraId = activeId || cameras[0].id;
+          if (!this.replayCameraId || !activeSet.has(this.replayCameraId)) {
+            this.replayCameraId = activeId || cameras[0]?.id || '';
           }
           this.updateActiveCameraLabel();
           this.$nextTick(() => this.attachAllStreams());
         },
         onActiveCameraChange: (data) => {
           this.activeCameraId = data.activeCameraId;
-          if (!this.replayCameraId && data.activeCameraId) {
-            this.replayCameraId = data.activeCameraId;
+          if (!this.replayCameraId || !this.cameras.some(c => c.id === this.replayCameraId)) {
+            this.replayCameraId = data.activeCameraId || this.cameras[0]?.id || '';
           }
           this.updateActiveCameraLabel();
           this.attachProgramStream();
@@ -787,7 +964,7 @@ function directorControlRoom() {
           this.viewerCount = count;
         },
         onScoreboardUpdate: (data) => {
-          this.scoreboard = { ...this.scoreboard, ...data };
+          this.scoreboard = this.normalizeScoreboard(data);
         },
         onGraphicsUpdate: (data) => {
           this.graphics = { ...this.graphics, ...data };
@@ -1030,12 +1207,163 @@ function directorControlRoom() {
       }
     },
 
-    updateScoreboard() { this.webrtcClient.updateScoreboard(this.scoreboard); },
+    normalizeScoreboard(data) {
+      const d = data || {};
+      const emptyBat = { id: null, player_name: '', runs_scored: 0, balls_faced: 0, fours: 0, sixes: 0 };
+      const emptyBowl = { id: null, player_name: '', overs_bowled: '0.0', maidens: 0, runs_conceded: 0, wickets_taken: 0 };
+      return {
+        ...this.scoreboard,
+        ...d,
+        team1: { ...(this.scoreboard.team1 || {}), ...(d.team1 || {}) },
+        team2: { ...(this.scoreboard.team2 || {}), ...(d.team2 || {}) },
+        striker: { ...emptyBat, ...(d.striker && typeof d.striker === 'object' ? d.striker : {}) },
+        nonStriker: { ...emptyBat, ...(d.nonStriker && typeof d.nonStriker === 'object' ? d.nonStriker : {}) },
+        bowler: { ...emptyBowl, ...(d.bowler && typeof d.bowler === 'object' ? d.bowler : {}) },
+        thisOver: Array.isArray(d.thisOver) ? d.thisOver : (this.scoreboard.thisOver || []),
+        squad: Array.isArray(d.squad) ? d.squad : (this.scoreboard.squad || [])
+      };
+    },
+
+    formatBallLabel(b) {
+      if (b === null || b === undefined) return '';
+      if (typeof b === 'string' || typeof b === 'number') return String(b);
+      if (b.label) return String(b.label);
+      if (b.wicket) return 'W';
+      if (b.wide) return 'Wd';
+      if (b.noBall) return 'NB';
+      return String(b.runs ?? 0);
+    },
+
+    incrementOversString(oversStr) {
+      const parts = String(oversStr || '0.0').split('.');
+      let whole = parseInt(parts[0] || '0', 10) || 0;
+      let balls = parseInt(parts[1] || '0', 10) || 0;
+      balls += 1;
+      let completedOver = false;
+      if (balls >= 6) {
+        whole += 1;
+        balls = 0;
+        completedOver = true;
+      }
+      return { overs: `${whole}.${balls}`, completedOver, ballsAfter: balls };
+    },
+
+    swapStrike() {
+      const tmp = { ...this.scoreboard.striker };
+      this.scoreboard.striker = { ...this.scoreboard.nonStriker };
+      this.scoreboard.nonStriker = tmp;
+      this.updateScoreboard();
+      this.showToast('⇄ Strike swapped');
+    },
+
+    pickPlayerFromSquad(roleKey, playerId) {
+      const idNum = parseInt(playerId, 10);
+      const found = (this.scoreboard.squad || []).find(p => Number(p.id) === idNum);
+      if (!found) return;
+      this.scoreboard[roleKey] = { ...found };
+      this.updateScoreboard();
+      this.showToast(`Selected ${found.player_name}`);
+    },
+
+    clearThisOver() {
+      this.scoreboard.thisOver = [];
+      this.updateScoreboard();
+    },
+
+    undoLastBall() {
+      const prev = this.scoreHistory.pop();
+      if (!prev) return;
+      this.scoreboard = this.normalizeScoreboard(JSON.parse(prev));
+      this.updateScoreboard();
+      this.showToast('↩ Last ball undone');
+    },
+
+    scoreBall({ runs = 0, legal = true, wicket = false, wide = false, noBall = false, isFour = false, isSix = false, label = '0' } = {}) {
+      this.scoreHistory.push(JSON.stringify(this.scoreboard));
+      if (this.scoreHistory.length > 30) this.scoreHistory.shift();
+
+      const inn = Number(this.scoreboard.activeInning || 1);
+      const teamKey = inn === 2 ? 'team2' : 'team1';
+      const team = this.scoreboard[teamKey];
+      const addRuns = Number(runs) || 0;
+
+      // Reset over chips when starting the 1st legal/extra ball after an already-complete over
+      const curParts = String(team.overs || '0.0').split('.');
+      const ballsInCurOver = parseInt(curParts[1] || '0', 10) || 0;
+      const legalCountInChips = (this.scoreboard.thisOver || []).filter(item => {
+        const txt = this.formatBallLabel(item).toUpperCase();
+        return !txt.startsWith('WD') && !txt.startsWith('NB');
+      }).length;
+      if (ballsInCurOver === 0 && legalCountInChips >= 6) {
+        this.scoreboard.thisOver = [];
+      }
+
+      team.runs = (Number(team.runs) || 0) + addRuns;
+      if (wicket) {
+        team.wickets = Math.min(10, (Number(team.wickets) || 0) + 1);
+      }
+
+      let overEnded = false;
+      if (legal) {
+        const inc = this.incrementOversString(team.overs);
+        team.overs = inc.overs;
+        overEnded = inc.completedOver;
+        if (this.scoreboard.bowler) {
+          this.scoreboard.bowler.overs_bowled = this.incrementOversString(this.scoreboard.bowler.overs_bowled).overs;
+        }
+      }
+
+      // Batter stats (wide doesn't count as ball faced or batter run)
+      if (!wide && this.scoreboard.striker) {
+        const batRuns = noBall ? Math.max(0, addRuns - 1) : addRuns;
+        this.scoreboard.striker.runs_scored = (Number(this.scoreboard.striker.runs_scored) || 0) + batRuns;
+        if (legal) {
+          this.scoreboard.striker.balls_faced = (Number(this.scoreboard.striker.balls_faced) || 0) + 1;
+        }
+        if (isFour || batRuns === 4) {
+          this.scoreboard.striker.fours = (Number(this.scoreboard.striker.fours) || 0) + 1;
+        }
+        if (isSix || batRuns === 6) {
+          this.scoreboard.striker.sixes = (Number(this.scoreboard.striker.sixes) || 0) + 1;
+        }
+      }
+
+      // Bowler stats
+      if (this.scoreboard.bowler) {
+        this.scoreboard.bowler.runs_conceded = (Number(this.scoreboard.bowler.runs_conceded) || 0) + addRuns;
+        if (wicket) {
+          this.scoreboard.bowler.wickets_taken = (Number(this.scoreboard.bowler.wickets_taken) || 0) + 1;
+        }
+      }
+
+      // Keep Target synced if 2nd Innings
+      if (inn === 2) {
+        this.scoreboard.target = (Number(this.scoreboard.team1?.runs) || 0) + 1;
+      }
+
+      // Record ball in This Over
+      this.scoreboard.thisOver = [...(this.scoreboard.thisOver || []), label];
+
+      // Auto-swap strike on odd runs (except wicket) or end of over
+      const oddRuns = (!wicket && (addRuns % 2 === 1) && !wide && !noBall);
+      if (oddRuns !== overEnded) {
+        const tmp = { ...this.scoreboard.striker };
+        this.scoreboard.striker = { ...this.scoreboard.nonStriker };
+        this.scoreboard.nonStriker = tmp;
+      }
+
+      this.updateScoreboard();
+    },
+
+    updateScoreboard() {
+      if (this.webrtcClient) this.webrtcClient.updateScoreboard(this.scoreboard);
+    },
     async syncScoreboardDb() {
       if (!this.webrtcClient) return;
       const fresh = await this.webrtcClient.syncScoreboardFromDb();
       if (fresh) {
-        this.scoreboard = { ...this.scoreboard, ...fresh };
+        this.scoreboard = this.normalizeScoreboard(fresh);
+        this.scoreHistory = [];
         this.showToast('🔄 Scoreboard synced from match DB');
       } else {
         this.showToast('No linked DB match found for this room');
@@ -1050,6 +1378,13 @@ function directorControlRoom() {
         this.graphics.eventBanner.visible = false;
       }, 3000);
       this.webrtcClient.triggerEventBanner(type, text, 3000);
+
+      if (this.autoScoreFromEvents) {
+        if (type === 'four') this.scoreBall({ runs: 4, legal: true, isFour: true, label: '4' });
+        else if (type === 'six') this.scoreBall({ runs: 6, legal: true, isSix: true, label: '6' });
+        else if (type === 'wicket') this.scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' });
+        else if (type === 'no-ball') this.scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' });
+      }
       this.showToast(`Event: ${text}`);
     },
 
@@ -1128,22 +1463,34 @@ function directorControlRoom() {
     startReplayPlaybackLoop() {
       if (this.replayPlayTimer) clearInterval(this.replayPlayTimer);
       const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
-      const intervalMs = Math.max(40, Math.round(100 / speed));
+      // Source buffer captures at 10fps (100ms). Tick canvas redraw at steady 50ms (20fps)
+      // so canvas.captureStream(20) pushes continuous frames even in slow-mo or DRS pause.
+      const ticksPerFrame = Math.max(1, Math.round(2 / speed));
+      let tick = 0;
       this.replayPlayTimer = setInterval(() => {
         if (!this.graphics.replayMode) return;
-        if (!this.replayPaused && this.replayFrames.length > 0) {
+        tick++;
+        if (!this.replayPaused && this.replayFrames.length > 0 && (tick % ticksPerFrame === 0)) {
           this.replayFrameIdx = (this.replayFrameIdx + 1) % this.replayFrames.length;
         }
         this.drawReplayFrame();
-      }, intervalMs);
+      }, 50);
     },
 
     async triggerReplay() {
-      const targetCam = this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
+      let targetCam = this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
+      let camObj = this.cameras.find(c => c.id === targetCam);
+      if (!camObj) {
+        targetCam = this.activeCameraId || this.cameras[0]?.id;
+        camObj = this.cameras.find(c => c.id === targetCam);
+      }
+      if (targetCam && (!(this.replayBuffers[targetCam]?.length) && this.activeCameraId && (this.replayBuffers[this.activeCameraId]?.length > 0))) {
+        targetCam = this.activeCameraId;
+        camObj = this.cameras.find(c => c.id === targetCam);
+      }
       if (!targetCam) { this.showToast('Select a camera first'); return; }
       this.replayCameraId = targetCam;
-      const camObj = this.cameras.find(c => c.id === targetCam);
-      const camLabel = camObj ? camObj.label : targetCam;
+      const camLabel = camObj ? camObj.label : 'Main Cam';
 
       let blobs = [...(this.replayBuffers[targetCam] || [])];
       if (blobs.length === 0) {
