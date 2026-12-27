@@ -172,14 +172,15 @@
               </span>
             </div>
 
-            <!-- This Over Ball-by-Ball Pills -->
+            <!-- This Over Ball-by-Ball Pills + Total Over Runs -->
             <div class="flex items-center gap-1 flex-wrap">
-              <span class="text-[10px] font-bold text-slate-400 uppercase mr-0.5">Over:</span>
+              <span class="text-[10px] font-bold text-slate-300 uppercase mr-0.5"
+                    x-text="'OVER (' + calculateThisOverRuns() + 'r):'"></span>
               <template x-if="!scoreboard.thisOver || scoreboard.thisOver.length === 0">
-                <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400">—</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-slate-800 text-slate-400">Waiting ball</span>
               </template>
               <template x-for="(ball, bIdx) in (scoreboard.thisOver || []).slice(-8)" :key="'lv-ball-' + bIdx">
-                <span class="min-w-[20px] h-5 px-1.5 rounded-full inline-flex items-center justify-center text-[10px] font-black shadow-sm"
+                <span class="min-w-[24px] h-6 px-1.5 rounded-full inline-flex items-center justify-center text-[11px] font-black shadow-sm"
                       :class="ballChipClass(ball)"
                       x-text="formatBallLabel(ball)"></span>
               </template>
@@ -633,6 +634,20 @@ function publicLiveViewer() {
       if (ball.wide) return 'Wd';
       if (ball.noBall) return 'NB';
       return String(ball.runs ?? 0);
+    },
+
+    ballRunsValue(ball) {
+      if (ball && typeof ball === 'object' && ball.runs !== undefined) return Number(ball.runs) || 0;
+      const lbl = this.formatBallLabel(ball).trim().toUpperCase();
+      if (!lbl || lbl === '•' || lbl === 'W') return 0;
+      if (lbl === 'WD' || lbl === 'NB') return 1;
+      const numMatch = lbl.match(/(\d+)/);
+      return numMatch ? (parseInt(numMatch[1], 10) || 0) : 0;
+    },
+
+    calculateThisOverRuns() {
+      const arr = Array.isArray(this.scoreboard?.thisOver) ? this.scoreboard.thisOver.slice(-8) : [];
+      return arr.reduce((sum, b) => sum + this.ballRunsValue(b), 0);
     },
 
     ballChipClass(ball) {

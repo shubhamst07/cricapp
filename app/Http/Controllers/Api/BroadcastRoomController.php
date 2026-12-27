@@ -142,7 +142,31 @@ class BroadcastRoomController extends Controller
             $base['striker'] = $formatPlayer($strikerModel);
             $base['nonStriker'] = $formatPlayer($nonStrikerModel);
             $base['bowler'] = $formatPlayer($bowlerModel);
-            $base['thisOver'] = array_values(is_array($state['this_over'] ?? null) ? $state['this_over'] : []);
+            $thisOver = array_values(is_array($state['this_over'] ?? null) ? $state['this_over'] : []);
+            if (empty($thisOver) && !empty($state['commentary']) && is_array($state['commentary'])) {
+                $activeTeamOvers = $activeInn === 2 ? (string) ($s2->overs ?? '0.0') : (string) ($s1->overs ?? '0.0');
+                if ($activeTeamOvers !== '0.0' && $activeTeamOvers !== '0') {
+                    $ovParts = explode('.', $activeTeamOvers);
+                    $ovInt = (int) ($ovParts[0] ?? 0);
+                    $ovBalls = (int) ($ovParts[1] ?? 0);
+                    $targetPrefix = (string) (($ovBalls === 0 && $ovInt > 0) ? ($ovInt - 1) : $ovInt);
+                    $extracted = [];
+                    foreach ($state['commentary'] as $cItem) {
+                        if (!is_array($cItem)) continue;
+                        $bNum = (string) ($cItem['ball'] ?? '');
+                        $badge = (string) ($cItem['badge'] ?? '');
+                        if ($badge === '' || $bNum === '') continue;
+                        $bPrefix = explode('.', $bNum)[0];
+                        if ($bPrefix === $targetPrefix) {
+                            array_unshift($extracted, $badge);
+                        } elseif (!empty($extracted)) {
+                            break;
+                        }
+                    }
+                    $thisOver = array_slice($extracted, -8);
+                }
+            }
+            $base['thisOver'] = $thisOver;
             $base['squad'] = $matchModel->players->map($formatPlayer)->filter()->values()->all();
             $base['totalOvers'] = (int) ($matchModel->total_overs ?? 20);
             $base['target'] = $activeInn === 2 ? ($t1Runs + 1) : 0;
