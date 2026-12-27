@@ -15,6 +15,7 @@ class BroadcastRoomController extends Controller
     private const CAMERA_STALE_SECONDS = 45;
     private const DIRECTOR_STALE_SECONDS = 30;
     private const VIEWER_STALE_SECONDS = 30;
+    public const BROADCAST_UI_VERSION = '20261227_7';
 
     protected function safeRoomId(string $roomId): string
     {
@@ -469,6 +470,7 @@ class BroadcastRoomController extends Controller
 
             return response()->json([
                 'success' => true,
+                'uiVersion' => self::BROADCAST_UI_VERSION,
                 'peerId' => $peerId,
                 'roomId' => $roomId,
                 'cameras' => $this->publicCamerasList($room),
@@ -539,6 +541,7 @@ class BroadcastRoomController extends Controller
 
         return response()->json([
             'success' => true,
+            'uiVersion' => self::BROADCAST_UI_VERSION,
             'roomId' => $roomId,
             'directorOnline' => !empty($room['directors']) || !empty($room['directorId']),
             'directorId' => $room['directorId'],

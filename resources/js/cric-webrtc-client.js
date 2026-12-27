@@ -56,6 +56,7 @@ export class CricWebRTCClient {
     this.onDRSControl = options.onDRSControl || (() => {});
     this.onAudioMixerUpdate = options.onAudioMixerUpdate || (() => {});
     this.onDirectorCommentary = options.onDirectorCommentary || (() => {});
+    this.onUiVersion = options.onUiVersion || (() => {});
     this.onError = options.onError || ((err) => console.error(err));
     this.onConnected = options.onConnected || (() => {});
     this.onDisconnected = options.onDisconnected || (() => {});
@@ -308,6 +309,10 @@ export class CricWebRTCClient {
       if (data.graphics && this.role !== 'director') {
         this.graphics = data.graphics;
         this.onGraphicsUpdate(data.graphics);
+      }
+
+      if (data.uiVersion) {
+        this.onUiVersion(data.uiVersion);
       }
 
       if (Array.isArray(data.signals) && data.signals.length > 0) {

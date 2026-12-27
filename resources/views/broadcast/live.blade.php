@@ -101,7 +101,6 @@
           </svg>
           <span>REPLAY</span>
           <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="(graphics.replaySpeed || 0.5) + 'x'"></span>
-          <span x-show="graphics.replayCameraLabel" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replayCameraLabel"></span>
           <span x-show="graphics.replayPaused" class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px]">DRS PAUSED</span>
           <span x-show="(graphics.replayZoom || 1) > 1" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="Number(graphics.replayZoom).toFixed(1) + 'x ZOOM'"></span>
         </div>
@@ -113,9 +112,10 @@
       </div>
 
       <!-- TV Broadcast Popup Overlays (Full Scorecard / Squads / Remaining Batters / Bowlers / Match Info) -->
-      <div x-show="graphics.overlayPanel && !graphics.replayMode" x-transition
-           class="fixed inset-x-2 sm:inset-x-4 top-16 bottom-[230px] sm:bottom-36 z-30 flex items-center justify-center pointer-events-none">
-        <div class="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl bg-slate-950/92 backdrop-blur-md border border-white/20 shadow-2xl p-3 sm:p-4 pointer-events-auto text-xs text-slate-100">
+      <div x-show="graphics.overlayPanel" x-transition
+           class="fixed inset-x-2 sm:inset-x-4 top-16 bottom-[220px] sm:bottom-36 z-40 flex items-center justify-center pointer-events-none">
+        <div class="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl bg-slate-950/95 backdrop-blur-md border border-white/20 shadow-2xl p-3 sm:p-4 pointer-events-auto text-xs text-slate-100"
+             style="background: rgba(2, 6, 23, 0.94);">
           <!-- Overlay Header -->
           <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-white/15">
             <div>
@@ -598,6 +598,12 @@ function publicLiveViewer() {
         },
         onRoomViewersUpdate: (count) => {
           this.viewerCount = count;
+        },
+        onUiVersion: (ver) => {
+          if (ver && ver !== '20261227_7' && !window.__uiReloadScheduled) {
+            window.__uiReloadScheduled = true;
+            window.location.reload();
+          }
         },
         onScoreboardUpdate: (data) => {
           this.scoreboard = { ...this.scoreboard, ...data };

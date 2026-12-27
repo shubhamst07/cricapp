@@ -1626,7 +1626,11 @@ function directorControlRoom() {
         this.showToast('No linked DB match found for this room');
       }
     },
-    updateGraphics() { this.webrtcClient.updateGraphics(this.graphics); },
+    updateGraphics() {
+      if (this.webrtcClient) {
+        this.webrtcClient.setSponsorLogo(this.graphics.sponsorLogo?.url || '', !!this.graphics.sponsorLogo?.visible);
+      }
+    },
 
     triggerEvent(type, text) {
       this.graphics.eventBanner = { type, text, visible: true };
@@ -1726,14 +1730,14 @@ function directorControlRoom() {
             const sh = img.height / zoom;
             ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, destX, 0, halfW, canvas.height);
             ctx.fillStyle = color;
-            ctx.fillRect(destX + 10, canvas.height - 34, 150, 24);
+            ctx.fillRect(destX + 10, canvas.height - 34, 96, 24);
             ctx.fillStyle = '#ffffff';
             ctx.font = 'bold 13px monospace';
             ctx.textAlign = 'left';
             ctx.fillText(lbl, destX + 18, canvas.height - 17);
           };
-          drawHalf(frame, 0, `CAM 1: ${this.replayDualLabels[0] || 'Angle 1'}`, 'rgba(225, 29, 72, 0.9)');
-          drawHalf(dualFrame, halfW, `CAM 2: ${this.replayDualLabels[1] || 'Angle 2'}`, 'rgba(37, 99, 235, 0.9)');
+          drawHalf(frame, 0, 'ANGLE 1', 'rgba(225, 29, 72, 0.9)');
+          drawHalf(dualFrame, halfW, 'ANGLE 2', 'rgba(37, 99, 235, 0.9)');
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(halfW - 1, 0, 2, canvas.height);
         } else if (frame) {
@@ -1764,7 +1768,7 @@ function directorControlRoom() {
           ctx.font = 'bold 14px monospace';
           ctx.textAlign = 'left';
           const statusTag = this.replayPaused ? 'PAUSED' : `${this.replaySpeed}x`;
-          const prefix = this.graphics.replayMode ? (dualFrame ? '2-CAM REPLAY' : 'REPLAY') : 'STANDBY';
+          const prefix = this.graphics.replayMode ? (dualFrame ? 'SPLIT REPLAY' : 'REPLAY') : 'STANDBY';
           ctx.fillText(`${prefix} • ${statusTag} • ${Number(this.drsZoom).toFixed(1)}x`, 22, 32);
         }
       };
@@ -2019,7 +2023,7 @@ function directorControlRoom() {
         replayMode: true,
         replayDualMode: true,
         replayCameraId: clipA.camId,
-        replayCameraLabel: `${clipA.camLabel} + ${clipB.camLabel}`,
+        replayCameraLabel: '',
         replayPaused: false,
         replayZoom: 1.0,
         replaySpeed: speed
@@ -2112,7 +2116,7 @@ function directorControlRoom() {
         replayMode: true,
         replayDualMode: false,
         replayCameraId: targetCam,
-        replayCameraLabel: camLabel,
+        replayCameraLabel: '',
         replayPaused: false,
         replayZoom: 1.0,
         replaySpeed: speed
