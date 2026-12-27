@@ -1,33 +1,74 @@
 @extends('layouts.app')
 
-@section('title', 'Local Cricket Matches & Live Scoring Arena | CricApp.in')
+@section('title', ($scope === 'my' && auth()->check()) ? 'My Cricket Matches & Live Scoring Arena | CricApp.in' : 'Local Cricket Matches & Live Scoring Arena | CricApp.in')
 @section('meta_description', 'Browse local cricket matches, live grassroots tournament scorecards, ball-by-ball updates, and live streams on CricApp.in.')
 @section('canonical', route('matches.index'))
 
 @section('header')
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 mb-1">
-                🏏 CricApp Match Center
+        <div class="space-y-1">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-500 {{ ($stats['live'] ?? 0) > 0 ? 'animate-ping' : '' }}"></span>
+                <span>CricApp Match Arena</span>
             </div>
-            <h2 class="font-black text-2xl sm:text-3xl text-slate-900 dark:text-white leading-tight">My Cricket Matches</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Start local matches, score ball-by-ball, and broadcast live</p>
+            <h1 class="font-black text-2xl sm:text-3xl text-slate-900 dark:text-white tracking-tight leading-tight">
+                @if($scope === 'my' && auth()->check())
+                    My Cricket Matches
+                @elseif(($isAdmin ?? false) && $scope === 'all')
+                    All Match Records
+                @else
+                    Community Match Center
+                @endif
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                Organize local matches, manage squads &amp; score ball-by-ball with live broadcasts.
+            </p>
         </div>
 
-        <button type="button"
-                id="btn-open-create-match"
-                onclick="window.dispatchEvent(new CustomEvent('open-create-match'))"
-                class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-sm shadow-md shadow-red-600/25 transition transform active:scale-95 cursor-pointer">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-            </svg>
-            <span>Start A Match</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            @if(auth()->check())
+                <a href="{{ route('tournaments.create') }}"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-bold text-xs transition shadow-xs">
+                    <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                    </svg>
+                    <span>+ Tournament</span>
+                </a>
+            @else
+                <a href="{{ route('tournaments.index') }}"
+                   class="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.07] dark:hover:bg-white/[0.12] border border-slate-200 dark:border-white/10 text-slate-800 dark:text-slate-200 font-bold text-xs transition">
+                    <span>Tournaments</span>
+                </a>
+            @endif
+
+            <button type="button"
+                    id="btn-open-create-match"
+                    onclick="window.dispatchEvent(new CustomEvent('open-create-match'))"
+                    class="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-600/25 transition transform active:scale-95 cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                </svg>
+                <span>Start A Match</span>
+            </button>
+        </div>
     </div>
 @endsection
 
 @section('content')
-<div class="py-6 sm:py-8 bg-slate-50 dark:bg-transparent min-h-screen text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200"
+@php
+    $makeInitials = static function (?string $name): string {
+        $clean = trim((string) $name);
+        if ($clean === '') return 'TM';
+        $parts = preg_split('/\s+/', $clean);
+        if (count($parts) >= 2) {
+            return strtoupper(mb_substr($parts[0], 0, 1) . mb_substr($parts[1], 0, 1));
+        }
+        return strtoupper(mb_substr($clean, 0, 2));
+    };
+    $activeStreamsLookup = array_flip($activeStreamMatchIds ?? []);
+@endphp
+
+<div class="py-6 sm:py-8 bg-slate-50 dark:bg-[#080d1a] min-h-screen text-slate-900 dark:text-slate-100 font-sans transition-colors duration-200"
      @open-create-match.window="createMatchModal = true"
      x-data="{
     createMatchModal: false,
@@ -46,7 +87,7 @@
     // Match Squad Builder state
     matchTeam1Name: 'Royal Strikers',
     matchTeam2Name: 'Thunder Titans',
-    activeSquadTab: 1, // 1 for team 1, 2 for team 2
+    activeSquadTab: 1,
     team1Squad: [],
     team2Squad: [],
     playerSearchQuery: '',
@@ -139,7 +180,6 @@
         }
     },
 
-    // WhatsApp / Phone Player Lookup
     async searchPlayerWhatsApp() {
         const query = this.playerSearchQuery.trim();
         if (!query) {
@@ -171,7 +211,6 @@
         }
     },
 
-    // Add Player to Current Active Team Squad
     addPlayerToSquad() {
         const name = (this.newPlayerName || (this.searchedPlayer ? this.searchedPlayer.name : '')).trim();
         if (!name) {
@@ -194,13 +233,12 @@
 
         if (this.activeSquadTab === 1) {
             this.team1Squad.push(playerObj);
-            this.showToast(name + ' added to ' + (this.matchTeam1Name || 'Team 1') + ' squad! 🏏');
+            this.showToast(name + ' added to ' + (this.matchTeam1Name || 'Team 1') + ' squad!');
         } else {
             this.team2Squad.push(playerObj);
-            this.showToast(name + ' added to ' + (this.matchTeam2Name || 'Team 2') + ' squad! 🏏');
+            this.showToast(name + ' added to ' + (this.matchTeam2Name || 'Team 2') + ' squad!');
         }
 
-        // Reset search (keep manual add form open when adding manually)
         if (this.searchedPlayer) {
             this.searchNotFound = false;
         }
@@ -221,27 +259,11 @@
     }
 }">
     <style>
-        .ch-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 18px;
-            overflow: hidden;
-            transition: all 0.2s ease-in-out;
-            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        .match-glass-card {
+            transition: transform 0.2s cubic-bezier(.22,.61,.36,1), border-color 0.2s ease, box-shadow 0.2s ease;
         }
-        .dark .ch-card {
-            background: #131b2e;
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
-        }
-        .ch-card:hover {
-            border-color: rgba(239, 68, 68, 0.35);
+        .match-glass-card:hover {
             transform: translateY(-2px);
-        }
-        .ch-pill-active {
-            background: #dc2626;
-            color: #ffffff;
-            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.3);
         }
         [x-cloak] { display: none !important; }
     </style>
@@ -253,451 +275,402 @@
         <span x-text="toastMsg"></span>
     </div>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-5">
 
         @if(session('status'))
-            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm font-bold flex items-center gap-2">
-                <span>✓ {{ session('status') }}</span>
+            <div class="p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-xs sm:text-sm font-bold flex items-center gap-2.5">
+                <span class="w-5 h-5 rounded-full bg-emerald-500/20 flex items-center justify-center text-xs">✓</span>
+                <span>{{ session('status') }}</span>
             </div>
         @endif
 
         <!-- ============================================== -->
-        <!-- CRICHEROES STATS & PERFORMANCE BANNER -->
+        <!-- INTERACTIVE STADIUM KPI CARDS (Compact + Clickable) -->
         <!-- ============================================== -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            <div class="p-4 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/5 shadow-xs dark:shadow-md flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center font-black text-xl shrink-0">
-                    🏏
-                </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <a href="{{ route('matches.index', ['tab' => 'all', 'scope' => $scope, 'search' => $search]) }}"
+               class="group p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#11192d] border transition flex items-center justify-between gap-3 {{ $tab === 'all' ? 'border-indigo-500/60 ring-2 ring-indigo-500/20 shadow-md' : 'border-slate-200 dark:border-white/10 hover:border-indigo-500/40' }}">
                 <div>
-                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Total Matches</div>
-                    <div class="text-2xl font-black text-slate-900 dark:text-white leading-none mt-0.5">{{ $stats['total'] }}</div>
+                    <div class="text-[10px] font-black uppercase tracking-wider text-slate-500 dark:text-slate-400">Total Matches</div>
+                    <div class="text-xl sm:text-2xl font-black text-slate-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['total'] }}</div>
                 </div>
-            </div>
+                <div class="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2" />
+                    </svg>
+                </div>
+            </a>
 
-            <div class="p-4 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/5 shadow-xs dark:shadow-md flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center font-black text-xl shrink-0 relative">
-                    <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping absolute top-2 right-2"></span>
-                    🔴
-                </div>
+            <a href="{{ route('matches.index', ['tab' => 'live', 'scope' => $scope, 'search' => $search]) }}"
+               class="group p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#11192d] border transition flex items-center justify-between gap-3 {{ $tab === 'live' ? 'border-rose-500/70 ring-2 ring-rose-500/20 shadow-md' : 'border-slate-200 dark:border-white/10 hover:border-rose-500/40' }}">
                 <div>
-                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Live Scoring</div>
-                    <div class="text-2xl font-black text-red-600 dark:text-red-400 leading-none mt-0.5">{{ $stats['live'] }}</div>
+                    <div class="text-[10px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 flex items-center gap-1.5">
+                        @if(($stats['live'] ?? 0) > 0)
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
+                        @endif
+                        <span>Live Scoring</span>
+                    </div>
+                    <div class="text-xl sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-0.5 tabular-nums">{{ $stats['live'] }}</div>
                 </div>
-            </div>
+                <div class="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5.636 18.364a9 9 0 010-12.728m12.728 0a9 9 0 010 12.728m-9.9-2.829a5 5 0 010-7.07m7.072 0a5 5 0 010 7.07M13 12a1 1 0 11-2 0 1 1 0 012 0z" />
+                    </svg>
+                </div>
+            </a>
 
-            <div class="p-4 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/5 shadow-xs dark:shadow-md flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-black text-xl shrink-0">
-                    ⏳
-                </div>
+            <a href="{{ route('matches.index', ['tab' => 'upcoming', 'scope' => $scope, 'search' => $search]) }}"
+               class="group p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#11192d] border transition flex items-center justify-between gap-3 {{ $tab === 'upcoming' ? 'border-amber-500/70 ring-2 ring-amber-500/20 shadow-md' : 'border-slate-200 dark:border-white/10 hover:border-amber-500/40' }}">
                 <div>
-                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Upcoming</div>
-                    <div class="text-2xl font-black text-amber-600 dark:text-amber-400 leading-none mt-0.5">{{ $stats['upcoming'] }}</div>
+                    <div class="text-[10px] font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Upcoming</div>
+                    <div class="text-xl sm:text-2xl font-black text-amber-600 dark:text-amber-400 mt-0.5 tabular-nums">{{ $stats['upcoming'] }}</div>
                 </div>
-            </div>
+                <div class="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </a>
 
-            <div class="p-4 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/5 shadow-xs dark:shadow-md flex items-center gap-3">
-                <div class="w-12 h-12 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-black text-xl shrink-0">
-                    🏆
-                </div>
+            <a href="{{ route('matches.index', ['tab' => 'completed', 'scope' => $scope, 'search' => $search]) }}"
+               class="group p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#11192d] border transition flex items-center justify-between gap-3 {{ $tab === 'completed' ? 'border-emerald-500/70 ring-2 ring-emerald-500/20 shadow-md' : 'border-slate-200 dark:border-white/10 hover:border-emerald-500/40' }}">
                 <div>
-                    <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Completed</div>
-                    <div class="text-2xl font-black text-emerald-600 dark:text-emerald-400 leading-none mt-0.5">{{ $stats['completed'] }}</div>
+                    <div class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Completed</div>
+                    <div class="text-xl sm:text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-0.5 tabular-nums">{{ $stats['completed'] }}</div>
                 </div>
-            </div>
+                <div class="w-10 h-10 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 group-hover:scale-105 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+            </a>
         </div>
 
         <!-- ============================================== -->
-        <!-- SEARCH & NETWORK FILTER BAR -->
+        <!-- UNIFIED SEARCH + SCOPE + STATUS CONTROL BAR -->
         <!-- ============================================== -->
-        <div class="bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs dark:shadow-xl space-y-4">
-            <form method="GET" action="{{ route('matches.index') }}" class="flex flex-col sm:flex-row items-center gap-3">
-                <input type="hidden" name="tab" value="{{ $tab }}">
-                <input type="hidden" name="scope" value="{{ $scope }}">
-
-                <div class="relative flex-1 w-full">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                        </svg>
-                    </span>
-                    <input type="text"
-                           name="search"
-                           value="{{ $search }}"
-                           placeholder="Search by Tournament, Player Name, Ground / Venue, or Team..."
-                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl pl-10 pr-10 py-2.5 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-red-500 focus:outline-none">
-                    @if(!empty($search))
-                        <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}"
-                           class="absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs font-bold"
-                           title="Clear search">
-                            ✕
-                        </a>
-                    @endif
-                </div>
-
-                <div class="flex items-center gap-2 w-full sm:w-auto">
-                    <button type="submit"
-                            class="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs shadow-md transition">
-                        Search
-                    </button>
-                    @if(!empty($search))
-                        <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}"
-                           class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 text-xs font-bold transition">
-                            Reset
-                        </a>
-                    @endif
-                </div>
-            </form>
-
-            <div class="pt-3 border-t border-slate-200 dark:border-white/5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="bg-white dark:bg-[#11192d] border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-5 shadow-xs dark:shadow-xl space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                {{-- Scope Switcher --}}
                 @if(auth()->check())
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-slate-500 dark:text-slate-400 font-bold uppercase tracking-wider text-[10px]">Filter Scope:</span>
+                    <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 w-full lg:w-auto">
                         <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'my', 'search' => $search]) }}"
-                           class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'my' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
-                            <span>🏏 My Organized Matches</span>
-                            <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['my_network_count'] ?? 0 }}</span>
+                           class="flex-1 lg:flex-initial justify-center px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 {{ $scope === 'my' ? 'bg-white dark:bg-rose-600 text-rose-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span>My Organized</span>
+                            <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black {{ $scope === 'my' ? 'bg-rose-500/15 dark:bg-black/25 text-rose-600 dark:text-white' : 'bg-slate-200 dark:bg-white/10' }}">{{ $stats['my_network_count'] ?? 0 }}</span>
                         </a>
                         <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => 'all', 'search' => $search]) }}"
-                           class="px-3 py-1.5 rounded-xl font-bold transition flex items-center gap-1.5 {{ $scope === 'all' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300' }}">
-                            <span>{{ ($isAdmin ?? false) ? '🛡️ All Matches (Admin Record)' : '🌍 All Community Matches' }}</span>
+                           class="flex-1 lg:flex-initial justify-center px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-2 {{ $scope === 'all' ? 'bg-white dark:bg-rose-600 text-rose-600 dark:text-white shadow-sm' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white' }}">
+                            <span>{{ ($isAdmin ?? false) ? 'All Records (Admin)' : 'Community Arena' }}</span>
                             @if(($isAdmin ?? false) && isset($stats['all_total_count']))
-                                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/30 text-[10px]">{{ $stats['all_total_count'] }}</span>
+                                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-black {{ $scope === 'all' ? 'bg-rose-500/15 dark:bg-black/25 text-rose-600 dark:text-white' : 'bg-slate-200 dark:bg-white/10' }}">{{ $stats['all_total_count'] }}</span>
                             @endif
                         </a>
                     </div>
                 @else
-                    <div class="text-[11px] text-slate-500 dark:text-slate-400">
-                        <span>Showing public community matches. Anyone can view live scorecards!</span>
+                    <div class="text-xs font-semibold text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span>Public Community Arena — live local scorecards &amp; streams</span>
                     </div>
                 @endif
 
-                @if(!empty($search))
-                    <div class="text-xs text-amber-600 dark:text-amber-300 font-medium flex items-center gap-2">
-                        <span>Showing matches for "<strong>{{ $search }}</strong>" ({{ $matches->total() }} matches found)</span>
-                        <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline text-[11px]">Clear</a>
+                {{-- Compact Search Form --}}
+                <form method="GET" action="{{ route('matches.index') }}" class="flex items-center gap-2 flex-1 lg:max-w-md">
+                    <input type="hidden" name="tab" value="{{ $tab }}">
+                    <input type="hidden" name="scope" value="{{ $scope }}">
+
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                            </svg>
+                        </span>
+                        <input type="text"
+                               name="search"
+                               value="{{ $search }}"
+                               placeholder="Search team, tournament, player or ground..."
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                        @if(!empty($search))
+                            <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}"
+                               class="absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-800 dark:hover:text-white text-xs font-bold"
+                               title="Clear search">✕</a>
+                        @endif
                     </div>
-                @endif
-            </div>
-        </div>
 
-        <!-- ============================================== -->
-        <!-- CRICHEROES TABS & QUICK START BUTTON -->
-        <!-- ============================================== -->
-        <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-            <a href="{{ route('matches.index', ['tab' => 'all', 'scope' => $scope, 'search' => $search]) }}"
-               class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'all' ? 'ch-pill-active' : 'bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent' }}">
-                <span>All Status</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/20 text-[10px]">{{ $stats['total'] }}</span>
-            </a>
-
-            <a href="{{ route('matches.index', ['tab' => 'live', 'scope' => $scope, 'search' => $search]) }}"
-               class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'live' ? 'ch-pill-active' : 'bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent' }}">
-                <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
-                <span>🔴 Live</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/20 text-[10px]">{{ $stats['live'] }}</span>
-            </a>
-
-            <a href="{{ route('matches.index', ['tab' => 'upcoming', 'scope' => $scope, 'search' => $search]) }}"
-               class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'upcoming' ? 'ch-pill-active' : 'bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent' }}">
-                <span>⏳ Upcoming</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/20 text-[10px]">{{ $stats['upcoming'] }}</span>
-            </a>
-
-            <a href="{{ route('matches.index', ['tab' => 'completed', 'scope' => $scope, 'search' => $search]) }}"
-               class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 shrink-0 {{ $tab === 'completed' ? 'ch-pill-active' : 'bg-white dark:bg-white/5 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-transparent' }}">
-                <span>🏆 Completed</span>
-                <span class="px-1.5 py-0.2 rounded-md bg-black/10 dark:bg-black/20 text-[10px]">{{ $stats['completed'] }}</span>
-            </a>
-
-            @if(auth()->check())
-                <div class="ml-auto flex items-center gap-2 shrink-0">
-                    <a href="{{ route('tournaments.create') }}"
-                       class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-md shadow-amber-500/20 active:scale-95 transition">
-                        <span>🏆</span>
-                        <span>+ Create Tournament</span>
-                    </a>
-                    <button type="button"
-                            @click="createMatchModal = true"
-                            class="shrink-0 px-3.5 py-2 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-black text-xs flex items-center gap-1.5 shadow-md shadow-red-600/20 active:scale-95 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-                        </svg>
-                        <span>+ Start Match</span>
+                    <button type="submit"
+                            class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-rose-600 dark:hover:bg-rose-500 text-white font-bold text-xs shadow-sm transition shrink-0">
+                        Search
                     </button>
-                </div>
-            @else
-                <div class="ml-auto flex items-center gap-2 shrink-0">
-                    <a href="{{ route('tournaments.index') }}"
-                       class="shrink-0 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-500 font-bold text-xs transition">
-                        🏆 Tournaments
-                    </a>
-                    <a href="{{ route('login') }}"
-                       class="shrink-0 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-white font-bold text-xs flex items-center gap-1.5 transition border border-slate-200 dark:border-transparent">
-                        <span>Sign In to Host Match 🏏</span>
-                    </a>
+                </form>
+            </div>
+
+            @if(!empty($search))
+                <div class="pt-3 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-xs text-amber-600 dark:text-amber-300 font-semibold">
+                    <span>Showing {{ $matches->total() }} {{ $matches->total() === 1 ? 'match' : 'matches' }} matching "<strong>{{ $search }}</strong>"</span>
+                    <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}" class="underline hover:text-amber-500">Clear Filter</a>
                 </div>
             @endif
         </div>
 
         <!-- ============================================== -->
-        <!-- MATCHES LIST (CricHeroes Signature Cards) -->
+        <!-- MATCHES GRID (Modern Stadium Score Cards) -->
         <!-- ============================================== -->
         @if($matches->count() > 0)
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-5">
                 @foreach($matches as $match)
                     @php
                         $score1 = $match->getScoreForTeam($match->team1_name);
                         $score2 = $match->getScoreForTeam($match->team2_name);
 
-                        $team1Initial = strtoupper(substr($match->team1_name, 0, 2));
-                        $team2Initial = strtoupper(substr($match->team2_name, 0, 2));
+                        $team1Initial = $makeInitials($match->team1_name);
+                        $team2Initial = $makeInitials($match->team2_name);
 
                         $isOwner = auth()->check() && (auth()->id() === $match->user_id);
                         $isPlayer = auth()->check() && in_array($match->id, $userPlayingIds ?? []);
                         $isNetwork = auth()->check() && in_array($match->id, $followingMatchIds ?? []);
+                        $hasActiveStream = isset($activeStreamsLookup[$match->id]);
+                        $isLive = $match->status === 'live';
+
+                        // Determine active/winning highlight cleanly
+                        $t1Runs = $score1 ? (int) $score1->runs : null;
+                        $t2Runs = $score2 ? (int) $score2->runs : null;
+                        $t1Highlight = ($match->status === 'completed' && $t1Runs !== null && $t2Runs !== null && $t1Runs > $t2Runs)
+                            || ($isLive && $score1 && !$score2);
+                        $t2Highlight = ($match->status === 'completed' && $t1Runs !== null && $t2Runs !== null && $t2Runs > $t1Runs)
+                            || ($isLive && $score2);
                     @endphp
 
-                    <div class="ch-card flex flex-col justify-between">
+                    <div x-data="{ menuOpen: false }"
+                         class="match-glass-card rounded-2xl bg-white dark:bg-[#11192d] border {{ $isLive ? 'border-rose-500/40 dark:border-rose-500/35 shadow-lg shadow-rose-500/5' : 'border-slate-200 dark:border-white/[0.08] shadow-xs dark:shadow-xl' }} hover:border-rose-500/45 flex flex-col justify-between overflow-hidden">
 
-                        <!-- 1. Match Header Bar (Tournament / Venue / Status) -->
-                        <div class="px-5 py-3 border-b border-slate-100 dark:border-white/5 bg-slate-50 dark:bg-black/20 flex flex-wrap items-center justify-between gap-2">
-                            <div class="min-w-0 pr-2">
-                                <div class="text-[11px] font-black text-rose-600 dark:text-rose-400 uppercase tracking-wider truncate flex items-center gap-2">
-                                    <span class="truncate">{{ $match->tournament_name ?? 'Friendly Match' }}</span>
+                        <!-- 1. Clean Top Header Strip -->
+                        <div class="px-5 py-3 border-b border-slate-100 dark:border-white/[0.06] bg-slate-50/80 dark:bg-slate-950/40 flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="text-[11px] font-black uppercase tracking-wider text-rose-600 dark:text-rose-400 truncate">
+                                        {{ $match->tournament_name ?? 'Friendly Match' }}
+                                    </span>
                                     @if($isOwner)
-                                        <span class="px-2 py-0.2 rounded-full text-[9px] font-black bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30 shrink-0">👑 You Hosted</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border border-indigo-500/25 shrink-0">Owner</span>
                                     @elseif($isPlayer)
-                                        <span class="px-2 py-0.2 rounded-full text-[9px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 shrink-0">🏏 In Squad</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25 shrink-0">Squad</span>
                                     @elseif($isNetwork)
-                                        <span class="px-2 py-0.2 rounded-full text-[9px] font-black bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shrink-0">👥 Network</span>
-                                    @else
-                                        <span class="px-2 py-0.2 rounded-full text-[9px] font-medium bg-slate-200/60 dark:bg-white/5 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-white/10 shrink-0">🌍 Community</span>
+                                        <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25 shrink-0">Network</span>
                                     @endif
                                 </div>
-                                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-1.5 mt-0.5">
-                                    <span>{{ $match->total_overs }} Overs • {{ $match->ball_type }}</span>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
+                                    <span>{{ $match->total_overs }} Ov • {{ $match->ball_type }}</span>
                                     <span>•</span>
-                                    <span>{{ $match->match_date->format('d M Y') }}</span>
+                                    <span>{{ optional($match->match_date)->format('d M Y') ?? 'TBA' }}</span>
                                     @if($match->venue)
                                         <span>•</span>
-                                        <span class="truncate">📍 {{ $match->venue }}</span>
+                                        <span class="truncate max-w-[180px]">{{ $match->venue }}</span>
                                     @endif
                                 </div>
                             </div>
 
-                            <!-- Status Badge -->
-                            <div class="shrink-0 flex items-center gap-1.5">
-                                @if($match->stream_url)
-                                    <a href="{{ route('matches.broadcast', $match) }}"
-                                       class="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600/15 text-rose-600 dark:text-rose-300 border border-rose-500/30 flex items-center gap-1 hover:bg-rose-600 hover:text-white transition"
-                                       title="Watch Live Stream with Score Overlay">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-ping"></span>
-                                        <span>🔴 Stream</span>
+                            <!-- Live Stream + Match Status Pills -->
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                @if($hasActiveStream || $isLive)
+                                    <a href="{{ route('broadcast.live', ['roomId' => 'match-' . $match->id]) }}"
+                                       class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wide {{ $hasActiveStream ? 'bg-rose-600 text-white shadow-sm shadow-rose-600/30' : 'bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30' }} flex items-center gap-1.5 transition hover:opacity-90"
+                                       title="Watch Public Match Broadcast">
+                                        <span class="w-1.5 h-1.5 rounded-full {{ $hasActiveStream ? 'bg-white' : 'bg-rose-500' }} animate-ping"></span>
+                                        <span>{{ $hasActiveStream ? 'Live TV' : 'Live' }}</span>
                                     </a>
-                                @endif
-                                @if($match->status === 'live')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black bg-red-600/15 text-red-600 dark:text-red-400 border border-red-500/30 flex items-center gap-1 animate-pulse">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>
-                                        LIVE
-                                    </span>
                                 @elseif($match->status === 'completed')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-600/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/30">
-                                        COMPLETED
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                                        Result
                                     </span>
                                 @elseif($match->status === 'scheduled')
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-600/15 text-amber-700 dark:text-amber-400 border border-amber-500/30">
-                                        UPCOMING
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/25">
+                                        Upcoming
                                     </span>
                                 @else
-                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300">
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300">
                                         {{ ucfirst($match->status) }}
                                     </span>
                                 @endif
                             </div>
                         </div>
 
-                        <!-- 2. Teams & Scorecard Body (CricHeroes Style) -->
-                        <div class="p-5 space-y-4 flex-1">
-
-                            <!-- Team 1 Row -->
-                            <div class="flex items-center justify-between">
+                        <!-- 2. Scoreboard Body -->
+                        <div class="p-5 space-y-3.5 flex-1">
+                            {{-- Team 1 --}}
+                            <div class="flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center font-black text-xs text-white shadow-md shrink-0">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center font-black text-xs text-white shadow-sm shrink-0">
                                         {{ $team1Initial }}
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base truncate">
-                                            {{ $match->team1_name }}
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-extrabold text-sm sm:text-base truncate {{ $t1Highlight ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-200' }}">
+                                                {{ $match->team1_name }}
+                                            </span>
+                                            @if($isLive && $score1 && !$score2)
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Batting"></span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="text-right shrink-0">
                                     @if($score1)
-                                        <div class="font-black text-slate-900 dark:text-white text-base sm:text-lg">
+                                        <div class="font-black text-base sm:text-lg tabular-nums {{ $t1Highlight ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300' }}">
                                             {{ $score1->runs }}/{{ $score1->wickets }}
-                                        </div>
-                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                            ({{ $score1->overs ?? '0.0' }} ov)
+                                            <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 ml-1">({{ $score1->overs ?? '0.0' }})</span>
                                         </div>
                                     @else
-                                        <div class="text-xs font-semibold text-slate-400 dark:text-slate-500 italic">
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.04] text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                             Yet to bat
-                                        </div>
+                                        </span>
                                     @endif
                                 </div>
                             </div>
 
-                            <!-- Team 2 Row -->
-                            <div class="flex items-center justify-between">
+                            {{-- Team 2 --}}
+                            <div class="flex items-center justify-between gap-3">
                                 <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-rose-600 to-amber-600 flex items-center justify-center font-black text-xs text-white shadow-md shrink-0">
+                                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-600 to-orange-500 flex items-center justify-center font-black text-xs text-white shadow-sm shrink-0">
                                         {{ $team2Initial }}
                                     </div>
                                     <div class="min-w-0">
-                                        <div class="font-extrabold text-slate-900 dark:text-white text-sm sm:text-base truncate">
-                                            {{ $match->team2_name }}
+                                        <div class="flex items-center gap-1.5">
+                                            <span class="font-extrabold text-sm sm:text-base truncate {{ $t2Highlight ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-200' }}">
+                                                {{ $match->team2_name }}
+                                            </span>
+                                            @if($isLive && $score2)
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" title="Batting"></span>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
 
                                 <div class="text-right shrink-0">
                                     @if($score2)
-                                        <div class="font-black text-slate-900 dark:text-white text-base sm:text-lg">
+                                        <div class="font-black text-base sm:text-lg tabular-nums {{ $t2Highlight ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-slate-300' }}">
                                             {{ $score2->runs }}/{{ $score2->wickets }}
-                                        </div>
-                                        <div class="text-[11px] font-mono text-slate-500 dark:text-slate-400">
-                                            ({{ $score2->overs ?? '0.0' }} ov)
+                                            <span class="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400 ml-1">({{ $score2->overs ?? '0.0' }})</span>
                                         </div>
                                     @else
-                                        <div class="text-xs font-semibold text-slate-400 dark:text-slate-500 italic">
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/[0.04] text-[11px] font-medium text-slate-500 dark:text-slate-400">
                                             Yet to bat
-                                        </div>
+                                        </span>
                                     @endif
                                 </div>
                             </div>
 
-                            <!-- Result or Match Situation Strip -->
-                            <div class="pt-3 border-t border-slate-100 dark:border-white/5 text-xs">
+                            <!-- Match Note / Result Pill -->
+                            <div class="px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-100 dark:border-white/[0.05] text-xs flex flex-col gap-1">
                                 @if(!empty($match->match_result))
-                                    <div class="font-bold text-amber-600 dark:text-amber-300 flex items-center gap-1.5">
-                                        <span>📢</span>
-                                        <span class="truncate">{{ $match->match_result }}</span>
+                                    <div class="font-bold text-amber-600 dark:text-amber-300 truncate">
+                                        {{ $match->match_result }}
                                     </div>
                                 @elseif(!empty($match->toss_decision))
-                                    <div class="text-slate-700 dark:text-slate-300 flex items-center gap-1.5">
-                                        <span>🪙</span>
-                                        <span class="truncate">{{ $match->toss_decision }}</span>
+                                    <div class="text-slate-600 dark:text-slate-300 font-medium truncate">
+                                        Toss: {{ $match->toss_decision }}
                                     </div>
                                 @else
-                                    <div class="text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                                        <span>📍</span>
-                                        <span class="truncate">{{ $match->venue ?? 'Ground venue to be decided' }}</span>
+                                    <div class="text-slate-500 dark:text-slate-400 truncate">
+                                        {{ $match->venue ? 'Venue: ' . $match->venue : 'Match scheduled — ready for toss & scoring' }}
                                     </div>
                                 @endif
 
                                 @if(!empty($match->player_of_match))
-                                    <div class="mt-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                                        <span>🏆 Player of Match:</span>
-                                        <span>{{ $match->player_of_match }}</span>
+                                    <div class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 truncate">
+                                        ★ Player of the Match: {{ $match->player_of_match }}
                                     </div>
                                 @endif
                             </div>
 
                             @if($match->user)
-                                <div class="pt-2 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between border-t border-slate-100 dark:border-white/5">
-                                    <span class="flex items-center gap-1.5 truncate">
-                                        <span>Organized by:</span>
-                                        <a href="{{ route('profile.user', $match->user_id) }}" class="text-blue-600 dark:text-blue-400 hover:underline font-bold truncate">
+                                <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-0.5">
+                                    <span class="truncate">
+                                        Hosted by
+                                        <a href="{{ route('profile.user', $match->user_id) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline font-bold">
                                             {{ $match->user->name }}
                                         </a>
                                     </span>
-                                    <span class="text-slate-400 dark:text-slate-500 font-mono text-[10px] shrink-0">#{{ $match->id }}</span>
+                                    <span class="font-mono text-[10px] text-slate-400 dark:text-slate-500 shrink-0">#{{ $match->id }}</span>
                                 </div>
                             @endif
-
                         </div>
 
-                        <!-- 3. Bottom Actions Strip (Permissions-Aware) -->
-                        <div class="px-5 py-3 border-t border-slate-100 dark:border-white/5 bg-slate-50/80 dark:bg-black/30 flex flex-wrap items-center justify-between gap-2 text-xs font-bold">
+                        <!-- 3. Clean Uncluttered Action Footer -->
+                        <div class="px-5 py-3 border-t border-slate-100 dark:border-white/[0.06] bg-slate-50/70 dark:bg-slate-950/50 flex items-center justify-between gap-2 text-xs font-bold">
                             @if($isOwner)
-                                {{-- 👑 MATCH OWNER ACTIONS --}}
                                 <div class="flex flex-wrap items-center gap-2">
                                     <button type="button"
                                             @click="openScorer({{ json_encode($match) }})"
-                                            class="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white transition flex items-center gap-1.5 shadow-sm">
+                                            class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white transition inline-flex items-center gap-1.5 shadow-sm shadow-rose-600/20">
                                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                                         </svg>
-                                        <span>Score Match</span>
+                                        <span>Score</span>
                                     </button>
 
                                     <a href="{{ route('matches.show', $match) }}"
-                                       class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white transition border border-slate-200 dark:border-transparent">
-                                        Scorecard & Lineups
+                                       class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.08] dark:hover:bg-white/[0.15] text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 transition">
+                                        Scorecard
                                     </a>
 
                                     <a href="{{ route('matches.broadcast', $match) }}"
-                                       class="px-2.5 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-red-600 dark:text-red-300 hover:text-red-700 dark:hover:text-white transition flex items-center gap-1 shadow-sm"
-                                       title="Open In-App Camera Broadcast with Live Score Overlay">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                        <span>Go Live 🎥</span>
+                                       class="px-3.5 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-500/30 text-rose-600 dark:text-rose-300 transition inline-flex items-center gap-1.5"
+                                       title="Open Live Broadcast Studio">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                                        <span>Go Live</span>
                                     </a>
-
-                                    <form action="{{ route('matches.rematch', $match) }}" method="POST" onsubmit="return confirm('Start a fresh Rematch with identical squads? 🏏');" class="inline">
-                                        @csrf
-                                        <button type="submit"
-                                                class="px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-white transition flex items-center gap-1.5 shadow-sm"
-                                                title="Start a fresh Rematch with identical squads without selecting players again">
-                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-                                            </svg>
-                                            <span>Rematch 🔁</span>
-                                        </button>
-                                    </form>
                                 </div>
 
-                                <div class="flex items-center gap-2 text-slate-400">
-                                    <a href="{{ route('matches.edit', $match) }}" class="p-1.5 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/10 rounded-lg transition" title="Edit Match Settings">
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <!-- Compact Owner More Menu (Rematch / Edit / Delete) -->
+                                <div class="relative shrink-0" @click.away="menuOpen = false">
+                                    <button type="button"
+                                            @click="menuOpen = !menuOpen"
+                                            class="p-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.06] dark:hover:bg-white/[0.14] border border-slate-200 dark:border-white/10 text-slate-500 dark:text-slate-300 transition"
+                                            title="More Match Options"
+                                            aria-label="More match options">
+                                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M6 10a2 2 0 11-4 0 2 2 0 014 0zM12 10a2 2 0 11-4 0 2 2 0 014 0zM16 12a2 2 0 100-4 2 2 0 000 4z" />
                                         </svg>
-                                    </a>
+                                    </button>
 
-                                    <form action="{{ route('matches.destroy', $match) }}" method="POST" onsubmit="return confirm('Delete this match permanently?');" class="inline">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="p-1.5 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition" title="Delete Match">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                                            </svg>
-                                        </button>
-                                    </form>
+                                    <div x-cloak x-show="menuOpen" x-transition
+                                         class="absolute right-0 bottom-full mb-2 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 shadow-2xl py-1.5 z-30 text-xs">
+                                        <form action="{{ route('matches.rematch', $match) }}" method="POST" onsubmit="return confirm('Start a fresh Rematch with identical squads?');">
+                                            @csrf
+                                            <button type="submit" class="w-full text-left px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-white/10 text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-2">
+                                                <span>🔁</span>
+                                                <span>Quick Rematch</span>
+                                            </button>
+                                        </form>
+                                        <a href="{{ route('matches.edit', $match) }}" class="w-full px-3.5 py-2 hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-2">
+                                            <span>⚙️</span>
+                                            <span>Match Settings</span>
+                                        </a>
+                                        <div class="my-1 border-t border-slate-100 dark:border-white/10"></div>
+                                        <form action="{{ route('matches.destroy', $match) }}" method="POST" onsubmit="return confirm('Delete this match permanently?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="w-full text-left px-3.5 py-2 hover:bg-rose-50 dark:hover:bg-rose-500/15 text-rose-600 dark:text-rose-400 font-bold flex items-center gap-2">
+                                                <span>🗑️</span>
+                                                <span>Delete Match</span>
+                                            </button>
+                                        </form>
+                                    </div>
                                 </div>
                             @else
-                                {{-- 👥 SPECTATOR / COMMUNITY VIEW (Anyone can watch scores, nobody can tamper!) --}}
-                                <div class="flex flex-wrap items-center justify-between w-full gap-2">
-                                    <div class="flex items-center gap-2">
-                                        <a href="{{ route('matches.show', $match) }}"
-                                           class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs transition flex items-center gap-1.5 shadow-md shadow-emerald-600/20">
-                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                                            </svg>
-                                            <span>View Live Scorecard 📊</span>
-                                        </a>
+                                <div class="flex items-center gap-2 w-full">
+                                    <a href="{{ route('matches.show', $match) }}"
+                                       class="flex-1 text-center py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs transition inline-flex items-center justify-center gap-1.5 shadow-sm shadow-emerald-600/20">
+                                        <span>View Scorecard</span>
+                                        <span>→</span>
+                                    </a>
 
-                                        <a href="{{ route('matches.broadcast', $match) }}"
-                                           class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white text-xs font-bold transition flex items-center gap-1.5 border border-slate-200 dark:border-transparent">
-                                            <span class="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse"></span>
-                                            <span>Watch Broadcast 📺</span>
-                                        </a>
-                                    </div>
-
-                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 font-normal">
-                                        <span>👀 Real-Time Scorecard</span>
-                                    </div>
+                                    <a href="{{ $hasActiveStream || $isLive ? route('broadcast.live', ['roomId' => 'match-' . $match->id]) : route('matches.broadcast', $match) }}"
+                                       class="py-2 px-3.5 rounded-xl bg-white hover:bg-slate-100 dark:bg-white/[0.08] dark:hover:bg-white/[0.15] text-slate-800 dark:text-white border border-slate-200 dark:border-white/10 text-xs font-bold transition inline-flex items-center gap-1.5 shrink-0">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 {{ ($hasActiveStream || $isLive) ? 'animate-pulse' : '' }}"></span>
+                                        <span>Watch Stream</span>
+                                    </a>
                                 </div>
                             @endif
                         </div>
@@ -706,83 +679,101 @@
                 @endforeach
             </div>
 
-            <div class="mt-6">
+            <div class="pt-4">
                 {{ $matches->links() }}
             </div>
         @else
             <!-- Empty State -->
-            <div class="bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/5 rounded-3xl p-10 sm:p-16 text-center max-w-lg mx-auto shadow-xs dark:shadow-xl">
-                <div class="w-20 h-20 rounded-full bg-red-500/10 border-2 border-dashed border-red-500/30 flex items-center justify-center text-4xl mx-auto mb-4">
-                    🏏
+            <div class="bg-white dark:bg-[#11192d] border border-slate-200 dark:border-white/10 rounded-3xl p-10 sm:p-14 text-center max-w-xl mx-auto shadow-xs dark:shadow-2xl space-y-4">
+                <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-center justify-center mx-auto text-rose-500">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
                 </div>
+
                 @if(!empty($search))
-                    <h3 class="text-xl font-black text-slate-900 dark:text-white">No Matches Found</h3>
-                    <p class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm mt-1.5 leading-relaxed">
-                        No matches matched your search "<strong>{{ $search }}</strong>". Try searching for a different tournament, player, ground, or team.
-                    </p>
+                    <div class="space-y-1.5">
+                        <h3 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white">No Matches Found</h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
+                            No matches matched "<strong>{{ $search }}</strong>". Try another team, tournament, player, or venue name.
+                        </p>
+                    </div>
                     <a href="{{ route('matches.index', ['tab' => $tab, 'scope' => $scope]) }}"
-                       class="mt-6 inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs transition border border-slate-200 dark:border-transparent">
+                       class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs transition">
                         Clear Search Filter ✕
                     </a>
                 @else
-                    <h3 class="text-xl font-black text-slate-900 dark:text-white">No Matches in this Category</h3>
-                    <p class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm mt-1.5 leading-relaxed">
-                        Start a local gully or tournament match right now with custom overs, ball type, and WhatsApp squad additions.
-                    </p>
-                    @if(auth()->check())
-                        <button @click="createMatchModal = true"
-                                class="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-sm shadow-lg shadow-red-600/30 transition">
-                            + Start A Match
-                        </button>
-                    @else
-                        <a href="{{ route('login') }}"
-                           class="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-sm shadow-lg shadow-red-600/30 transition">
-                            Sign In to Host A Match
-                        </a>
-                    @endif
+                    <div class="space-y-1.5">
+                        <h3 class="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
+                            {{ ($scope === 'my' && auth()->check()) ? 'You Haven\'t Started a Match Here Yet' : 'No Matches in This Filter' }}
+                        </h3>
+                        <p class="text-slate-600 dark:text-slate-400 text-xs sm:text-sm leading-relaxed">
+                            Host your own match in seconds with custom overs, WhatsApp squad lookup, ball-by-ball scoring, and optional live streaming.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                        @if(auth()->check())
+                            <button type="button"
+                                    @click="createMatchModal = true"
+                                    class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-600/25 transition">
+                                + Start A Match
+                            </button>
+                            @if($scope === 'my')
+                                <a href="{{ route('matches.index', ['scope' => 'all']) }}"
+                                   class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/15 text-slate-700 dark:text-slate-200 font-bold text-xs transition">
+                                    Browse Community Matches →
+                                </a>
+                            @endif
+                        @else
+                            <a href="{{ route('login') }}"
+                               class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 text-white font-black text-xs sm:text-sm shadow-lg shadow-rose-600/25 transition">
+                                Sign In to Host A Match
+                            </a>
+                        @endif
+                    </div>
                 @endif
             </div>
         @endif
 
+    </div>
+
     <!-- ============================================== -->
-    <!-- CRICHEROES QUICK SCORER MODAL -->
+    <!-- QUICK SCORER MODAL -->
     <!-- ============================================== -->
     <div x-cloak x-show="scoreModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
          @keydown.escape.window="scoreModal = false">
-        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl"
+        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl max-w-md w-full p-6 shadow-2xl"
              @click.away="scoreModal = false">
 
             <div class="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10 mb-4">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-red-500 dark:text-red-400">⚡ LIVE CRICHEROES SCORER</span>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-500 dark:text-rose-400">Live Quick Scorer</span>
                     <h3 class="text-lg font-black text-slate-900 dark:text-white" x-text="activeMatch ? activeMatch.team1_name + ' vs ' + activeMatch.team2_name : 'Score Match'"></h3>
                 </div>
-                <button @click="scoreModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
+                <button @click="scoreModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
             </div>
 
-            <!-- Inning & Batting Team Selector -->
             <div class="space-y-4">
                 <div class="grid grid-cols-2 gap-2">
                     <button type="button"
                             @click="scoreInning = 1; scoreBattingTeam = activeMatch.team1_name"
-                            :class="scoreInning === 1 ? 'bg-red-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'"
-                            class="py-2 rounded-xl text-xs transition border">
-                        Innings 1 (<span x-text="activeMatch ? activeMatch.team1_name : ''"></span>)
+                            :class="scoreInning === 1 ? 'bg-rose-600 text-white font-bold border-rose-600' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'"
+                            class="py-2 rounded-xl text-xs transition border truncate px-2">
+                        Inn 1 (<span x-text="activeMatch ? activeMatch.team1_name : ''"></span>)
                     </button>
                     <button type="button"
                             @click="scoreInning = 2; scoreBattingTeam = activeMatch.team2_name"
-                            :class="scoreInning === 2 ? 'bg-red-600 text-white font-bold' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'"
-                            class="py-2 rounded-xl text-xs transition border">
-                        Innings 2 (<span x-text="activeMatch ? activeMatch.team2_name : ''"></span>)
+                            :class="scoreInning === 2 ? 'bg-rose-600 text-white font-bold border-rose-600' : 'bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'"
+                            class="py-2 rounded-xl text-xs transition border truncate px-2">
+                        Inn 2 (<span x-text="activeMatch ? activeMatch.team2_name : ''"></span>)
                     </button>
                 </div>
 
-                <!-- Live Scoreboard Display -->
-                <div class="p-4 rounded-xl bg-slate-100 dark:bg-black/40 border border-slate-200 dark:border-white/10 text-center">
+                <div class="p-4 rounded-2xl bg-slate-100 dark:bg-slate-950/80 border border-slate-200 dark:border-white/10 text-center">
                     <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                         Batting: <span class="text-slate-900 dark:text-white" x-text="scoreBattingTeam"></span>
                     </div>
-                    <div class="text-4xl font-black text-slate-900 dark:text-white my-2 font-mono">
+                    <div class="text-4xl font-black text-slate-900 dark:text-white my-2 font-mono tabular-nums">
                         <span x-text="scoreRuns">0</span>/<span x-text="scoreWickets">0</span>
                     </div>
                     <div class="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -790,48 +781,45 @@
                     </div>
                 </div>
 
-                <!-- Fast Run Buttons (+1, +2, +4, +6, Wicket) -->
                 <div>
-                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Fast Score Buttons</div>
+                    <div class="text-[10px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-2">Fast Run Buttons</div>
                     <div class="grid grid-cols-5 gap-2 text-sm font-extrabold">
                         <button type="button" @click="addRuns(1)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white active:scale-95 transition border border-slate-200 dark:border-transparent">+1</button>
                         <button type="button" @click="addRuns(2)" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white active:scale-95 transition border border-slate-200 dark:border-transparent">+2</button>
-                        <button type="button" @click="addRuns(4)" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white active:scale-95 transition">4️⃣</button>
-                        <button type="button" @click="addRuns(6)" class="py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white active:scale-95 transition">6️⃣</button>
-                        <button type="button" @click="addWicket()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white active:scale-95 transition">W ☝️</button>
+                        <button type="button" @click="addRuns(4)" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white active:scale-95 transition">4</button>
+                        <button type="button" @click="addRuns(6)" class="py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white active:scale-95 transition">6</button>
+                        <button type="button" @click="addWicket()" class="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white active:scale-95 transition">W</button>
                     </div>
                 </div>
 
-                <!-- Detailed Manual Inputs -->
                 <div class="grid grid-cols-3 gap-3">
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Runs</label>
-                        <input type="number" x-model="scoreRuns" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <input type="number" x-model="scoreRuns" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Wickets</label>
-                        <input type="number" x-model="scoreWickets" min="0" max="10" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <input type="number" x-model="scoreWickets" min="0" max="10" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Overs (e.g. 14.2)</label>
-                        <input type="text" x-model="scoreOvers" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Overs</label>
+                        <input type="text" x-model="scoreOvers" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-sm text-slate-900 dark:text-white font-mono font-bold focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                 </div>
 
-                <!-- Match Status & Situation -->
                 <div>
-                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Match State</label>
-                    <select x-model="scoreStatus" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
-                        <option value="live">🔴 Live In-Progress</option>
-                        <option value="completed">🏆 Completed (Finished)</option>
-                        <option value="scheduled">⏳ Scheduled</option>
+                    <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Match Status</label>
+                    <select x-model="scoreStatus" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                        <option value="live">Live In-Progress</option>
+                        <option value="completed">Completed</option>
+                        <option value="scheduled">Scheduled</option>
                     </select>
                 </div>
 
                 <div>
                     <label class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Situation / Result</label>
                     <input type="text" x-model="scoreResult" placeholder="e.g. Royal Strikers need 12 off 8 balls"
-                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
@@ -839,65 +827,60 @@
                         Cancel
                     </button>
                     <button type="button" @click="saveQuickScore()"
-                            class="px-6 py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-xs shadow-lg transition">
+                            class="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs shadow-lg transition">
                         <span x-show="!isSavingScore">Update Score ⚡</span>
                         <span x-show="isSavingScore">Saving...</span>
                     </button>
                 </div>
             </div>
-
         </div>
     </div>
 
     <!-- ============================================================== -->
-    <!-- START A MATCH MODAL (With CricHeroes WhatsApp Player Search) -->
+    <!-- START A MATCH MODAL (With WhatsApp Player Search & Squad Builder) -->
     <!-- ============================================================== -->
     <div x-cloak x-show="createMatchModal" class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-md"
          @keydown.escape.window="createMatchModal = false">
-        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-2xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-8 max-h-[90vh] overflow-y-auto"
+        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 rounded-3xl max-w-2xl w-full p-5 sm:p-7 shadow-2xl my-8 max-h-[90vh] overflow-y-auto"
              @click.away="createMatchModal = false">
 
             <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10 mb-4">
                 <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-red-500 dark:text-red-400">CRICHEROES TOURNAMENT CREATOR</span>
-                    <h3 class="text-lg font-black text-slate-900 dark:text-white">Start Match & Add Squad (XI)</h3>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-rose-500 dark:text-rose-400">Match Setup &amp; Squad Builder</span>
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white">Start Match &amp; Add Playing XI</h3>
                 </div>
-                <button @click="createMatchModal = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg">✕</button>
+                <button @click="createMatchModal = false" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white">✕</button>
             </div>
 
             <form action="{{ route('matches.store') }}" method="POST" class="space-y-4">
                 @csrf
 
-                <!-- Hidden inputs for Squad Players -->
                 <input type="hidden" name="team1_players" :value="JSON.stringify(team1Squad)">
                 <input type="hidden" name="team2_players" :value="JSON.stringify(team2Squad)">
 
-                <!-- Tournament Name -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Tournament / Trophy Name</label>
                     <input type="text" name="tournament_name" placeholder="e.g. Gully Premier League 2026" required
-                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                 </div>
 
-                <!-- Teams Row -->
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Team 1 Name</label>
                         <input type="text" name="team1_name" x-model="matchTeam1Name" placeholder="e.g. Royal Strikers" required
-                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Team 2 Name</label>
                         <input type="text" name="team2_name" x-model="matchTeam2Name" placeholder="e.g. Thunder Titans" required
-                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                 </div>
 
-                <!-- Overs & Ball Type -->
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Overs</label>
-                        <select name="total_overs" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                        <select name="total_overs" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                             <option value="6">6 Overs</option>
                             <option value="10">10 Overs</option>
                             <option value="12">12 Overs</option>
@@ -908,10 +891,10 @@
                     </div>
 
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Type Custom)</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Ball Type</label>
                         <input type="text" name="ball_type" list="match-ball-types" value="Tennis Ball"
-                               placeholder="e.g. Tennis Ball, Leather, Tape..."
-                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               placeholder="e.g. Tennis Ball, Leather..."
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                         <datalist id="match-ball-types">
                             <option value="Tennis Ball">
                             <option value="Hard Tennis">
@@ -927,112 +910,91 @@
 
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Status</label>
-                        <select name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
-                            <option value="live">🔴 Live Now</option>
-                            <option value="scheduled" selected>⏳ Scheduled</option>
-                            <option value="completed">🏆 Completed</option>
+                        <select name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
+                            <option value="live">Live Now</option>
+                            <option value="scheduled" selected>Scheduled</option>
+                            <option value="completed">Completed</option>
                         </select>
                     </div>
                 </div>
 
-                <!-- Venue & Date -->
-                <div class="grid grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Venue / Ground</label>
                         <input type="text" name="venue" placeholder="e.g. Shivaji Park Ground"
-                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Match Date</label>
                         <input type="date" name="match_date" value="{{ date('Y-m-d') }}" required
-                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                     </div>
                 </div>
 
-                <!-- Live Stream Link (YouTube / Facebook) -->
                 <div>
                     <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1 flex items-center justify-between">
-                        <span class="flex items-center gap-1.5 text-rose-500 dark:text-rose-400">
-                            <span>🔴 Live Stream URL (Optional)</span>
-                        </span>
-                        <span class="text-[10px] text-slate-500 dark:text-slate-400 font-normal">YouTube / Facebook Live Link</span>
+                        <span class="text-rose-500 dark:text-rose-400">External Live Stream URL (Optional)</span>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 font-normal">YouTube / Facebook Live</span>
                     </label>
                     <input type="url" name="stream_url" placeholder="https://www.youtube.com/watch?v=... or https://fb.watch/..."
-                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:ring-2 focus:ring-rose-500 focus:outline-none">
                 </div>
 
-                <!-- ============================================================== -->
-                <!-- CRICHEROES SQUAD BUILDER & WHATSAPP LOOKUP SECTION -->
-                <!-- ============================================================== -->
+                <!-- SQUAD BUILDER -->
                 <div class="pt-4 border-t border-slate-200 dark:border-white/10 space-y-3">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <span class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-                                <span>📱 ADD PLAYERS VIA WHATSAPP / PHONE</span>
-                            </span>
-                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Enter WhatsApp number to auto-fetch player past records & stats.</p>
-                        </div>
+                    <div>
+                        <span class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">Add Players via WhatsApp / Phone</span>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Auto-fetch player records or add new players manually.</p>
                     </div>
 
-                    <!-- Team Squad Switcher Tabs -->
-                    <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/5">
+                    <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-white/10">
                         <button type="button"
                                 @click="activeSquadTab = 1"
-                                :class="activeSquadTab === 1 ? 'bg-red-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                                :class="activeSquadTab === 1 ? 'bg-rose-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                                 class="flex-1 py-1.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                             <span x-text="matchTeam1Name || 'Team 1'"></span>
                             <span class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-black/30 text-[10px]" x-text="team1Squad.length"></span>
                         </button>
                         <button type="button"
                                 @click="activeSquadTab = 2"
-                                :class="activeSquadTab === 2 ? 'bg-red-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                                :class="activeSquadTab === 2 ? 'bg-rose-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                                 class="flex-1 py-1.5 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                             <span x-text="matchTeam2Name || 'Team 2'"></span>
                             <span class="px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-black/30 text-[10px]" x-text="team2Squad.length"></span>
                         </button>
                     </div>
 
-                    <!-- WhatsApp / Phone Search Bar -->
-                    <div class="flex items-center gap-2">
-                        <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-500 dark:text-emerald-400 text-sm">
-                                💬
-                            </span>
+                    <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                        <div class="relative flex-1 min-w-[180px]">
                             <input type="text" x-model="playerSearchQuery"
                                    @keydown.enter.prevent="searchPlayerWhatsApp()"
-                                   placeholder="Enter WhatsApp/Phone (e.g. 9876543210, 9812345678) or Name"
-                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                   placeholder="Enter WhatsApp/Phone or Player Name"
+                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <button type="button" @click="searchPlayerWhatsApp()"
-                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 transition flex items-center gap-1.5 shadow-md">
-                            <span x-show="!isSearchingPlayer">Fetch Record 🔍</span>
-                            <span x-show="isSearchingPlayer" class="animate-spin text-xs">⏳</span>
+                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 transition shadow-sm">
+                            <span x-show="!isSearchingPlayer">Fetch Record</span>
+                            <span x-show="isSearchingPlayer">Searching...</span>
                         </button>
                         <button type="button" @click="openManualAdd(playerSearchQuery)"
-                                title="Directly add a new player without database lookup"
-                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs shrink-0 transition flex items-center gap-1 border border-slate-200 dark:border-white/10">
-                            <span>+ Manual Add</span>
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs shrink-0 transition border border-slate-200 dark:border-white/10">
+                            + Manual Add
                         </button>
                     </div>
 
-                    <!-- 1. Player Found Card with Past Stats -->
                     <template x-if="searchedPlayer">
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-gradient-to-r dark:from-slate-950 dark:to-indigo-950/70 border border-emerald-500/30 animate-in fade-in space-y-2.5">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-emerald-500/30 space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
                                     <img :src="searchedPlayer.avatar" class="w-10 h-10 rounded-full object-cover border border-emerald-400">
                                     <div>
-                                        <div class="font-extrabold text-slate-900 dark:text-white text-xs flex items-center gap-1">
-                                            <span x-text="searchedPlayer.name"></span>
-                                            <span class="text-blue-500 text-[10px]">✓</span>
-                                        </div>
+                                        <div class="font-extrabold text-slate-900 dark:text-white text-xs" x-text="searchedPlayer.name"></div>
                                         <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono" x-text="searchedPlayer.phone"></div>
                                     </div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/10 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="searchedPlayer.role"></span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="searchedPlayer.role"></span>
                             </div>
 
-                            <!-- Past Cricket Career Stats (CricHeroes Record) -->
                             <div class="grid grid-cols-4 gap-1.5 p-2 rounded-lg bg-white dark:bg-black/40 text-[10px] text-center border border-slate-200 dark:border-white/5">
                                 <div>
                                     <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Matches</div>
@@ -1047,58 +1009,49 @@
                                     <div class="font-black text-slate-900 dark:text-white text-xs" x-text="searchedPlayer.stats.batting_avg + ' / ' + searchedPlayer.stats.strike_rate"></div>
                                 </div>
                                 <div>
-                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Wickets (BBI)</div>
+                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Wickets</div>
                                     <div class="font-black text-rose-600 dark:text-rose-400 text-xs" x-text="searchedPlayer.stats.wickets + ' (' + searchedPlayer.stats.best_bowling + ')'"></div>
                                 </div>
                             </div>
 
-                            <!-- Captain / WK checkbox and Add button -->
                             <div class="flex items-center justify-between pt-1">
                                 <div class="flex items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-red-600 focus:ring-0">
+                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-rose-600 focus:ring-0">
                                         <span>Captain (C)</span>
                                     </label>
                                     <label class="flex items-center gap-1 cursor-pointer">
                                         <input type="checkbox" x-model="isWkTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-amber-500 focus:ring-0">
-                                        <span>Wicketkeeper (WK)</span>
+                                        <span>WK</span>
                                     </label>
                                 </div>
                                 <button type="button" @click="addPlayerToSquad()"
-                                        class="px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 text-white text-xs font-black shadow-md transition">
-                                    + Add to Playing XI
+                                        class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-black shadow-sm transition">
+                                    + Add Player
                                 </button>
                             </div>
 
-                            <!-- Option to add a fresh player instead of matched profile -->
                             <div class="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs">
-                                <span class="text-slate-500 dark:text-slate-400 text-[11px]">
-                                    Want to add a different "<span class="text-slate-900 dark:text-white font-bold" x-text="playerSearchQuery || searchedPlayer.name"></span>"?
-                                </span>
-                                <button type="button"
-                                        @click="openManualAdd(playerSearchQuery || searchedPlayer.name)"
-                                        class="text-amber-600 dark:text-amber-400 hover:underline font-bold text-[11px] flex items-center gap-1 transition">
-                                    <span>➕ Create new player instead</span>
+                                <span class="text-slate-500 dark:text-slate-400 text-[11px]">Add another player instead?</span>
+                                <button type="button" @click="openManualAdd(playerSearchQuery || searchedPlayer.name)"
+                                        class="text-amber-600 dark:text-amber-400 hover:underline font-bold text-[11px]">
+                                    + Create new player
                                 </button>
                             </div>
                         </div>
                     </template>
 
-                    <!-- 2. Player Not Found in DB / Quick Manual Add Card -->
                     <template x-if="searchNotFound">
-                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-amber-500/30 animate-in fade-in space-y-2 text-xs">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-amber-500/30 space-y-2 text-xs">
                             <div class="flex items-center justify-between text-amber-700 dark:text-amber-300 font-bold">
-                                <div class="flex items-center gap-1.5">
-                                    <span>⚡</span>
-                                    <span>New Player: Enter details to add to this squad:</span>
-                                </div>
-                                <button type="button" @click="searchNotFound = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs">✕ Cancel</button>
+                                <span>New Player Details:</span>
+                                <button type="button" @click="searchNotFound = false" class="text-slate-400 hover:text-slate-700 dark:hover:text-white text-xs">✕</button>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <input type="text" x-model="newPlayerName" placeholder="Player Full Name *"
-                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                                 <input type="text" x-model="newPlayerPhone" placeholder="Phone/WhatsApp (Optional)"
-                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-rose-500 focus:outline-none">
                                 <select x-model="newPlayerRole" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white">
                                     <option value="Top-Order Batter">Top-Order Batter</option>
                                     <option value="Middle-Order Batter">Middle-Order Batter</option>
@@ -1111,7 +1064,7 @@
                             <div class="flex items-center justify-between pt-1">
                                 <div class="flex items-center gap-3 text-slate-700 dark:text-slate-300">
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-red-600">
+                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-rose-600">
                                         <span>Captain (C)</span>
                                     </label>
                                     <label class="flex items-center gap-1 cursor-pointer">
@@ -1120,51 +1073,47 @@
                                     </label>
                                 </div>
                                 <button type="button" @click="addPlayerToSquad()"
-                                        class="px-3.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md transition">
-                                    + Add to Playing XI
+                                        class="px-3.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-sm transition">
+                                    + Add to Squad
                                 </button>
                             </div>
                         </div>
                     </template>
 
-                    <!-- 3. Current Squad List Display -->
                     <div class="space-y-2">
                         <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
                             <span>Playing Squad: <span class="text-slate-900 dark:text-white" x-text="activeSquadTab === 1 ? (matchTeam1Name || 'Team 1') : (matchTeam2Name || 'Team 2')"></span></span>
-                            <span class="text-slate-500 dark:text-slate-400" x-text="(activeSquadTab === 1 ? team1Squad.length : team2Squad.length) + ' players'"></span>
+                            <span x-text="(activeSquadTab === 1 ? team1Squad.length : team2Squad.length) + ' players'"></span>
                         </div>
 
-                        <!-- Team 1 Squad Chips -->
                         <div x-show="activeSquadTab === 1" class="flex flex-wrap gap-2">
                             <template x-if="team1Squad.length === 0">
-                                <div class="text-[11px] text-slate-500 italic py-1">No players added to this team yet. Search WhatsApp above to add.</div>
+                                <div class="text-[11px] text-slate-500 italic py-1">No players added yet.</div>
                             </template>
                             <template x-for="(p, index) in team1Squad" :key="index">
                                 <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-600/20 border border-blue-200 dark:border-blue-500/30 text-xs text-blue-900 dark:text-white">
                                     <span class="font-bold" x-text="p.player_name"></span>
-                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-[9px] font-black text-white">C</span></template>
+                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-rose-600 text-[9px] font-black text-white">C</span></template>
                                     <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-[9px] font-black text-white">WK</span></template>
-                                    <button type="button" @click="removePlayerFromSquad(1, index)" class="text-slate-400 hover:text-red-500 ml-1">✕</button>
+                                    <button type="button" @click="removePlayerFromSquad(1, index)" class="text-slate-400 hover:text-rose-500 ml-1">✕</button>
                                 </div>
                             </template>
                         </div>
 
-                        <!-- Team 2 Squad Chips -->
                         <div x-show="activeSquadTab === 2" class="flex flex-wrap gap-2">
                             <template x-if="team2Squad.length === 0">
-                                <div class="text-[11px] text-slate-500 italic py-1">No players added to this team yet. Search WhatsApp above to add.</div>
+                                <div class="text-[11px] text-slate-500 italic py-1">No players added yet.</div>
                             </template>
                             <template x-for="(p, index) in team2Squad" :key="index">
                                 <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-600/20 border border-rose-200 dark:border-rose-500/30 text-xs text-rose-900 dark:text-white">
                                     <span class="font-bold" x-text="p.player_name"></span>
-                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-[9px] font-black text-white">C</span></template>
+                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-rose-600 text-[9px] font-black text-white">C</span></template>
                                     <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-[9px] font-black text-white">WK</span></template>
-                                    <button type="button" @click="removePlayerFromSquad(2, index)" class="text-slate-400 hover:text-red-500 ml-1">✕</button>
+                                    <button type="button" @click="removePlayerFromSquad(2, index)" class="text-slate-400 hover:text-rose-500 ml-1">✕</button>
                                 </div>
                             </template>
                         </div>
                     </div>
-
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
@@ -1172,12 +1121,11 @@
                         Cancel
                     </button>
                     <button type="submit"
-                            class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-red-600/30 transition">
-                        Create & Start Match 🏏
+                            class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-xs shadow-lg shadow-rose-600/25 transition">
+                        Create &amp; Start Match
                     </button>
                 </div>
             </form>
-
         </div>
     </div>
 

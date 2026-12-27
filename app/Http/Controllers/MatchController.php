@@ -189,6 +189,18 @@ class MatchController extends Controller
             $stats = $defaultStats;
         }
 
+        $activeStreamMatchIds = [];
+        try {
+            foreach ($matches as $mItem) {
+                $room = \Illuminate\Support\Facades\Cache::get('broadcast_room_v2_match-' . $mItem->id);
+                $hasRoomCam = is_array($room) && collect($room['cameras'] ?? [])->contains(fn ($c) => !empty($c['isBroadcasting']));
+                $hasCamFlag = !empty(($mItem->live_state ?? [])['is_camera_live']);
+                if ($hasRoomCam || $hasCamFlag || !empty($mItem->stream_url) || !empty($mItem->embed_stream_url)) {
+                    $activeStreamMatchIds[] = $mItem->id;
+                }
+            }
+        } catch (\Throwable $e) {}
+
         return view('matches.index', compact(
             'matches',
             'stats',
@@ -199,7 +211,8 @@ class MatchController extends Controller
             'userOwnedIds',
             'userPlayingIds',
             'followingMatchIds',
-            'networkMatchIds'
+            'networkMatchIds',
+            'activeStreamMatchIds'
         ));
     }
 
