@@ -70,6 +70,54 @@ class BroadcastRoomController extends Controller
         return $servers;
     }
 
+    protected function hydrateScoreboardFromMatch(string $roomId, ?array $existing = null): ?array
+    {
+        if (!preg_match('/^match[-_](\d+)$/i', $roomId, $m)) {
+            return null;
+        }
+        try {
+            $matchModel = CricketMatch::with('scores')->find((int) $m[1]);
+            if (!$matchModel) {
+                return null;
+            }
+            $s1 = $matchModel->getScoreForTeam($matchModel->team1_name);
+            $s2 = $matchModel->getScoreForTeam($matchModel->team2_name);
+            $state = $matchModel->live_state ?: [];
+            $base = $existing ?? [
+                'team1' => ['name' => 'Team A', 'runs' => 0, 'wickets' => 0, 'overs' => '0.0'],
+                'team2' => ['name' => 'Team B', 'runs' => 0, 'wickets' => 0, 'overs' => '0.0'],
+                'activeInning' => 1,
+                'striker' => null,
+                'nonStriker' => null,
+                'bowler' => null,
+                'thisOver' => [],
+                'commentary' => [],
+                'matchStatus' => 'live',
+                'matchResult' => '',
+                'venue' => 'Stadium',
+            ];
+            $base['team1'] = [
+                'name' => $matchModel->team1_name,
+                'runs' => (int) ($s1->runs ?? 0),
+                'wickets' => (int) ($s1->wickets ?? 0),
+                'overs' => (string) ($s1->overs ?? '0.0'),
+            ];
+            $base['team2'] = [
+                'name' => $matchModel->team2_name,
+                'runs' => (int) ($s2->runs ?? 0),
+                'wickets' => (int) ($s2->wickets ?? 0),
+                'overs' => (string) ($s2->overs ?? '0.0'),
+            ];
+            $base['activeInning'] = (int) ($state['batting_team_number'] ?? 1);
+            $base['matchStatus'] = (string) ($matchModel->status ?? 'live');
+            $base['matchResult'] = (string) ($matchModel->match_result ?? '');
+            $base['venue'] = (string) ($matchModel->venue ?? 'Stadium');
+            return $base;
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
     protected function defaultRoom(string $roomId): array
     {
         $scoreboard = [
@@ -86,34 +134,9 @@ class BroadcastRoomController extends Controller
             'venue' => 'Stadium',
         ];
 
-        // Auto-hydrate scoreboard from CricketMatch if roomId looks like match-6 or match_6
-        if (preg_match('/^match[-_](\d+)$/i', $roomId, $m)) {
-            try {
-                $matchModel = CricketMatch::with('scores')->find((int) $m[1]);
-                if ($matchModel) {
-                    $s1 = $matchModel->getScoreForTeam($matchModel->team1_name);
-                    $s2 = $matchModel->getScoreForTeam($matchModel->team2_name);
-                    $state = $matchModel->live_state ?: [];
-                    $scoreboard['team1'] = [
-                        'name' => $matchModel->team1_name,
-                        'runs' => (int) ($s1->runs ?? 0),
-                        'wickets' => (int) ($s1->wickets ?? 0),
-                        'overs' => (string) ($s1->overs ?? '0.0'),
-                    ];
-                    $scoreboard['team2'] = [
-                        'name' => $matchModel->team2_name,
-                        'runs' => (int) ($s2->runs ?? 0),
-                        'wickets' => (int) ($s2->wickets ?? 0),
-                        'overs' => (string) ($s2->overs ?? '0.0'),
-                    ];
-                    $scoreboard['activeInning'] = (int) ($state['batting_team_number'] ?? 1);
-                    $scoreboard['matchStatus'] = (string) ($matchModel->status ?? 'live');
-                    $scoreboard['matchResult'] = (string) ($matchModel->match_result ?? '');
-                    $scoreboard['venue'] = (string) ($matchModel->venue ?? 'Stadium');
-                }
-            } catch (\Throwable $e) {
-                // Keep defaults if DB unavailable
-            }
+        $hydrated = $this->hydrateScoreboardFromMatch($roomId, $scoreboard);
+        if (is_array($hydrated)) {
+            $scoreboard = $hydrated;
         }
 
         return [
@@ -126,11 +149,16 @@ class BroadcastRoomController extends Controller
             'directors' => [],
             'viewers' => [],
             'scoreboard' => $scoreboard,
+            'scoreboardEditedAt' => 0,
+            'scoreboardDbSyncAt' => now()->timestamp,
             'graphics' => [
                 'eventBanner' => ['type' => '', 'text' => '', 'visible' => false, 'expiresAt' => 0],
                 'sponsorLogo' => ['url' => '', 'visible' => false],
                 'replayMode' => false,
                 'replayCameraId' => null,
+                'replayCameraLabel' => '',
+                'replayPaused' => false,
+                'replayZoom' => 1.0,
                 'replaySpeed' => 1.0,
             ],
             'updatedAt' => now()->timestamp,
@@ -208,6 +236,16 @@ class BroadcastRoomController extends Controller
         // Auto-expire temporary event banners
         if (!empty($room['graphics']['eventBanner']['visible']) && !empty($room['graphics']['eventBanner']['expiresAt']) && $now >= (int) $room['graphics']['eventBanner']['expiresAt']) {
             $room['graphics']['eventBanner']['visible'] = false;
+            $changed = true;
+        }
+
+        // Periodically auto-sync DB scores if Director has not manually overridden them
+        if (empty($room['scoreboardEditedAt']) && ($now - (int) ($room['scoreboardDbSyncAt'] ?? 0)) >= 6) {
+            $hydrated = $this->hydrateScoreboardFromMatch($roomId, $room['scoreboard'] ?? null);
+            $room['scoreboardDbSyncAt'] = $now;
+            if (is_array($hydrated)) {
+                $room['scoreboard'] = $hydrated;
+            }
             $changed = true;
         }
 
@@ -319,6 +357,7 @@ class BroadcastRoomController extends Controller
                     'scoreboard' => $room['scoreboard'],
                     'graphics' => $room['graphics'],
                     'viewerCount' => count($room['viewers'] ?? []),
+                    'viewerIds' => array_keys($room['viewers'] ?? []),
                     'iceServers' => $this->iceServers(),
                 ]);
             }
@@ -343,6 +382,7 @@ class BroadcastRoomController extends Controller
                     'scoreboard' => $room['scoreboard'],
                     'graphics' => $room['graphics'],
                     'viewerCount' => count($room['viewers'] ?? []),
+                    'viewerIds' => array_keys($room['viewers'] ?? []),
                     'iceServers' => $this->iceServers(),
                 ]);
             }
@@ -433,6 +473,7 @@ class BroadcastRoomController extends Controller
             'scoreboard' => $room['scoreboard'],
             'graphics' => $room['graphics'],
             'viewerCount' => count($room['viewers'] ?? []),
+            'viewerIds' => $role === 'director' ? array_keys($room['viewers'] ?? []) : [],
             'signals' => $signals,
         ]);
     }
@@ -647,9 +688,22 @@ class BroadcastRoomController extends Controller
     {
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $request) {
             $room = $this->getRoom($roomId);
+            if ($request->boolean('syncDb', false)) {
+                $hydrated = $this->hydrateScoreboardFromMatch($roomId, $room['scoreboard'] ?? null);
+                if (is_array($hydrated)) {
+                    $room['scoreboard'] = $hydrated;
+                    $room['scoreboardEditedAt'] = 0;
+                    $room['scoreboardDbSyncAt'] = now()->timestamp;
+                    $this->saveRoom($roomId, $room);
+                }
+                return response()->json(['success' => true, 'scoreboard' => $room['scoreboard']]);
+            }
+
             $incoming = $request->all();
             if (is_array($incoming)) {
+                unset($incoming['syncDb']);
                 $room['scoreboard'] = array_merge($room['scoreboard'], $incoming);
+                $room['scoreboardEditedAt'] = now()->timestamp;
                 $this->saveRoom($roomId, $room);
             }
 

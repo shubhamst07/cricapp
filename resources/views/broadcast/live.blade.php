@@ -56,7 +56,6 @@
              class="w-full h-full object-contain" 
              playsinline 
              autoplay
-             controls
              :muted="isMuted"
              x-on:play="onPlay"
              x-on:pause="onPause"
@@ -64,6 +63,7 @@
              x-on:waiting="onWaiting"
              x-on:canplay="onCanPlay"
              style="touch-action: none;"></video>
+      <audio x-ref="commentaryAudio" autoplay playsinline :muted="isMuted" class="hidden"></audio>
 
       <!-- Loading Spinner -->
       <div x-show="isLoading" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
@@ -84,77 +84,69 @@
 
       <!-- Replay Badge Overlay - Top center -->
       <div x-show="graphics.replayMode" class="fixed top-14 left-1/2 -translate-x-1/2 z-30">
-        <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-2 animate-pulse">
+        <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-2 animate-pulse shadow-lg">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <span>REPLAY</span>
-          <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replaySpeed + 'x'"></span>
-          <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replayCameraLabel"></span>
+          <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="(graphics.replaySpeed || 0.5) + 'x'"></span>
+          <span x-show="graphics.replayCameraLabel" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="graphics.replayCameraLabel"></span>
+          <span x-show="graphics.replayPaused" class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px]">DRS PAUSED</span>
+          <span x-show="(graphics.replayZoom || 1) > 1" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="Number(graphics.replayZoom).toFixed(1) + 'x ZOOM'"></span>
         </div>
+      </div>
+
+      <!-- Sponsor Logo (Top Left below header) -->
+      <div x-show="graphics.sponsorLogo && graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="fixed top-14 left-3 z-30 bg-black/70 backdrop-blur rounded-xl p-1.5 border border-white/10">
+        <img :src="graphics.sponsorLogo?.url" alt="Sponsor" class="h-7 sm:h-9 w-auto max-w-[120px] object-contain">
       </div>
     </div>
 
-    <!-- Scoreboard Overlay - Bottom, responsive -->
-    <div class="fixed bottom-0 left-0 right-0 z-20 pb-safe-bottom" x-show="scoreboardVisible">
-      <div class="bg-gradient-to-t from-black via-black/95 to-transparent">
-        <!-- Event Banner (if active) -->
-        <div x-show="graphics.eventBanner.visible" class="px-3 py-2 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 animate-slide-down">
-          <p class="font-black text-sm text-center" x-text="graphics.eventBanner.text"></p>
+    <!-- Broadcast TV Scorebug & Event Banner - Always visible above controls -->
+    <div class="fixed bottom-[140px] sm:bottom-20 left-2 right-2 sm:left-4 sm:right-4 z-30 pointer-events-none" x-show="scoreboardVisible">
+      <div class="max-w-3xl mx-auto space-y-2">
+        <!-- Event Banner (4 / 6 / W / NB / FH / Drinks) -->
+        <div x-show="graphics.eventBanner && graphics.eventBanner.visible" class="rounded-xl px-4 py-2 bg-gradient-to-r from-rose-600 via-amber-500 to-emerald-500 shadow-xl animate-slide-down">
+          <p class="font-black text-sm sm:text-base text-center text-white drop-shadow" x-text="graphics.eventBanner?.text"></p>
         </div>
 
-        <!-- Main Ticker - Responsive text sizes -->
-        <div class="px-3 py-2 border-t border-white/10 overflow-hidden">
-          <div class="flex items-center gap-2 sm:gap-3 whitespace-nowrap animate-marquee" style="animation-duration: 20s;">
-            <!-- Team Scores -->
-            <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-              <span class="font-black text-sm sm:text-base" x-text="scoreboard.team1.name"></span>
-              <span class="font-bold text-lg sm:text-xl text-emerald-400" x-text="scoreboard.team1.runs + '/' + scoreboard.team1.wickets"></span>
-              <span class="text-xs sm:text-sm text-slate-300" x-text="scoreboard.team1.overs + ' ov'"></span>
-              <span class="w-px h-4 bg-white/20 mx-1 hidden sm:block"></span>
-              <span class="font-black text-sm sm:text-base" x-text="scoreboard.team2.name"></span>
-              <span class="font-bold text-lg sm:text-xl text-rose-400" x-text="scoreboard.team2.runs + '/' + scoreboard.team2.wickets"></span>
-              <span class="text-xs sm:text-sm text-slate-300" x-text="scoreboard.team2.overs + ' ov'"></span>
+        <!-- Persistent Broadcast Scorebug -->
+        <div class="rounded-2xl bg-slate-950/90 backdrop-blur-md border border-white/15 px-3 py-2 shadow-2xl">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <!-- Team 1 -->
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" :class="Number(scoreboard.activeInning || 1) === 1 ? 'bg-emerald-400 animate-pulse' : 'bg-slate-600'"></span>
+              <span class="font-black text-xs sm:text-sm text-white truncate max-w-[95px] sm:max-w-[160px]" x-text="scoreboard.team1.name"></span>
+              <span class="font-black text-sm sm:text-lg text-emerald-400" x-text="scoreboard.team1.runs + '/' + scoreboard.team1.wickets"></span>
+              <span class="text-[11px] sm:text-xs text-slate-300" x-text="'(' + scoreboard.team1.overs + ')'"></span>
             </div>
 
-            <!-- Match Status -->
-            <span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-white shrink-0" x-text="scoreboard.matchStatus"></span>
-
-            <!-- Current Batsmen -->
+            <!-- Inning & CRR Pill -->
             <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs text-slate-400">Striker:</span>
-              <span class="font-medium text-sm" x-text="scoreboard.striker?.player_name || '—'"></span>
-              <span class="w-px h-3 bg-white/20 mx-1 hidden sm:block"></span>
-              <span class="text-xs text-slate-400">Non-Striker:</span>
-              <span class="font-medium text-sm" x-text="scoreboard.nonStriker?.player_name || '—'"></span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-red-600/90 text-white"
+                    x-text="(Number(scoreboard.activeInning || 1) === 2 ? '2nd Inn' : '1st Inn') + ' • ' + (scoreboard.matchStatus || 'live')"></span>
+              <span class="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-800 text-emerald-400"
+                    x-text="'CRR ' + calculateCRR()"></span>
             </div>
 
-            <!-- Bowler -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs text-slate-400">Bowler:</span>
-              <span class="font-medium text-sm" x-text="scoreboard.bowler?.player_name || '—'"></span>
-            </div>
-
-            <!-- Current Over -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs text-slate-400">This Over:</span>
-              <span class="font-mono text-sm" x-text="formatOver(scoreboard.thisOver)"></span>
-            </div>
-
-            <!-- RRR / CRR -->
-            <div class="flex items-center gap-1.5 shrink-0">
-              <span class="text-xs text-slate-400">CRR:</span>
-              <span class="font-bold text-emerald-400 text-sm" x-text="calculateCRR()"></span>
-              <span class="w-px h-3 bg-white/20 mx-1 hidden sm:block"></span>
-              <span class="text-xs text-slate-400">RRR:</span>
-              <span class="font-bold text-rose-400 text-sm" x-text="calculateRRR()"></span>
+            <!-- Team 2 -->
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2 h-2 rounded-full shrink-0" :class="Number(scoreboard.activeInning || 1) === 2 ? 'bg-rose-400 animate-pulse' : 'bg-slate-600'"></span>
+              <span class="font-black text-xs sm:text-sm text-white truncate max-w-[95px] sm:max-w-[160px]" x-text="scoreboard.team2.name"></span>
+              <span class="font-black text-sm sm:text-lg text-rose-400" x-text="scoreboard.team2.runs + '/' + scoreboard.team2.wickets"></span>
+              <span class="text-[11px] sm:text-xs text-slate-300" x-text="'(' + scoreboard.team2.overs + ')'"></span>
             </div>
           </div>
-        </div>
 
-        <!-- Sponsor Logo (Bottom Right) -->
-        <div x-show="graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="absolute bottom-3 right-3 w-16 h-8 sm:w-20 sm:h-10 opacity-80">
-          <img :src="graphics.sponsorLogo.url" alt="Sponsor" class="w-full h-full object-contain">
+          <!-- Compact Ticker Row (Striker / Bowler / This Over) when available -->
+          <div x-show="scoreboard.striker || scoreboard.bowler || (scoreboard.thisOver && scoreboard.thisOver.length)" class="mt-1.5 pt-1.5 border-t border-white/10 overflow-hidden">
+            <div class="flex items-center gap-3 whitespace-nowrap text-[11px] text-slate-300">
+              <span x-show="scoreboard.striker"><strong class="text-slate-400">BAT:</strong> <span x-text="scoreboard.striker?.player_name || '—'"></span></span>
+              <span x-show="scoreboard.bowler"><strong class="text-slate-400">BOWL:</strong> <span x-text="scoreboard.bowler?.player_name || '—'"></span></span>
+              <span x-show="scoreboard.thisOver && scoreboard.thisOver.length"><strong class="text-slate-400">OVER:</strong> <span class="font-mono text-white" x-text="formatOver(scoreboard.thisOver)"></span></span>
+              <span><strong class="text-slate-400">CRR:</strong> <span class="text-emerald-400 font-bold" x-text="calculateCRR()"></span></span>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -246,6 +238,9 @@ function publicLiveViewer() {
 
     // Refs
     liveVideo: null,
+    commentaryAudio: null,
+    cameraStream: null,
+    directorReplayStream: null,
     webrtcClient: null,
     qualityCheckInterval: null,
     reconnectAttempts: 0,
@@ -259,6 +254,7 @@ function publicLiveViewer() {
       if (this._initialized) return;
       this._initialized = true;
       this.liveVideo = this.$refs.liveVideo;
+      this.commentaryAudio = this.$refs.commentaryAudio;
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.showToast('No room specified');
@@ -283,6 +279,8 @@ function publicLiveViewer() {
           this.handleCameraSwitch(data.activeCameraId);
         },
         onRemoteTrack: (cameraId, stream) => {
+          this.cameraStream = stream;
+          if (this.graphics.replayMode && this.directorReplayStream) return;
           if (this.liveVideo) {
             this.liveVideo.muted = this.isMuted;
             this.liveVideo.playsInline = true;
@@ -304,6 +302,31 @@ function publicLiveViewer() {
             }
           }
         },
+        onDirectorStream: (dirId, stream) => {
+          const audioTracks = stream.getAudioTracks().filter(t => t.readyState === 'live');
+          if (this.commentaryAudio && audioTracks.length > 0) {
+            this.commentaryAudio.muted = this.isMuted;
+            this.commentaryAudio.srcObject = new MediaStream(audioTracks);
+            this.commentaryAudio.play().catch(() => {});
+          }
+          const videoTracks = stream.getVideoTracks().filter(t => t.readyState === 'live');
+          if (videoTracks.length > 0) {
+            this.directorReplayStream = new MediaStream(videoTracks);
+            if (this.graphics.replayMode && this.liveVideo) {
+              this.liveVideo.srcObject = this.directorReplayStream;
+              this.liveVideo.play().catch(() => {});
+              this.isLoading = false;
+            }
+          }
+        },
+        onDirectorStreamRemoved: () => {
+          this.directorReplayStream = null;
+          if (this.commentaryAudio) this.commentaryAudio.srcObject = null;
+          if (!this.graphics.replayMode && this.cameraStream && this.liveVideo) {
+            this.liveVideo.srcObject = this.cameraStream;
+            this.liveVideo.play().catch(() => {});
+          }
+        },
         onRoomViewersUpdate: (count) => {
           this.viewerCount = count;
         },
@@ -317,7 +340,17 @@ function publicLiveViewer() {
           }
         },
         onGraphicsUpdate: (data) => {
+          const wasReplay = !!this.graphics.replayMode;
           this.graphics = { ...this.graphics, ...data };
+          if (!wasReplay && this.graphics.replayMode && this.directorReplayStream && this.liveVideo) {
+            this.liveVideo.srcObject = this.directorReplayStream;
+            this.liveVideo.play().catch(() => {});
+          } else if (wasReplay && !this.graphics.replayMode && this.cameraStream && this.liveVideo) {
+            if (this.liveVideo.srcObject !== this.cameraStream) {
+              this.liveVideo.srcObject = this.cameraStream;
+              this.liveVideo.play().catch(() => {});
+            }
+          }
         },
         onConnected: () => {
           this.isConnected = true;
@@ -409,7 +442,14 @@ function publicLiveViewer() {
 
     toggleMute() {
       this.isMuted = !this.isMuted;
-      if (this.liveVideo) this.liveVideo.muted = this.isMuted;
+      if (this.liveVideo) {
+        this.liveVideo.muted = this.isMuted;
+        if (!this.isMuted) this.liveVideo.play().catch(() => {});
+      }
+      if (this.commentaryAudio) {
+        this.commentaryAudio.muted = this.isMuted;
+        if (!this.isMuted && this.commentaryAudio.srcObject) this.commentaryAudio.play().catch(() => {});
+      }
     },
 
     toggleFullscreen() {
@@ -432,10 +472,16 @@ function publicLiveViewer() {
     },
 
     calculateCRR() {
-      const overs = parseFloat(this.scoreboard.team1.overs) || parseFloat(this.scoreboard.team2.overs) || 0;
-      const runs = this.scoreboard.team1.runs || this.scoreboard.team2.runs || 0;
-      if (overs === 0) return '0.00';
-      return (runs / overs).toFixed(2);
+      const inn = Number(this.scoreboard.activeInning || 1);
+      const activeTeam = inn === 2 ? this.scoreboard.team2 : this.scoreboard.team1;
+      const ovStr = String(activeTeam?.overs || '0.0');
+      const parts = ovStr.split('.');
+      const whole = parseInt(parts[0] || '0', 10) || 0;
+      const balls = parseInt(parts[1] || '0', 10) || 0;
+      const decimalOvers = whole + (balls / 6);
+      const runs = Number(activeTeam?.runs || 0);
+      if (decimalOvers <= 0) return '0.00';
+      return (runs / decimalOvers).toFixed(2);
     },
 
     calculateRRR() {

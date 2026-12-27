@@ -23,6 +23,8 @@ export class CricWebRTCClient {
     this.directorOnline = false;
     this.directorId = null;
     this.directorIds = [];
+    this.viewerIds = [];
+    this.directorStream = null;
     this.transportMode = 'p2p';
 
     // WebRTC peer state
@@ -41,6 +43,8 @@ export class CricWebRTCClient {
     this.onCamerasUpdate = options.onCamerasUpdate || (() => {});
     this.onActiveCameraChange = options.onActiveCameraChange || (() => {});
     this.onRemoteTrack = options.onRemoteTrack || (() => {});
+    this.onDirectorStream = options.onDirectorStream || (() => {});
+    this.onDirectorStreamRemoved = options.onDirectorStreamRemoved || (() => {});
     this.onCameraStreamRemoved = options.onCameraStreamRemoved || (() => {});
     this.onRoomViewersUpdate = options.onRoomViewersUpdate || (() => {});
     this.onScoreboardUpdate = options.onScoreboardUpdate || (() => {});
@@ -155,6 +159,9 @@ export class CricWebRTCClient {
       this.directorOnline = !!data.directorOnline;
       this.directorId = data.directorId || null;
       this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
+      if (Array.isArray(data.viewerIds)) {
+        this.viewerIds = data.viewerIds;
+      }
       this.activeCameraId = data.activeCameraId || null;
       this.activeCameraUid = data.activeCameraUid || null;
       this.cameras = data.cameras || [];
@@ -260,6 +267,9 @@ export class CricWebRTCClient {
       this.directorOnline = !!data.directorOnline;
       this.directorId = data.directorId || null;
       this.directorIds = Array.isArray(data.directorIds) ? data.directorIds : (data.directorId ? [data.directorId] : []);
+      if (Array.isArray(data.viewerIds)) {
+        this.viewerIds = data.viewerIds;
+      }
 
       const prevCamerasJson = JSON.stringify(this.cameras);
       this.cameras = data.cameras || [];
@@ -414,9 +424,14 @@ export class CricWebRTCClient {
     }
 
     if (this.role === 'director') {
-      const validIds = new Set(this.cameras.filter(c => c.isBroadcasting).map(c => c.id));
+      const validCamIds = new Set(this.cameras.filter(c => c.isBroadcasting).map(c => c.id));
+      const validViewerIds = new Set(this.directorStream ? (this.viewerIds || []) : []);
       for (const [remoteId] of this.peerConnections) {
-        if (!validIds.has(remoteId)) {
+        if (remoteId.startsWith('viewer_')) {
+          if (!validViewerIds.has(remoteId)) {
+            this.closePeer(remoteId);
+          }
+        } else if (!validCamIds.has(remoteId)) {
           this.closePeer(remoteId);
         }
       }
@@ -443,13 +458,36 @@ export class CricWebRTCClient {
           await this.sendOfferRequest(cam.id);
         }
       }
+
+      // Stream Director replay/commentary media to active viewers when active
+      if (this.directorStream && this.directorStream.getTracks().length > 0) {
+        for (const viewerId of validViewerIds) {
+          const pc = this.peerConnections.get(viewerId);
+          const meta = this.peerMeta.get(viewerId) || {};
+          const needsOffer = !pc ||
+            pc.connectionState === 'failed' ||
+            pc.connectionState === 'closed' ||
+            (pc.connectionState !== 'connected' && meta.lastOfferAt && (now - meta.lastOfferAt) > 18000);
+          if (needsOffer && (!meta.lastOfferAt || (now - meta.lastOfferAt) > 8000)) {
+            await this.createAndSendOffer(viewerId);
+          }
+        }
+      }
       return;
     }
 
     if (this.role === 'viewer') {
-      // Keep only the active camera peer connection
+      const activeDirSet = new Set(this.directorIds || []);
+      if (this.directorId) activeDirSet.add(this.directorId);
+
+      // Keep active camera and active director peer connections
       for (const [remoteId] of this.peerConnections) {
-        if (remoteId !== this.activeCameraId) {
+        if (remoteId.startsWith('dir_')) {
+          if (!activeDirSet.has(remoteId)) {
+            this.closePeer(remoteId);
+            this.onDirectorStreamRemoved(remoteId);
+          }
+        } else if (remoteId !== this.activeCameraId) {
           this.closePeer(remoteId);
         }
       }
@@ -546,7 +584,7 @@ export class CricWebRTCClient {
   // ===== WEBRTC P2P SIGNALING =====
   async handleIncomingSignal(sig) {
     if (!sig || !sig.type) return;
-    if (sig.type === 'request-offer' && this.role === 'camera' && this.localStream && this.isBroadcasting) {
+    if (sig.type === 'request-offer' && ((this.role === 'camera' && this.localStream && this.isBroadcasting) || (this.role === 'director' && this.directorStream))) {
       const existingPc = this.peerConnections.get(sig.fromId);
       const meta = this.peerMeta.get(sig.fromId) || {};
       if (existingPc && existingPc.connectionState !== 'failed' && existingPc.connectionState !== 'closed' && meta.lastOfferAt && (Date.now() - meta.lastOfferAt) < 10000) {
@@ -651,15 +689,22 @@ export class CricWebRTCClient {
         stream.addTrack(event.track);
       }
 
-      event.track.onunmute = () => {
-        this.onRemoteTrack(remoteId, stream);
+      const emitStream = () => {
+        if (this.role === 'viewer' && remoteId.startsWith('dir_')) {
+          this.onDirectorStream(remoteId, stream);
+        } else {
+          this.onRemoteTrack(remoteId, stream);
+        }
       };
 
-      this.onRemoteTrack(remoteId, stream);
+      event.track.onunmute = emitStream;
+      emitStream();
     };
 
     if (this.localStream && this.role === 'camera') {
       this.localStream.getTracks().forEach(track => pc.addTrack(track, this.localStream));
+    } else if (this.directorStream && this.role === 'director' && remoteId.startsWith('viewer_')) {
+      this.directorStream.getTracks().forEach(track => pc.addTrack(track, this.directorStream));
     }
 
     this.peerConnections.set(remoteId, pc);
@@ -694,7 +739,8 @@ export class CricWebRTCClient {
   }
 
   async createAndSendOffer(targetId) {
-    if (this.role !== 'camera' || !this.localStream || !targetId) return;
+    const outgoingStream = this.role === 'camera' ? this.localStream : (this.role === 'director' && targetId?.startsWith('viewer_') ? this.directorStream : null);
+    if (!outgoingStream || !targetId) return;
     this.pendingIceCandidates.delete(targetId);
     const pc = this.createPeerConnection(targetId);
     const meta = this.peerMeta.get(targetId) || {};
@@ -855,18 +901,70 @@ export class CricWebRTCClient {
     }).catch(() => {});
   }
 
-  triggerReplay(cameraId, duration = 15000, speed = 0.5) {
+  async setDirectorMediaStream(stream) {
+    if (this.role !== 'director') return;
+    this.directorStream = (stream && stream.getTracks().length > 0) ? stream : null;
+
+    if (!this.directorStream) {
+      for (const [remoteId] of this.peerConnections) {
+        if (remoteId.startsWith('viewer_')) {
+          this.closePeer(remoteId);
+        }
+      }
+      return;
+    }
+
+    // Renegotiate with all active viewers cleanly so they receive new replay/commentary tracks
+    for (const viewerId of (this.viewerIds || [])) {
+      await this.createAndSendOffer(viewerId).catch(() => {});
+    }
+  }
+
+  async syncScoreboardFromDb() {
+    if (this.role !== 'director') return null;
+    const res = await this.apiPost('/scoreboard', { syncDb: true });
+    if (res?.success && res.scoreboard) {
+      this.scoreboard = res.scoreboard;
+      return res.scoreboard;
+    }
+    return null;
+  }
+
+  triggerReplay(cameraId, duration = 15000, speed = 0.5, cameraLabel = '') {
     if (this.role !== 'director') return;
     this.apiPost('/graphics', {
       replayMode: true,
       replayCameraId: cameraId,
-      replaySpeed: speed
+      replayCameraLabel: cameraLabel,
+      replayPaused: false,
+      replayZoom: 1.0,
+      replaySpeed: Number(speed) || 0.5
     }).catch(() => {});
   }
 
-  drsPause() {}
+  drsPause(paused = true) {
+    if (this.role !== 'director') return;
+    this.apiPost('/graphics', { replayPaused: !!paused }).catch(() => {});
+  }
+
   drsStep() {}
-  drsZoom() {}
+
+  drsZoom(zoom = 1.0) {
+    if (this.role !== 'director') return;
+    this.apiPost('/graphics', { replayZoom: Number(zoom) || 1.0 }).catch(() => {});
+  }
+
+  drsExit() {
+    if (this.role !== 'director') return;
+    this.apiPost('/graphics', {
+      replayMode: false,
+      replayCameraId: null,
+      replayCameraLabel: '',
+      replayPaused: false,
+      replayZoom: 1.0
+    }).catch(() => {});
+  }
+
   saveReplayHighlight() {}
 
   async disconnect(stopMedia = true) {

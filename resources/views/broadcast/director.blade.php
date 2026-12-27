@@ -146,12 +146,15 @@
 
         <!-- Scoreboard Mobile -->
         <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4">
-          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
-            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-            </svg>
-            Live Scoreboard
-          </h3>
+          <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-lg flex items-center gap-2">
+              <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+              </svg>
+              Live Scoreboard
+            </h3>
+            <button type="button" @click="syncScoreboardDb()" class="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/30 text-blue-200 text-xs font-bold">🔄 Sync DB</button>
+          </div>
           <div class="grid grid-cols-2 gap-2 mb-3">
             <div class="rounded-xl bg-slate-900 p-3">
               <p class="text-xs text-slate-400" x-text="scoreboard.team1.name"></p>
@@ -164,15 +167,15 @@
               <p class="text-xs text-slate-400" x-text="scoreboard.team2.overs + ' ov'"></p>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2 mb-3">
-            <input type="number" x-model.number="scoreboard.team1.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
-            <input type="number" x-model.number="scoreboard.team1.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
-            <input type="number" x-model.number="scoreboard.team2.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
-            <input type="number" x-model.number="scoreboard.team2.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <input type="number" x-model.number="scoreboard.team1.runs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
+            <input type="number" x-model.number="scoreboard.team1.wickets" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+            <input type="number" x-model.number="scoreboard.team2.runs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
+            <input type="number" x-model.number="scoreboard.team2.wickets" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
           </div>
           <div class="grid grid-cols-2 gap-2 mb-3">
-            <input type="text" x-model="scoreboard.team1.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
-            <input type="text" x-model="scoreboard.team2.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
+            <input type="text" x-model="scoreboard.team1.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
+            <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
           </div>
           <div class="grid grid-cols-2 gap-2 mb-3">
             <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
@@ -206,10 +209,10 @@
           </div>
           <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
             <label class="flex items-center gap-2 mb-2">
-              <input type="checkbox" x-model="graphics.sponsorLogo.visible" class="rounded text-emerald-500 border-white/20">
+              <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
               <span class="text-sm font-medium">Sponsor Logo</span>
             </label>
-            <input type="url" x-model="graphics.sponsorLogo.url" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+            <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
           </div>
         </div>
 
@@ -253,7 +256,7 @@
             <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
               <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
               <div class="grid grid-cols-2 gap-2">
-                <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏸ Pause</button>
+                <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]" x-text="replayPaused ? '▶ Resume' : '⏸ Pause'"></button>
                 <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
               </div>
               <div class="grid grid-cols-2 gap-2 mt-2">
@@ -263,7 +266,7 @@
               <div class="mt-2">
                 <label class="flex items-center gap-2 text-sm">
                   <span class="text-slate-400">Zoom</span>
-                  <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                  <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @input="updateDRSZoom()" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
                   <span class="font-mono w-8" x-text="drsZoom + 'x'"></span>
                 </label>
               </div>
@@ -284,11 +287,16 @@
       <!-- Program Monitor (Large Preview) -->
       <div class="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
         <video x-ref="programVideo" 
+               x-show="!graphics.replayMode"
                class="w-full h-full object-cover" 
                autoplay
                playsinline 
-               muted 
-               :class="{ 'grayscale': graphics.replayMode }"></video>
+               muted></video>
+        <canvas x-ref="replayCanvas"
+                x-show="graphics.replayMode"
+                width="960"
+                height="540"
+                class="w-full h-full object-contain bg-black"></canvas>
 
         <!-- Replay Badge -->
         <div x-show="graphics.replayMode" class="absolute top-2 left-1/2 -translate-x-1/2 z-20">
@@ -462,12 +470,15 @@
 
       <!-- Scoreboard Controls -->
       <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4">
-        <h3 class="font-bold text-base mb-3 flex items-center gap-2">
-          <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-          </svg>
-          Live Scoreboard
-        </h3>
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="font-bold text-base flex items-center gap-2">
+            <svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            Live Scoreboard
+          </h3>
+          <button type="button" @click="syncScoreboardDb()" class="px-2.5 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600/50 border border-blue-400/30 text-blue-200 text-xs font-bold cursor-pointer">🔄 Sync DB</button>
+        </div>
         <div class="grid grid-cols-2 gap-2 mb-3">
           <div class="rounded-xl bg-slate-900 p-3">
             <p class="text-xs text-slate-400" x-text="scoreboard.team1.name"></p>
@@ -481,14 +492,14 @@
           </div>
         </div>
         <div class="grid grid-cols-3 gap-2 mb-3">
-          <input type="number" x-model.number="scoreboard.team1.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
-          <input type="number" x-model.number="scoreboard.team1.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
-          <input type="number" x-model.number="scoreboard.team2.runs" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
-          <input type="number" x-model.number="scoreboard.team2.wickets" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+          <input type="number" x-model.number="scoreboard.team1.runs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 1 Runs">
+          <input type="number" x-model.number="scoreboard.team1.wickets" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
+          <input type="number" x-model.number="scoreboard.team2.runs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="col-span-2 px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Team 2 Runs">
+          <input type="number" x-model.number="scoreboard.team2.wickets" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Wkts" max="10">
         </div>
         <div class="grid grid-cols-2 gap-2 mb-3">
-          <input type="text" x-model="scoreboard.team1.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
-          <input type="text" x-model="scoreboard.team2.overs" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
+          <input type="text" x-model="scoreboard.team1.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs (e.g. 12.4)">
+          <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
         </div>
         <div class="grid grid-cols-2 gap-2 mb-3">
           <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
@@ -523,10 +534,10 @@
         </div>
         <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
           <label class="flex items-center gap-2 mb-2">
-            <input type="checkbox" x-model="graphics.sponsorLogo.visible" class="rounded text-emerald-500 border-white/20">
+            <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
             <span class="text-sm font-medium">Sponsor Logo</span>
           </label>
-          <input type="url" x-model="graphics.sponsorLogo.url" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+          <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
         </div>
       </div>
 
@@ -570,7 +581,7 @@
           <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
             <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
             <div class="grid grid-cols-2 gap-2">
-              <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]">⏸ Pause</button>
+              <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]" x-text="replayPaused ? '▶ Resume' : '⏸ Pause'"></button>
               <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
             </div>
             <div class="grid grid-cols-2 gap-2 mt-2">
@@ -580,7 +591,7 @@
             <div class="mt-2">
               <label class="flex items-center gap-2 text-sm">
                 <span class="text-slate-400">Zoom</span>
-                <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
+                <input type="range" min="1" max="4" step="0.1" x-model="drsZoom" @input="updateDRSZoom()" @change="updateDRSZoom()" class="flex-1 h-2 bg-slate-800 rounded-lg appearance-none accent-amber-500 cursor-pointer">
                 <span class="font-mono w-8" x-text="drsZoom + 'x'"></span>
               </label>
             </div>
@@ -691,7 +702,19 @@ function directorControlRoom() {
     replaySpeed: 0.5,
     replayDuration: 15000,
     replayTimeRemaining: 0,
+    replayPaused: false,
     drsZoom: 1.0,
+    replayBuffers: {},
+    replayFrames: [],
+    replayFrameIdx: 0,
+    replayBufferTimer: null,
+    replayPlayTimer: null,
+    replayStream: null,
+    commentaryMicStream: null,
+    commentaryAudioCtx: null,
+    commentaryGainNode: null,
+    commentaryOutStream: null,
+    eventBannerTimer: null,
 
     // Refs
     programVideo: null,
@@ -738,11 +761,17 @@ function directorControlRoom() {
             if (!activeSet.has(id)) delete this.remoteStreams[id];
           });
           this.activeCameraId = activeId;
+          if (!this.replayCameraId && (activeId || cameras[0]?.id)) {
+            this.replayCameraId = activeId || cameras[0].id;
+          }
           this.updateActiveCameraLabel();
           this.$nextTick(() => this.attachAllStreams());
         },
         onActiveCameraChange: (data) => {
           this.activeCameraId = data.activeCameraId;
+          if (!this.replayCameraId && data.activeCameraId) {
+            this.replayCameraId = data.activeCameraId;
+          }
           this.updateActiveCameraLabel();
           this.attachProgramStream();
         },
@@ -798,6 +827,7 @@ function directorControlRoom() {
       try {
         await this.webrtcClient.connect();
         this.startStatsMonitoring();
+        this.startReplayBufferCapture();
       } catch (err) {
         this.showToast('Failed to connect: ' + err.message);
       }
@@ -927,6 +957,9 @@ function directorControlRoom() {
     toggleBroadcast() {},
 
     updateAudioMixer() {
+      if (this.commentaryGainNode) {
+        this.commentaryGainNode.gain.value = (Number(this.commentaryLevel) || 0) / 100;
+      }
       const data = { master: this.audioMixer.master, commentaryLevel: this.commentaryLevel };
       this.cameras.forEach(cam => {
         data[`cam_${cam.id}_audio`] = { enabled: cam.audioEnabled, level: cam.audioLevel };
@@ -939,40 +972,315 @@ function directorControlRoom() {
       if (cam) { cam.audioEnabled = !cam.audioEnabled; this.updateAudioMixer(); }
     },
 
-    toggleCommentaryMic() {
-      this.commentaryMicOn = !this.commentaryMicOn;
-      this.updateAudioMixer();
-      this.showToast(this.commentaryMicOn ? '🎙️ Commentary LIVE' : '🎙️ Commentary muted');
+    async updateDirectorOutgoingStream() {
+      if (!this.webrtcClient) return;
+      const tracks = [];
+      if (this.graphics.replayMode && this.replayStream) {
+        this.replayStream.getVideoTracks().forEach(t => tracks.push(t));
+      }
+      if (this.commentaryMicOn && this.commentaryOutStream) {
+        this.commentaryOutStream.getAudioTracks().forEach(t => tracks.push(t));
+      }
+      const combined = tracks.length > 0 ? new MediaStream(tracks) : null;
+      await this.webrtcClient.setDirectorMediaStream(combined);
+    },
+
+    async toggleCommentaryMic() {
+      if (this.commentaryMicOn) {
+        this.commentaryMicOn = false;
+        if (this.commentaryMicStream) {
+          this.commentaryMicStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          this.commentaryMicStream = null;
+        }
+        if (this.commentaryAudioCtx) {
+          try { await this.commentaryAudioCtx.close(); } catch (e) {}
+          this.commentaryAudioCtx = null;
+        }
+        this.commentaryGainNode = null;
+        this.commentaryOutStream = null;
+        await this.updateDirectorOutgoingStream();
+        this.showToast('🎙️ Commentary muted');
+        return;
+      }
+
+      try {
+        const micStream = await navigator.mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        });
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          this.commentaryAudioCtx = new AudioCtx();
+          const src = this.commentaryAudioCtx.createMediaStreamSource(micStream);
+          this.commentaryGainNode = this.commentaryAudioCtx.createGain();
+          this.commentaryGainNode.gain.value = (Number(this.commentaryLevel) || 60) / 100;
+          const dest = this.commentaryAudioCtx.createMediaStreamDestination();
+          src.connect(this.commentaryGainNode);
+          this.commentaryGainNode.connect(dest);
+          this.commentaryOutStream = dest.stream;
+        } else {
+          this.commentaryOutStream = micStream;
+        }
+        this.commentaryMicStream = micStream;
+        this.commentaryMicOn = true;
+        await this.updateDirectorOutgoingStream();
+        this.showToast('🎙️ Commentary LIVE to Viewers!');
+      } catch (err) {
+        this.commentaryMicOn = false;
+        this.showToast('Mic permission error: ' + (err?.message || 'Allow mic'));
+      }
     },
 
     updateScoreboard() { this.webrtcClient.updateScoreboard(this.scoreboard); },
+    async syncScoreboardDb() {
+      if (!this.webrtcClient) return;
+      const fresh = await this.webrtcClient.syncScoreboardFromDb();
+      if (fresh) {
+        this.scoreboard = { ...this.scoreboard, ...fresh };
+        this.showToast('🔄 Scoreboard synced from match DB');
+      } else {
+        this.showToast('No linked DB match found for this room');
+      }
+    },
     updateGraphics() { this.webrtcClient.updateGraphics(this.graphics); },
 
-    triggerEvent(type, text) { this.webrtcClient.triggerEventBanner(type, text); this.showToast(`Event: ${text}`); },
-
-    triggerReplay() {
-      if (!this.replayCameraId) { this.showToast('Select a camera first'); return; }
-      this.webrtcClient.triggerReplay(this.replayCameraId, this.replayDuration, this.replaySpeed);
-      this.showToast(`🔁 Replay triggered on ${this.cameras.find(c => c.id === this.replayCameraId)?.label}`);
+    triggerEvent(type, text) {
+      this.graphics.eventBanner = { type, text, visible: true };
+      if (this.eventBannerTimer) clearTimeout(this.eventBannerTimer);
+      this.eventBannerTimer = setTimeout(() => {
+        this.graphics.eventBanner.visible = false;
+      }, 3000);
+      this.webrtcClient.triggerEventBanner(type, text, 3000);
+      this.showToast(`Event: ${text}`);
     },
 
-    drsPause() { this.webrtcClient.drsPause(); this.showToast('⏸ Replay paused'); },
-    drsStep(direction) { this.webrtcClient.drsStep(direction); this.showToast(direction === 'prev' ? '⏮ Previous frame' : '⏭ Next frame'); },
-    drsExit() { this.webrtcClient.drsExit(); this.showToast('Exited replay mode'); },
-    updateDRSZoom() { this.webrtcClient.drsZoom(this.drsZoom); },
+    startReplayBufferCapture() {
+      if (this.replayBufferTimer) clearInterval(this.replayBufferTimer);
+      const offCanvas = document.createElement('canvas');
+      offCanvas.width = 640;
+      offCanvas.height = 360;
+      const ctx = offCanvas.getContext('2d');
+      let busy = false;
 
-    saveReplayHighlight() {
-      if (!this.graphics.replayCameraId) return;
-      const filename = `highlight_${this.cameras.find(c => c.id === this.graphics.replayCameraId)?.label}_${Date.now()}.webm`;
-      this.webrtcClient.saveReplayHighlight(this.graphics.replayCameraId, filename);
-      this.showToast('💾 Highlight clip saved!');
+      this.replayBufferTimer = setInterval(() => {
+        if (busy || !ctx) return;
+        const targets = Object.keys(this.remoteStreams);
+        if (targets.length === 0) return;
+        busy = true;
+
+        const jobs = targets.map(camId => new Promise(resolve => {
+          const el = document.getElementById('preview-' + camId) || (camId === this.activeCameraId ? this.programVideo : null);
+          if (!el || el.readyState < 2 || el.videoWidth <= 0) return resolve();
+          try {
+            ctx.drawImage(el, 0, 0, offCanvas.width, offCanvas.height);
+            offCanvas.toBlob(blob => {
+              if (blob) {
+                if (!this.replayBuffers[camId]) this.replayBuffers[camId] = [];
+                this.replayBuffers[camId].push(blob);
+                if (this.replayBuffers[camId].length > 120) {
+                  this.replayBuffers[camId].shift();
+                }
+              }
+              resolve();
+            }, 'image/jpeg', 0.72);
+          } catch (e) {
+            resolve();
+          }
+        }));
+
+        Promise.all(jobs).finally(() => { busy = false; });
+      }, 100);
+    },
+
+    drawReplayFrame() {
+      const canvas = this.$refs.replayCanvas;
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      const frame = this.replayFrames[this.replayFrameIdx];
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (frame) {
+        const zoom = Math.max(1, Math.min(4, Number(this.drsZoom) || 1));
+        const sw = frame.width / zoom;
+        const sh = frame.height / zoom;
+        const sx = (frame.width - sw) / 2;
+        const sy = (frame.height - sh) / 2;
+        ctx.drawImage(frame, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 28px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('No buffered frames yet for this camera', canvas.width / 2, canvas.height / 2);
+      }
+
+      // Broadcast watermark on canvas so Viewers see speed/DRS status cleanly
+      ctx.fillStyle = 'rgba(225, 29, 72, 0.9)';
+      ctx.fillRect(18, 16, 220, 34);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 16px monospace';
+      ctx.textAlign = 'left';
+      const statusTag = this.replayPaused ? 'PAUSED' : `${this.replaySpeed}x`;
+      ctx.fillText(`REPLAY • ${statusTag} • ${Number(this.drsZoom).toFixed(1)}x`, 28, 39);
+    },
+
+    startReplayPlaybackLoop() {
+      if (this.replayPlayTimer) clearInterval(this.replayPlayTimer);
+      const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
+      const intervalMs = Math.max(40, Math.round(100 / speed));
+      this.replayPlayTimer = setInterval(() => {
+        if (!this.graphics.replayMode) return;
+        if (!this.replayPaused && this.replayFrames.length > 0) {
+          this.replayFrameIdx = (this.replayFrameIdx + 1) % this.replayFrames.length;
+        }
+        this.drawReplayFrame();
+      }, intervalMs);
+    },
+
+    async triggerReplay() {
+      const targetCam = this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
+      if (!targetCam) { this.showToast('Select a camera first'); return; }
+      this.replayCameraId = targetCam;
+      const camObj = this.cameras.find(c => c.id === targetCam);
+      const camLabel = camObj ? camObj.label : targetCam;
+
+      let blobs = [...(this.replayBuffers[targetCam] || [])];
+      if (blobs.length === 0) {
+        const el = document.getElementById('preview-' + targetCam) || this.programVideo;
+        if (el && el.readyState >= 2 && el.videoWidth > 0) {
+          const tmp = document.createElement('canvas');
+          tmp.width = 640; tmp.height = 360;
+          tmp.getContext('2d').drawImage(el, 0, 0, 640, 360);
+          const snap = await new Promise(r => tmp.toBlob(r, 'image/jpeg', 0.8));
+          if (snap) blobs = [snap];
+        }
+      }
+
+      if (blobs.length === 0) {
+        this.showToast('Wait 2s for camera video to buffer first');
+        return;
+      }
+
+      this.replayFrames.forEach(b => { try { b.close?.(); } catch (e) {} });
+      this.replayFrames = await Promise.all(blobs.map(b => createImageBitmap(b)));
+      this.replayFrameIdx = 0;
+      this.replayPaused = false;
+      this.drsZoom = 1.0;
+
+      const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
+      const durSec = Math.max(3, Math.ceil((Number(this.replayDuration) || 15000) / 1000));
+      this.replayTimeRemaining = durSec;
+      this.graphics.replayMode = true;
+      this.graphics.replayCameraId = targetCam;
+      this.graphics.replayCameraLabel = camLabel;
+      this.graphics.replaySpeed = speed;
+
+      this.$nextTick(async () => {
+        this.drawReplayFrame();
+        this.startReplayPlaybackLoop();
+        this.startReplayCountdown();
+        if (this.$refs.replayCanvas && typeof this.$refs.replayCanvas.captureStream === 'function') {
+          this.replayStream = this.$refs.replayCanvas.captureStream(20);
+          await this.updateDirectorOutgoingStream();
+        }
+      });
+
+      this.webrtcClient.triggerReplay(targetCam, this.replayDuration, speed, camLabel);
+      this.showToast(`🔁 Replay started on ${camLabel} (${this.replayFrames.length} frames)`);
+    },
+
+    drsPause() {
+      this.replayPaused = !this.replayPaused;
+      this.drawReplayFrame();
+      this.webrtcClient.drsPause(this.replayPaused);
+      this.showToast(this.replayPaused ? '⏸ Replay paused (DRS)' : '▶ Replay resumed');
+    },
+
+    drsStep(direction) {
+      if (this.replayFrames.length === 0) return;
+      this.replayPaused = true;
+      if (direction === 'prev') {
+        this.replayFrameIdx = (this.replayFrameIdx - 1 + this.replayFrames.length) % this.replayFrames.length;
+      } else {
+        this.replayFrameIdx = (this.replayFrameIdx + 1) % this.replayFrames.length;
+      }
+      this.drawReplayFrame();
+      this.webrtcClient.drsPause(true);
+      this.showToast(`Frame ${this.replayFrameIdx + 1}/${this.replayFrames.length}`);
+    },
+
+    async drsExit() {
+      if (this.replayPlayTimer) { clearInterval(this.replayPlayTimer); this.replayPlayTimer = null; }
+      this.stopReplayCountdown();
+      this.graphics.replayMode = false;
+      this.graphics.replayCameraId = null;
+      this.replayPaused = false;
+      this.drsZoom = 1.0;
+      if (this.replayStream) {
+        this.replayStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+        this.replayStream = null;
+      }
+      this.replayFrames.forEach(b => { try { b.close?.(); } catch (e) {} });
+      this.replayFrames = [];
+      this.webrtcClient.drsExit();
+      await this.updateDirectorOutgoingStream();
+      this.$nextTick(() => this.attachProgramStream());
+      this.showToast('Exited replay mode');
+    },
+
+    updateDRSZoom() {
+      this.drawReplayFrame();
+      if (this.webrtcClient) this.webrtcClient.drsZoom(this.drsZoom);
+    },
+
+    async saveReplayHighlight() {
+      if (this.replayFrames.length === 0 || typeof MediaRecorder === 'undefined') {
+        this.showToast('No replay frames to save');
+        return;
+      }
+      this.showToast('💾 Rendering highlight clip...');
+      const recCanvas = document.createElement('canvas');
+      recCanvas.width = 640; recCanvas.height = 360;
+      const ctx = recCanvas.getContext('2d');
+      const stream = recCanvas.captureStream(15);
+      const chunks = [];
+      const recorder = new MediaRecorder(stream, { mimeType: MediaRecorder.isTypeSupported('video/webm;codecs=vp8') ? 'video/webm;codecs=vp8' : 'video/webm' });
+      recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `highlight_${(this.graphics.replayCameraLabel || 'cam').replace(/\s+/g, '_')}_${Date.now()}.webm`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        this.showToast('💾 Highlight clip downloaded!');
+      };
+
+      recorder.start();
+      const speed = Math.max(0.25, Number(this.replaySpeed) || 0.5);
+      const stepMs = Math.max(40, Math.round(100 / speed));
+      for (const frame of this.replayFrames) {
+        const zoom = Math.max(1, Math.min(4, Number(this.drsZoom) || 1));
+        const sw = frame.width / zoom;
+        const sh = frame.height / zoom;
+        ctx.drawImage(frame, (frame.width - sw) / 2, (frame.height - sh) / 2, sw, sh, 0, 0, 640, 360);
+        await new Promise(r => setTimeout(r, stepMs));
+      }
+      recorder.stop();
     },
 
     startReplayCountdown() {
       if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
       this.replayCountdownInterval = setInterval(() => {
+        if (this.replayPaused) return;
         this.replayTimeRemaining = Math.max(0, this.replayTimeRemaining - 1);
-        if (this.replayTimeRemaining <= 0) clearInterval(this.replayCountdownInterval);
+        if (this.replayTimeRemaining <= 0) {
+          this.drsExit();
+        }
       }, 1000);
     },
 
@@ -1003,8 +1311,13 @@ function directorControlRoom() {
     destroy() {
       window.removeEventListener('keydown', this.handleKeydown.bind(this));
       if (this.statsTimer) clearInterval(this.statsTimer);
+      if (this.replayBufferTimer) clearInterval(this.replayBufferTimer);
+      if (this.replayPlayTimer) clearInterval(this.replayPlayTimer);
+      if (this.eventBannerTimer) clearTimeout(this.eventBannerTimer);
       if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
       if (this.toastTimer) clearTimeout(this.toastTimer);
+      if (this.commentaryMicStream) this.commentaryMicStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+      if (this.commentaryAudioCtx) { try { this.commentaryAudioCtx.close(); } catch (e) {} }
       if (this.webrtcClient) this.webrtcClient.disconnect();
     }
   }
