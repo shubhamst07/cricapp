@@ -1,5 +1,5 @@
 // LiveCricket Progressive Web App Service Worker
-const CACHE_NAME = 'livecricket-cache-v3';
+const CACHE_NAME = 'livecricket-cache-v4';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
@@ -47,8 +47,14 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // Skip non-GET requests and external third-party origins (YouTube, FB, cricbuzz)
-  if (request.method !== 'GET' || url.origin !== self.location.origin) {
+  // Skip non-GET requests, external origins, and live broadcast/signaling routes
+  if (
+    request.method !== 'GET' ||
+    url.origin !== self.location.origin ||
+    url.pathname.startsWith('/live/') ||
+    url.pathname.startsWith('/broadcast/') ||
+    url.pathname.startsWith('/api/broadcast-rooms/')
+  ) {
     return;
   }
 

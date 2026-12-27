@@ -553,7 +553,6 @@ function publicLiveViewer() {
       let busy = false;
       this.localBufferTimer = setInterval(() => {
         if (busy || !ctx || this.graphics.replayMode) return;
-        if (document.visibilityState !== 'visible') return;
         const lv = this.liveVideo;
         if (!lv || lv.readyState < 2 || lv.videoWidth <= 0) return;
         busy = true;
@@ -562,7 +561,7 @@ function publicLiveViewer() {
           off.toBlob(blob => {
             if (blob) {
               this.localLiveBuffer.push(blob);
-              if (this.localLiveBuffer.length > 80) this.localLiveBuffer.shift();
+              if (this.localLiveBuffer.length > 160) this.localLiveBuffer.shift();
             }
             busy = false;
           }, 'image/jpeg', 0.65);
@@ -607,7 +606,7 @@ function publicLiveViewer() {
       this.localReplayPlayTimer = setInterval(() => {
         if (!this.graphics.replayMode || this.hasReplayVideoReady || this.localReplayBitmaps.length === 0) return;
         const speed = Math.max(0.1, Number(this.graphics.replaySpeed) || 0.5);
-        const ticksPerFrame = Math.max(1, Math.round(2.5 / speed));
+        const ticksPerFrame = speed <= 0.15 ? 12 : Math.max(1, Math.round(2.5 / speed));
         this.localReplayTick++;
         if (!this.graphics.replayPaused && (this.localReplayTick % ticksPerFrame === 0)) {
           this.localReplayIdx = (this.localReplayIdx + 1) % this.localReplayBitmaps.length;

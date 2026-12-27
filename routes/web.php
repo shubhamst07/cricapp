@@ -180,16 +180,22 @@ Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])-
     // New Self-Hosted WebRTC Broadcast System
     Route::get('/broadcast/camera/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
         $roomId = $roomId ?? $request->query('room');
-        return view('broadcast.camera', compact('roomId'));
+        return response()
+            ->view('broadcast.camera', compact('roomId'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     })->name('broadcast.camera');
 
     Route::get('/broadcast/director/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
         $roomId = $roomId ?? $request->query('room');
-        return view('broadcast.director', compact('roomId'));
+        return response()
+            ->view('broadcast.director', compact('roomId'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     })->middleware('auth')->name('broadcast.director');
 
     Route::get('/live/{roomId}', function (\Illuminate\Http\Request $request, $roomId) {
-        return view('broadcast.live', compact('roomId'));
+        return response()
+            ->view('broadcast.live', compact('roomId'))
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     })->name('broadcast.live');
 
 // Cricket News, Articles & Blog (Public)

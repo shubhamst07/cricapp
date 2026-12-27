@@ -329,7 +329,7 @@
                 🔁 Trigger Replay
               </button>
             </div>
-            <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
+            <p class="text-xs text-slate-400 text-center">Plays last 15-20s frame-by-frame at selected speed</p>
           </div>
 
           <div x-show="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
@@ -738,7 +738,7 @@
               🔁 Trigger Replay
             </button>
           </div>
-          <p class="text-xs text-slate-400 text-center">Plays last 10-15s at selected speed</p>
+          <p class="text-xs text-slate-400 text-center">Plays last 15-20s frame-by-frame at selected speed</p>
         </div>
 
         <div x-show="graphics.replayMode" class="space-y-3 border-t border-white/10 pt-3">
@@ -877,7 +877,7 @@ function directorControlRoom() {
     // Replay & DRS
     replayCameraId: '',
     replaySpeed: 0.5,
-    replayDuration: 15000,
+    replayDuration: 20000,
     replayTimeRemaining: 0,
     replayPaused: false,
     drsZoom: 1.0,
@@ -1388,15 +1388,34 @@ function directorControlRoom() {
       this.showToast(`Event: ${text}`);
     },
 
+    createWorkerTimer(fn, ms) {
+      if (typeof Worker === 'undefined' || typeof Blob === 'undefined') {
+        const id = setInterval(fn, ms);
+        return () => clearInterval(id);
+      }
+      try {
+        const src = `const t=setInterval(()=>postMessage(1),${ms});onmessage=()=>clearInterval(t);`;
+        const blobUrl = URL.createObjectURL(new Blob([src], { type: 'application/javascript' }));
+        const w = new Worker(blobUrl);
+        w.onmessage = () => fn();
+        return () => {
+          try { w.postMessage('stop'); w.terminate(); URL.revokeObjectURL(blobUrl); } catch (e) {}
+        };
+      } catch (e) {
+        const id = setInterval(fn, ms);
+        return () => clearInterval(id);
+      }
+    },
+
     startReplayBufferCapture() {
-      if (this.replayBufferTimer) clearInterval(this.replayBufferTimer);
+      if (this.replayBufferTimer) { this.replayBufferTimer(); this.replayBufferTimer = null; }
       const offCanvas = document.createElement('canvas');
       offCanvas.width = 640;
       offCanvas.height = 360;
       const ctx = offCanvas.getContext('2d');
       let busy = false;
 
-      this.replayBufferTimer = setInterval(() => {
+      this.replayBufferTimer = this.createWorkerTimer(() => {
         if (busy || !ctx) return;
         const targets = Object.keys(this.remoteStreams);
         if (targets.length === 0) return;
@@ -1411,7 +1430,8 @@ function directorControlRoom() {
               if (blob) {
                 if (!this.replayBuffers[camId]) this.replayBuffers[camId] = [];
                 this.replayBuffers[camId].push(blob);
-                if (this.replayBuffers[camId].length > 120) {
+                // 200 frames @ 100ms = up to 20 seconds of rolling instant replay
+                if (this.replayBuffers[camId].length > 200) {
                   this.replayBuffers[camId].shift();
                 }
               }
@@ -1461,13 +1481,12 @@ function directorControlRoom() {
     },
 
     startReplayPlaybackLoop() {
-      if (this.replayPlayTimer) clearInterval(this.replayPlayTimer);
+      if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
       const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
-      // Source buffer captures at 10fps (100ms). Tick canvas redraw at steady 50ms (20fps)
-      // so canvas.captureStream(20) pushes continuous frames even in slow-mo or DRS pause.
-      const ticksPerFrame = Math.max(1, Math.round(2 / speed));
+      // 10fps buffer -> 2 ticks=100ms (1.0x), 4 ticks=200ms (0.5x), 8 ticks=400ms (0.25x), 12 ticks=600ms (0.1x frame-by-frame)
+      const ticksPerFrame = speed <= 0.15 ? 12 : Math.max(1, Math.round(2 / speed));
       let tick = 0;
-      this.replayPlayTimer = setInterval(() => {
+      this.replayPlayTimer = this.createWorkerTimer(() => {
         if (!this.graphics.replayMode) return;
         tick++;
         if (!this.replayPaused && this.replayFrames.length > 0 && (tick % ticksPerFrame === 0)) {
@@ -1558,7 +1577,7 @@ function directorControlRoom() {
     },
 
     async drsExit() {
-      if (this.replayPlayTimer) { clearInterval(this.replayPlayTimer); this.replayPlayTimer = null; }
+      if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
       this.stopReplayCountdown();
       this.graphics.replayMode = false;
       this.graphics.replayCameraId = null;
@@ -1658,8 +1677,8 @@ function directorControlRoom() {
     destroy() {
       window.removeEventListener('keydown', this.handleKeydown.bind(this));
       if (this.statsTimer) clearInterval(this.statsTimer);
-      if (this.replayBufferTimer) clearInterval(this.replayBufferTimer);
-      if (this.replayPlayTimer) clearInterval(this.replayPlayTimer);
+      if (this.replayBufferTimer) { this.replayBufferTimer(); this.replayBufferTimer = null; }
+      if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
       if (this.eventBannerTimer) clearTimeout(this.eventBannerTimer);
       if (this.replayCountdownInterval) clearInterval(this.replayCountdownInterval);
       if (this.toastTimer) clearTimeout(this.toastTimer);

@@ -914,10 +914,8 @@ export class CricWebRTCClient {
       return;
     }
 
-    // Renegotiate with all active viewers cleanly so they receive new replay/commentary tracks
-    for (const viewerId of (this.viewerIds || [])) {
-      await this.createAndSendOffer(viewerId).catch(() => {});
-    }
+    // Renegotiate with all active viewers in parallel so they receive new replay/commentary tracks immediately
+    await Promise.allSettled((this.viewerIds || []).map(viewerId => this.createAndSendOffer(viewerId)));
   }
 
   async syncScoreboardFromDb() {
