@@ -167,6 +167,15 @@ class BroadcastRoomController extends Controller
                 }
             }
             $base['thisOver'] = $thisOver;
+            $base['recentBalls'] = array_values(array_slice(array_map(function ($c) {
+                return [
+                    'ball' => (string) ($c['ball'] ?? ''),
+                    'badge' => (string) ($c['badge'] ?? ''),
+                    'badge_type' => (string) ($c['badge_type'] ?? 'run'),
+                    'striker' => (string) ($c['striker'] ?? ''),
+                    'bowler' => (string) ($c['bowler'] ?? ''),
+                ];
+            }, array_filter(is_array($state['commentary'] ?? null) ? $state['commentary'] : [], 'is_array')), 0, 24));
             $base['squad'] = $matchModel->players->map($formatPlayer)->filter()->values()->all();
             $base['totalOvers'] = (int) ($matchModel->total_overs ?? 20);
             $base['target'] = $activeInn === 2 ? ($t1Runs + 1) : 0;
@@ -219,7 +228,9 @@ class BroadcastRoomController extends Controller
             'graphics' => [
                 'eventBanner' => ['type' => '', 'text' => '', 'visible' => false, 'expiresAt' => 0],
                 'sponsorLogo' => ['url' => '', 'visible' => false],
+                'overlayPanel' => '',
                 'replayMode' => false,
+                'replayDualMode' => false,
                 'replayCameraId' => null,
                 'replayCameraLabel' => '',
                 'replayPaused' => false,

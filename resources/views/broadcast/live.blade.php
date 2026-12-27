@@ -111,6 +111,210 @@
       <div x-show="graphics.sponsorLogo && graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="fixed top-14 left-3 z-30 bg-black/70 backdrop-blur rounded-xl p-1.5 border border-white/10">
         <img :src="graphics.sponsorLogo?.url" alt="Sponsor" class="h-7 sm:h-9 w-auto max-w-[120px] object-contain">
       </div>
+
+      <!-- TV Broadcast Popup Overlays (Full Scorecard / Squads / Remaining Batters / Bowlers / Match Info) -->
+      <div x-show="graphics.overlayPanel && !graphics.replayMode" x-transition
+           class="fixed inset-x-2 sm:inset-x-4 top-16 bottom-[230px] sm:bottom-36 z-30 flex items-center justify-center pointer-events-none">
+        <div class="w-full max-w-3xl max-h-full overflow-y-auto rounded-2xl bg-slate-950/92 backdrop-blur-md border border-white/20 shadow-2xl p-3 sm:p-4 pointer-events-auto text-xs text-slate-100">
+          <!-- Overlay Header -->
+          <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-white/15">
+            <div>
+              <p class="text-[10px] font-black uppercase tracking-wider text-amber-400"
+                 x-text="graphics.overlayPanel === 'full_scorecard' ? '📊 FULL SCORECARD' : (graphics.overlayPanel === 'squad' ? '📋 PLAYING SQUADS' : (graphics.overlayPanel === 'remaining_batters' ? '🏃 REMAINING BATTERS' : (graphics.overlayPanel === 'bowlers' ? '🎳 BOWLERS & BALLS' : '🏏 MATCH SUMMARY')))"></p>
+              <h3 class="font-black text-sm sm:text-base text-white" x-text="scoreboard.team1.name + ' vs ' + scoreboard.team2.name"></h3>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-emerald-400 font-black" x-text="scoreboard.team1.name + ' ' + scoreboard.team1.runs + '/' + scoreboard.team1.wickets + ' (' + scoreboard.team1.overs + ')'"></div>
+              <div class="text-rose-400 font-black" x-text="scoreboard.team2.name + ' ' + scoreboard.team2.runs + '/' + scoreboard.team2.wickets + ' (' + scoreboard.team2.overs + ')'"></div>
+            </div>
+          </div>
+
+          <!-- 1. FULL SCORECARD -->
+          <div x-show="graphics.overlayPanel === 'full_scorecard'" class="space-y-3">
+            <div>
+              <p class="text-[11px] font-black text-emerald-400 mb-1" x-text="(Number(scoreboard.activeInning || 1) === 2 ? scoreboard.team2.name : scoreboard.team1.name) + ' Batting'"></p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="text-[10px] text-slate-400 border-b border-white/10">
+                      <th class="py-1 pr-2">Batter</th>
+                      <th class="py-1 px-1.5 text-right">R</th>
+                      <th class="py-1 px-1.5 text-right">B</th>
+                      <th class="py-1 px-1.5 text-right">4s</th>
+                      <th class="py-1 px-1.5 text-right">6s</th>
+                      <th class="py-1 px-1.5 text-right">SR</th>
+                      <th class="py-1 pl-2 text-right">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template x-for="p in getActiveBattingSquad()" :key="'sc-bat-' + (p.id || p.player_name)">
+                      <tr class="border-b border-white/5" :class="(scoreboard.striker?.player_name === p.player_name) ? 'bg-emerald-500/15 font-bold' : ''">
+                        <td class="py-1 pr-2 text-white" x-text="p.player_name + (scoreboard.striker?.player_name === p.player_name ? '*' : '')"></td>
+                        <td class="py-1 px-1.5 text-right font-mono text-emerald-300 font-bold" x-text="p.runs_scored ?? 0"></td>
+                        <td class="py-1 px-1.5 text-right font-mono text-slate-300" x-text="p.balls_faced ?? 0"></td>
+                        <td class="py-1 px-1.5 text-right font-mono text-slate-300" x-text="p.fours ?? 0"></td>
+                        <td class="py-1 px-1.5 text-right font-mono text-slate-300" x-text="p.sixes ?? 0"></td>
+                        <td class="py-1 px-1.5 text-right font-mono text-slate-400" x-text="calcStrikeRate(p.runs_scored, p.balls_faced)"></td>
+                        <td class="py-1 pl-2 text-right text-[10px] text-slate-400" x-text="p.dismissal || 'not out'"></td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div>
+              <p class="text-[11px] font-black text-rose-400 mb-1">Bowling</p>
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="text-[10px] text-slate-400 border-b border-white/10">
+                    <th class="py-1 pr-2">Bowler</th>
+                    <th class="py-1 px-1.5 text-right">O</th>
+                    <th class="py-1 px-1.5 text-right">M</th>
+                    <th class="py-1 px-1.5 text-right">R</th>
+                    <th class="py-1 px-1.5 text-right">W</th>
+                    <th class="py-1 pl-2 text-right">Econ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <template x-for="b in getBowlersList()" :key="'sc-bowl-' + (b.id || b.player_name)">
+                    <tr class="border-b border-white/5" :class="(scoreboard.bowler?.player_name === b.player_name) ? 'bg-rose-500/15 font-bold' : ''">
+                      <td class="py-1 pr-2 text-white" x-text="b.player_name + (scoreboard.bowler?.player_name === b.player_name ? ' •' : '')"></td>
+                      <td class="py-1 px-1.5 text-right font-mono" x-text="b.overs_bowled || '0.0'"></td>
+                      <td class="py-1 px-1.5 text-right font-mono text-slate-400" x-text="b.maidens ?? 0"></td>
+                      <td class="py-1 px-1.5 text-right font-mono" x-text="b.runs_conceded ?? 0"></td>
+                      <td class="py-1 px-1.5 text-right font-mono text-rose-400 font-black" x-text="b.wickets_taken ?? 0"></td>
+                      <td class="py-1 pl-2 text-right font-mono text-slate-400" x-text="calcEconomy(b.runs_conceded, b.overs_bowled)"></td>
+                    </tr>
+                  </template>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- 2. PLAYING SQUADS -->
+          <div x-show="graphics.overlayPanel === 'squad'" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="rounded-xl bg-slate-900/90 p-2.5 border border-emerald-500/20">
+              <p class="font-black text-emerald-400 mb-1.5" x-text="scoreboard.team1.name + ' Squad'"></p>
+              <div class="space-y-1">
+                <template x-for="p in getSquadByTeam(1)" :key="'sq1-' + (p.id || p.player_name)">
+                  <div class="flex items-center justify-between py-0.5 border-b border-white/5 text-[11px]">
+                    <span class="text-white font-semibold" x-text="p.player_name"></span>
+                    <span class="text-slate-400 font-mono" x-text="(p.runs_scored ? p.runs_scored + '(' + p.balls_faced + ')' : '') + (p.wickets_taken ? ' ' + p.wickets_taken + 'w' : '') || (p.player_role || 'Player')"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+            <div class="rounded-xl bg-slate-900/90 p-2.5 border border-rose-500/20">
+              <p class="font-black text-rose-400 mb-1.5" x-text="scoreboard.team2.name + ' Squad'"></p>
+              <div class="space-y-1">
+                <template x-for="p in getSquadByTeam(2)" :key="'sq2-' + (p.id || p.player_name)">
+                  <div class="flex items-center justify-between py-0.5 border-b border-white/5 text-[11px]">
+                    <span class="text-white font-semibold" x-text="p.player_name"></span>
+                    <span class="text-slate-400 font-mono" x-text="(p.runs_scored ? p.runs_scored + '(' + p.balls_faced + ')' : '') + (p.wickets_taken ? ' ' + p.wickets_taken + 'w' : '') || (p.player_role || 'Player')"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. REMAINING BATTERS -->
+          <div x-show="graphics.overlayPanel === 'remaining_batters'" class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2" x-show="scoreboard.striker?.player_name || scoreboard.nonStriker?.player_name">
+              <div class="rounded-xl bg-emerald-500/15 border border-emerald-400/30 p-2">
+                <p class="text-[10px] text-emerald-400 font-black">ON CREASE (STRIKER*)</p>
+                <p class="font-black text-white text-sm" x-text="scoreboard.striker?.player_name || '—'"></p>
+                <p class="font-mono text-emerald-300" x-text="(scoreboard.striker?.runs_scored ?? 0) + ' (' + (scoreboard.striker?.balls_faced ?? 0) + ')'"></p>
+              </div>
+              <div class="rounded-xl bg-slate-800/90 border border-white/10 p-2">
+                <p class="text-[10px] text-slate-400 font-black">NON-STRIKER</p>
+                <p class="font-black text-white text-sm" x-text="scoreboard.nonStriker?.player_name || '—'"></p>
+                <p class="font-mono text-slate-300" x-text="(scoreboard.nonStriker?.runs_scored ?? 0) + ' (' + (scoreboard.nonStriker?.balls_faced ?? 0) + ')'"></p>
+              </div>
+            </div>
+            <div>
+              <p class="text-[11px] font-black text-amber-300 mb-1.5">Yet To Bat / Remaining Batters</p>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+                <template x-for="p in getRemainingBatters()" :key="'rb-' + (p.id || p.player_name)">
+                  <div class="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 flex items-center justify-between">
+                    <span class="font-bold text-white truncate" x-text="p.player_name"></span>
+                    <span class="text-[10px] text-slate-400 ml-1" x-text="p.player_role || 'Bat'"></span>
+                  </div>
+                </template>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4. BOWLERS & BALL-BY-BALL -->
+          <div x-show="graphics.overlayPanel === 'bowlers'" class="space-y-3">
+            <div class="rounded-xl bg-slate-900 p-2.5 border border-white/10">
+              <p class="text-[11px] font-black text-amber-400 mb-1.5" x-text="'THIS OVER (' + calculateThisOverRuns() + ' runs)'"></p>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <template x-for="(ball, idx) in (scoreboard.thisOver || [])" :key="'ovb-' + idx">
+                  <span class="min-w-[28px] h-7 px-2 rounded-full inline-flex items-center justify-center text-xs font-black"
+                        :class="ballChipClass(ball)" x-text="formatBallLabel(ball)"></span>
+                </template>
+                <span x-show="!scoreboard.thisOver || scoreboard.thisOver.length === 0" class="text-slate-400">Waiting next delivery...</span>
+              </div>
+            </div>
+            <div x-show="scoreboard.recentBalls && scoreboard.recentBalls.length > 0" class="rounded-xl bg-slate-900 p-2.5 border border-white/10">
+              <p class="text-[11px] font-black text-slate-300 mb-1.5">Recent Balls Log</p>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <template x-for="(rb, rIdx) in (scoreboard.recentBalls || []).slice(0, 12)" :key="'rb2-' + rIdx">
+                  <span class="px-2 py-0.5 rounded-lg bg-slate-800 border border-white/10 text-[10px] font-mono">
+                    <span class="text-slate-400" x-text="rb.ball + ': '"></span>
+                    <strong class="text-white" x-text="rb.badge"></strong>
+                  </span>
+                </template>
+              </div>
+            </div>
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="text-[10px] text-slate-400 border-b border-white/10">
+                  <th class="py-1">Bowler</th>
+                  <th class="py-1 text-right">O</th>
+                  <th class="py-1 text-right">R</th>
+                  <th class="py-1 text-right">W</th>
+                  <th class="py-1 text-right">Econ</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="b in getBowlersList()" :key="'blw-' + (b.id || b.player_name)">
+                  <tr class="border-b border-white/5">
+                    <td class="py-1 font-bold text-white" x-text="b.player_name + (scoreboard.bowler?.player_name === b.player_name ? ' *' : '')"></td>
+                    <td class="py-1 text-right font-mono" x-text="b.overs_bowled || '0.0'"></td>
+                    <td class="py-1 text-right font-mono" x-text="b.runs_conceded ?? 0"></td>
+                    <td class="py-1 text-right font-mono text-rose-400 font-black" x-text="b.wickets_taken ?? 0"></td>
+                    <td class="py-1 text-right font-mono text-slate-400" x-text="calcEconomy(b.runs_conceded, b.overs_bowled)"></td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- 5. MATCH INFO -->
+          <div x-show="graphics.overlayPanel === 'match_info'" class="space-y-3 text-center py-2">
+            <p class="text-xs text-slate-400" x-text="'📍 ' + (scoreboard.venue || venue)"></p>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="rounded-xl bg-slate-900 p-3 border border-emerald-500/20">
+                <p class="font-bold text-slate-300" x-text="scoreboard.team1.name"></p>
+                <p class="font-black text-2xl text-emerald-400 font-mono" x-text="scoreboard.team1.runs + '/' + scoreboard.team1.wickets"></p>
+                <p class="text-slate-400" x-text="scoreboard.team1.overs + ' / ' + (scoreboard.totalOvers || 20) + ' overs'"></p>
+              </div>
+              <div class="rounded-xl bg-slate-900 p-3 border border-rose-500/20">
+                <p class="font-bold text-slate-300" x-text="scoreboard.team2.name"></p>
+                <p class="font-black text-2xl text-rose-400 font-mono" x-text="scoreboard.team2.runs + '/' + scoreboard.team2.wickets"></p>
+                <p class="text-slate-400" x-text="scoreboard.team2.overs + ' / ' + (scoreboard.totalOvers || 20) + ' overs'"></p>
+              </div>
+            </div>
+            <div class="flex items-center justify-center gap-3 flex-wrap">
+              <span class="px-3 py-1 rounded-full bg-slate-800 font-bold text-emerald-400" x-text="'CRR: ' + calculateCRR()"></span>
+              <span x-show="Number(scoreboard.activeInning || 1) === 2 && Number(scoreboard.target || 0) > 0"
+                    class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 font-black text-amber-300"
+                    x-text="'TARGET ' + scoreboard.target + ' • ' + formatChaseText() + ' • RRR ' + calculateNeededRRR()"></span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Broadcast TV Scorebug & Event Banner - Always visible above controls -->
@@ -263,6 +467,8 @@ function publicLiveViewer() {
       nonStriker: null,
       bowler: null,
       thisOver: [],
+      recentBalls: [],
+      squad: [],
       totalOvers: 20,
       target: 0,
       activeInning: 1,
@@ -273,7 +479,9 @@ function publicLiveViewer() {
     graphics: {
       eventBanner: { type: '', text: '', visible: false },
       sponsorLogo: { url: '', visible: false },
+      overlayPanel: '',
       replayMode: false,
+      replayDualMode: false,
       replaySpeed: 1.0,
       replayPaused: false,
       replayZoom: 1.0,
@@ -694,12 +902,67 @@ function publicLiveViewer() {
     },
 
     calculateRRR() {
-      const overs = parseFloat(this.scoreboard.team1.overs) || parseFloat(this.scoreboard.team2.overs) || 0;
-      const runs = this.scoreboard.team1.runs || this.scoreboard.team2.runs || 0;
-      const remainingOvers = 20 - overs;
-      if (remainingOvers <= 0) return '0.00';
-      const target = runs + 50;
-      return ((target - runs) / remainingOvers).toFixed(2);
+      return this.calculateNeededRRR();
+    },
+
+    calculateNeededRRR() {
+      const target = Number(this.scoreboard.target || 0);
+      const r2 = Number(this.scoreboard.team2?.runs || 0);
+      const totalOvers = Number(this.scoreboard.totalOvers || 20);
+      const parts = String(this.scoreboard.team2?.overs || '0.0').split('.');
+      const bowledBalls = (parseInt(parts[0] || '0', 10) || 0) * 6 + (parseInt(parts[1] || '0', 10) || 0);
+      const remBalls = Math.max(0, (totalOvers * 6) - bowledBalls);
+      if (target <= 0 || remBalls <= 0) return '0.00';
+      return ((Math.max(0, target - r2) / remBalls) * 6).toFixed(2);
+    },
+
+    getSquadByTeam(teamNum) {
+      const sq = Array.isArray(this.scoreboard.squad) ? this.scoreboard.squad : [];
+      return sq.filter(p => Number(p.team_number || 1) === Number(teamNum));
+    },
+
+    getActiveBattingSquad() {
+      const inn = Number(this.scoreboard.activeInning || 1);
+      const list = this.getSquadByTeam(inn);
+      if (list.length > 0) return list;
+      const out = [];
+      if (this.scoreboard.striker?.player_name) out.push(this.scoreboard.striker);
+      if (this.scoreboard.nonStriker?.player_name) out.push(this.scoreboard.nonStriker);
+      return out;
+    },
+
+    getRemainingBatters() {
+      const sName = this.scoreboard.striker?.player_name;
+      const nsName = this.scoreboard.nonStriker?.player_name;
+      return this.getActiveBattingSquad().filter(p => {
+        if (p.player_name === sName || p.player_name === nsName) return false;
+        const d = String(p.dismissal || '').trim().toLowerCase();
+        const isOut = d !== '' && d !== 'not out';
+        return !isOut && Number(p.balls_faced || 0) === 0;
+      });
+    },
+
+    getBowlersList() {
+      const inn = Number(this.scoreboard.activeInning || 1);
+      const bowlTeam = inn === 2 ? 1 : 2;
+      const sq = this.getSquadByTeam(bowlTeam);
+      const filtered = sq.filter(p => (p.overs_bowled && p.overs_bowled !== '0.0') || Number(p.wickets_taken || 0) > 0 || (this.scoreboard.bowler?.player_name && p.player_name === this.scoreboard.bowler.player_name));
+      if (filtered.length > 0) return filtered;
+      if (sq.length > 0) return sq.slice(0, 6);
+      return this.scoreboard.bowler?.player_name ? [this.scoreboard.bowler] : [];
+    },
+
+    calcStrikeRate(runs, balls) {
+      const b = Number(balls || 0);
+      if (b <= 0) return '0.0';
+      return (((Number(runs || 0)) / b) * 100).toFixed(1);
+    },
+
+    calcEconomy(runs, oversStr) {
+      const parts = String(oversStr || '0.0').split('.');
+      const dec = (parseInt(parts[0] || '0', 10) || 0) + ((parseInt(parts[1] || '0', 10) || 0) / 6);
+      if (dec <= 0) return '0.00';
+      return ((Number(runs || 0)) / dec).toFixed(2);
     },
 
     onPlay() { this.isLoading = false; },

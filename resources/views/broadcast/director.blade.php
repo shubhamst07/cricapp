@@ -291,32 +291,48 @@
             <button @click="triggerEvent('free-hit', '🆓 FREE HIT!')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm transition min-h-[40px]">FH</button>
             <button @click="triggerEvent('drinks', '🥤 DRINKS BREAK')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition min-h-[40px]">🥤</button>
           </div>
-          <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
+          <div class="rounded-xl bg-slate-900 p-3 border border-white/5 mb-3">
             <label class="flex items-center gap-2 mb-2">
               <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
               <span class="text-sm font-medium">Sponsor Logo</span>
             </label>
             <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
           </div>
+
+          <!-- 1-Click Live TV Broadcast Graphics Overlays -->
+          <div class="rounded-xl bg-slate-900 p-3 border border-white/10">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-purple-300 uppercase">TV Graphics (Live Viewers)</span>
+              <button x-show="graphics.overlayPanel" @click="toggleOverlayPanel('')" class="px-2 py-0.5 rounded bg-slate-700 text-[10px] text-white font-bold">✖ Hide</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button @click="toggleOverlayPanel('full_scorecard')" :class="graphics.overlayPanel === 'full_scorecard' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">📊 Scorecard</button>
+              <button @click="toggleOverlayPanel('squad')" :class="graphics.overlayPanel === 'squad' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">📋 Squads</button>
+              <button @click="toggleOverlayPanel('remaining_batters')" :class="graphics.overlayPanel === 'remaining_batters' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🏃 Rem. Bat</button>
+              <button @click="toggleOverlayPanel('bowlers')" :class="graphics.overlayPanel === 'bowlers' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🎳 Bowlers</button>
+              <button @click="toggleOverlayPanel('match_info')" :class="graphics.overlayPanel === 'match_info' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🏏 Match Info</button>
+              <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">✖ Clear</button>
+            </div>
+          </div>
         </div>
 
         <!-- Replay & DRS Mobile -->
         <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-4" x-show="cameras.length > 0">
-          <h3 class="font-bold text-lg mb-4 flex items-center gap-2">
+          <h3 class="font-bold text-lg mb-3 flex items-center gap-2">
             <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            Replay & DRS
+            Replay &amp; DRS (Easy)
           </h3>
           <div x-show="!graphics.replayMode" class="space-y-3">
             <div class="grid grid-cols-2 gap-2">
-              <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
                 <option value="">Select Camera</option>
                 <template x-for="cam in cameras" :key="cam.id">
                   <option :value="cam.id" x-text="cam.label"></option>
                 </template>
               </select>
-              <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+              <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
                 <option value="1.0">1.0x (Live)</option>
                 <option value="0.5">0.5x (Slow)</option>
                 <option value="0.25">0.25x (Ultra Slow)</option>
@@ -326,13 +342,18 @@
             <div class="grid grid-cols-1 gap-2">
               <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-sm">
               <div class="grid grid-cols-2 gap-2">
-                <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px]" :disabled="!replayCameraId" x-text="replayPreviewMode ? '🔄 New Replay' : '🎞 Preview (Standby)'"></button>
-                <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[40px]" :disabled="!replayCameraId">
-                  🔴 Instant Replay (New)
+                <button @click="saveReplayClip" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[42px]" :disabled="!replayCameraId">
+                  📸 Save Clip (Standby)
+                </button>
+                <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[42px]" :disabled="!replayCameraId">
+                  🔴 Play Live Replay
                 </button>
               </div>
+              <button @click="playDualCamReplay" x-show="cameras.length >= 2 || savedClips.length >= 2" class="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition min-h-[38px]">
+                🎬 Play 2 Angles Split ON AIR
+              </button>
             </div>
-            <p class="text-xs text-slate-400 text-center">Preview/New Replay updates Standby • Instant Replay goes straight ON AIR</p>
+            <p class="text-[11px] text-slate-400 text-center">Save Clip adds a new Standby Card (old clips stay saved!)</p>
 
             <!-- Standby Preview DRS Controls (Local to Director only!) -->
             <div x-show="replayPreviewMode" class="space-y-2 border-t border-amber-500/30 pt-3">
@@ -513,9 +534,10 @@
               <div class="absolute bottom-1.5 left-1.5 right-1.5 flex items-center justify-between gap-1.5">
                 <template x-if="!graphics.replayMode">
                   <div class="flex items-center gap-1.5 w-full">
-                    <button type="button" @click.stop="cueReplayPreview()"
-                            class="flex-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer"
-                            x-text="replayPreviewMode ? '🔄 New Clip' : '🎞 Preview'"></button>
+                    <button type="button" @click.stop="saveReplayClip()"
+                            class="flex-1 px-2 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer">
+                      📸 Save Clip
+                    </button>
                     <button type="button" @click.stop="publishReplayOnAir(true)"
                             class="flex-1 px-2 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-black text-[11px] cursor-pointer">
                       🔴 Go ON AIR
@@ -535,6 +557,54 @@
                 </template>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Saved Standby Replay Clips Vault (Old + New Clips stay saved!) -->
+        <div x-show="cameras.length > 0 || savedClips.length > 0" class="mt-3 pt-3 border-t border-white/10">
+          <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-black text-amber-300 uppercase">🎬 Saved Replay Clips (Standby)</span>
+              <span class="px-2 py-0.5 rounded-full bg-slate-800 text-[10px] font-bold text-slate-300" x-text="savedClips.length + ' saved'"></span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" @click="saveReplayClip()" :disabled="!replayCameraId && !activeCameraId"
+                      class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer">
+                + 📸 Save New Clip
+              </button>
+              <button type="button" @click="playDualCamReplay()" x-show="savedClips.length >= 2 || cameras.length >= 2"
+                      class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[11px] cursor-pointer"
+                      x-text="selectedDualClipIds.length === 2 ? '🎬 Play 2 Selected (Split)' : '🎬 Dual-Angle Replay'">
+              </button>
+            </div>
+          </div>
+
+          <div x-show="savedClips.length === 0" class="rounded-xl bg-slate-950/60 border border-dashed border-white/15 py-3 px-4 text-center text-xs text-slate-400">
+            Click <strong class="text-amber-300">+ 📸 Save New Clip</strong> to store a replay card here — old clips stay saved even when you record new ones!
+          </div>
+
+          <div x-show="savedClips.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
+            <template x-for="clip in savedClips" :key="clip.id">
+              <div class="rounded-xl bg-slate-950 border p-1.5 space-y-1.5 transition"
+                   :class="activeStandbyClipId === clip.id ? 'border-amber-400 ring-1 ring-amber-400' : (selectedDualClipIds.includes(clip.id) ? 'border-indigo-400 ring-1 ring-indigo-400' : 'border-white/10')">
+                <div class="relative aspect-video rounded-lg overflow-hidden bg-slate-900 cursor-pointer" @click="previewSavedClip(clip.id)">
+                  <img x-show="clip.thumbUrl" :src="clip.thumbUrl" class="w-full h-full object-cover" alt="Replay clip">
+                  <div class="absolute top-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold text-amber-300" x-text="clip.camLabel"></div>
+                  <div class="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-mono text-white" x-text="clip.durationSec + 's'"></div>
+                  <div class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/75 text-[9px] text-slate-300" x-text="clip.createdAt"></div>
+                  <label @click.stop class="absolute bottom-1 right-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-900/90 text-[9px] font-bold text-indigo-100 cursor-pointer">
+                    <input type="checkbox" :checked="selectedDualClipIds.includes(clip.id)" @change="toggleDualClipSelect(clip.id)" class="rounded text-indigo-500">
+                    <span>Dual</span>
+                  </label>
+                </div>
+                <div class="grid grid-cols-4 gap-1">
+                  <button type="button" @click="previewSavedClip(clip.id)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] font-bold text-amber-300 cursor-pointer" title="Preview in Standby">👁</button>
+                  <button type="button" @click="playClipOnAir(clip.id)" class="col-span-2 py-1 rounded bg-rose-600 hover:bg-rose-500 text-[10px] font-black text-white cursor-pointer">🔴 On Air</button>
+                  <button type="button" @click="downloadClipWebm(clip.id)" class="py-1 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-emerald-300 font-bold cursor-pointer" title="Download Video">💾</button>
+                </div>
+                <button type="button" @click="deleteSavedClip(clip.id)" class="w-full py-0.5 rounded bg-slate-900 hover:bg-rose-950/60 text-[9px] text-slate-400 hover:text-rose-300 cursor-pointer">Remove</button>
+              </div>
+            </template>
           </div>
         </div>
 
@@ -797,12 +867,28 @@
           <button @click="triggerEvent('free-hit', '🆓 FREE HIT!')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm transition min-h-[40px]">FH</button>
           <button @click="triggerEvent('drinks', '🥤 DRINKS BREAK')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition min-h-[40px]">🥤</button>
         </div>
-        <div class="rounded-xl bg-slate-900 p-3 border border-white/5">
+        <div class="rounded-xl bg-slate-900 p-3 border border-white/5 mb-3">
           <label class="flex items-center gap-2 mb-2">
             <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
             <span class="text-sm font-medium">Sponsor Logo</span>
           </label>
           <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+        </div>
+
+        <!-- 1-Click Live TV Broadcast Graphics Overlays -->
+        <div class="rounded-xl bg-slate-900 p-3 border border-white/10">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold text-purple-300 uppercase">TV Graphics (Live Viewers)</span>
+            <button x-show="graphics.overlayPanel" @click="toggleOverlayPanel('')" class="px-2 py-0.5 rounded bg-slate-700 text-[10px] text-white font-bold cursor-pointer">✖ Hide</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button @click="toggleOverlayPanel('full_scorecard')" :class="graphics.overlayPanel === 'full_scorecard' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">📊 Scorecard</button>
+            <button @click="toggleOverlayPanel('squad')" :class="graphics.overlayPanel === 'squad' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">📋 Squads</button>
+            <button @click="toggleOverlayPanel('remaining_batters')" :class="graphics.overlayPanel === 'remaining_batters' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🏃 Rem. Bat</button>
+            <button @click="toggleOverlayPanel('bowlers')" :class="graphics.overlayPanel === 'bowlers' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🎳 Bowlers</button>
+            <button @click="toggleOverlayPanel('match_info')" :class="graphics.overlayPanel === 'match_info' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🏏 Match Info</button>
+            <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer">✖ Clear</button>
+          </div>
         </div>
       </div>
 
@@ -812,17 +898,17 @@
           <svg class="w-5 h-5 text-rose-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          Replay & DRS
+          Replay &amp; DRS (Easy)
         </h3>
         <div x-show="!graphics.replayMode" class="space-y-3">
           <div class="grid grid-cols-2 gap-2">
-            <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <select x-model="replayCameraId" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
               <option value="">Select Camera</option>
               <template x-for="cam in cameras" :key="cam.id">
                 <option :value="cam.id" x-text="cam.label"></option>
               </template>
             </select>
-            <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white">
+            <select x-model="replaySpeed" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
               <option value="1.0">1.0x (Live)</option>
               <option value="0.5">0.5x (Slow)</option>
               <option value="0.25">0.25x (Ultra Slow)</option>
@@ -832,13 +918,18 @@
           <div class="grid grid-cols-1 gap-2">
             <input type="number" x-model.number="replayDuration" min="5000" max="60000" step="1000" placeholder="Duration (ms)" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center text-sm">
             <div class="grid grid-cols-2 gap-2">
-              <button @click="cueReplayPreview" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[40px] cursor-pointer" :disabled="!replayCameraId" x-text="replayPreviewMode ? '🔄 New Replay' : '🎞 Preview (Standby)'"></button>
-              <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[40px] cursor-pointer" :disabled="!replayCameraId">
-                🔴 Instant Replay (New)
+              <button @click="saveReplayClip" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition min-h-[42px] cursor-pointer" :disabled="!replayCameraId">
+                📸 Save Clip (Standby)
+              </button>
+              <button @click="triggerReplay" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition min-h-[42px] cursor-pointer" :disabled="!replayCameraId">
+                🔴 Play Live Replay
               </button>
             </div>
+            <button @click="playDualCamReplay" x-show="cameras.length >= 2 || savedClips.length >= 2" class="w-full px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs transition min-h-[38px] cursor-pointer">
+              🎬 Play 2 Angles Split ON AIR
+            </button>
           </div>
-          <p class="text-xs text-slate-400 text-center">Preview/New Replay updates Standby • Instant Replay goes straight ON AIR</p>
+          <p class="text-[11px] text-slate-400 text-center">Save Clip adds a new Standby Card (old clips stay saved!)</p>
 
           <!-- Standby Preview DRS Controls (Local to Director only!) -->
           <div x-show="replayPreviewMode" class="space-y-2 border-t border-amber-500/30 pt-3">
@@ -987,13 +1078,15 @@ function directorControlRoom() {
     graphics: {
       eventBanner: { type: '', text: '', visible: false },
       sponsorLogo: { url: '', visible: false },
+      overlayPanel: '',
       replayMode: false,
+      replayDualMode: false,
       replayCameraId: null,
       replaySpeed: 0.5,
       replayCameraLabel: ''
     },
 
-    // Replay & DRS
+    // Replay & DRS + Saved Standby Clip Vault
     replayCameraId: '',
     replaySpeed: 0.5,
     replayDuration: 20000,
@@ -1004,7 +1097,13 @@ function directorControlRoom() {
     drsZoom: 1.0,
     replayBuffers: {},
     replayFrames: [],
+    replayFramesDual: [],
+    replayDualLabels: ['', ''],
+    replayDualMode: false,
     replayFrameIdx: 0,
+    savedClips: [],
+    activeStandbyClipId: null,
+    selectedDualClipIds: [],
     replayBufferTimer: null,
     replayPlayTimer: null,
     replayStream: null,
@@ -1037,6 +1136,7 @@ function directorControlRoom() {
         this.roomId = 'match_' + Date.now();
         window.history.replaceState({}, '', `?room=${this.roomId}`);
       }
+      this.loadClipsFromIdb();
 
       this.webrtcClient = new CricWebRTCClient({
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
@@ -1483,7 +1583,33 @@ function directorControlRoom() {
         this.scoreboard.nonStriker = tmp;
       }
 
+      // Sync updated batter/bowler stats into squad list + recentBalls so Full Scorecard & Rem Batters update live
+      if (Array.isArray(this.scoreboard.squad)) {
+        const syncPlayer = (pl) => {
+          if (!pl || !pl.id) return;
+          const idx = this.scoreboard.squad.findIndex(s => Number(s.id) === Number(pl.id));
+          if (idx >= 0) this.scoreboard.squad[idx] = { ...this.scoreboard.squad[idx], ...pl };
+        };
+        syncPlayer(this.scoreboard.striker);
+        syncPlayer(this.scoreboard.nonStriker);
+        syncPlayer(this.scoreboard.bowler);
+      }
+      const bType = wicket ? 'wicket' : (wide || noBall ? 'extra' : (addRuns === 6 ? 'six' : (addRuns === 4 ? 'four' : 'run')));
+      this.scoreboard.recentBalls = [
+        { ball: String(team.overs || '0.0'), badge: String(label), badge_type: bType, striker: this.scoreboard.striker?.player_name || '', bowler: this.scoreboard.bowler?.player_name || '' },
+        ...(Array.isArray(this.scoreboard.recentBalls) ? this.scoreboard.recentBalls : [])
+      ].slice(0, 24);
+
       this.updateScoreboard();
+    },
+
+    toggleOverlayPanel(panelName) {
+      const next = (this.graphics.overlayPanel === panelName && panelName !== '') ? '' : panelName;
+      this.graphics.overlayPanel = next;
+      if (this.webrtcClient) {
+        this.webrtcClient.updateGraphics({ overlayPanel: next });
+      }
+      this.showToast(next ? `📺 TV Graphic ON: ${next.replace('_', ' ')}` : '✖ TV Graphic cleared');
     },
 
     updateScoreboard() {
@@ -1579,6 +1705,10 @@ function directorControlRoom() {
 
     drawReplayFrame() {
       const frame = this.replayFrames[this.replayFrameIdx];
+      const dualFrame = (this.replayDualMode && this.replayFramesDual.length > 0)
+        ? this.replayFramesDual[this.replayFrameIdx % this.replayFramesDual.length]
+        : null;
+
       const paintTarget = (canvas) => {
         if (!canvas) return;
         const ctx = canvas.getContext('2d');
@@ -1587,7 +1717,26 @@ function directorControlRoom() {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        if (frame) {
+        if (frame && dualFrame) {
+          // Split-screen Dual-Angle Replay (Angle 1 Left | Angle 2 Right)
+          const halfW = Math.floor(canvas.width / 2);
+          const zoom = Math.max(1, Math.min(4, Number(this.drsZoom) || 1));
+          const drawHalf = (img, destX, lbl, color) => {
+            const sw = img.width / zoom;
+            const sh = img.height / zoom;
+            ctx.drawImage(img, (img.width - sw) / 2, (img.height - sh) / 2, sw, sh, destX, 0, halfW, canvas.height);
+            ctx.fillStyle = color;
+            ctx.fillRect(destX + 10, canvas.height - 34, 150, 24);
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 13px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(lbl, destX + 18, canvas.height - 17);
+          };
+          drawHalf(frame, 0, `CAM 1: ${this.replayDualLabels[0] || 'Angle 1'}`, 'rgba(225, 29, 72, 0.9)');
+          drawHalf(dualFrame, halfW, `CAM 2: ${this.replayDualLabels[1] || 'Angle 2'}`, 'rgba(37, 99, 235, 0.9)');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(halfW - 1, 0, 2, canvas.height);
+        } else if (frame) {
           const zoom = Math.max(1, Math.min(4, Number(this.drsZoom) || 1));
           const sw = frame.width / zoom;
           const sh = frame.height / zoom;
@@ -1610,12 +1759,12 @@ function directorControlRoom() {
 
         if (frame) {
           ctx.fillStyle = this.graphics.replayMode ? 'rgba(225, 29, 72, 0.9)' : 'rgba(245, 158, 11, 0.9)';
-          ctx.fillRect(14, 12, 225, 30);
+          ctx.fillRect(14, 12, dualFrame ? 275 : 225, 30);
           ctx.fillStyle = this.graphics.replayMode ? '#ffffff' : '#0f172a';
           ctx.font = 'bold 14px monospace';
           ctx.textAlign = 'left';
           const statusTag = this.replayPaused ? 'PAUSED' : `${this.replaySpeed}x`;
-          const prefix = this.graphics.replayMode ? 'REPLAY' : 'STANDBY';
+          const prefix = this.graphics.replayMode ? (dualFrame ? '2-CAM REPLAY' : 'REPLAY') : 'STANDBY';
           ctx.fillText(`${prefix} • ${statusTag} • ${Number(this.drsZoom).toFixed(1)}x`, 22, 32);
         }
       };
@@ -1642,24 +1791,75 @@ function directorControlRoom() {
       }, 50);
     },
 
-    async loadReplayFramesForCam() {
-      let targetCam = this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
+    openClipDb() {
+      return new Promise((resolve, reject) => {
+        if (typeof indexedDB === 'undefined') return resolve(null);
+        const req = indexedDB.open('cricapp_replay_vault', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('clips')) db.createObjectStore('clips', { keyPath: 'id' });
+        };
+        req.onsuccess = (e) => resolve(e.target.result);
+        req.onerror = () => resolve(null);
+      });
+    },
+
+    async persistClipToIdb(clip) {
+      const db = await this.openClipDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').put({
+          id: clip.id, roomId: this.roomId, camId: clip.camId, camLabel: clip.camLabel,
+          createdAt: clip.createdAt, durationSec: clip.durationSec, thumbUrl: clip.thumbUrl,
+          blobs: clip.blobs, savedAt: clip.savedAt
+        });
+      } catch (e) {}
+    },
+
+    async deleteClipFromIdb(clipId) {
+      const db = await this.openClipDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction('clips', 'readwrite');
+        tx.objectStore('clips').delete(clipId);
+      } catch (e) {}
+    },
+
+    async loadClipsFromIdb() {
+      const db = await this.openClipDb();
+      if (!db) return;
+      try {
+        const tx = db.transaction('clips', 'readonly');
+        const req = tx.objectStore('clips').getAll();
+        req.onsuccess = async () => {
+          const rows = (req.result || []).filter(r => r.roomId === this.roomId).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 8);
+          for (const row of rows) {
+            if (!this.savedClips.some(c => c.id === row.id)) {
+              const bitmaps = await Promise.all((row.blobs || []).map(b => createImageBitmap(b)));
+              this.savedClips.push({ ...row, bitmaps });
+            }
+          }
+        };
+      } catch (e) {}
+    },
+
+    async grabBlobsForCamera(camIdOverride = null) {
+      let targetCam = camIdOverride || this.replayCameraId || this.activeCameraId || this.cameras[0]?.id;
       let camObj = this.cameras.find(c => c.id === targetCam);
       if (!camObj) {
         targetCam = this.activeCameraId || this.cameras[0]?.id;
         camObj = this.cameras.find(c => c.id === targetCam);
       }
-      if (targetCam && (!(this.replayBuffers[targetCam]?.length) && this.activeCameraId && (this.replayBuffers[this.activeCameraId]?.length > 0))) {
+      if (!camIdOverride && targetCam && (!(this.replayBuffers[targetCam]?.length) && this.activeCameraId && (this.replayBuffers[this.activeCameraId]?.length > 0))) {
         targetCam = this.activeCameraId;
         camObj = this.cameras.find(c => c.id === targetCam);
       }
-      if (!targetCam) { this.showToast('Select a camera first'); return null; }
-      this.replayCameraId = targetCam;
+      if (!targetCam) return null;
       const camLabel = camObj ? camObj.label : 'Main Cam';
-
       let blobs = [...(this.replayBuffers[targetCam] || [])];
       if (blobs.length === 0) {
-        const el = document.getElementById('preview-' + targetCam) || this.programVideo;
+        const el = document.getElementById('preview-' + targetCam) || (targetCam === this.activeCameraId ? this.programVideo : null);
         if (el && el.readyState >= 2 && el.videoWidth > 0) {
           const tmp = document.createElement('canvas');
           tmp.width = 640; tmp.height = 360;
@@ -1668,38 +1868,201 @@ function directorControlRoom() {
           if (snap) blobs = [snap];
         }
       }
+      if (blobs.length === 0) return null;
+      return { targetCam, camLabel, blobs };
+    },
 
-      if (blobs.length === 0) {
+    blobToDataUrl(blob) {
+      return new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result || '');
+        reader.onerror = () => resolve('');
+        reader.readAsDataURL(blob);
+      });
+    },
+
+    async saveReplayClip(camIdOverride = null, autoPreview = true) {
+      const cap = await this.grabBlobsForCamera(camIdOverride);
+      if (!cap) {
         this.showToast('Wait 2s for camera video to buffer first');
         return null;
       }
+      this.replayCameraId = cap.targetCam;
+      const bitmaps = await Promise.all(cap.blobs.map(b => createImageBitmap(b)));
+      const thumbBlob = cap.blobs[Math.floor(cap.blobs.length / 2)] || cap.blobs[0];
+      const thumbUrl = await this.blobToDataUrl(thumbBlob);
+      const clip = {
+        id: 'clip_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        camId: cap.targetCam,
+        camLabel: cap.camLabel,
+        createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+        savedAt: Date.now(),
+        durationSec: Math.max(1, Math.round(cap.blobs.length / 10)),
+        thumbUrl,
+        blobs: cap.blobs,
+        bitmaps
+      };
+      this.savedClips.unshift(clip);
+      if (this.savedClips.length > 8) {
+        const dropped = this.savedClips.pop();
+        if (dropped) {
+          dropped.bitmaps?.forEach(bm => { try { bm.close?.(); } catch (e) {} });
+          this.deleteClipFromIdb(dropped.id);
+        }
+      }
+      await this.persistClipToIdb(clip);
 
-      this.replayFrames.forEach(b => { try { b.close?.(); } catch (e) {} });
-      this.replayFrames = await Promise.all(blobs.map(b => createImageBitmap(b)));
+      if (autoPreview && !this.graphics.replayMode) {
+        await this.previewSavedClip(clip.id);
+      }
+      this.showToast(`📸 Saved ${clip.camLabel} (${clip.durationSec}s) — Old clips kept!`);
+      return clip;
+    },
+
+    async previewSavedClip(clipId) {
+      const clip = this.savedClips.find(c => c.id === clipId);
+      if (!clip) return;
+      this.activeStandbyClipId = clip.id;
+      this.replayDualMode = false;
+      this.replayFramesDual = [];
+      // Note: saved clip owns its bitmaps; borrow without closing on future switch
+      this.replayFrames = clip.bitmaps;
       this.replayFrameIdx = 0;
       this.replayPaused = false;
       this.drsZoom = 1.0;
-      this.replayCuedCamId = targetCam;
-      return { targetCam, camLabel };
-    },
-
-    async cueReplayPreview() {
-      const loaded = await this.loadReplayFramesForCam();
-      if (!loaded) return;
+      this.replayCuedCamId = clip.camId;
       this.replayPreviewMode = true;
       this.$nextTick(() => {
         this.drawReplayFrame();
         this.startReplayPlaybackLoop();
       });
-      this.showToast(`🎞 Standby Replay Cued (${loaded.camLabel} • ${this.replayFrames.length} frames). Live stream unchanged!`);
+    },
+
+    toggleDualClipSelect(clipId) {
+      const idx = this.selectedDualClipIds.indexOf(clipId);
+      if (idx >= 0) {
+        this.selectedDualClipIds.splice(idx, 1);
+      } else {
+        if (this.selectedDualClipIds.length >= 2) this.selectedDualClipIds.shift();
+        this.selectedDualClipIds.push(clipId);
+      }
+    },
+
+    async deleteSavedClip(clipId) {
+      const idx = this.savedClips.findIndex(c => c.id === clipId);
+      if (idx < 0) return;
+      const [removed] = this.savedClips.splice(idx, 1);
+      this.selectedDualClipIds = this.selectedDualClipIds.filter(id => id !== clipId);
+      if (this.activeStandbyClipId === clipId) {
+        this.activeStandbyClipId = null;
+        if (!this.graphics.replayMode) this.clearReplayPreview();
+      }
+      removed?.bitmaps?.forEach(bm => { try { bm.close?.(); } catch (e) {} });
+      await this.deleteClipFromIdb(clipId);
+    },
+
+    async playClipOnAir(clipId) {
+      const clip = this.savedClips.find(c => c.id === clipId);
+      if (!clip) return;
+      await this.previewSavedClip(clipId);
+      return this.publishReplayOnAir(true);
+    },
+
+    async playDualCamReplay() {
+      let clipA = this.savedClips.find(c => c.id === this.selectedDualClipIds[0]);
+      let clipB = this.savedClips.find(c => c.id === this.selectedDualClipIds[1]);
+      if (!clipA || !clipB) {
+        const liveCams = this.cameras.filter(c => this.remoteStreams[c.id] || c.isBroadcasting);
+        if (liveCams.length >= 2) {
+          clipA = await this.saveReplayClip(liveCams[0].id, false);
+          clipB = await this.saveReplayClip(liveCams[1].id, false);
+        } else if (this.savedClips.length >= 2) {
+          clipA = this.savedClips[0];
+          clipB = this.savedClips[1];
+        }
+      }
+      if (!clipA || !clipB) {
+        this.showToast('Need 2 camera clips (or 2 active cameras) for Dual-Angle Replay');
+        return;
+      }
+
+      this.replayPreviewMode = false;
+      this.replayDualMode = true;
+      this.replayFrames = clipA.bitmaps;
+      this.replayFramesDual = clipB.bitmaps;
+      this.replayDualLabels = [clipA.camLabel, clipB.camLabel];
+      this.replayFrameIdx = 0;
+      this.replayPaused = false;
+      this.drsZoom = 1.0;
+
+      const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
+      const durSec = Math.max(3, Math.ceil((Number(this.replayDuration) || 20000) / 1000));
+      this.replayTimeRemaining = durSec;
+      this.graphics.replayMode = true;
+      this.graphics.replayDualMode = true;
+      this.graphics.replayCameraId = clipA.camId;
+      this.graphics.replayCameraLabel = `${clipA.camLabel} + ${clipB.camLabel}`;
+      this.graphics.replaySpeed = speed;
+
+      this.$nextTick(async () => {
+        this.attachProgramStream();
+        this.drawReplayFrame();
+        this.startReplayPlaybackLoop();
+        this.startReplayCountdown();
+        if (this.$refs.replayCanvas && typeof this.$refs.replayCanvas.captureStream === 'function') {
+          this.replayStream = this.$refs.replayCanvas.captureStream(20);
+          await this.updateDirectorOutgoingStream();
+        }
+      });
+
+      this.webrtcClient.apiPost('/graphics', {
+        replayMode: true,
+        replayDualMode: true,
+        replayCameraId: clipA.camId,
+        replayCameraLabel: `${clipA.camLabel} + ${clipB.camLabel}`,
+        replayPaused: false,
+        replayZoom: 1.0,
+        replaySpeed: speed
+      }).catch(() => {});
+      this.showToast(`🎬 Dual-Angle Replay ON AIR (${clipA.camLabel} | ${clipB.camLabel})`);
+    },
+
+    async downloadClipWebm(clipId) {
+      const clip = this.savedClips.find(c => c.id === clipId);
+      if (!clip) return;
+      await this.previewSavedClip(clipId);
+      await this.saveReplayHighlight();
+    },
+
+    async loadReplayFramesForCam() {
+      const cap = await this.grabBlobsForCamera();
+      if (!cap) {
+        this.showToast('Wait 2s for camera video to buffer first');
+        return null;
+      }
+      this.replayCameraId = cap.targetCam;
+      this.replayDualMode = false;
+      this.replayFramesDual = [];
+      this.replayFrames = await Promise.all(cap.blobs.map(b => createImageBitmap(b)));
+      this.replayFrameIdx = 0;
+      this.replayPaused = false;
+      this.drsZoom = 1.0;
+      this.replayCuedCamId = cap.targetCam;
+      return { targetCam: cap.targetCam, camLabel: cap.camLabel };
+    },
+
+    async cueReplayPreview() {
+      return this.saveReplayClip();
     },
 
     clearReplayPreview() {
       this.replayPreviewMode = false;
+      this.activeStandbyClipId = null;
       if (!this.graphics.replayMode) {
         if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
-        this.replayFrames.forEach(b => { try { b.close?.(); } catch (e) {} });
         this.replayFrames = [];
+        this.replayFramesDual = [];
+        this.replayDualMode = false;
         this.replayCuedCamId = null;
         this.$nextTick(() => this.drawReplayFrame());
       }
@@ -1712,17 +2075,24 @@ function directorControlRoom() {
 
       const canReuseCued = useCued && this.replayPreviewMode && this.replayFrames.length > 0 && (!this.replayCuedCamId || this.replayCuedCamId === targetCam);
       if (!canReuseCued) {
-        const loaded = await this.loadReplayFramesForCam();
-        if (!loaded) return;
-        targetCam = loaded.targetCam;
-        camLabel = loaded.camLabel;
+        const saved = await this.saveReplayClip(null, false);
+        if (!saved) return;
+        this.replayFrames = saved.bitmaps;
+        this.replayFrameIdx = 0;
+        this.replayPaused = false;
+        this.drsZoom = 1.0;
+        targetCam = saved.camId;
+        camLabel = saved.camLabel;
       }
 
+      this.replayDualMode = false;
+      this.replayFramesDual = [];
       this.replayPreviewMode = false;
       const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
       const durSec = Math.max(3, Math.ceil((Number(this.replayDuration) || 20000) / 1000));
       this.replayTimeRemaining = durSec;
       this.graphics.replayMode = true;
+      this.graphics.replayDualMode = false;
       this.graphics.replayCameraId = targetCam;
       this.graphics.replayCameraLabel = camLabel;
       this.graphics.replaySpeed = speed;
@@ -1738,7 +2108,15 @@ function directorControlRoom() {
         }
       });
 
-      this.webrtcClient.triggerReplay(targetCam, this.replayDuration, speed, camLabel);
+      this.webrtcClient.apiPost('/graphics', {
+        replayMode: true,
+        replayDualMode: false,
+        replayCameraId: targetCam,
+        replayCameraLabel: camLabel,
+        replayPaused: false,
+        replayZoom: 1.0,
+        replaySpeed: speed
+      }).catch(() => {});
       this.showToast(`🔴 Replay ON AIR (${camLabel} • ${this.replayFrames.length} frames)`);
     },
 
@@ -1770,8 +2148,11 @@ function directorControlRoom() {
       if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
       this.stopReplayCountdown();
       this.replayPreviewMode = false;
+      this.replayDualMode = false;
+      this.replayFramesDual = [];
       this.replayCuedCamId = null;
       this.graphics.replayMode = false;
+      this.graphics.replayDualMode = false;
       this.graphics.replayCameraId = null;
       this.replayPaused = false;
       this.drsZoom = 1.0;
@@ -1779,9 +2160,14 @@ function directorControlRoom() {
         this.replayStream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
         this.replayStream = null;
       }
-      this.replayFrames.forEach(b => { try { b.close?.(); } catch (e) {} });
       this.replayFrames = [];
-      this.webrtcClient.drsExit();
+      this.webrtcClient.apiPost('/graphics', {
+        replayMode: false,
+        replayDualMode: false,
+        replayCameraId: null,
+        replayPaused: false,
+        replayZoom: 1.0
+      }).catch(() => {});
       await this.updateDirectorOutgoingStream();
       this.$nextTick(() => { this.attachProgramStream(); this.drawReplayFrame(); });
       this.showToast('Exited replay mode');
