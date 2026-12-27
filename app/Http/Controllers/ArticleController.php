@@ -503,6 +503,8 @@ class ArticleController extends Controller
      */
     public function saveTranslations(Request $request, Article $article): JsonResponse
     {
+        $this->authorizeAdmin();
+
         $validated = $request->validate([
             'title_hi' => 'nullable|string',
             'excerpt_hi' => 'nullable|string',

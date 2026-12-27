@@ -15,7 +15,50 @@ class BroadcastRoomController extends Controller
     private const CAMERA_STALE_SECONDS = 45;
     private const DIRECTOR_STALE_SECONDS = 30;
     private const VIEWER_STALE_SECONDS = 30;
-    public const BROADCAST_UI_VERSION = '20261227_7';
+    public const BROADCAST_UI_VERSION = '20261228_1';
+
+    public static function directorToken(string $roomId): string
+    {
+        $safe = preg_replace('/[^a-zA-Z0-9_\-]/', '_', trim($roomId));
+        return hash_hmac('sha256', 'director:' . $safe, (string) config('app.key', 'cricapp-broadcast-secret'));
+    }
+
+    public static function cameraInviteKey(string $roomId): string
+    {
+        $safe = preg_replace('/[^a-zA-Z0-9_\-]/', '_', trim($roomId));
+        return substr(hash_hmac('sha256', 'camera:' . $safe, (string) config('app.key', 'cricapp-broadcast-secret')), 0, 24);
+    }
+
+    public static function isValidDirectorToken(string $roomId, ?string $token): bool
+    {
+        return is_string($token) && $token !== '' && hash_equals(self::directorToken($roomId), trim($token));
+    }
+
+    public static function isValidCameraKey(string $roomId, ?string $key): bool
+    {
+        return is_string($key) && $key !== '' && hash_equals(self::cameraInviteKey($roomId), trim($key));
+    }
+
+    public static function canUserControlRoom(?\App\Models\User $user, ?string $roomId): bool
+    {
+        if (!$user) {
+            return false;
+        }
+        if ((bool) ($user->is_admin ?? false)) {
+            return true;
+        }
+        $room = trim((string) $roomId);
+        if (preg_match('/^match-(\d+)$/', $room, $m)) {
+            $match = CricketMatch::find((int) $m[1]);
+            return (bool) ($match && (int) $match->user_id === (int) $user->id);
+        }
+        return false;
+    }
+
+    protected function extractToken(Request $request): string
+    {
+        return trim((string) ($request->header('X-Broadcast-Token') ?: $request->input('token', $request->query('token', ''))));
+    }
 
     protected function safeRoomId(string $roomId): string
     {
@@ -375,6 +418,14 @@ class BroadcastRoomController extends Controller
     public function join(string $roomId, Request $request): JsonResponse
     {
         $role = (string) $request->input('role', 'viewer');
+        $token = $this->extractToken($request);
+
+        if ($role === 'director' && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director authorization required.'], 403);
+        }
+        if ($role === 'camera' && !self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Valid camera invite key required.'], 403);
+        }
 
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $role, $request) {
             $room = $this->getRoom($roomId);
@@ -489,6 +540,14 @@ class BroadcastRoomController extends Controller
         $peerId = (string) $request->query('peerId', '');
         $role = (string) $request->query('role', '');
         $broadcastingParam = $request->query('broadcasting');
+        $token = $this->extractToken($request);
+
+        if ($role === 'director' && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director authorization required.'], 403);
+        }
+        if ($role === 'camera' && !self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Valid camera invite key required.'], 403);
+        }
 
         $room = $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $peerId, $role, $broadcastingParam) {
             $room = $this->getRoom($roomId);
@@ -559,6 +618,10 @@ class BroadcastRoomController extends Controller
 
     public function cameraReady(string $roomId, Request $request): JsonResponse
     {
+        $token = $this->extractToken($request);
+        if (!self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized camera signal.'], 403);
+        }
         $cameraId = trim((string) $request->input('cameraId', ''));
         if ($cameraId === '') {
             return response()->json(['success' => false, 'error' => 'Camera ID required'], 422);
@@ -623,6 +686,10 @@ class BroadcastRoomController extends Controller
 
     public function cameraStop(string $roomId, Request $request): JsonResponse
     {
+        $token = $this->extractToken($request);
+        if (!self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized camera signal.'], 403);
+        }
         $cameraId = (string) $request->input('cameraId', '');
         $remove = (bool) $request->boolean('remove', false);
 
@@ -666,6 +733,13 @@ class BroadcastRoomController extends Controller
     {
         $peerId = (string) $request->input('peerId', '');
         $role = (string) $request->input('role', '');
+        $token = $this->extractToken($request);
+        if ($role === 'director' && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized'], 403);
+        }
+        if ($role === 'camera' && !self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized'], 403);
+        }
 
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $peerId, $role) {
             $room = $this->getRoom($roomId);
@@ -705,6 +779,9 @@ class BroadcastRoomController extends Controller
 
     public function switchCamera(string $roomId, Request $request): JsonResponse
     {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
         $cameraId = (string) $request->input('cameraId', '');
 
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $cameraId) {
@@ -745,6 +822,9 @@ class BroadcastRoomController extends Controller
 
     public function updateCameraLabel(string $roomId, Request $request): JsonResponse
     {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
         $cameraId = (string) $request->input('cameraId', '');
         $label = substr(trim((string) $request->input('label', '')), 0, 40);
 
@@ -765,6 +845,9 @@ class BroadcastRoomController extends Controller
 
     public function updateScoreboard(string $roomId, Request $request): JsonResponse
     {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $request) {
             $room = $this->getRoom($roomId);
             if ($request->boolean('syncDb', false)) {
@@ -792,6 +875,9 @@ class BroadcastRoomController extends Controller
 
     public function updateGraphics(string $roomId, Request $request): JsonResponse
     {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
         return $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $request) {
             $room = $this->getRoom($roomId);
             $incoming = $request->all();
@@ -826,6 +912,18 @@ class BroadcastRoomController extends Controller
 
         if ($targetId === '' || $fromId === '' || $type === '') {
             return response()->json(['success' => false, 'error' => 'Invalid signal parameters'], 422);
+        }
+
+        $token = $this->extractToken($request);
+        $directorOnlySignals = ['director-commentary', 'replay-start', 'replay-end', 'drs-control', 'audio-mixer', 'switch-camera'];
+        if (str_starts_with($fromId, 'dir_') || $fromId === 'director' || in_array($type, $directorOnlySignals, true)) {
+            if (!self::isValidDirectorToken($roomId, $token)) {
+                return response()->json(['success' => false, 'error' => 'Unauthorized director signal.'], 403);
+            }
+        } elseif (str_starts_with($fromId, 'cam_')) {
+            if (!self::isValidCameraKey($roomId, $token) && !self::isValidDirectorToken($roomId, $token)) {
+                return response()->json(['success' => false, 'error' => 'Unauthorized camera signal.'], 403);
+            }
         }
 
         if (is_array($payload) && isset($payload['sdp']) && is_string($payload['sdp'])) {

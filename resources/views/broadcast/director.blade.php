@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- OB-Van Style Director Control Room -->
-<div x-data="directorControlRoom()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
+<div x-data="directorControlRoom()" data-room-id="{{ $roomId ?? '' }}" data-auth-token="{{ $authToken ?? '' }}" data-cam-key="{{ $camKey ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
   <!-- Top Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between flex-wrap gap-2 pt-safe-top">
     <div class="flex items-center gap-2 min-w-0 flex-1">
@@ -43,7 +43,7 @@
 
       <!-- Share Camera & Live Links (Admin/Director) -->
       <button type="button"
-              @click="const url = `${window.location.origin}/broadcast/camera/${roomId}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
+              @click="const url = `${window.location.origin}/broadcast/camera/${roomId}${camKey ? '?cam_key=' + encodeURIComponent(camKey) : ''}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
               class="px-2.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center gap-1 cursor-pointer"
               title="Share link to make someone a Camera Broadcaster">
         <span>🔗</span>
@@ -660,11 +660,11 @@
           <p class="text-xs text-slate-400 mt-1 max-w-md">Cameraman ke phone par <strong class="text-amber-400">Share Cam Link</strong> khol kar <strong class="text-emerald-400">START BROADCAST</strong> dabayein. (<strong class="text-slate-300">Live Link</strong> sirf viewers ke liye hai)</p>
           <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
             <button type="button"
-                    @click="const url = `${window.location.origin}/broadcast/camera/${roomId}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
+                    @click="const url = `${window.location.origin}/broadcast/camera/${roomId}${camKey ? '?cam_key=' + encodeURIComponent(camKey) : ''}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"
                     class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer">
               🔗 Copy Camera Link (Phone)
             </button>
-            <a :href="`/broadcast/camera/${roomId}`" target="_blank"
+            <a :href="`/broadcast/camera/${roomId}${camKey ? '?cam_key=' + encodeURIComponent(camKey) : ''}`" target="_blank"
                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">
               📹 Open Camera Here
             </a>
@@ -1073,6 +1073,7 @@ function directorControlRoom() {
   return {
     // State
     roomId: null,
+    camKey: '',
     isConnected: false,
     cameras: [],
     activeCameraId: null,
@@ -1166,6 +1167,7 @@ function directorControlRoom() {
       if (this._initialized) return;
       this._initialized = true;
       this.programVideo = this.$refs.programVideo;
+      this.camKey = this.$el.dataset.camKey || '';
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.roomId = 'match_' + Date.now();
@@ -1177,6 +1179,7 @@ function directorControlRoom() {
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
         roomId: this.roomId,
         role: 'director',
+        authToken: this.$el.dataset.authToken || '',
         onCamerasUpdate: (cameras, activeId) => {
           const prevMap = new Map(this.cameras.map(c => [c.id, c]));
           this.cameras = cameras.map(c => {

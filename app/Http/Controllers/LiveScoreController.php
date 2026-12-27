@@ -58,22 +58,82 @@ class LiveScoreController extends Controller
                 $tab = $live->count() > 0 ? 'live' : ($completed->count() > 0 ? 'recent' : 'upcoming');
             }
 
-            // Top published articles for homepage showcase (cached to avoid per-request DB query)
+            // Top published articles for homepage editorial showcase (prefer original + backfill up to 7)
             $articles = collect([]);
+            $totalArticlesCount = 0;
             try {
-                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles', 600, function () {
-                    return \App\Models\Article::published()
+                $articles = \Illuminate\Support\Facades\Cache::remember('home_top_articles_v2', 600, function () {
+                    $primary = \App\Models\Article::published()
                         ->where(function ($q) {
                             $q->whereNull('author_name')->orWhere('author_name', '!=', 'CricApp Desk');
                         })
                         ->select(['id', 'title', 'slug', 'category', 'excerpt', 'featured_image', 'author_name', 'reading_time', 'published_at', 'is_featured'])
+                        ->orderByDesc('is_featured')
                         ->latest('published_at')
-                        ->take(3)
+                        ->take(7)
                         ->get();
+
+                    if ($primary->count() < 7) {
+                        $existingIds = $primary->pluck('id')->all();
+                        $extra = \App\Models\Article::published()
+                            ->when(!empty($existingIds), fn ($q) => $q->whereNotIn('id', $existingIds))
+                            ->select(['id', 'title', 'slug', 'category', 'excerpt', 'featured_image', 'author_name', 'reading_time', 'published_at', 'is_featured'])
+                            ->latest('published_at')
+                            ->take(7 - $primary->count())
+                            ->get();
+                        $primary = $primary->concat($extra);
+                    }
+
+                    return $primary;
+                });
+                $totalArticlesCount = (int) \Illuminate\Support\Facades\Cache::remember('home_articles_count_v1', 600, fn () => \App\Models\Article::published()->count());
+            } catch (\Throwable $e) {}
+
+            // Showcase local matches & active multi-camera live broadcasts (public viewer-safe metadata only)
+            $showcaseMatches = collect([]);
+            $liveBroadcastCount = 0;
+            $showcaseTournaments = collect([]);
+            try {
+                $recentLocal = \Illuminate\Support\Facades\Cache::remember('home_showcase_local_matches_v1_' . $ver, 120, function () {
+                    return CricketMatch::select(['id', 'team1_name', 'team2_name', 'team1_score', 'team1_wickets', 'team1_overs', 'team2_score', 'team2_wickets', 'team2_overs', 'venue', 'tournament_name', 'status', 'match_date', 'embed_stream_url', 'live_state', 'overs'])
+                        ->latest('id')
+                        ->take(24)
+                        ->get()
+                        ->sortBy(fn ($m) => match ($m->status) {
+                            'live' => 0,
+                            'scheduled' => 1,
+                            default => 2,
+                        })
+                        ->take(6)
+                        ->values();
+                });
+
+                $showcaseMatches = $recentLocal->map(function ($m) use (&$liveBroadcastCount) {
+                    $room = \Illuminate\Support\Facades\Cache::get('broadcast_room_v2_match-' . $m->id);
+                    $hasRoomCam = is_array($room) && collect($room['cameras'] ?? [])->contains(fn ($c) => !empty($c['isBroadcasting']));
+                    $hasStream = $hasRoomCam
+                        || !empty($m->embed_stream_url)
+                        || !empty(($m->live_state ?? [])['is_camera_live']);
+                    if ($hasStream || $m->status === 'live') {
+                        $liveBroadcastCount++;
+                    }
+                    $m->setAttribute('is_live_broadcast', $hasStream);
+                    $m->setAttribute('public_watch_url', route('broadcast.live', ['roomId' => 'match-' . $m->id]));
+                    $m->setAttribute('scorecard_url', route('matches.show', $m));
+                    return $m;
+                });
+
+                $showcaseTournaments = \Illuminate\Support\Facades\Cache::remember('home_showcase_tournaments_v1', 180, function () {
+                    return \App\Models\Tournament::withCount('fixtures')->latest()->take(2)->get();
                 });
             } catch (\Throwable $e) {}
 
-            return view('live.index', compact('live', 'scheduled', 'completed', 'matches', 'cacheTtl', 'tab', 'section', 'articles'));
+            $isHomeEditorial = $request->routeIs('home') && !$request->has('section') && !$request->has('tab');
+
+            return view('live.index', compact(
+                'live', 'scheduled', 'completed', 'matches', 'cacheTtl', 'tab', 'section',
+                'articles', 'totalArticlesCount', 'showcaseMatches', 'liveBroadcastCount', 'showcaseTournaments', 'isHomeEditorial'
+            ));
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('LiveScoreController@index error: ' . $e->getMessage() . "\n" . $e->getTraceAsString());
             return view('live.index', [
@@ -85,6 +145,11 @@ class LiveScoreController extends Controller
                 'tab' => 'upcoming',
                 'section' => $section,
                 'articles' => collect([]),
+                'totalArticlesCount' => 0,
+                'showcaseMatches' => collect([]),
+                'liveBroadcastCount' => 0,
+                'showcaseTournaments' => collect([]),
+                'isHomeEditorial' => $request->routeIs('home'),
             ]);
         }
     }

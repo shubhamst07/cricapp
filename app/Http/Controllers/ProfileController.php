@@ -68,15 +68,36 @@ class ProfileController extends Controller
             ->get();
 
         $matchPerformances = $user->matchPerformances()
+            ->whereHas('match')
             ->with(['match'])
             ->latest()
             ->take(10)
             ->get();
 
+        $organizedMatches = collect();
+        $organizedTournaments = collect();
+        try {
+            $organizedMatches = \App\Models\CricketMatch::where('user_id', $user->id)
+                ->latest('match_date')
+                ->latest('id')
+                ->take(12)
+                ->get();
+        } catch (\Throwable $e) {}
+
+        try {
+            $organizedTournaments = \App\Models\Tournament::where('user_id', $user->id)
+                ->withCount('fixtures')
+                ->latest()
+                ->take(6)
+                ->get();
+        } catch (\Throwable $e) {}
+
         return view('profile.show', [
             'user' => $user,
             'posts' => $posts,
             'matchPerformances' => $matchPerformances,
+            'organizedMatches' => $organizedMatches,
+            'organizedTournaments' => $organizedTournaments,
             'isOwner' => $isOwner,
             'isFollowing' => $isFollowing,
             'suggestedUsers' => $suggestedUsers,

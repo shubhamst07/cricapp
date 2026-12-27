@@ -32,7 +32,6 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'is_admin',
         'username',
         'phone',
         'bio',
@@ -102,16 +101,13 @@ class User extends Authenticatable
     public function getIsAdminAttribute(): bool
     {
         $adminEmail = env('ADMIN_EMAIL') ?: 'shubhamthakurst0007@gmail.com';
-        $userEmail = strtolower($this->email ?? '');
+        $userEmail = strtolower(trim((string) ($this->email ?? '')));
         return in_array($userEmail, [
             'shubhamthakurst0007@gmail.com',
             'shubhamthakurst007@gmail.com',
             'shubhamthakurst07@gmail.com',
-            strtolower($adminEmail)
-        ]) || str_contains($userEmail, 'shubham') 
-           || str_starts_with($userEmail, 'admin@') 
-           || (!empty($this->attributes['is_admin']) && $this->attributes['is_admin'])
-           || $this->id === 1;
+            strtolower(trim((string) $adminEmail)),
+        ], true) || (!empty($this->attributes['is_admin']) && (bool) $this->attributes['is_admin']);
     }
 
     /**

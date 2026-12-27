@@ -52,7 +52,7 @@ Route::get('/app-status', function () {
         'score_engine_log' => $scoreEngineLog,
         'laravel_log' => $laravelLog,
     ]);
-});
+})->middleware(['auth', 'admin'])->name('admin.app-status');
 Route::get('/live-scores', [LiveScoreController::class, 'index'])->name('live-scores.index');
 Route::get('/api/points-table', [LiveScoreController::class, 'pointsTable'])->name('live-scores.points-table');
 Route::get('/api/series-schedule', [LiveScoreController::class, 'seriesSchedule'])->name('live-scores.series-schedule');
@@ -90,8 +90,8 @@ Route::get('/privacy-policy', [PageController::class, 'privacy'])->name('privacy
 Route::get('/privacy', [PageController::class, 'privacy']);
 Route::get('/terms-of-service', [PageController::class, 'terms'])->name('terms');
 Route::get('/terms', [PageController::class, 'terms']);
-Route::get('/inquiries', [PageController::class, 'inquiries'])->name('inquiries.index')->middleware('auth');
-Route::get('/test-email', [PageController::class, 'testEmail'])->name('test.email');
+Route::get('/inquiries', [PageController::class, 'inquiries'])->name('inquiries.index')->middleware(['auth', 'admin']);
+Route::get('/test-email', [PageController::class, 'testEmail'])->name('test.email')->middleware(['auth', 'admin']);
 
 Route::middleware('auth')->group(function () {
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
@@ -179,16 +179,46 @@ Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])-
 
     // New Self-Hosted WebRTC Broadcast System
     Route::get('/broadcast/camera/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
-        $roomId = $roomId ?? $request->query('room');
+        $roomId = trim((string) ($roomId ?? $request->query('room', '')));
+        if ($roomId === '') {
+            abort(403, 'Unauthorized: Signed camera invite link or organizer login required.');
+        }
+
+        $camKey = trim((string) $request->query('cam_key', ''));
+        $isAuthorized = \App\Http\Controllers\Api\BroadcastRoomController::isValidCameraKey($roomId, $camKey)
+            || \App\Http\Controllers\Api\BroadcastRoomController::canUserControlRoom($request->user(), $roomId);
+
+        if (!$isAuthorized) {
+            abort(403, 'Unauthorized: Only match organizers or invited camera links can access Camera Studio.');
+        }
+
+        $authToken = \App\Http\Controllers\Api\BroadcastRoomController::cameraInviteKey($roomId);
+
         return response()
-            ->view('broadcast.camera', compact('roomId'))
+            ->view('broadcast.camera', compact('roomId', 'authToken'))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     })->name('broadcast.camera');
 
     Route::get('/broadcast/director/{roomId?}', function (\Illuminate\Http\Request $request, $roomId = null) {
-        $roomId = $roomId ?? $request->query('room');
+        $roomId = trim((string) ($roomId ?? $request->query('room', '')));
+        $user = $request->user();
+        if ($roomId === '') {
+            if ($user && $user->is_admin) {
+                $roomId = 'admin-studio';
+            } else {
+                abort(403, 'Unauthorized: Please select an organized match to open Director Studio.');
+            }
+        }
+
+        if (!\App\Http\Controllers\Api\BroadcastRoomController::canUserControlRoom($user, $roomId)) {
+            abort(403, 'Unauthorized: Only the match organizer or an administrator can open Broadcast Director Studio.');
+        }
+
+        $authToken = \App\Http\Controllers\Api\BroadcastRoomController::directorToken($roomId);
+        $camKey = \App\Http\Controllers\Api\BroadcastRoomController::cameraInviteKey($roomId);
+
         return response()
-            ->view('broadcast.director', compact('roomId'))
+            ->view('broadcast.director', compact('roomId', 'authToken', 'camKey'))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
     })->middleware('auth')->name('broadcast.director');
 
@@ -202,7 +232,7 @@ Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])-
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('/news', [ArticleController::class, 'index'])->name('news.index');
 Route::get('/articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
-Route::post('/articles/{article}/save-translations', [ArticleController::class, 'saveTranslations'])->name('articles.save-translations');
+Route::post('/articles/{article}/save-translations', [ArticleController::class, 'saveTranslations'])->middleware(['auth', 'admin'])->name('articles.save-translations');
 
 // Direct static fallback for legacy local article images (deterministically picks cricket photo if ephemeral file was cleared)
 $legacyArticleImageResponse = function (string $filename) {
@@ -251,7 +281,7 @@ Route::get('/ads.txt', function () {
 });
 
 // Admin Article Management & Cricket Reel Studio
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/articles/create', [ArticleController::class, 'create'])->name('articles.create');
     Route::post('/admin/articles', [ArticleController::class, 'store'])->name('articles.store');
     Route::post('/admin/articles/generate', [ArticleController::class, 'generateArticle'])->name('articles.generate');

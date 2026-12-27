@@ -10,7 +10,8 @@
         !empty($routeMatch?->tournament_id)
     );
 
-    $isInternationalActive = (request()->routeIs('live-scores.*') || request()->routeIs('home')) && request()->get('section', 'international') === 'international';
+    $isHomeActive = request()->routeIs('home') && !request()->has('section');
+    $isInternationalActive = request()->routeIs('live-scores.*') && request()->get('section', 'international') === 'international';
     $isLocalActive = (request()->routeIs('live-scores.*') && request()->get('section') === 'local') || $viewingViaLocalOrPublic;
     $isFeedActive = request()->routeIs('feed') || request()->routeIs('dashboard');
     $isMatchesActive = request()->routeIs('matches.*') && !$viewingViaLocalOrPublic;
@@ -31,7 +32,7 @@
 
             <!-- Signature Cricket Brand Emblem (CA Bat & Ball) -->
             <div class="shrink-0 flex items-center">
-                <a href="{{ route('live-scores.index') }}" class="flex items-center gap-2.5 group whitespace-nowrap">
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5 group whitespace-nowrap">
                     <x-application-logo class="w-9 h-9 group-hover:scale-105 transition transform shrink-0" />
                     <div class="flex flex-col leading-none">
                         <div class="flex items-baseline">
@@ -49,6 +50,12 @@
             <!-- Center Stadium Glass Pill Bar (Zero Emoji Clutter, Single Row) -->
             <div class="hidden lg:flex items-center justify-center">
                 <div class="inline-flex items-center gap-0.5 p-1 rounded-2xl bg-slate-100/90 dark:bg-[#0f172a]/90 border border-slate-200/90 dark:border-white/[0.09] shadow-inner">
+                    <x-nav-link :href="route('home')" :active="$isHomeActive">
+                        {{ __('Home') }}
+                    </x-nav-link>
+                    <x-nav-link :href="route('articles.index')" :active="$isArticlesActive">
+                        {{ __('News & Articles') }}
+                    </x-nav-link>
                     <x-nav-link :href="route('live-scores.index', ['section' => 'international'])" :active="$isInternationalActive">
                         {{ __('International') }}
                     </x-nav-link>
@@ -67,10 +74,6 @@
 
                     <x-nav-link :href="route('grounds.index')" :active="$isGroundsActive">
                         {{ __('Grounds') }}
-                    </x-nav-link>
-
-                    <x-nav-link :href="route('articles.index')" :active="$isArticlesActive">
-                        {{ __('News & Articles') }}
                     </x-nav-link>
 
                     <!-- Clean More Dropdown -->
@@ -166,12 +169,12 @@
                                 <x-dropdown-link :href="route('growth.index')">
                                     <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{ __('🚀 Growth Agent (Admin)') }}</span>
                                 </x-dropdown-link>
+                                <x-dropdown-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
+                                    <span class="text-sky-600 dark:text-sky-400 font-bold">{{ __('📩 Contact Inquiries (Admin)') }}</span>
+                                </x-dropdown-link>
                             @endif
                             <x-dropdown-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">
                                 {{ __('My Profile') }}
-                            </x-dropdown-link>
-                            <x-dropdown-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
-                                {{ __('Contact Inquiries') }}
                             </x-dropdown-link>
                             <x-dropdown-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
                                 {{ __('Account Settings') }}
@@ -248,6 +251,9 @@
                 <div class="px-3 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1.5">
                     Cricket
                 </div>
+                <x-responsive-nav-link :href="route('home')" :active="$isHomeActive">
+                    {{ __('Home & News') }}
+                </x-responsive-nav-link>
                 <x-responsive-nav-link :href="route('live-scores.index', ['section' => 'international'])" :active="$isInternationalActive">
                     {{ __('International') }}
                 </x-responsive-nav-link>
@@ -315,12 +321,12 @@
                             <x-responsive-nav-link :href="route('growth.index')" :active="request()->routeIs('growth.*')">
                                 <span class="text-indigo-600 dark:text-indigo-400 font-bold">{{ __('🚀 Growth Agent (Admin)') }}</span>
                             </x-responsive-nav-link>
+                            <x-responsive-nav-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
+                                <span class="text-sky-600 dark:text-sky-400 font-bold">{{ __('📩 Contact Inquiries (Admin)') }}</span>
+                            </x-responsive-nav-link>
                         @endif
                         <x-responsive-nav-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">
                             {{ __('My Profile') }}
-                        </x-responsive-nav-link>
-                        <x-responsive-nav-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
-                            {{ __('Contact Inquiries') }}
                         </x-responsive-nav-link>
                         <x-responsive-nav-link :href="route('profile.edit')" :active="request()->routeIs('profile.edit')">
                             {{ __('Account Settings') }}

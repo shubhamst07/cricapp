@@ -38,7 +38,9 @@ export default function LiveScoresApp({
     initialSection = 'international'
 }) {
     useEffect(() => {
-        document.title = 'CricApp - Real-Time Cricket Scores & Updates';
+        if (window.location.pathname !== '/') {
+            document.title = 'CricApp - Real-Time Cricket Scores & Updates';
+        }
     }, []);
 
     // Current primary section: 'international' or 'local'

@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Mobile Camera Source Page Component -->
-<div x-data="mobileCameraPage()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-hidden">
+<div x-data="mobileCameraPage()" data-room-id="{{ $roomId ?? '' }}" data-auth-token="{{ $authToken ?? '' }}" class="min-h-screen bg-black text-white overflow-hidden">
   <!-- Status Bar - Compact, safe-area-aware -->
   <header class="fixed top-0 left-0 right-0 z-50 bg-black/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -208,12 +208,14 @@ function mobileCameraPage() {
 
       this.cameraLabel = this.$el.dataset.cameraLabel || `Cam ${Math.floor(Math.random() * 100)}`;
       this.roomInfo = `Room: ${this.roomId}`;
+      const authToken = this.$el.dataset.authToken || new URLSearchParams(window.location.search).get('cam_key') || '';
 
       // Initialize WebRTC client
       this.webrtcClient = new CricWebRTCClient({
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
         roomId: this.roomId,
         role: 'camera',
+        authToken,
         cameraLabel: this.cameraLabel,
         cameraMetadata: { device: navigator.userAgent },
         onCamerasUpdate: (cameras, activeId) => {

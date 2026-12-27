@@ -484,12 +484,16 @@
                             </span>
                         </div>
 
-                        <div class="flex items-center justify-center gap-2">
+                        <div class="flex items-center justify-center gap-2 flex-wrap">
                             @if($isOwner)
                                 <button @click="editModalOpen = true"
                                         class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition border border-white/15">
                                     Edit Profile
                                 </button>
+                                <a href="{{ route('profile.edit') }}"
+                                   class="px-3.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 text-sm font-semibold transition border border-white/10" title="Account & Password Settings">
+                                    ⚙️ Settings
+                                </a>
                                 <button @click="shareProfile()"
                                         class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition border border-white/15" title="Share Profile">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -503,15 +507,12 @@
                                     <span x-show="!isFollowLoading" x-text="isFollowing ? 'Following' : 'Follow'"></span>
                                     <span x-show="isFollowLoading" class="animate-spin text-xs">⏳</span>
                                 </button>
-                                <a href="mailto:{{ $user->email }}"
-                                   class="px-4 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition border border-white/15">
-                                    Message
-                                </a>
                                 <button @click="shareProfile()"
-                                        class="p-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition border border-white/15" title="Share Profile">
+                                        class="px-3.5 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-sm font-semibold transition border border-white/15 flex items-center gap-1.5" title="Share Profile">
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
                                     </svg>
+                                    <span>Share</span>
                                 </button>
                             @endif
                         </div>
@@ -557,13 +558,15 @@
                             @endif
                         </div>
 
-                        <!-- WhatsApp Phone Number -->
-                        @if($user->phone)
-                            <div class="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-emerald-400 font-bold">
-                                <span>💬 WhatsApp:</span>
-                                <span>{{ $user->phone }}</span>
-                            </div>
-                        @endif
+                        <!-- WhatsApp Phone Number (Visible only to logged-in users / scorers) -->
+                        @auth
+                            @if($user->phone)
+                                <div class="flex items-center justify-center sm:justify-start gap-1.5 text-xs text-emerald-400 font-bold">
+                                    <span>💬 WhatsApp:</span>
+                                    <span>{{ $user->phone }}</span>
+                                </div>
+                            @endif
+                        @endauth
 
                         <!-- Multi-line Bio -->
                         @if($user->bio)
@@ -602,11 +605,11 @@
                 </div>
             @endif
 
-            <!-- Navigation Tabs (Posts | CricHeroes Career Stats | Saved) -->
-            <div class="flex items-center justify-center gap-4 sm:gap-14 text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 mt-2 border-b border-white/10 overflow-x-auto whitespace-nowrap px-2">
+            <!-- Navigation Tabs (Posts | CricHeroes Career Stats | Organized Matches | Saved) -->
+            <div class="flex items-center justify-start sm:justify-center gap-4 sm:gap-10 text-[11px] sm:text-xs font-bold uppercase tracking-wider sm:tracking-widest text-slate-400 mt-2 border-b border-white/10 overflow-x-auto whitespace-nowrap px-2 no-scrollbar">
                 <button @click="activeTab = 'posts'"
                         :class="activeTab === 'posts' ? 'active' : ''"
-                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
+                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
                     </svg>
@@ -615,13 +618,19 @@
 
                 <button @click="activeTab = 'stats'"
                         :class="activeTab === 'stats' ? 'active' : ''"
-                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
+                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition shrink-0">
                     <span>🏏 Career Stats</span>
+                </button>
+
+                <button @click="activeTab = 'matches'"
+                        :class="activeTab === 'matches' ? 'active' : ''"
+                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition shrink-0">
+                    <span>🏟️ Matches ({{ ($organizedMatches ?? collect())->count() }})</span>
                 </button>
 
                 <button @click="activeTab = 'saved'; loadSavedPosts()"
                         :class="activeTab === 'saved' ? 'active' : ''"
-                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition">
+                        class="tab-btn py-3.5 flex items-center gap-2 hover:text-white transition shrink-0">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
                     </svg>
@@ -828,6 +837,7 @@
                     @if(isset($matchPerformances) && $matchPerformances->isNotEmpty())
                         <div class="space-y-3">
                             @foreach($matchPerformances as $mp)
+                                @if($mp->match)
                                 <div class="p-4 rounded-2xl bg-[#131b2e] border border-white/10 hover:border-red-500/30 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                     <div class="min-w-0">
                                         <div class="text-[11px] font-black text-rose-400 uppercase">
@@ -840,7 +850,7 @@
                                             <span>Team: <b>{{ $mp->team_name }}</b></span>
                                             @if($mp->is_captain)<span class="ml-1 px-1 rounded bg-red-600 text-[9px] font-black text-white">C</span>@endif
                                             @if($mp->is_wicketkeeper)<span class="ml-1 px-1 rounded bg-amber-600 text-[9px] font-black text-white">WK</span>@endif
-                                            <span>• {{ $mp->match->match_date->format('d M Y') }}</span>
+                                            <span>• {{ optional($mp->match->match_date)->format('d M Y') ?? 'TBA' }}</span>
                                         </div>
                                     </div>
 
@@ -869,15 +879,112 @@
                                         </a>
                                     </div>
                                 </div>
+                                @endif
                             @endforeach
                         </div>
                     @else
-                        <div class="p-8 rounded-2xl bg-white/5 border border-white/5 text-center text-slate-400 text-xs">
-                            No match appearances recorded yet. Play or add this player to a match in CricApp Match Center!
+                        <div class="p-8 rounded-2xl bg-white/5 border border-white/5 text-center text-slate-400 text-xs space-y-3">
+                            <p>No match appearances recorded yet. Play or join a match in CricApp Match Center!</p>
+                            @if($isOwner)
+                                <a href="{{ route('matches.create') }}" class="inline-block px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition">
+                                    + Organize Your First Match
+                                </a>
+                            @endif
                         </div>
                     @endif
                 </div>
 
+            </div>
+
+            <!-- TAB 2B: ORGANIZED MATCHES & TOURNAMENTS -->
+            <div x-show="activeTab === 'matches'" x-cloak class="pt-6 space-y-6">
+                @if($isOwner)
+                    <div class="flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-gradient-to-r from-emerald-950/60 via-[#131b2e] to-indigo-950/60 border border-emerald-500/20">
+                        <div>
+                            <div class="text-xs font-black uppercase text-emerald-400 tracking-wider">Organizer Arena</div>
+                            <p class="text-xs text-slate-300 mt-0.5">Host local cricket matches, score ball-by-ball, or launch a live broadcast.</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <a href="{{ route('matches.create') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-black transition shadow">
+                                + Organize Match
+                            </a>
+                            <a href="{{ route('tournaments.create') }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-black transition shadow">
+                                🏆 Create Tournament
+                            </a>
+                        </div>
+                    </div>
+                @endif
+
+                @if(isset($organizedTournaments) && $organizedTournaments->isNotEmpty())
+                    <div class="space-y-3">
+                        <h3 class="text-xs font-black uppercase text-amber-400 tracking-wider px-1">Organized Tournaments</h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            @foreach($organizedTournaments as $tourn)
+                                <a href="{{ route('tournaments.show', $tourn) }}" class="p-4 rounded-2xl bg-[#131b2e] border border-white/10 hover:border-amber-500/40 transition flex items-center justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-black text-white truncate">🏆 {{ $tourn->name }}</div>
+                                        <div class="text-[11px] text-slate-400 mt-1">{{ strtoupper(str_replace('_', ' ', $tourn->format)) }} • {{ $tourn->overs }} Ov • {{ $tourn->fixtures_count ?? 0 }} Fixtures</div>
+                                    </div>
+                                    <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-300 text-[10px] font-black shrink-0">View →</span>
+                                </a>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between px-1">
+                        <h3 class="text-xs font-black uppercase text-slate-300 tracking-wider">Hosted Matches</h3>
+                        <a href="{{ route('matches.index') }}" class="text-xs font-bold text-indigo-400 hover:text-indigo-300">All Matches →</a>
+                    </div>
+
+                    @if(isset($organizedMatches) && $organizedMatches->isNotEmpty())
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            @foreach($organizedMatches as $om)
+                                <div class="p-4 rounded-2xl bg-[#131b2e] border border-white/10 hover:border-indigo-500/30 transition flex flex-col justify-between gap-3">
+                                    <div class="flex items-start justify-between gap-2">
+                                        <div class="min-w-0">
+                                            <div class="text-[10px] font-black uppercase text-indigo-400 truncate">{{ $om->tournament_name ?? 'Local Match' }}</div>
+                                            <div class="font-black text-white text-sm mt-0.5 truncate">{{ $om->team1_name }} vs {{ $om->team2_name }}</div>
+                                            <div class="text-[11px] text-slate-400 mt-1 truncate">
+                                                {{ $om->venue ?: 'Local Ground' }} • {{ optional($om->match_date)->format('d M Y') ?? 'TBA' }}
+                                            </div>
+                                        </div>
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase shrink-0 {{ $om->status === 'live' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' : ($om->status === 'completed' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-white/10 text-slate-300') }}">
+                                            {{ $om->status }}
+                                        </span>
+                                    </div>
+
+                                    <div class="flex items-center justify-between gap-2 pt-2 border-t border-white/10 text-xs">
+                                        <div class="font-mono font-bold text-slate-200">
+                                            {{ $om->team1_score ?? 0 }}/{{ $om->team1_wickets ?? 0 }} ({{ $om->team1_overs ?? '0.0' }})
+                                            <span class="text-slate-500 mx-1">vs</span>
+                                            {{ $om->team2_score ?? 0 }}/{{ $om->team2_wickets ?? 0 }} ({{ $om->team2_overs ?? '0.0' }})
+                                        </div>
+                                        <div class="flex items-center gap-1.5 shrink-0">
+                                            @if($isOwner)
+                                                <a href="{{ route('matches.broadcast', $om) }}" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] transition">
+                                                    🎥 Studio
+                                                </a>
+                                            @elseif($om->status === 'live')
+                                                <a href="{{ route('broadcast.live', ['roomId' => 'match-' . $om->id]) }}" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-[11px] transition">
+                                                    📺 Watch
+                                                </a>
+                                            @endif
+                                            <a href="{{ route('matches.show', $om) }}" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold text-[11px] transition">
+                                                Scorecard →
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="p-8 rounded-2xl bg-white/5 border border-white/5 text-center text-slate-400 text-xs">
+                            No matches organized yet.
+                        </div>
+                    @endif
+                </div>
             </div>
 
             <!-- TAB 3: Saved Bookmarked Posts -->

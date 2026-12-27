@@ -173,9 +173,7 @@ class PageController extends Controller
      */
     public function inquiries()
     {
-        if (!auth()->check()) {
-            return redirect()->route('login');
-        }
+        abort_unless(\Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->is_admin, 403, 'Unauthorized.');
 
         $inquiries = ContactInquiry::latest()->paginate(25);
         return view('pages.inquiries', compact('inquiries'));
@@ -186,6 +184,8 @@ class PageController extends Controller
      */
     public function testEmail()
     {
+        abort_unless(\Illuminate\Support\Facades\Auth::check() && \Illuminate\Support\Facades\Auth::user()->is_admin, 403, 'Unauthorized.');
+
         $adminEmail = env('ADMIN_EMAIL') ?: 'shubhamthakurst007@gmail.com';
         if ($adminEmail === 'shubhamthakurst07@gmail.com') {
             $adminEmail = 'shubhamthakurst007@gmail.com';

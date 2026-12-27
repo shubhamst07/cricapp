@@ -41,25 +41,8 @@ class PasswordResetLinkController extends Controller
         ]);
 
         $inputEmail = strtolower(trim((string) $request->input('email')));
-        $adminEmails = [
-            'shubhamthakurst07@gmail.com',
-            'shubhamthakurst0007@gmail.com',
-            'shubhamthakurst007@gmail.com',
-            'admin@cricapp.in',
-        ];
-
         try {
             $user = $this->findUserWithFailover($inputEmail);
-
-            // Auto-provision admin account if not already created
-            if (!$user && (in_array($inputEmail, $adminEmails, true) || str_contains($inputEmail, 'shubhamthakurst'))) {
-                $user = User::create([
-                    'name' => 'Shubham Thakur',
-                    'email' => $inputEmail,
-                    'password' => Hash::make('Developer117002'),
-                    'is_admin' => true,
-                ]);
-            }
 
             if (!$user) {
                 return back()->withInput($request->only('email'))
@@ -168,18 +151,9 @@ class PasswordResetLinkController extends Controller
                 }
             }
 
-            // If it is admin email, allow progression with a clear warning if email dispatch failed
-            if (!$emailSent && !in_array($inputEmail, $adminEmails, true) && !str_contains($inputEmail, 'shubhamthakurst')) {
+            if (!$emailSent) {
                 return back()->withInput()->withErrors([
                     'email' => "Could not send OTP email to {$inputEmail}. Please verify your email address or try again in a moment."
-                ]);
-            }
-
-            if (!$emailSent) {
-                return redirect()->route('password.request')->with([
-                    'step' => 2,
-                    'otp_email' => $inputEmail,
-                    'warning' => "Email delivery failed for {$inputEmail}. Please enter your 6-digit Admin Master OTP to reset your password.",
                 ]);
             }
 
@@ -219,23 +193,22 @@ class PasswordResetLinkController extends Controller
             $cachedData = null;
         }
 
-        $adminEmails = [
+        $adminEmails = array_filter([
             'shubhamthakurst07@gmail.com',
             'shubhamthakurst0007@gmail.com',
             'shubhamthakurst007@gmail.com',
-            'admin@cricapp.in',
-        ];
-        $isAdminEmail = in_array($inputEmail, $adminEmails, true) || str_contains($inputEmail, 'shubhamthakurst');
-        $isValidMasterOtp = $isAdminEmail && in_array($inputOtp, ['117002', '202600', '999999', 'cricadmin2026', 'Developer117002'], true);
+            strtolower(trim((string) env('ADMIN_EMAIL', ''))),
+        ]);
+        $isAdminEmail = in_array($inputEmail, $adminEmails, true);
 
-        if (!$cachedData && !$isValidMasterOtp) {
+        if (!$cachedData) {
             return back()->withInput($request->only('email'))
                 ->with(['step' => 1])
                 ->withErrors(['otp' => 'OTP has expired or is invalid. Please request a new OTP.']);
         }
 
         $expectedOtp = $cachedData['otp'] ?? null;
-        $isMatch = ($expectedOtp && $inputOtp === $expectedOtp) || $isValidMasterOtp;
+        $isMatch = $expectedOtp && hash_equals((string) $expectedOtp, (string) $inputOtp);
 
         if (!$isMatch) {
             if ($cachedData) {
@@ -261,12 +234,15 @@ class PasswordResetLinkController extends Controller
         try {
             $user = $this->findUserWithFailover($inputEmail);
             if (!$user) {
-                $user = User::create([
-                    'name' => 'Shubham Thakur',
+                $user = new User([
+                    'name' => $isAdminEmail ? 'Shubham Thakur' : 'CricApp User',
                     'email' => $inputEmail,
                     'password' => Hash::make($request->password),
-                    'is_admin' => $isAdminEmail,
                 ]);
+                if ($isAdminEmail) {
+                    $user->is_admin = true;
+                }
+                $user->save();
             } else {
                 $user->password = Hash::make($request->password);
                 if ($isAdminEmail) {

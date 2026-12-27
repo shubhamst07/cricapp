@@ -81,9 +81,6 @@
         <div class="flex flex-col items-center gap-4 px-4 text-center">
           <div class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
           <p class="text-slate-200 font-semibold" x-text="loadingText"></p>
-          <a :href="`/broadcast/camera/${roomId}`" class="text-xs text-amber-400 hover:text-amber-300 underline">
-            Cameraman hain? Yahan click karke Camera Studio kholein →
-          </a>
         </div>
       </div>
 

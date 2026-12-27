@@ -154,12 +154,13 @@ class AppServiceProvider extends ServiceProvider
                 foreach ($adminAccounts as $aEmail => $aName) {
                     $admin = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower($aEmail)])->first();
                     if (!$admin) {
-                        \App\Models\User::create([
+                        $admin = new \App\Models\User([
                             'name' => $aName,
                             'email' => $aEmail,
                             'password' => \Illuminate\Support\Facades\Hash::make('developer'),
-                            'is_admin' => true,
                         ]);
+                        $admin->is_admin = true;
+                        $admin->save();
                     } else {
                         $needsSave = false;
                         if (!$admin->is_admin) {

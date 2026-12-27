@@ -6,6 +6,7 @@ export class CricWebRTCClient {
     this.apiBase = options.apiBase || `${window.location.origin}/api/broadcast-rooms`;
     this.roomId = options.roomId;
     this.role = options.role || 'viewer'; // 'camera', 'director', 'viewer'
+    this.authToken = options.authToken || '';
     this.cameraLabel = options.cameraLabel || '';
     this.cameraMetadata = options.cameraMetadata || {};
 
@@ -106,12 +107,16 @@ export class CricWebRTCClient {
   }
 
   async apiPost(path, body = {}) {
+    const headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    };
+    if (this.authToken) {
+      headers['X-Broadcast-Token'] = this.authToken;
+    }
     const res = await fetch(`${this.apiBase}/${encodeURIComponent(this.roomId)}${path}`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
+      headers,
       body: JSON.stringify(body)
     });
     if (!res.ok) {
@@ -126,8 +131,12 @@ export class CricWebRTCClient {
   }
 
   async apiGet(path) {
+    const headers = { 'Accept': 'application/json' };
+    if (this.authToken) {
+      headers['X-Broadcast-Token'] = this.authToken;
+    }
     const res = await fetch(`${this.apiBase}/${encodeURIComponent(this.roomId)}${path}`, {
-      headers: { 'Accept': 'application/json' }
+      headers
     });
     if (!res.ok) {
       let detail = `Broadcast API error (${res.status})`;
@@ -192,7 +201,9 @@ export class CricWebRTCClient {
       // Auto-cleanup peer on tab close
       this._handleUnload = () => {
         if (!this.peerId) return;
-        const payload = JSON.stringify({ peerId: this.peerId, role: this.role });
+        const payloadObj = { peerId: this.peerId, role: this.role };
+        if (this.authToken) payloadObj.token = this.authToken;
+        const payload = JSON.stringify(payloadObj);
         const url = `${this.apiBase}/${encodeURIComponent(this.roomId)}/leave`;
         if (navigator.sendBeacon) {
           navigator.sendBeacon(url, new Blob([payload], { type: 'application/json' }));

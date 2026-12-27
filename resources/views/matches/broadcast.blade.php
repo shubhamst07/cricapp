@@ -31,12 +31,12 @@
                         <span>🎬</span>
                         <span class="hidden sm:inline">Director</span><span>Studio</span>
                     </a>
-                    <a href="{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id]) }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md" title="Open Mobile Camera Broadcaster">
+                    <a href="{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id, 'cam_key' => \App\Http\Controllers\Api\BroadcastRoomController::cameraInviteKey('match-' . $match->id)]) }}" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition flex items-center gap-1.5 shadow-md" title="Open Mobile Camera Broadcaster">
                         <span>📹</span>
                         <span class="hidden sm:inline">Add</span><span>Camera</span>
                     </a>
                     <button type="button"
-                            onclick="(async () => { const url = '{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id]) }}'; if (navigator.share) { try { await navigator.share({ title: 'Join as Camera Broadcaster', url }); return; } catch(e) {} } await navigator.clipboard.writeText(url); this.innerHTML = '<span>✅</span><span>Copied!</span>'; setTimeout(() => { this.innerHTML = '<span>🔗</span><span class=\'hidden sm:inline\'>Share</span><span>Cam Link</span>'; }, 2000); })()"
+                            onclick="(async () => { const url = '{{ route('broadcast.camera', ['roomId' => 'match-' . $match->id, 'cam_key' => \App\Http\Controllers\Api\BroadcastRoomController::cameraInviteKey('match-' . $match->id)]) }}'; if (navigator.share) { try { await navigator.share({ title: 'Join as Camera Broadcaster', url }); return; } catch(e) {} } await navigator.clipboard.writeText(url); this.innerHTML = '<span>✅</span><span>Copied!</span>'; setTimeout(() => { this.innerHTML = '<span>🔗</span><span class=\'hidden sm:inline\'>Share</span><span>Cam Link</span>'; }, 2000); })()"
                             class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition flex items-center gap-1.5 shadow-md cursor-pointer"
                             title="Copy or Share Camera Broadcaster Link">
                         <span>🔗</span>
