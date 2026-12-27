@@ -361,6 +361,12 @@
                 <span>🎞 STANDBY PREVIEW</span>
                 <button @click="publishReplayOnAir(true)" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black">Send This ON AIR</button>
               </div>
+              <div x-show="activeAngleClips.length >= 2" class="flex items-center gap-1 flex-wrap">
+                <button @click="switchReplayAngle('split')" :class="replayDualMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[10px] font-black">🔀 Split Both</button>
+                <template x-for="(ac, aIdx) in activeAngleClips" :key="'ms-ang-' + ac.id">
+                  <button @click="switchReplayAngle(aIdx)" :class="!replayDualMode && activeAngleIdx === aIdx ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[10px] font-black" x-text="'📹 ' + ac.camLabel"></button>
+                </template>
+              </div>
               <div class="grid grid-cols-3 gap-1.5">
                 <button @click="drsPause" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs" x-text="replayPaused ? '▶ Play' : '⏸ Pause'"></button>
                 <button @click="drsStep('prev')" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs">⏮ Prev</button>
@@ -381,7 +387,13 @@
               <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
             </div>
             <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
-              <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
+              <h4 class="font-bold text-sm mb-2 text-amber-400">DRS &amp; Angle Switcher</h4>
+              <div x-show="activeAngleClips.length >= 2" class="flex items-center gap-1 flex-wrap mb-2">
+                <button @click="switchReplayAngle('split')" :class="replayDualMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[11px] font-black">🔀 Split Both</button>
+                <template x-for="(ac, aIdx) in activeAngleClips" :key="'mo-ang-' + ac.id">
+                  <button @click="switchReplayAngle(aIdx)" :class="!replayDualMode && activeAngleIdx === aIdx ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[11px] font-black" x-text="'📹 ' + ac.camLabel"></button>
+                </template>
+              </div>
               <div class="grid grid-cols-2 gap-2">
                 <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]" x-text="replayPaused ? '▶ Resume' : '⏸ Pause'"></button>
                 <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
@@ -455,6 +467,14 @@
             <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
             LIVE
           </span>
+        </div>
+
+        <!-- Replay Angle Switcher Overlay on Program Monitor -->
+        <div x-show="graphics.replayMode && activeAngleClips.length >= 2" class="absolute bottom-11 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-black/80 backdrop-blur border border-white/15">
+          <button type="button" @click="switchReplayAngle('split')" :class="replayDualMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer">🔀 Split Both</button>
+          <template x-for="(ac, aIdx) in activeAngleClips" :key="'pm-ang-' + ac.id">
+            <button type="button" @click="switchReplayAngle(aIdx)" :class="!replayDualMode && activeAngleIdx === aIdx ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'" class="px-2.5 py-1 rounded-full text-[11px] font-black cursor-pointer" x-text="ac.camLabel"></button>
+          </template>
         </div>
 
         <!-- Camera Label -->
@@ -937,6 +957,12 @@
               <span>🎞 STANDBY PREVIEW</span>
               <button @click="publishReplayOnAir(true)" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-black cursor-pointer">Send This ON AIR</button>
             </div>
+            <div x-show="activeAngleClips.length >= 2" class="flex items-center gap-1 flex-wrap">
+              <button @click="switchReplayAngle('split')" :class="replayDualMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[10px] font-black cursor-pointer">🔀 Split Both</button>
+              <template x-for="(ac, aIdx) in activeAngleClips" :key="'ds-ang-' + ac.id">
+                <button @click="switchReplayAngle(aIdx)" :class="!replayDualMode && activeAngleIdx === aIdx ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[10px] font-black cursor-pointer" x-text="'📹 ' + ac.camLabel"></button>
+              </template>
+            </div>
             <div class="grid grid-cols-3 gap-1.5">
               <button @click="drsPause" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs cursor-pointer" x-text="replayPaused ? '▶ Play' : '⏸ Pause'"></button>
               <button @click="drsStep('prev')" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs cursor-pointer">⏮ Prev</button>
@@ -957,7 +983,13 @@
             <div class="ml-auto font-mono text-sm" x-text="replayTimeRemaining + 's remaining'"></div>
           </div>
           <div class="rounded-xl bg-slate-900/50 p-3 border border-white/5">
-            <h4 class="font-bold text-sm mb-2 text-amber-400">DRS Controls</h4>
+            <h4 class="font-bold text-sm mb-2 text-amber-400">DRS &amp; Angle Switcher</h4>
+            <div x-show="activeAngleClips.length >= 2" class="flex items-center gap-1 flex-wrap mb-2">
+              <button @click="switchReplayAngle('split')" :class="replayDualMode ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[11px] font-black cursor-pointer">🔀 Split Both</button>
+              <template x-for="(ac, aIdx) in activeAngleClips" :key="'do-ang-' + ac.id">
+                <button @click="switchReplayAngle(aIdx)" :class="!replayDualMode && activeAngleIdx === aIdx ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300'" class="px-2 py-1 rounded text-[11px] font-black cursor-pointer" x-text="'📹 ' + ac.camLabel"></button>
+              </template>
+            </div>
             <div class="grid grid-cols-2 gap-2">
               <button @click="drsPause" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-medium min-h-[40px]" x-text="replayPaused ? '▶ Resume' : '⏸ Pause'"></button>
               <button @click="drsExit" class="px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-sm font-medium min-h-[40px]">Exit</button>
@@ -1100,6 +1132,9 @@ function directorControlRoom() {
     replayFramesDual: [],
     replayDualLabels: ['', ''],
     replayDualMode: false,
+    autoCaptureAllCams: true,
+    activeAngleClips: [],
+    activeAngleIdx: 0,
     replayFrameIdx: 0,
     savedClips: [],
     activeStandbyClipId: null,
@@ -1670,14 +1705,12 @@ function directorControlRoom() {
 
     startReplayBufferCapture() {
       if (this.replayBufferTimer) { this.replayBufferTimer(); this.replayBufferTimer = null; }
-      const offCanvas = document.createElement('canvas');
-      offCanvas.width = 640;
-      offCanvas.height = 360;
-      const ctx = offCanvas.getContext('2d');
+      // Use dedicated offscreen canvas per camera so async toBlob() never mixes pixels across 2+ cameras
+      const camCanvases = {};
       let busy = false;
 
       this.replayBufferTimer = this.createWorkerTimer(() => {
-        if (busy || !ctx) return;
+        if (busy) return;
         const targets = Object.keys(this.remoteStreams);
         if (targets.length === 0) return;
         busy = true;
@@ -1686,6 +1719,15 @@ function directorControlRoom() {
           const el = document.getElementById('preview-' + camId) || (camId === this.activeCameraId ? this.programVideo : null);
           if (!el || el.readyState < 2 || el.videoWidth <= 0) return resolve();
           try {
+            if (!camCanvases[camId]) {
+              const oc = document.createElement('canvas');
+              oc.width = 640;
+              oc.height = 360;
+              camCanvases[camId] = oc;
+            }
+            const offCanvas = camCanvases[camId];
+            const ctx = offCanvas.getContext('2d');
+            if (!ctx) return resolve();
             ctx.drawImage(el, 0, 0, offCanvas.width, offCanvas.height);
             offCanvas.toBlob(blob => {
               if (blob) {
@@ -1885,13 +1927,17 @@ function directorControlRoom() {
       });
     },
 
-    async saveReplayClip(camIdOverride = null, autoPreview = true) {
+    getLiveCaptureTargets() {
+      return this.cameras.filter(c => {
+        const el = document.getElementById('preview-' + c.id) || (c.id === this.activeCameraId ? this.programVideo : null);
+        const hasLiveEl = !!(el && el.readyState >= 2 && el.videoWidth > 0);
+        return (this.replayBuffers[c.id]?.length > 0) || hasLiveEl || (!!this.remoteStreams[c.id] && c.isBroadcasting);
+      });
+    },
+
+    async saveSingleCameraClip(camIdOverride = null) {
       const cap = await this.grabBlobsForCamera(camIdOverride);
-      if (!cap) {
-        this.showToast('Wait 2s for camera video to buffer first');
-        return null;
-      }
-      this.replayCameraId = cap.targetCam;
+      if (!cap) return null;
       const bitmaps = await Promise.all(cap.blobs.map(b => createImageBitmap(b)));
       const thumbBlob = cap.blobs[Math.floor(cap.blobs.length / 2)] || cap.blobs[0];
       const thumbUrl = await this.blobToDataUrl(thumbBlob);
@@ -1907,7 +1953,7 @@ function directorControlRoom() {
         bitmaps
       };
       this.savedClips.unshift(clip);
-      if (this.savedClips.length > 8) {
+      if (this.savedClips.length > 10) {
         const dropped = this.savedClips.pop();
         if (dropped) {
           dropped.bitmaps?.forEach(bm => { try { bm.close?.(); } catch (e) {} });
@@ -1915,12 +1961,91 @@ function directorControlRoom() {
         }
       }
       await this.persistClipToIdb(clip);
+      return clip;
+    },
 
+    async saveReplayClip(camIdOverride = null, autoPreview = true) {
+      // When 2+ live cameras are streaming and no single override was requested, capture ALL angles simultaneously
+      const liveCams = this.getLiveCaptureTargets();
+      if (!camIdOverride && this.autoCaptureAllCams && liveCams.length >= 2) {
+        const captured = (await Promise.all(liveCams.map(c => this.saveSingleCameraClip(c.id)))).filter(Boolean);
+        if (captured.length === 0) {
+          this.showToast('Wait 2s for cameras to buffer first');
+          return null;
+        }
+        this.activeAngleClips = captured;
+        this.activeAngleIdx = 0;
+        if (autoPreview && !this.graphics.replayMode) {
+          if (captured.length >= 2) {
+            this.cueDualStandbyClips(captured[0], captured[1]);
+          } else {
+            await this.previewSavedClip(captured[0].id);
+          }
+        }
+        this.showToast(`📸 Saved ${captured.length} Camera Angles (${captured.map(c => c.camLabel).join(' + ')})`);
+        return captured[0];
+      }
+
+      const clip = await this.saveSingleCameraClip(camIdOverride);
+      if (!clip) {
+        this.showToast('Wait 2s for camera video to buffer first');
+        return null;
+      }
+      this.replayCameraId = clip.camId;
+      if (!camIdOverride) {
+        this.activeAngleClips = [clip];
+        this.activeAngleIdx = 0;
+      }
       if (autoPreview && !this.graphics.replayMode) {
         await this.previewSavedClip(clip.id);
       }
       this.showToast(`📸 Saved ${clip.camLabel} (${clip.durationSec}s) — Old clips kept!`);
       return clip;
+    },
+
+    cueDualStandbyClips(clipA, clipB) {
+      this.activeStandbyClipId = clipA.id;
+      this.replayDualMode = true;
+      this.replayFrames = clipA.bitmaps;
+      this.replayFramesDual = clipB.bitmaps;
+      this.replayDualLabels = [clipA.camLabel, clipB.camLabel];
+      this.replayFrameIdx = 0;
+      this.replayPaused = false;
+      this.drsZoom = 1.0;
+      this.replayCuedCamId = clipA.camId;
+      this.replayPreviewMode = true;
+      this.$nextTick(() => {
+        this.drawReplayFrame();
+        this.startReplayPlaybackLoop();
+      });
+    },
+
+    switchReplayAngle(mode) {
+      if (!this.activeAngleClips || this.activeAngleClips.length < 2) return;
+      const keepIdx = this.replayFrameIdx || 0;
+      if (mode === 'split') {
+        const cA = this.activeAngleClips[0];
+        const cB = this.activeAngleClips[1];
+        this.replayDualMode = true;
+        this.replayFrames = cA.bitmaps;
+        this.replayFramesDual = cB.bitmaps;
+        this.replayDualLabels = [cA.camLabel, cB.camLabel];
+        this.replayFrameIdx = keepIdx % Math.max(1, this.replayFrames.length);
+      } else {
+        const idx = Math.max(0, Math.min(this.activeAngleClips.length - 1, Number(mode) || 0));
+        const chosen = this.activeAngleClips[idx];
+        this.activeAngleIdx = idx;
+        this.replayDualMode = false;
+        this.replayFramesDual = [];
+        this.replayFrames = chosen.bitmaps;
+        this.replayCuedCamId = chosen.camId;
+        this.replayFrameIdx = keepIdx % Math.max(1, this.replayFrames.length);
+      }
+      if (this.graphics.replayMode && this.webrtcClient) {
+        this.graphics.replayDualMode = this.replayDualMode;
+        this.webrtcClient.apiPost('/graphics', { replayDualMode: this.replayDualMode }).catch(() => {});
+      }
+      this.drawReplayFrame();
     },
 
     async previewSavedClip(clipId) {
@@ -2066,6 +2191,7 @@ function directorControlRoom() {
         if (this.replayPlayTimer) { this.replayPlayTimer(); this.replayPlayTimer = null; }
         this.replayFrames = [];
         this.replayFramesDual = [];
+        this.activeAngleClips = [];
         this.replayDualMode = false;
         this.replayCuedCamId = null;
         this.$nextTick(() => this.drawReplayFrame());
@@ -2077,26 +2203,48 @@ function directorControlRoom() {
       let camObj = this.cameras.find(c => c.id === targetCam);
       let camLabel = camObj ? camObj.label : 'Main Cam';
 
-      const canReuseCued = useCued && this.replayPreviewMode && this.replayFrames.length > 0 && (!this.replayCuedCamId || this.replayCuedCamId === targetCam);
+      const canReuseCued = useCued && this.replayPreviewMode && this.replayFrames.length > 0 && (this.replayDualMode || !this.replayCuedCamId || this.replayCuedCamId === targetCam);
       if (!canReuseCued) {
-        const saved = await this.saveReplayClip(null, false);
-        if (!saved) return;
-        this.replayFrames = saved.bitmaps;
-        this.replayFrameIdx = 0;
-        this.replayPaused = false;
-        this.drsZoom = 1.0;
-        targetCam = saved.camId;
-        camLabel = saved.camLabel;
+        const liveCams = this.getLiveCaptureTargets();
+        if (this.autoCaptureAllCams && liveCams.length >= 2) {
+          const captured = (await Promise.all(liveCams.map(c => this.saveSingleCameraClip(c.id)))).filter(Boolean);
+          if (captured.length >= 2) {
+            this.activeAngleClips = captured;
+            this.activeAngleIdx = 0;
+            this.replayDualMode = true;
+            this.replayFrames = captured[0].bitmaps;
+            this.replayFramesDual = captured[1].bitmaps;
+            this.replayDualLabels = [captured[0].camLabel, captured[1].camLabel];
+            this.replayFrameIdx = 0;
+            this.replayPaused = false;
+            this.drsZoom = 1.0;
+            targetCam = captured[0].camId;
+            camLabel = `${captured[0].camLabel} + ${captured[1].camLabel}`;
+          }
+        }
+        if (this.replayFrames.length === 0 || (!this.replayDualMode && liveCams.length < 2)) {
+          const saved = await this.saveSingleCameraClip(null);
+          if (!saved) { this.showToast('Wait 2s for camera video to buffer first'); return; }
+          this.activeAngleClips = [saved];
+          this.activeAngleIdx = 0;
+          this.replayDualMode = false;
+          this.replayFramesDual = [];
+          this.replayFrames = saved.bitmaps;
+          this.replayFrameIdx = 0;
+          this.replayPaused = false;
+          this.drsZoom = 1.0;
+          targetCam = saved.camId;
+          camLabel = saved.camLabel;
+        }
       }
 
-      this.replayDualMode = false;
-      this.replayFramesDual = [];
       this.replayPreviewMode = false;
+      const isDual = !!this.replayDualMode && this.replayFramesDual.length > 0;
       const speed = Math.max(0.1, Number(this.replaySpeed) || 0.5);
       const durSec = Math.max(3, Math.ceil((Number(this.replayDuration) || 20000) / 1000));
       this.replayTimeRemaining = durSec;
       this.graphics.replayMode = true;
-      this.graphics.replayDualMode = false;
+      this.graphics.replayDualMode = isDual;
       this.graphics.replayCameraId = targetCam;
       this.graphics.replayCameraLabel = camLabel;
       this.graphics.replaySpeed = speed;
@@ -2114,14 +2262,14 @@ function directorControlRoom() {
 
       this.webrtcClient.apiPost('/graphics', {
         replayMode: true,
-        replayDualMode: false,
+        replayDualMode: isDual,
         replayCameraId: targetCam,
         replayCameraLabel: '',
         replayPaused: false,
         replayZoom: 1.0,
         replaySpeed: speed
       }).catch(() => {});
-      this.showToast(`🔴 Replay ON AIR (${camLabel} • ${this.replayFrames.length} frames)`);
+      this.showToast(`🔴 Replay ON AIR (${isDual ? 'Both Angles Split' : camLabel} • ${this.replayFrames.length} frames)`);
     },
 
     async triggerReplay() {
@@ -2154,6 +2302,7 @@ function directorControlRoom() {
       this.replayPreviewMode = false;
       this.replayDualMode = false;
       this.replayFramesDual = [];
+      this.activeAngleClips = [];
       this.replayCuedCamId = null;
       this.graphics.replayMode = false;
       this.graphics.replayDualMode = false;
