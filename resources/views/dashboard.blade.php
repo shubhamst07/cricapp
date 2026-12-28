@@ -222,7 +222,7 @@
                                     const cUser = resJson.data.user_name || 'Cricket Fan';
                                     const cProfileUrl = resJson.data.user_id
                                         ? '/profile/' + encodeURIComponent(resJson.data.user_id)
-                                        : (cUser !== 'Cricket Fan' ? '/profile/' + encodeURIComponent(cUser) : '#');
+                                        : '#';
                                     const safeUser = this.escapeHtml(cUser);
                                     const safeComment = this.escapeHtml(resJson.data.comment);
                                     const newCommentHtml = `

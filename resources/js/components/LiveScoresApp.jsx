@@ -35,7 +35,8 @@ export default function LiveScoresApp({
     initialCompleted = [],
     cacheTtl = 15,
     initialTab = 'live',
-    initialSection = 'international'
+    initialSection = 'international',
+    needsFetch = false
 }) {
     useEffect(() => {
         if (window.location.pathname !== '/') {
@@ -369,12 +370,15 @@ export default function LiveScoresApp({
         }
     };
 
-    // Auto-fetch series schedule on mount if pre-selected in URL
+    // Auto-fetch series schedule on mount if pre-selected in URL, or fetch matches immediately on cold SSR cache
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         const s = urlParams.get('series');
         if (s && s !== 'all') {
             handleSeriesSelect(s);
+        }
+        if (needsFetch) {
+            fetchLatestData(false);
         }
     }, []);
 
@@ -883,6 +887,10 @@ export default function LiveScoresApp({
                                         <img
                                             src={player.avatar}
                                             alt={player.name}
+                                            width="32"
+                                            height="32"
+                                            loading="lazy"
+                                            decoding="async"
                                             className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-white/10 shrink-0 group-hover:scale-105 transition"
                                             onError={(e) => {
                                                 e.target.onerror = null;
@@ -1308,6 +1316,10 @@ export default function LiveScoresApp({
                                         <img
                                             src={player.avatar}
                                             alt={player.name}
+                                            width="56"
+                                            height="56"
+                                            loading="lazy"
+                                            decoding="async"
                                             className="w-14 h-14 rounded-2xl object-cover border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-900 shrink-0 group-hover:scale-105 transition"
                                             onError={(e) => {
                                                 e.target.onerror = null;
@@ -1573,6 +1585,9 @@ export default function LiveScoresApp({
                                             <img
                                                 src={playerProfileData.image || selectedPlayer.avatar}
                                                 alt={playerProfileData.name}
+                                                width="96"
+                                                height="96"
+                                                decoding="async"
                                                 className="w-24 h-24 rounded-2xl object-cover border-2 border-indigo-400/50 dark:border-indigo-500/40 shadow-xl bg-slate-100 dark:bg-slate-950"
                                                 onError={(e) => {
                                                     e.target.onerror = null;

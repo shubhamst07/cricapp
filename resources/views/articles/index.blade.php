@@ -91,6 +91,11 @@
                         <a href="{{ route('articles.show', $featuredArticle->slug) }}" class="relative w-full aspect-video overflow-hidden bg-slate-100 dark:bg-slate-900 block">
                             <img src="{{ $featuredArticle->cover_image_url }}" 
                                  alt="{{ $featuredArticle->title }}" 
+                                 width="800"
+                                 height="450"
+                                 loading="eager"
+                                 fetchpriority="high"
+                                 decoding="async"
                                  onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                                  class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                             <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-transparent lg:hidden"></div>
@@ -170,6 +175,10 @@
                                 <a href="{{ route('articles.show', $article->slug) }}" class="block relative w-full aspect-video overflow-hidden bg-slate-100 dark:bg-slate-900">
                                     <img src="{{ $article->cover_image_url }}" 
                                          alt="{{ $article->title }}" 
+                                         width="640"
+                                         height="360"
+                                         loading="lazy"
+                                         decoding="async"
                                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                                     <div class="absolute top-3 left-3">

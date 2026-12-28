@@ -231,6 +231,10 @@ Route::get('/matches/{match}/broadcast', [MatchController::class, 'broadcast'])-
 // Cricket News, Articles & Blog (Public)
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('/news', [ArticleController::class, 'index'])->name('news.index');
+// 301 redirects for legacy/short article slugs flagged as 404 in Google Search Console
+Route::permanentRedirect('/articles/how-does-the-ipl-auction-work', '/articles/how-does-the-ipl-auction-work-complete-rules-purse-limit-rtm-uncapped-player-guide');
+Route::permanentRedirect('/articles/vaibhav-sooryavanshi-age-records-india-debut-journey', '/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27');
+
 Route::get('/articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::post('/articles/{article}/save-translations', [ArticleController::class, 'saveTranslations'])->middleware(['auth', 'admin'])->name('articles.save-translations');
 
@@ -324,6 +328,15 @@ Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Req
     $provided = trim((string) ($request->query('token') ?: $request->header('X-Growth-Token', '')));
     if ($expected === '' || $provided === '' || !hash_equals($expected, $provided)) {
         return response()->json(['ok' => false, 'message' => 'Unauthorized cron token.'], 403);
+    }
+
+    if (!config('services.growth_agent.enabled')) {
+        return response()->json([
+            'ok' => true,
+            'paused' => true,
+            'processed' => 0,
+            'message' => 'GrowthAgent automation is currently paused.',
+        ]);
     }
 
     try {

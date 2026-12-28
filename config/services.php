@@ -105,7 +105,9 @@ return [
     ],
 
     'growth_agent' => [
-        'enabled' => env('GROWTH_AGENT_ENABLED', false),
+        // Temporarily paused to prevent automated low-view/duplicate Match Report spam.
+        // Restore to env('GROWTH_AGENT_ENABLED', false) when ready to re-enable.
+        'enabled' => false,
         'auto_reel' => env('GROWTH_AUTO_REEL', false),
         'cron_secret' => env('GROWTH_CRON_SECRET'),
     ],

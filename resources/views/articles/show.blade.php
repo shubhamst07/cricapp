@@ -17,7 +17,7 @@
     $modifiedAtom = $safeAtomDate($article->updated_at ?? $article->published_at ?? $article->created_at);
 @endphp
 
-@section('title', $article->title . ' | CricApp.in')
+@section('title', mb_strlen($article->title) >= 48 ? $article->title : $article->title . ' | CricApp.in')
 @section('meta_description', $articleDesc)
 @section('canonical', $articleUrl)
 @section('og_type', 'article')
@@ -444,6 +444,11 @@
             <div class="relative w-full aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md dark:shadow-xl bg-slate-100 dark:bg-slate-900">
                 <img src="{{ $article->cover_image_url }}" 
                      alt="{{ $article->title }}" 
+                     width="1200"
+                     height="675"
+                     loading="eager"
+                     fetchpriority="high"
+                     decoding="async"
                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                      class="absolute inset-0 w-full h-full object-cover" />
             </div>
@@ -541,6 +546,10 @@
                                 <div class="relative w-full aspect-video overflow-hidden bg-slate-950">
                                     <img src="{{ $rel->cover_image_url }}" 
                                          alt="{{ $rel->title }}" 
+                                         width="640"
+                                         height="360"
+                                         loading="lazy"
+                                         decoding="async"
                                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
                                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                                     <div class="absolute top-2.5 left-2.5">

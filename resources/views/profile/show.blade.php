@@ -60,8 +60,7 @@
         },
         commentProfileUrl(c) {
             if (!c) return null;
-            if (c.user_id) return '/profile/' + c.user_id;
-            if (c.user_name && c.user_name !== 'Cricket Fan') return '/profile/' + encodeURIComponent(c.user_name);
+            if (c.user_id) return '/profile/' + encodeURIComponent(c.user_id);
             return null;
         },
         async toggleSelectedPostLike() {

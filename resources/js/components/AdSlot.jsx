@@ -41,15 +41,19 @@ export default function AdSlot({
     }
 
     const adFormat = (type === 'leaderboard' || type === 'sticky-bottom') ? 'horizontal' : 'auto';
+    const minHeightClass = (type === 'leaderboard' || type === 'sticky-bottom')
+        ? 'min-h-[90px] sm:min-h-[100px]'
+        : 'min-h-[250px]';
+    const insMinHeight = (type === 'leaderboard' || type === 'sticky-bottom') ? '72px' : '220px';
 
     return (
-        <div className={`overflow-hidden text-center my-3 ${className}`}>
+        <div className={`overflow-hidden text-center my-3 rounded-xl bg-slate-100/50 dark:bg-white/[0.02] border border-slate-200/60 dark:border-white/5 px-2 py-2 ${minHeightClass} ${className}`}>
             <span className="block text-[9px] uppercase tracking-wider text-slate-500 font-bold mb-1">
                 Advertisement
             </span>
             <ins
                 className="adsbygoogle block"
-                style={{ display: 'block' }}
+                style={{ display: 'block', minHeight: insMinHeight }}
                 data-ad-client={adsenseClientId}
                 data-ad-slot={resolvedSlot}
                 data-ad-format={adFormat}

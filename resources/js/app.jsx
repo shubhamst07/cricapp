@@ -24,6 +24,7 @@ if (liveScoresRoot) {
         const cacheTtl = parseInt(liveScoresRoot.getAttribute('data-cache-ttl') || '15', 10);
         const initialTab = liveScoresRoot.getAttribute('data-initial-tab') || 'live';
         const initialSection = liveScoresRoot.getAttribute('data-initial-section') || 'international';
+        const needsFetch = liveScoresRoot.getAttribute('data-needs-fetch') === 'true';
 
         createRoot(liveScoresRoot).render(
             React.createElement(LiveScoresApp, {
@@ -33,6 +34,7 @@ if (liveScoresRoot) {
                 cacheTtl,
                 initialTab,
                 initialSection,
+                needsFetch,
             })
         );
     }).catch((e) => {
