@@ -459,6 +459,23 @@ class GrowthAgentService
         if ($baseSlug === '') {
             $baseSlug = rtrim(Str::limit(Str::slug($matchName . '-' . $phase . '-' . now()->format('Y-m-d')), 140, ''), '-');
         }
+        // Prevent duplicate spam articles (-1, -2, -3...) whenever cache clears or expires
+        $dedupeWindowHours = $phase === 'report' ? 72 : 18;
+        $existingMatchArticle = Article::where(function ($q) use ($baseSlug) {
+            $q->where('slug', $baseSlug)
+                ->orWhere('slug', 'like', $baseSlug . '-%');
+        })
+            ->where('published_at', '>=', Carbon::now('UTC')->subHours($dedupeWindowHours))
+            ->exists();
+
+        if ($existingMatchArticle) {
+            Log::info('GrowthAgent skipped duplicate match article', [
+                'base_slug' => $baseSlug,
+                'phase' => $phase,
+            ]);
+            return null;
+        }
+
         $slug = $baseSlug;
         $counter = 1;
         while (Article::where('slug', $slug)->exists()) {
