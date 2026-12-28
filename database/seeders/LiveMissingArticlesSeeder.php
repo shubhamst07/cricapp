@@ -16,6 +16,118 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IND vs SL 3rd T20I: Vaibhav Sooryavanshi 66(25) Seals 3-0 Sweep & Record 29 Wins',
+                'slug' => 'ind-vs-sl-3rd-t20i-vaibhav-sooryavanshi-66-india-29-t20i-wins-2026-record',
+                'category' => 'Match Previews',
+                'excerpt' => 'India beat Sri Lanka by 17 runs in Pune after Vaibhav Sooryavanshi smashed 66 off 25 balls to complete a 3-0 sweep and set a world record of 29 T20I wins in 2026.',
+                'content' => '**India ended 2026 with a historic world record**, defeating **Sri Lanka by 17 runs** in the 3rd and final T20I in Pune on Sunday night (December 27, 2026) to complete a **3-0 series whitewash**—powered by 15-year-old prodigy **Vaibhav Sooryavanshi’s blistering 66 off 25 balls**.
+
+The victory gave India **29 T20I wins in 2026**, breaking their own previous record of **28 wins in a single calendar year (2022)** by a full-member team. Follow live international scorecards, player stats, and domestic fixtures on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## IND vs SL 3rd T20I (Pune): Match Summary & Key Stats
+
+| Category | Details |
+| :--- | :--- |
+| **Result** | **India beat Sri Lanka by 17 runs** *(India win series 3–0)* |
+| **India Total** | **259/6 (20 overs)** |
+| **Sri Lanka Total** | **242 all out (19.4 overs)** |
+| **Top Indian Scorers** | **Vaibhav Sooryavanshi 66 (25)**, Tilak Varma 54, Shreyas Iyer 51 |
+| **Top SL Scorer** | **Dasun Shanaka 76** |
+| **Indian Wicket-Takers** | Mohammed Siraj (2), Shivam Dube (2), Varun Chakaravarthy (2), Axar Patel (2) |
+| **World Record** | **29 T20I wins in 2026** *(most in a calendar year by a full-member team)* |
+
+## Vaibhav Sooryavanshi’s 25-Ball 66 Sets the Tone
+
+Fresh off his domestic fireworks in the Vijay Hazare Trophy—read our breakdown of [Vaibhav Sooryavanshi’s 102 off 42 balls vs Tamil Nadu](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27)—the teenage opener dismantled Sri Lanka’s new-ball attack with **5 fours and 7 sixes** in Pune.
+
+With **Tilak Varma (54)** and captain **Shreyas Iyer (51)** keeping the tempo fierce through the middle and death overs, India piled up a commanding **259/6** before holding off a brave counter-attack from **Dasun Shanaka (76)** to wrap up Sri Lanka for **242** in 19.4 overs.
+
+## Related Match Reports & IPL 2027 Analysis
+- [IND vs SL 1st T20I Rajkot Preview, Pitch Report & Playing XI](https://www.cricapp.in/articles/ind-vs-sl-1st-t20i-rajkot-preview-playing-xi-pitch-report-live-score-dec-22-2026)
+- [Uday Saharan 196(107) & Record 18 Sixes in Vijay Hazare Trophy](https://www.cricapp.in/articles/uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027)
+- [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+- [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
+
+Official international match records and rankings are published on the [ICC Official Website](https://www.icc-cricket.com/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who won the IND vs SL 3rd T20I in Pune?
+- **India beat Sri Lanka by 17 runs** after posting **259/6**, bowling Sri Lanka out for **242** in 19.4 overs to win the 3-match series **3-0**.
+
+### How many runs did Vaibhav Sooryavanshi score in the 3rd T20I?
+- **Vaibhav Sooryavanshi** scored **66 runs off 25 balls**, smashing **5 fours and 7 sixes**.
+
+### How many T20I matches did India win in 2026?
+- India recorded **29 T20I victories in 2026**, setting a new world record for the most T20I wins in a calendar year by a full-member team (breaking their previous record of 28 wins in 2022).',
+                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IND vs SL 3rd T20I, Vaibhav Sooryavanshi 66, India 29 T20I Wins 2026, Shreyas Iyer, Tilak Varma, IND vs SL Highlights, Pune T20I Result',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-28T09:55:00+00:00'),
+            ],
+            [
+                'title' => 'Vijay Hazare Trophy Format 2026-27: Elite vs Plate Groups, Points & Knockouts',
+                'slug' => 'vijay-hazare-trophy-2026-27-format-elite-plate-groups-points-system-knockouts',
+                'category' => 'Vijay Hazare Trophy',
+                'excerpt' => 'Complete Vijay Hazare Trophy format guide: how 38 teams are split into Elite (A–D) and Plate groups, points system, NRR tie-breaker, promotion/relegation & knockout rules.',
+                'content' => '**The Vijay Hazare Trophy format splits 38 Indian domestic teams into two tiers: 32 teams in the Elite Division (4 groups of 8) and 6 teams in the Plate Division.** Matches are played in the **50-over List A format**, culminating in quarter-finals, semi-finals, and a final for Elite teams—plus a separate Plate Final for promotion.
+
+If you follow India’s premier 50-over domestic tournament on [CricApp Live Scores](https://www.cricapp.in/live-scores), here is the complete, easy-to-scan breakdown of the **Vijay Hazare Trophy 2026–27 format, points system, and knockout rules**.
+
+## Vijay Hazare Trophy 2026–27 Format at a Glance
+
+| Structure | Elite Division | Plate Division |
+| :--- | :--- | :--- |
+| **Total Teams** | **32 teams** | **6 teams** |
+| **Groups** | **4 groups** (A, B, C & D — 8 teams each) | **1 single group** |
+| **League Stage** | Single round-robin (7 matches per team) | Single round-robin (5 matches per team) |
+| **Knockout Qualification** | **Top 2 from each group** (8 teams) | **Top 2 teams** meet in Plate Final |
+| **Knockout Rounds** | Quarter-Finals → Semi-Finals → Final | Direct Plate Final |
+| **Promotion / Relegation** | Bottom Elite team faces relegation | Plate winner promoted to Elite next season |
+
+## Vijay Hazare Trophy Points System & NRR Tie-Breaker
+
+Every league match in both the Elite and Plate divisions uses the standard BCCI List A points allocation:
+
+- **Win:** **4 points**
+- **Tie / No Result (NR):** **2 points**
+- **Loss:** **0 points**
+- **Tie-Breaker Rule:** When two or more teams finish level on points, **Net Run Rate (NRR)** decides the higher spot in the standings. Learn the exact formula in our [Net Run Rate (NRR) Calculation Guide](https://www.cricapp.in/articles/how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide).
+
+## How the Knockout Stage & Promotion Work
+
+1. **Elite Knockouts (8 Teams):** The **top 2 teams** from Groups A, B, C, and D advance to the **4 Quarter-Finals**. Winners move into the **2 Semi-Finals**, followed by the **Vijay Hazare Trophy Final**.
+2. **Plate Final & Promotion:** The top two Plate Group teams contest the **Plate Final**. The champion earns **promotion to the Elite Division** for the following season.
+
+## Biggest Vijay Hazare Trophy 2026–27 Headlines So Far
+- [Uday Saharan 196(107) With Record 18 Sixes vs Goa (Punjab 410/6)](https://www.cricapp.in/articles/uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027)
+- [Vaibhav Sooryavanshi 102(42) & Sai Sudharsan 231: TN vs Bihar Thriller](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27)
+- [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+
+Official schedules, groups, and match results are published on the [BCCI Official Website](https://www.bcci.tv/).
+
+## Frequently Asked Questions (FAQ)
+
+### What is the format of the Vijay Hazare Trophy?
+- It is a **50-over List A tournament** featuring **38 teams** split into **Elite (32 teams across Groups A–D)** and **Plate (6 teams)** divisions, followed by knockouts for the top two from each Elite group and a Plate Final.
+
+### How many points for a win in the Vijay Hazare Trophy?
+- A team gets **4 points for a win**, **2 points for a tie or no result**, and **0 points for a loss**. Ties on points are broken by **Net Run Rate (NRR)**.
+
+### How many teams qualify for the Vijay Hazare Trophy knockouts?
+- **8 teams** qualify for the Elite knockouts (**top 2 from each of the 4 Elite groups**), starting directly from the Quarter-Finals.',
+                'featured_image' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Vijay Hazare Trophy Format, Vijay Hazare Trophy 2026-27 Format, Vijay Hazare Trophy Points System, Elite vs Plate Group, Vijay Hazare Trophy Knockout Rules',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 4,
+                'published_at' => Carbon::parse('2026-12-28T09:50:00+00:00'),
+            ],
+            [
                 'title' => 'Uday Saharan 196(107) With Record 18 Sixes in Vijay Hazare Trophy: LSG ₹6.40 Cr IPL 2027 Bargain?',
                 'slug' => 'uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027',
                 'category' => 'Vijay Hazare Trophy',
@@ -53,7 +165,9 @@ Entering the **IPL 2027** auction with the largest remaining purse, **Lucknow Su
 Before this knock, Saharan was best known for his calm, high-volume run-scoring during the ICC U-19 World Cup. His **18-six onslaught against Goa** proves he has added ruthless power-hitting to an already rock-solid technique—exactly what LSG need in the middle order under [captain Nicholas Pooran](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking).
 
 ## Related Vijay Hazare Trophy & IPL 2027 Reads
-- [Which Team Is Strong in IPL 2027? All 10 Playing XIs Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+- [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+- [Vijay Hazare Trophy Format 2026-27: Elite vs Plate Groups & Points System](https://www.cricapp.in/articles/vijay-hazare-trophy-2026-27-format-elite-plate-groups-points-system-knockouts)
+- [IND vs SL 3rd T20I: Vaibhav Sooryavanshi 66(25) & India’s 29-Win Record](https://www.cricapp.in/articles/ind-vs-sl-3rd-t20i-vaibhav-sooryavanshi-66-india-29-t20i-wins-2026-record)
 - [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
 - [IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams)
 - [Who Is Bailapudi Yeswanth? ₹15.25 Cr SRH Spin Star Stats](https://www.cricapp.in/articles/who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction)
@@ -569,7 +683,7 @@ For more tactical breakdowns on how teams build championship squads and exploit 
                 'published_at' => Carbon::parse('2026-12-18T11:15:00+00:00'),
             ],
             [
-                'title' => 'Which Team Is Strong in IPL 2027? All 10 Playing XIs Ranked',
+                'title' => 'Which Team Is Strong in IPL 2027? Best Playing 11 Ranked',
                 'slug' => 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
                 'category' => 'IPL 2027',
                 'excerpt' => 'Wondering which team is strong in IPL 2027? Our best IPL team 2027 power ranking rates MI, DC, LSG & KKR (#1 to #10) with full Playing XIs, captains & bowling strength.',
