@@ -31,7 +31,7 @@
         <div class="flex items-center justify-between h-16 gap-3">
 
             <!-- Signature Cricket Brand Emblem (CA Bat & Ball) -->
-            <div class="shrink-0 flex items-center">
+            <div class="shrink-0 flex items-center notranslate">
                 <a href="{{ route('home') }}" class="flex items-center gap-2.5 group whitespace-nowrap">
                     <x-application-logo class="w-9 h-9 group-hover:scale-105 transition transform shrink-0" />
                     <div class="flex flex-col leading-none">
@@ -125,6 +125,15 @@
                 </button>
 
                 <button type="button"
+                        id="lang-toggle-desktop"
+                        onclick="toggleSiteLanguage()"
+                        class="notranslate h-9 px-2.5 inline-flex items-center gap-1 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-white/10 text-xs font-black transition cursor-pointer shrink-0 whitespace-nowrap"
+                        title="Translate page to Hindi (हिंदी)"
+                        aria-label="Toggle English / Hindi Translation">
+                    <span>🌐</span><span>हिं</span>
+                </button>
+
+                <button type="button"
                         onclick="toggleTheme()"
                         class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.05] text-slate-700 dark:text-amber-300 hover:bg-slate-200/80 dark:hover:bg-white/10 transition cursor-pointer shrink-0"
                         title="Toggle Light / Dark Mode"
@@ -214,6 +223,13 @@
                         title="Install CricApp">
                     {{ __('Install App') }}
                 </button>
+
+                <button type="button"
+                        id="lang-toggle-mobile"
+                        onclick="toggleSiteLanguage()"
+                        class="notranslate h-9 px-2.5 inline-flex items-center justify-center rounded-xl text-xs font-black text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-white/[0.05] border border-slate-200 dark:border-white/10 shrink-0"
+                        title="Translate page to Hindi (हिंदी)"
+                        aria-label="Toggle English / Hindi Translation">हिं</button>
 
                 <button type="button"
                         onclick="toggleTheme()"

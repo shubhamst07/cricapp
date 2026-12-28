@@ -122,6 +122,29 @@
         <!-- Scripts -->
         @viteReactRefresh
         @vite(['resources/css/app.css', 'resources/js/app.jsx'])
+
+        <!-- Hide Google Translate default top bar & highlights cleanly -->
+        <style>
+            .goog-te-banner-frame.skiptranslate,
+            iframe.goog-te-banner-frame,
+            iframe.skiptranslate,
+            .VIpgJd-ZVi9od-ORHb-OEVmcd,
+            .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+            #goog-gt-tt,
+            .goog-te-balloon-frame {
+                display: none !important;
+                visibility: hidden !important;
+                height: 0 !important;
+            }
+            body {
+                top: 0px !important;
+                position: static !important;
+            }
+            .goog-text-highlight {
+                background-color: transparent !important;
+                box-shadow: none !important;
+            }
+        </style>
     </head>
     <body class="font-sans antialiased bg-slate-50 text-slate-900 dark:bg-[#080d1a] dark:text-slate-100 min-h-screen selection:bg-indigo-600 selection:text-white relative overflow-x-hidden flex flex-col justify-between transition-colors duration-200">
         <!-- Global Animated Cricket Bat & Ball Loader -->
@@ -419,6 +442,157 @@
                 window.deferredPWAInstallPrompt = null;
                 console.log('LiveCricket PWA installed successfully!');
             });
+        </script>
+
+        <!-- Hidden Google Translate Mount -->
+        <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+
+        <!-- Google Translate English <-> Hindi Engine (Lazy Loaded & React-Safe) -->
+        <script>
+            (function () {
+                // Prevent React DOM NotFoundError when Google Translate wraps text nodes in <font>
+                if (typeof Node === 'function' && Node.prototype) {
+                    const origRemoveChild = Node.prototype.removeChild;
+                    Node.prototype.removeChild = function (child) {
+                        if (child && child.parentNode !== this) {
+                            return child;
+                        }
+                        return origRemoveChild.apply(this, arguments);
+                    };
+                    const origInsertBefore = Node.prototype.insertBefore;
+                    Node.prototype.insertBefore = function (newNode, refNode) {
+                        if (refNode && refNode.parentNode !== this) {
+                            return newNode;
+                        }
+                        return origInsertBefore.apply(this, arguments);
+                    };
+                }
+
+                const getCookie = (name) => {
+                    const m = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+                    return m ? decodeURIComponent(m[1]) : '';
+                };
+
+                const setGoogTransCookie = (val) => {
+                    const host = window.location.hostname;
+                    if (!val) {
+                        document.cookie = 'googtrans=; Max-Age=0; path=/';
+                        document.cookie = 'googtrans=/en/en; Max-Age=0; path=/';
+                        if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+                            document.cookie = 'googtrans=; Max-Age=0; path=/; domain=.' + host;
+                            document.cookie = 'googtrans=; Max-Age=0; path=/; domain=' + host;
+                        }
+                        return;
+                    }
+                    document.cookie = 'googtrans=' + val + '; path=/; max-age=2592000';
+                    if (host && host !== 'localhost' && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
+                        document.cookie = 'googtrans=' + val + '; path=/; domain=' + host + '; max-age=2592000';
+                    }
+                };
+
+                window.isSiteHindi = function () {
+                    const c = getCookie('googtrans');
+                    return c.endsWith('/hi') || localStorage.getItem('cricapp_lang') === 'hi';
+                };
+
+                const updateLangButtons = () => {
+                    const hi = window.isSiteHindi();
+                    const dBtn = document.getElementById('lang-toggle-desktop');
+                    const mBtn = document.getElementById('lang-toggle-mobile');
+                    if (dBtn) {
+                        dBtn.innerHTML = hi ? '<span>🌐</span><span>EN</span>' : '<span>🌐</span><span>हिं</span>';
+                        dBtn.setAttribute('aria-pressed', hi ? 'true' : 'false');
+                        dBtn.title = hi ? 'Switch back to English' : 'Translate page to Hindi (हिंदी)';
+                    }
+                    if (mBtn) {
+                        mBtn.textContent = hi ? 'EN' : 'हिं';
+                        mBtn.setAttribute('aria-pressed', hi ? 'true' : 'false');
+                    }
+                };
+
+                let gtScriptPromise = null;
+                let gtInited = false;
+
+                window.googleTranslateElementInit = function () {
+                    if (gtInited || !window.google?.translate?.TranslateElement) return;
+                    gtInited = true;
+                    new window.google.translate.TranslateElement({
+                        pageLanguage: 'en',
+                        includedLanguages: 'hi,en',
+                        autoDisplay: false
+                    }, 'google_translate_element');
+                };
+
+                const loadGoogleTranslateScript = () => {
+                    if (gtScriptPromise) return gtScriptPromise;
+                    gtScriptPromise = new Promise((resolve, reject) => {
+                        if (window.google?.translate?.TranslateElement) {
+                            window.googleTranslateElementInit();
+                            return resolve();
+                        }
+                        const s = document.createElement('script');
+                        s.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+                        s.async = true;
+                        s.onload = () => resolve();
+                        s.onerror = () => reject(new Error('Failed to load Google Translate'));
+                        document.head.appendChild(s);
+                    });
+                    return gtScriptPromise;
+                };
+
+                const applyComboLanguage = async (langCode) => {
+                    await loadGoogleTranslateScript();
+                    for (let i = 0; i < 40; i++) {
+                        const combo = document.querySelector('select.goog-te-combo');
+                        if (combo) {
+                            combo.value = langCode;
+                            combo.dispatchEvent(new Event('change'));
+                            return true;
+                        }
+                        await new Promise(r => setTimeout(r, 120));
+                    }
+                    return false;
+                };
+
+                window.toggleSiteLanguage = async function () {
+                    const currentlyHindi = window.isSiteHindi();
+                    if (!currentlyHindi) {
+                        localStorage.setItem('cricapp_lang', 'hi');
+                        setGoogTransCookie('/en/hi');
+                        updateLangButtons();
+                        try {
+                            const ok = await applyComboLanguage('hi');
+                            if (!ok) window.location.reload();
+                        } catch (e) {
+                            window.location.reload();
+                        }
+                    } else {
+                        localStorage.setItem('cricapp_lang', 'en');
+                        setGoogTransCookie('');
+                        updateLangButtons();
+                        const combo = document.querySelector('select.goog-te-combo');
+                        if (combo) {
+                            combo.value = 'en';
+                            combo.dispatchEvent(new Event('change'));
+                            setTimeout(() => {
+                                if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
+                                    window.location.reload();
+                                }
+                            }, 350);
+                        } else {
+                            window.location.reload();
+                        }
+                    }
+                };
+
+                document.addEventListener('DOMContentLoaded', () => {
+                    updateLangButtons();
+                    if (window.isSiteHindi()) {
+                        setGoogTransCookie('/en/hi');
+                        loadGoogleTranslateScript().catch(() => {});
+                    }
+                });
+            })();
         </script>
     </body>
 </html>
