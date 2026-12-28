@@ -72,11 +72,46 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     const [isCommentaryLoading, setIsCommentaryLoading] = useState(false);
     const [isScorecardLoading, setIsScorecardLoading] = useState(false);
 
+    const extractCleanInningTeam = (raw, contextEntries = []) => {
+        if (!raw) return '';
+        const rawStr = String(raw);
+        const innMatch = rawStr.match(/innings?\s*(\d+)/i);
+        const innNum = innMatch ? innMatch[1] : '1';
+        let val = rawStr.replace(/\s*innings?\s*\d*/gi, '').trim();
+        if (val.includes(',')) {
+            const parts = val.split(',').map(p => p.trim()).filter(Boolean);
+            if (parts.length > 1 && Array.isArray(contextEntries) && contextEntries.length > 0) {
+                const seen = [];
+                contextEntries.forEach(entry => {
+                    const eRaw = String(entry?.batting_team || entry?.inning || entry?.team || '');
+                    if (!eRaw || eRaw.includes(',')) return;
+                    const eMatch = eRaw.match(/innings?\s*(\d+)/i);
+                    const eInn = eMatch ? eMatch[1] : '1';
+                    if (eInn === innNum) {
+                        const eClean = eRaw.replace(/\s*innings?\s*\d*/gi, '').trim().toLowerCase();
+                        if (eClean) seen.push(eClean);
+                    }
+                });
+                const unmatched = parts.find(p => {
+                    const pl = p.toLowerCase();
+                    return !seen.some(s => pl === s || pl.includes(s) || s.includes(pl));
+                });
+                val = unmatched || parts[parts.length - 1];
+            } else if (parts.length > 0) {
+                val = parts[parts.length - 1];
+            }
+        }
+        if (val && val === val.toLowerCase() && /[a-z]/.test(val)) {
+            val = val.replace(/\b\w/g, c => c.toUpperCase());
+        }
+        return val;
+    };
+
     const getInitialTab = () => {
         if (typeof window !== 'undefined') {
             const params = new URLSearchParams(window.location.search);
             const t = params.get('tab');
-            if (t === 'live' || t === 'commentary') return 'commentary';
+            if (t === 'commentary') return 'commentary';
             if (t === 'buzz' || t === 'info' || t === 'scorecard') return t;
             if (t === 'summary') return 'live';
         }
@@ -559,11 +594,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         } else if (Array.isArray(match.score) && match.score.length > 0) {
             base = match.score.map((s, idx) => {
                 const rawName = s.batting_team || s.inning || `Innings ${idx + 1}`;
-                let cleanTeam = rawName;
-                if (cleanTeam.includes(',')) {
-                    cleanTeam = cleanTeam.split(',')[0].trim();
-                }
-                cleanTeam = cleanTeam.replace(/\s*inning\s*\d*/gi, '').trim();
+                let cleanTeam = extractCleanInningTeam(rawName, match.score);
                 if (!cleanTeam && Array.isArray(match.teams)) {
                     cleanTeam = match.teams[idx] || `Team ${idx + 1}`;
                 }
@@ -1348,9 +1379,9 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
     // Dynamic Browser Tab Title with Live Score (Current Active Innings Score ALWAYS FIRST so it fits in the browser tab)
     useEffect(() => {
         try {
-            const getShortTeam = (raw) => {
+            const getShortTeam = (raw, ctx = []) => {
                 if (!raw) return '';
-                let clean = (raw.includes(',') ? raw.split(',')[0] : raw).replace(/\s*inning\s*\d*/gi, '').trim();
+                const clean = extractCleanInningTeam(raw, ctx);
                 return clean.length > 5 ? clean.split(' ').map(w => w[0]).join('').toUpperCase() : clean;
             };
 
@@ -1587,7 +1618,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             );
                             const isSelected = selectedInningIdx === idx && activeTab === 'scorecard';
                             const rawTeam = inn.team || `Innings ${idx + 1}`;
-                            const cleanTeam = (rawTeam.includes(',') ? rawTeam.split(',')[0] : rawTeam).replace(/\s*inning\s*\d*/gi, '').trim() || rawTeam;
+                            const cleanTeam = extractCleanInningTeam(rawTeam, displayInnings) || rawTeam;
 
                             return (
                                 <button
@@ -1775,7 +1806,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         <div>
                             <div className="flex items-center gap-2 overflow-x-auto scrollbar-none pb-1">
                                 {displayInnings.map((inn, idx) => {
-                                    const innTeam = (inn.team || `Innings ${idx + 1}`).replace(/\s*inning\s*\d*/gi, '').trim() || inn.team;
+                                    const innTeam = extractCleanInningTeam(inn.team || `Innings ${idx + 1}`, displayInnings) || inn.team;
                                     return (
                                         <button
                                             key={idx}
@@ -1807,7 +1838,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
                                                 <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex flex-wrap justify-between items-center gap-2">
                                                     <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
-                                                        {(activeInning.team || '').replace(/\s*inning\s*\d*/gi, '').trim() || activeInning.team} Batting
+                                                        {extractCleanInningTeam(activeInning.team || '', displayInnings) || activeInning.team} Batting
                                                     </h2>
                                                     <span className="text-xs sm:text-sm font-black text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-500/20 px-2.5 sm:px-3 py-1 rounded-lg border border-indigo-200 dark:border-indigo-500/30">
                                                         {normalizeScoreString(activeInning.score)} ({formatCricketOvers(activeInning.overs)} Ov, RR: {activeInning.run_rate || 'N/A'})

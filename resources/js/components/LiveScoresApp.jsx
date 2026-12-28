@@ -1715,10 +1715,10 @@ export default function LiveScoresApp({
                                                                 </div>
 
                                                                 <a
-                                                                    href={`/live-scores/${pm.id}?tab=live`}
+                                                                    href={`/live-scores/${pm.id}?tab=scorecard`}
                                                                     className="w-full py-2 px-3 bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white rounded-xl text-center text-xs font-bold transition flex items-center justify-center gap-1 shadow-md shadow-indigo-600/20"
                                                                 >
-                                                                    <span>Open Match Center & Live Score →</span>
+                                                                    <span>Open Match Scorecard & Live Score →</span>
                                                                 </a>
                                                             </div>
                                                         );
@@ -2478,14 +2478,46 @@ function getScoresForTeams(match, team1, team2, isFinished) {
     const t1Innings = [];
     const t2Innings = [];
 
+    const seenSingleByInn = {};
+    scores.forEach((inn) => {
+        const r = String(inn.batting_team || inn.inning || inn.team || '').toLowerCase();
+        if (!r || r.includes(',')) return;
+        const mInn = r.match(/innings?\s*(\d+)/i);
+        const innNum = mInn ? mInn[1] : '1';
+        const clean = r.replace(/innings?\s*\d*/gi, '').replace(/[^a-z0-9]/g, '');
+        if (clean) {
+            seenSingleByInn[innNum] = seenSingleByInn[innNum] || [];
+            seenSingleByInn[innNum].push(clean);
+        }
+    });
+
     scores.forEach((inn, idx) => {
-        const rawBat = (inn.batting_team || inn.inning || inn.team || '').toLowerCase();
+        let rawBat = (inn.batting_team || inn.inning || inn.team || '').toLowerCase();
+        // Handle CricAPI "Team1,Team2 Inning 1" format by eliminating the team that already batted that inning number
+        if (rawBat.includes(',')) {
+            const mInn = rawBat.match(/innings?\s*(\d+)/i);
+            const innNum = mInn ? mInn[1] : '1';
+            const parts = rawBat.replace(/innings?\s*\d*/gi, '').split(',').map(p => p.trim()).filter(Boolean);
+            const seen = seenSingleByInn[innNum] || [];
+            const unseen = parts.find(p => {
+                const pc = p.replace(/[^a-z0-9]/g, '');
+                return pc && !seen.some(s => pc === s || pc.includes(s) || s.includes(pc));
+            });
+            if (unseen) {
+                rawBat = unseen;
+            } else if (parts.length > 0) {
+                rawBat = parts[parts.length - 1];
+            }
+        }
         const cleanBat = rawBat.replace(/innings?\s*\d*/gi, '').replace(/[^a-z0-9]/g, '');
 
         let assigned = 0;
         if (cleanBat) {
-            if (t1Clean && (cleanBat.includes(t1Clean) || t1Clean.includes(cleanBat))) assigned = 1;
-            else if (t2Clean && (cleanBat.includes(t2Clean) || t2Clean.includes(cleanBat))) assigned = 2;
+            const match1 = t1Clean && (cleanBat === t1Clean || cleanBat.includes(t1Clean) || t1Clean.includes(cleanBat));
+            const match2 = t2Clean && (cleanBat === t2Clean || cleanBat.includes(t2Clean) || t2Clean.includes(cleanBat));
+            if (match1 && !match2) assigned = 1;
+            else if (match2 && !match1) assigned = 2;
+            else if (match1 && match2) assigned = (t2Clean.length >= t1Clean.length) ? 2 : 1;
             else if (cleanBat.includes(t1Code)) assigned = 1;
             else if (cleanBat.includes(t2Code)) assigned = 2;
         }
@@ -2964,7 +2996,7 @@ function MatchCard({ match, type, onSelectSeries, onQuickScorecard, onOpenPoints
 
     const matchUrl = match.is_local
         ? (match.match_url || `/matches/${match.local_id || (match.id ? String(match.id).replace('local_', '') : '')}`)
-        : `/live-scores/${match.id}?tab=${isLive ? 'live' : (type || 'live')}`;
+        : `/live-scores/${match.id}?tab=scorecard`;
 
     const handleCardClick = (e) => {
         if (e.target.closest('button') || e.target.closest('a')) {

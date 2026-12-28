@@ -1015,6 +1015,79 @@ class CricketDataService
         return ['status' => 'error', 'data' => ['batting' => [], 'bowling' => [], 'innings' => []]];
     }
 
+    /**
+     * Extract the true batting team name from CricAPI inning strings such as
+     * "South Africa,England Inning 1" or "Thailand,Uzbekistan Inning 1".
+     * CricAPI puts "Team1,Team2 Inning 1" on the 2nd team's innings regardless of order;
+     * using sibling unambiguous innings for the same inning number tells us the exact team.
+     */
+    public static function extractBattingTeamFromInning(string $raw, array $contextEntries = []): string
+    {
+        $innNum = '1';
+        if (preg_match('/innings?\s*(\d+)/i', $raw, $m)) {
+            $innNum = $m[1];
+        }
+
+        $stripped = trim(preg_replace('/\s*innings?\s*\d*/i', '', $raw));
+        if ($stripped === '') {
+            return '';
+        }
+
+        if (str_contains($stripped, ',')) {
+            $parts = array_values(array_filter(array_map('trim', explode(',', $stripped)), fn ($p) => $p !== ''));
+            if (count($parts) > 1 && !empty($contextEntries)) {
+                $seenSameInn = [];
+                foreach ($contextEntries as $entry) {
+                    if (!is_array($entry)) {
+                        continue;
+                    }
+                    $eRaw = (string) ($entry['batting_team'] ?? $entry['inning'] ?? $entry['team'] ?? '');
+                    if ($eRaw === '' || str_contains($eRaw, ',')) {
+                        continue;
+                    }
+                    $eInn = '1';
+                    if (preg_match('/innings?\s*(\d+)/i', $eRaw, $em)) {
+                        $eInn = $em[1];
+                    }
+                    if ($eInn === $innNum) {
+                        $eClean = strtolower(trim(preg_replace('/\s*innings?\s*\d*/i', '', $eRaw)));
+                        if ($eClean !== '') {
+                            $seenSameInn[] = $eClean;
+                        }
+                    }
+                }
+
+                if (!empty($seenSameInn)) {
+                    foreach ($parts as $cand) {
+                        $candLow = strtolower($cand);
+                        $alreadySeen = false;
+                        foreach ($seenSameInn as $seen) {
+                            if ($candLow === $seen || str_contains($candLow, $seen) || str_contains($seen, $candLow)) {
+                                $alreadySeen = true;
+                                break;
+                            }
+                        }
+                        if (!$alreadySeen) {
+                            $stripped = $cand;
+                            break;
+                        }
+                    }
+                } else {
+                    $stripped = end($parts);
+                }
+            } elseif (!empty($parts)) {
+                $stripped = end($parts);
+            }
+        }
+
+        // Normalize all-lowercase CricAPI team names (e.g. "south africa" -> "South Africa")
+        if ($stripped === strtolower($stripped) && preg_match('/[a-z]/', $stripped)) {
+            $stripped = ucwords($stripped);
+        }
+
+        return $stripped;
+    }
+
     protected function normalizeCricApiScorecard(array $data): array
     {
         $rawInnings = $data['scorecard'] ?? [];
@@ -1022,6 +1095,7 @@ class CricketDataService
             $rawInnings = [];
         }
 
+        $scoreList = is_array($data['score'] ?? null) ? $data['score'] : [];
         $innings = [];
         foreach ($rawInnings as $idx => $inn) {
             if (!is_array($inn)) {
@@ -1029,7 +1103,7 @@ class CricketDataService
             }
 
             $rawTeam = (string) ($inn['inning'] ?? ('Innings ' . ($idx + 1)));
-            $cleanTeam = trim(preg_replace('/\s*inning\s*\d*/i', '', explode(',', $rawTeam)[0]));
+            $cleanTeam = self::extractBattingTeamFromInning($rawTeam, !empty($rawInnings) ? $rawInnings : $scoreList);
             $scoreEntry = $data['score'][$idx] ?? null;
             $runs = (int) ($scoreEntry['r'] ?? 0);
             $wickets = (int) ($scoreEntry['w'] ?? 0);
@@ -1179,11 +1253,8 @@ class CricketDataService
         $innings = [];
         $scoresCount = count($match['score']);
         foreach ($match['score'] as $idx => $s) {
-            $rawTeam = $s['batting_team'] ?? $s['inning'] ?? "Innings " . ($idx + 1);
-            if (str_contains($rawTeam, ',')) {
-                $rawTeam = explode(',', $rawTeam)[0];
-            }
-            $cleanTeam = trim(preg_replace('/\s*inning\s*\d*/i', '', $rawTeam));
+            $rawTeam = (string) ($s['batting_team'] ?? $s['inning'] ?? "Innings " . ($idx + 1));
+            $cleanTeam = self::extractBattingTeamFromInning($rawTeam, $match['score']);
             if (empty($cleanTeam) && !empty($match['teams'][$idx])) {
                 $cleanTeam = $match['teams'][$idx];
             }
@@ -2921,7 +2992,7 @@ class CricketDataService
                 $displayScore = self::normalizeScoreString($displayScore);
             }
 
-            $cleanTeam = trim(preg_replace('/\s*innings\s*\d*/i', '', $inningName));
+            $cleanTeam = self::extractBattingTeamFromInning($inningName, $rawScores);
 
             $scores[] = [
                 'inning' => $cleanTeam ?: $inningName,

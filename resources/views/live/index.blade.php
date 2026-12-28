@@ -228,7 +228,40 @@
                     </div>
                 </article>
             @endif
+        </section>
 
+        {{-- ============================================================== --}}
+        {{-- 2. SCOREBOARDS & MATCH CARDS (RIGHT BELOW TOP STORY ON /)       --}}
+        {{-- ============================================================== --}}
+        <section id="live-match-center" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-2">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2">
+                <div>
+                    <span class="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Global & Local Ticker</span>
+                    <h2 class="text-xl font-black text-slate-900 dark:text-white">Scoreboards & Match Fixtures</h2>
+                </div>
+                <a href="{{ route('live-scores.index', ['section' => 'local']) }}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    Open Full Scoreboard View →
+                </a>
+            </div>
+        </section>
+
+        <div id="live-scores-root"
+             data-live='@json($live)'
+             data-scheduled='@json($scheduled)'
+             data-completed='@json($completed)'
+             data-cache-ttl='{{ ($cacheTtl["current_matches"] ?? 900) / 60 }}'
+             data-initial-tab='{{ $tab ?? "live" }}'
+             data-initial-section='{{ $section ?? "international" }}'
+             data-needs-fetch='{{ !empty($needsFetch) ? "true" : "false" }}'>
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <x-cricket-loader inline="true" label="Loading scoreboards..." />
+            </div>
+        </div>
+
+        {{-- ============================================================== --}}
+        {{-- 3. MORE LATEST NEWS & ARTICLE CARDS (BELOW MATCH CARDS)        --}}
+        {{-- ============================================================== --}}
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
             {{-- More Latest News Grid --}}
             @if($gridArticles->isNotEmpty())
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -456,35 +489,7 @@
         </div>
     </section>
 
-    {{-- ============================================================== --}}
-    {{-- 3. SECONDARY COMPACT SCOREBOARD SECTION (WHEN ON /)            --}}
-    {{-- ============================================================== --}}
-    @if($isEditorial)
-        <section id="live-match-center" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-2">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2">
-                <div>
-                    <span class="text-[10px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Global & Local Ticker</span>
-                    <h2 class="text-xl font-black text-slate-900 dark:text-white">Scoreboards & Match Fixtures</h2>
-                </div>
-                <a href="{{ route('live-scores.index', ['section' => 'local']) }}" class="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline">
-                    Open Full Scoreboard View →
-                </a>
-            </div>
-        </section>
-
-        <div id="live-scores-root"
-             data-live='@json($live)'
-             data-scheduled='@json($scheduled)'
-             data-completed='@json($completed)'
-             data-cache-ttl='{{ ($cacheTtl["current_matches"] ?? 900) / 60 }}'
-             data-initial-tab='{{ $tab ?? "live" }}'
-             data-initial-section='{{ $section ?? "international" }}'
-             data-needs-fetch='{{ !empty($needsFetch) ? "true" : "false" }}'>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                <x-cricket-loader inline="true" label="Loading scoreboards..." />
-            </div>
-        </div>
-    @else
+    @if(!$isEditorial)
         {{-- Secondary Magazine Showcase when user explicitly opened /live-scores --}}
         @if(isset($articles) && $articles->count() > 0)
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 pt-4">
