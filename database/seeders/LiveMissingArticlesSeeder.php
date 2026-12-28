@@ -16,6 +16,73 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'Uday Saharan 196(107) With Record 18 Sixes in Vijay Hazare Trophy: LSG ₹6.40 Cr IPL 2027 Bargain?',
+                'slug' => 'uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027',
+                'category' => 'Vijay Hazare Trophy',
+                'excerpt' => 'Punjab captain Uday Saharan smashed 196 off 107 balls with a record 18 sixes against Goa in Vijay Hazare Trophy 2026-27—days after LSG bought him for ₹6.40 Cr in IPL 2027.',
+                'content' => '**Uday Saharan** has announced himself on the domestic stage in sensational style, smashing **196 runs off just 107 balls** with a **tournament-record 18 sixes** as **Punjab crushed Goa by 277 runs** in the **Vijay Hazare Trophy 2026–27** Elite Group C clash at the **Narendra Modi Stadium (Ground A), Ahmedabad** on December 27, 2026.
+
+The explosive knock comes less than two weeks after **Lucknow Super Giants (LSG)** secured the former India U-19 captain for **₹6.40 crore** at the [IPL 2027 Goa Mini-Auction](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars)—already making fans ask whether Saharan could be the **biggest steal of IPL 2027**.
+
+Follow ball-by-ball updates, domestic results, and IPL 2027 coverage on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## Uday Saharan 196 vs Goa: Key Match & Innings Stats
+
+| Stat | Details |
+| :--- | :--- |
+| **Tournament** | Vijay Hazare Trophy 2026–27 (Elite Group C) |
+| **Date & Venue** | December 27, 2026 — Narendra Modi Stadium (Ground A), Ahmedabad |
+| **Opponent** | Goa |
+| **Runs Scored** | **196** *(dismissed by Amulya Pandrekar in the 48th over)* |
+| **Balls Faced** | **107** |
+| **Strike Rate** | **183.18** |
+| **Sixes / Fours** | **18 sixes** & **7 fours** *(136 runs in boundaries)* |
+| **Team Total** | **Punjab 410/6 (50 overs)** |
+| **Match Result** | **Punjab beat Goa by 277 runs** *(Goa 133 all out)* |
+
+## Every Record Broken by Uday Saharan in One Innings
+
+1. **Most Sixes in a Vijay Hazare Trophy Innings (18 Sixes):** Saharan shattered the record of **17 sixes** set only days earlier by Uttar Pradesh’s **Sameer Rizvi**.
+2. **Highest Individual List-A Score by a Punjab Batter (196):** He surpassed **Abhishek Sharma’s** previous Punjab record of **170**, despite narrowly missing out on a maiden List-A double century in the 48th over.
+3. **136 Runs Through Boundaries:** Out of 196 runs, an astonishing **69.4% came purely from sixes and fours** (18 × 6 = 108; 7 × 4 = 28).
+
+## Why LSG’s ₹6.40 Crore Deal Now Looks Like a Masterstroke
+
+Entering the **IPL 2027** auction with the largest remaining purse, **Lucknow Super Giants (LSG)** invested heavily in young Indian batting firepower—pairing record uncapped buy [Siddharth Joon (₹19.75 crore)](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal) with **Uday Saharan (₹6.40 crore)**.
+
+Before this knock, Saharan was best known for his calm, high-volume run-scoring during the ICC U-19 World Cup. His **18-six onslaught against Goa** proves he has added ruthless power-hitting to an already rock-solid technique—exactly what LSG need in the middle order under [captain Nicholas Pooran](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking).
+
+## Related Vijay Hazare Trophy & IPL 2027 Reads
+- [Which Team Is Strong in IPL 2027? All 10 Playing XIs Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+- [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
+- [IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams)
+- [Who Is Bailapudi Yeswanth? ₹15.25 Cr SRH Spin Star Stats](https://www.cricapp.in/articles/who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction)
+- [How Is Net Run Rate (NRR) Calculated in Cricket?](https://www.cricapp.in/articles/how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide)
+
+Official domestic tournament updates and scorecards are published on the [BCCI Official Website](https://www.bcci.tv/).
+
+## Frequently Asked Questions (FAQ)
+
+### Who broke the record for most sixes in a Vijay Hazare Trophy innings?
+- Punjab captain **Uday Saharan** broke the record on December 27, 2026, hitting **18 sixes** during his **196 off 107 balls** against Goa—surpassing **Sameer Rizvi’s** record of 17 sixes.
+
+### Which IPL team bought Uday Saharan for IPL 2027?
+- **Lucknow Super Giants (LSG)** bought **Uday Saharan** for **₹6.40 crore** at the IPL 2027 mini-auction in Goa.
+
+### What was the final result of Punjab vs Goa in Vijay Hazare Trophy 2026–27?
+- Powered by Uday Saharan’s 196, **Punjab posted 410/6** and bowled **Goa out for 133** to win by **277 runs**.
+
+### What is the highest List-A score by a Punjab batter?
+- **Uday Saharan’s 196 vs Goa** is now the highest individual List-A score for Punjab, breaking **Abhishek Sharma’s** previous mark of **170**.',
+                'featured_image' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'Uday Saharan 196 vs Goa, Uday Saharan 18 Sixes, Vijay Hazare Trophy 2026-27, Uday Saharan IPL 2027 LSG, Most Sixes in Vijay Hazare Trophy, Punjab vs Goa, Who Is Uday Saharan',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 5,
+                'published_at' => Carbon::parse('2026-12-28T05:00:00+00:00'),
+            ],
+            [
                 'title' => 'IND vs SL 1st T20I Preview: Playing XI, Rajkot Pitch Report & Live Score (Dec 22)',
                 'slug' => 'ind-vs-sl-1st-t20i-rajkot-preview-playing-xi-pitch-report-live-score-dec-22-2026',
                 'category' => 'Match Previews',
@@ -534,7 +601,7 @@ By landing record-breaker [Matheesha Pathirana for ₹28 crore](https://www.cric
 Now led by [new captain KL Rahul](https://www.cricapp.in/articles/delhi-capitals-appoint-kl-rahul-as-captain-ahead-of-ipl-2027-axar-patel-sourav-ganguly) and head coach **Sourav Ganguly**, DC went all-out for English pacer [Sonny Baker (₹24 crore)](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan), adding Jaydev Unadkat and Sukhdeep Bajwa to strengthen their bowling depth around Axar Patel.
 
 ## 3. Lucknow Super Giants (LSG) – Youth & Pace Balance
-LSG entered Goa with the biggest purse and walked away with record uncapped star [Siddharth Joon (₹19.75 crore)](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal), former India U-19 captain **Uday Saharan (₹6.40 crore)**, **Deepak Chahar (₹4 crore)**, and **Raj Limbani**, giving Rishabh Pant’s side explosive batting and new-ball swing.
+LSG entered Goa with the biggest purse and walked away with record uncapped star [Siddharth Joon (₹19.75 crore)](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal), former India U-19 captain [Uday Saharan (₹6.40 crore) — fresh off a record 196 & 18 sixes in Vijay Hazare Trophy](https://www.cricapp.in/articles/uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027), **Deepak Chahar (₹4 crore)**, and **Raj Limbani**, giving Rishabh Pant’s side explosive batting and new-ball swing.
 
 ## 4. Kolkata Knight Riders (KKR) – All-Rounder Heavyweights
 KKR pulled off two major coups by signing **Ben Stokes (₹14 crore)** and **Dan Lawrence (₹9 crore)** alongside **Nehal Wadhera (₹6 crore)** and **Onkar Tarmale**, giving them unmatched batting depth down to No. 8.
