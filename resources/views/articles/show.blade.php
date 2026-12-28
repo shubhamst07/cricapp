@@ -440,12 +440,12 @@
                 </div>
             </div>
 
-            <!-- Featured Image with Fallback onerror -->
-            <div class="rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md dark:shadow-xl max-h-[460px] bg-slate-100 dark:bg-slate-900">
+            <!-- Featured Image (16:9) with Fallback onerror -->
+            <div class="relative w-full aspect-video rounded-2xl overflow-hidden border border-slate-200 dark:border-white/10 shadow-md dark:shadow-xl bg-slate-100 dark:bg-slate-900">
                 <img src="{{ $article->cover_image_url }}" 
                      alt="{{ $article->title }}" 
                      onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
-                     class="w-full h-full object-cover max-h-[460px]" />
+                     class="absolute inset-0 w-full h-full object-cover" />
             </div>
 
             <!-- Ad Placement 1: Above the fold (below title & featured image) -->
@@ -538,11 +538,11 @@
                     @foreach($relatedArticles as $rel)
                         <article class="group rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 hover:border-amber-500/40 transition duration-300 overflow-hidden shadow-sm dark:shadow-md hover:shadow-lg flex flex-col justify-between">
                             <div>
-                                <div class="relative aspect-video overflow-hidden bg-slate-950">
+                                <div class="relative w-full aspect-video overflow-hidden bg-slate-950">
                                     <img src="{{ $rel->cover_image_url }}" 
                                          alt="{{ $rel->title }}" 
                                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
-                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
                                     <div class="absolute top-2.5 left-2.5">
                                         <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-950/80 backdrop-blur-md text-amber-400 border border-white/10">
                                             {{ $rel->category }}

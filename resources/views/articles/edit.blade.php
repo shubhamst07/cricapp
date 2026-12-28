@@ -94,7 +94,7 @@
                     <div class="flex items-center gap-3 p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-white/5">
                         <img src="{{ $article->cover_image_url }}" alt="Preview" 
                              onerror="this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
-                             class="w-16 h-12 rounded-lg object-cover" />
+                             class="w-28 aspect-video rounded-lg object-cover" />
                         <span class="text-xs text-slate-500 dark:text-slate-400 truncate">Current Image Set</span>
                     </div>
                 @endif
@@ -118,7 +118,7 @@
                 <div id="image_preview_box" class="hidden items-center gap-3 p-3 bg-white dark:bg-slate-900/90 rounded-xl border border-amber-500/30">
                     <img id="image_live_preview" src="" alt="Selected Preview" 
                          onerror="this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
-                         class="w-24 h-16 rounded-lg object-cover border border-slate-200 dark:border-white/10" />
+                         class="w-32 aspect-video rounded-lg object-cover border border-slate-200 dark:border-white/10" />
                     <div>
                         <div class="text-xs font-bold text-amber-600 dark:text-amber-400 flex items-center gap-1.5">
                             <span>✅ New Image Selected & Ready</span>

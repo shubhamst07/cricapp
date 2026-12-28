@@ -88,22 +88,24 @@
             {{-- Lead Featured Article --}}
             @if($leadArticle)
                 <article class="rounded-3xl bg-white dark:bg-gradient-to-br dark:from-[#182238] dark:via-[#11192c] dark:to-slate-950 border border-slate-200 dark:border-white/10 overflow-hidden shadow-sm dark:shadow-2xl group">
-                    <div class="grid grid-cols-1 lg:grid-cols-12">
-                        <a href="{{ route('articles.show', $leadArticle->slug) }}" class="lg:col-span-7 relative min-h-[250px] sm:min-h-[340px] overflow-hidden bg-slate-900 block">
-                            <img src="{{ $leadArticle->cover_image_url }}"
-                                 alt="{{ $leadArticle->title }}"
-                                 onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
-                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
-                            <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
-                            <div class="absolute top-4 left-4 flex items-center gap-2">
-                                <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-lg">
-                                    ★ Featured Story
-                                </span>
-                                <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-950/80 text-amber-300 border border-white/15 backdrop-blur">
-                                    {{ $leadArticle->category }}
-                                </span>
-                            </div>
-                        </a>
+                    <div class="grid grid-cols-1 lg:grid-cols-12 lg:items-center">
+                        <div class="lg:col-span-7 bg-slate-100 dark:bg-slate-950 lg:h-full flex items-center">
+                            <a href="{{ route('articles.show', $leadArticle->slug) }}" class="relative w-full aspect-video overflow-hidden bg-slate-950 block">
+                                <img src="{{ $leadArticle->cover_image_url }}"
+                                     alt="{{ $leadArticle->title }}"
+                                     onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80';"
+                                     class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                                <div class="absolute inset-0 bg-gradient-to-t from-slate-950/85 via-slate-950/20 to-transparent"></div>
+                                <div class="absolute top-4 left-4 flex items-center gap-2">
+                                    <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 shadow-lg">
+                                        ★ Featured Story
+                                    </span>
+                                    <span class="px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-950/80 text-amber-300 border border-white/15 backdrop-blur">
+                                        {{ $leadArticle->category }}
+                                    </span>
+                                </div>
+                            </a>
+                        </div>
 
                         <div class="lg:col-span-5 p-6 sm:p-8 flex flex-col justify-between gap-5">
                             <div class="space-y-3">
@@ -143,11 +145,11 @@
                     @foreach($gridArticles as $art)
                         <article class="group rounded-2xl bg-white dark:bg-[#11192d] border border-slate-200 dark:border-white/10 hover:border-amber-500/40 transition duration-300 overflow-hidden shadow-sm dark:shadow-lg flex flex-col justify-between">
                             <div>
-                                <a href="{{ route('articles.show', $art->slug) }}" class="relative aspect-video overflow-hidden bg-slate-950 block">
+                                <a href="{{ route('articles.show', $art->slug) }}" class="relative w-full aspect-video overflow-hidden bg-slate-950 block">
                                     <img src="{{ $art->cover_image_url }}"
                                          alt="{{ $art->title }}"
                                          onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1531415074868-036b1c57e3ce?auto=format&fit=crop&w=1200&q=80';"
-                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                         class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"
                                          loading="lazy" />
                                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>
                                     <span class="absolute top-3 left-3 px-2.5 py-1 rounded-lg text-[10px] font-black uppercase tracking-wider bg-slate-950/80 border border-white/15 text-amber-300 backdrop-blur-md">
@@ -406,8 +408,8 @@
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                         @foreach($articles->take(3) as $art)
                             <article class="rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 overflow-hidden flex flex-col justify-between">
-                                <a href="{{ route('articles.show', $art->slug) }}" class="block aspect-video bg-slate-950 overflow-hidden">
-                                    <img src="{{ $art->cover_image_url }}" alt="{{ $art->title }}" class="w-full h-full object-cover" loading="lazy" />
+                                <a href="{{ route('articles.show', $art->slug) }}" class="relative block w-full aspect-video bg-slate-950 overflow-hidden">
+                                    <img src="{{ $art->cover_image_url }}" alt="{{ $art->title }}" class="absolute inset-0 w-full h-full object-cover" loading="lazy" />
                                 </a>
                                 <div class="p-4 space-y-2">
                                     <span class="text-[10px] font-black uppercase text-amber-500">{{ $art->category }}</span>
