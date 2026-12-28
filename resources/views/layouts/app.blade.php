@@ -542,11 +542,16 @@
 
                 const applyComboLanguage = async (langCode) => {
                     await loadGoogleTranslateScript();
-                    for (let i = 0; i < 40; i++) {
+                    for (let i = 0; i < 60; i++) {
                         const combo = document.querySelector('select.goog-te-combo');
-                        if (combo) {
+                        const hasOption = combo && Array.from(combo.options || []).some(o => o.value === langCode);
+                        if (combo && hasOption) {
+                            // Clear & re-set if Google already pre-selected value from cookie without translating yet
+                            if (combo.value === langCode) {
+                                combo.value = '';
+                            }
                             combo.value = langCode;
-                            combo.dispatchEvent(new Event('change'));
+                            combo.dispatchEvent(new Event('change', { bubbles: true }));
                             return true;
                         }
                         await new Promise(r => setTimeout(r, 120));
