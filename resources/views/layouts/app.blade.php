@@ -444,8 +444,8 @@
             });
         </script>
 
-        <!-- Hidden Google Translate Mount -->
-        <div id="google_translate_element" class="hidden" aria-hidden="true"></div>
+        <!-- Hidden Google Translate Mount (offscreen, not display:none so widget combo stays active) -->
+        <div id="google_translate_element" class="sr-only" aria-hidden="true"></div>
 
         <!-- Google Translate English <-> Hindi Engine (Lazy Loaded & React-Safe) -->
         <script>
@@ -546,10 +546,6 @@
                         const combo = document.querySelector('select.goog-te-combo');
                         const hasOption = combo && Array.from(combo.options || []).some(o => o.value === langCode);
                         if (combo && hasOption) {
-                            // Clear & re-set if Google already pre-selected value from cookie without translating yet
-                            if (combo.value === langCode) {
-                                combo.value = '';
-                            }
                             combo.value = langCode;
                             combo.dispatchEvent(new Event('change', { bubbles: true }));
                             return true;
@@ -563,12 +559,31 @@
                     const currentlyHindi = window.isSiteHindi();
                     if (!currentlyHindi) {
                         localStorage.setItem('cricapp_lang', 'hi');
-                        setGoogTransCookie('/en/hi');
                         updateLangButtons();
                         try {
+                            // Initialize widget BEFORE setting googtrans cookie so Google sees clean en -> hi transition
                             const ok = await applyComboLanguage('hi');
-                            if (!ok) window.location.reload();
+                            setGoogTransCookie('/en/hi');
+                            if (!ok) {
+                                window.location.reload();
+                                return;
+                            }
+                            setTimeout(() => {
+                                if (!document.documentElement.classList.contains('translated-ltr')) {
+                                    const combo = document.querySelector('select.goog-te-combo');
+                                    if (combo) {
+                                        combo.value = 'hi';
+                                        combo.dispatchEvent(new Event('change', { bubbles: true }));
+                                    }
+                                    setTimeout(() => {
+                                        if (!document.documentElement.classList.contains('translated-ltr')) {
+                                            window.location.reload();
+                                        }
+                                    }, 1200);
+                                }
+                            }, 1200);
                         } catch (e) {
+                            setGoogTransCookie('/en/hi');
                             window.location.reload();
                         }
                     } else {
@@ -578,7 +593,7 @@
                         const combo = document.querySelector('select.goog-te-combo');
                         if (combo) {
                             combo.value = 'en';
-                            combo.dispatchEvent(new Event('change'));
+                            combo.dispatchEvent(new Event('change', { bubbles: true }));
                             setTimeout(() => {
                                 if (document.documentElement.classList.contains('translated-ltr') || document.documentElement.classList.contains('translated-rtl')) {
                                     window.location.reload();
@@ -594,7 +609,13 @@
                     updateLangButtons();
                     if (window.isSiteHindi()) {
                         setGoogTransCookie('/en/hi');
-                        loadGoogleTranslateScript().catch(() => {});
+                        loadGoogleTranslateScript().then(() => {
+                            setTimeout(() => {
+                                if (window.isSiteHindi() && !document.documentElement.classList.contains('translated-ltr')) {
+                                    applyComboLanguage('hi').catch(() => {});
+                                }
+                            }, 1000);
+                        }).catch(() => {});
                     }
                 });
             })();
