@@ -12,12 +12,12 @@
         'alternateName' => 'Shubham Thakur Shimla',
         'jobTitle' => 'Founder & Full-Stack Web Developer',
         'description' => 'Founder of CricApp.in and Full-Stack Web Developer based in Shimla, Himachal Pradesh, specializing in Laravel, Vue.js, and real-time cricket web applications.',
-        'image' => 'https://cricapp.in/images/shubham-thakur.jpeg',
-        'url' => 'https://cricapp.in/about',
+        'image' => 'https://www.cricapp.in/images/shubham-thakur.jpeg',
+        'url' => 'https://www.cricapp.in/about',
         'worksFor' => [
             '@type' => 'Organization',
             'name' => 'CricApp.in',
-            'url' => 'https://cricapp.in',
+            'url' => 'https://www.cricapp.in',
         ],
         'address' => [
             '@type' => 'PostalAddress',

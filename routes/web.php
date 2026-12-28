@@ -180,6 +180,10 @@ Route::post('/matches/{match}/stream-signal', [MatchController::class, 'updateSt
 // Cricket News, Articles & Blog (Public)
 Route::get('/articles', [ArticleController::class, 'index'])->name('articles.index');
 Route::get('/news', [ArticleController::class, 'index'])->name('news.index');
+// 301 redirects for legacy/short article slugs flagged as 404 in Google Search Console
+Route::permanentRedirect('/articles/how-does-the-ipl-auction-work', '/articles/how-does-the-ipl-auction-work-complete-rules-purse-limit-rtm-uncapped-player-guide');
+Route::permanentRedirect('/articles/vaibhav-sooryavanshi-age-records-india-debut-journey', '/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27');
+
 Route::get('/articles/{slug}', [ArticleController::class, 'show'])->name('articles.show');
 Route::post('/articles/{article}/save-translations', [ArticleController::class, 'saveTranslations'])->name('articles.save-translations');
 
