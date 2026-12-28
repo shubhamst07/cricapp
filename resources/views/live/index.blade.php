@@ -209,27 +209,27 @@
     {{-- 2. MATCH ORGANIZE & LIVE MULTI-CAMERA BROADCAST SHOWCASE      --}}
     {{-- ============================================================== --}}
     <section id="organize-broadcast-showcase" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div class="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-slate-900 via-[#0f1c36] to-slate-950 border border-indigo-500/25 shadow-2xl text-white space-y-7">
+        <div class="p-6 sm:p-8 rounded-3xl bg-white dark:bg-gradient-to-br dark:from-slate-900 dark:via-[#0f1c36] dark:to-slate-950 border border-slate-200 dark:border-indigo-500/25 shadow-sm dark:shadow-2xl text-slate-900 dark:text-white space-y-7">
 
             {{-- Showcase Banner + Feature Breakdown --}}
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
                 <div class="lg:col-span-7 space-y-4">
                     <div class="flex flex-wrap items-center gap-2">
-                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
+                        <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-rose-500/15 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                             <span>Match Organize & Live Broadcast Arena</span>
                         </span>
                         @if(($liveBroadcastCount ?? 0) > 0)
-                            <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                            <span class="px-3 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
                                 {{ $liveBroadcastCount }} Active Live {{ $liveBroadcastCount === 1 ? 'Match' : 'Matches' }}
                             </span>
                         @endif
                     </div>
 
-                    <h2 class="text-2xl sm:text-3xl font-black text-white leading-tight">
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white leading-tight">
                         Host Local Matches, Score Ball-by-Ball &amp; Broadcast Live
                     </h2>
-                    <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed max-w-2xl">
                         Bring TV-grade cricket coverage to your own ground. Create a match in 30 seconds, track player career stats, invite mobile cameras for multi-angle streaming, and share a live watch link with spectators — 100% free.
                     </p>
 
@@ -243,32 +243,32 @@
                             <span>🏆 Start Tournament</span>
                         </a>
                         <a href="{{ route('matches.index') }}"
-                           class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/15 transition">
+                           class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs border border-slate-200 dark:border-white/15 transition">
                             <span>Explore Match Center →</span>
                         </a>
                     </div>
                 </div>
 
                 <div class="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-3">
-                    <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-start gap-3">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex items-start gap-3">
                         <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-lg shrink-0">📱</div>
                         <div>
-                            <h3 class="font-black text-sm text-white">Multi-Phone Camera Switching</h3>
-                            <p class="text-[11px] text-slate-300 mt-0.5">Match organizers invite cameramen via private camera links to switch live angles like a TV OB-Van.</p>
+                            <h3 class="font-black text-sm text-slate-900 dark:text-white">Multi-Phone Camera Switching</h3>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Match organizers invite cameramen via private camera links to switch live angles like a TV OB-Van.</p>
                         </div>
                     </div>
-                    <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-start gap-3">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex items-start gap-3">
                         <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center text-lg shrink-0">🎬</div>
                         <div>
-                            <h3 class="font-black text-sm text-white">Instant Slow-Mo Replay &amp; TV Graphics</h3>
-                            <p class="text-[11px] text-slate-300 mt-0.5">Trigger dual-angle replays, live score tickers, squads &amp; boundary banners directly on viewer screens.</p>
+                            <h3 class="font-black text-sm text-slate-900 dark:text-white">Instant Slow-Mo Replay &amp; TV Graphics</h3>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Trigger dual-angle replays, live score tickers, squads &amp; boundary banners directly on viewer screens.</p>
                         </div>
                     </div>
-                    <div class="p-4 rounded-2xl bg-white/[0.04] border border-white/10 flex items-start gap-3 sm:col-span-2 lg:col-span-1">
+                    <div class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.04] border border-slate-200 dark:border-white/10 flex items-start gap-3 sm:col-span-2 lg:col-span-1">
                         <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-lg shrink-0">📊</div>
                         <div>
-                            <h3 class="font-black text-sm text-white">Automatic Player Passports &amp; Points Tables</h3>
-                            <p class="text-[11px] text-slate-300 mt-0.5">Every run and wicket updates player profiles, NRR standings &amp; ball-by-ball scorecards automatically.</p>
+                            <h3 class="font-black text-sm text-slate-900 dark:text-white">Automatic Player Passports &amp; Points Tables</h3>
+                            <p class="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">Every run and wicket updates player profiles, NRR standings &amp; ball-by-ball scorecards automatically.</p>
                         </div>
                     </div>
                 </div>
@@ -276,23 +276,23 @@
 
             {{-- Live & Recent Community Match Broadcasts Strip --}}
             @if(isset($showcaseMatches) && $showcaseMatches->isNotEmpty())
-                <div class="space-y-3 pt-4 border-t border-white/10">
+                <div class="space-y-3 pt-4 border-t border-slate-200 dark:border-white/10">
                     <div class="flex items-center justify-between">
-                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-2">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-700 dark:text-slate-300 flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
                             <span>Community &amp; Organized Local Matches</span>
                         </h3>
-                        <a href="{{ route('live-scores.index', ['section' => 'local']) }}" class="text-xs font-bold text-amber-400 hover:text-amber-300">
+                        <a href="{{ route('live-scores.index', ['section' => 'local']) }}" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300">
                             View Local Live Arena →
                         </a>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         @foreach($showcaseMatches as $lm)
-                            <div class="p-4 rounded-2xl bg-slate-950/75 border {{ ($lm->is_live_broadcast ?? false) || $lm->status === 'live' ? 'border-rose-500/40' : 'border-white/10' }} flex flex-col justify-between gap-3 hover:border-indigo-400/50 transition">
+                            <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-950/75 border {{ ($lm->is_live_broadcast ?? false) || $lm->status === 'live' ? 'border-rose-500/40' : 'border-slate-200 dark:border-white/10' }} flex flex-col justify-between gap-3 hover:border-indigo-400/50 transition">
                                 <div class="space-y-2">
                                     <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[10px] font-black uppercase text-indigo-300 truncate">
+                                        <span class="text-[10px] font-black uppercase text-indigo-600 dark:text-indigo-300 truncate">
                                             {{ $lm->tournament_name ?: 'Community Match' }}
                                         </span>
                                         @if($lm->is_live_broadcast ?? false)
@@ -300,11 +300,11 @@
                                                 ● LIVE STREAM
                                             </span>
                                         @elseif($lm->status === 'live')
-                                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 text-[9px] font-black uppercase shrink-0">
                                                 LIVE SCORE
                                             </span>
                                         @else
-                                            <span class="px-2 py-0.5 rounded-full bg-white/10 text-slate-300 text-[9px] font-bold uppercase shrink-0">
+                                            <span class="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 text-[9px] font-bold uppercase shrink-0">
                                                 {{ $lm->status }}
                                             </span>
                                         @endif
@@ -312,21 +312,21 @@
 
                                     <div class="space-y-1 text-sm font-black">
                                         <div class="flex items-center justify-between gap-2">
-                                            <span class="truncate text-white">{{ $lm->team1_name }}</span>
-                                            <span class="font-mono text-emerald-400 shrink-0">{{ $lm->team1_score ?? 0 }}/{{ $lm->team1_wickets ?? 0 }} <span class="text-[10px] text-slate-400">({{ $lm->team1_overs ?? '0.0' }})</span></span>
+                                            <span class="truncate text-slate-900 dark:text-white">{{ $lm->team1_name }}</span>
+                                            <span class="font-mono text-emerald-600 dark:text-emerald-400 shrink-0">{{ $lm->team1_score ?? 0 }}/{{ $lm->team1_wickets ?? 0 }} <span class="text-[10px] text-slate-500 dark:text-slate-400">({{ $lm->team1_overs ?? '0.0' }})</span></span>
                                         </div>
                                         <div class="flex items-center justify-between gap-2">
-                                            <span class="truncate text-slate-200">{{ $lm->team2_name }}</span>
-                                            <span class="font-mono text-amber-300 shrink-0">{{ $lm->team2_score ?? 0 }}/{{ $lm->team2_wickets ?? 0 }} <span class="text-[10px] text-slate-400">({{ $lm->team2_overs ?? '0.0' }})</span></span>
+                                            <span class="truncate text-slate-700 dark:text-slate-200">{{ $lm->team2_name }}</span>
+                                            <span class="font-mono text-amber-600 dark:text-amber-300 shrink-0">{{ $lm->team2_score ?? 0 }}/{{ $lm->team2_wickets ?? 0 }} <span class="text-[10px] text-slate-500 dark:text-slate-400">({{ $lm->team2_overs ?? '0.0' }})</span></span>
                                         </div>
                                     </div>
 
-                                    <div class="text-[11px] text-slate-400 truncate">
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
                                         📍 {{ $lm->venue ?: 'Local Ground' }} • {{ $lm->overs ?? 20 }} Ov
                                     </div>
                                 </div>
 
-                                <div class="flex items-center gap-2 pt-2 border-t border-white/10">
+                                <div class="flex items-center gap-2 pt-2 border-t border-slate-200 dark:border-white/10">
                                     @if(($lm->is_live_broadcast ?? false) || $lm->status === 'live')
                                         <a href="{{ $lm->public_watch_url }}"
                                            class="flex-1 text-center py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs transition">
@@ -334,7 +334,7 @@
                                         </a>
                                     @endif
                                     <a href="{{ $lm->scorecard_url }}"
-                                       class="flex-1 text-center py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs transition">
+                                       class="flex-1 text-center py-2 rounded-xl bg-slate-200 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 text-slate-900 dark:text-white font-bold text-xs transition">
                                         📋 Scorecard
                                     </a>
                                 </div>
@@ -349,11 +349,11 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
                     @foreach($showcaseTournaments as $st)
                         <a href="{{ route('tournaments.show', $st) }}"
-                           class="p-4 rounded-2xl bg-white/[0.04] hover:bg-white/[0.08] border border-amber-500/20 flex items-center justify-between gap-3 transition">
+                           class="p-4 rounded-2xl bg-slate-50 dark:bg-white/[0.04] hover:bg-slate-100 dark:hover:bg-white/[0.08] border border-amber-500/30 dark:border-amber-500/20 flex items-center justify-between gap-3 transition">
                             <div class="min-w-0">
-                                <div class="text-[10px] font-black uppercase text-amber-400">🏆 Featured Tournament</div>
-                                <div class="font-black text-sm text-white truncate">{{ $st->name }}</div>
-                                <div class="text-[11px] text-slate-400 mt-0.5">{{ strtoupper(str_replace('_', ' ', $st->format)) }} • {{ $st->overs }} Ov • {{ $st->fixtures_count ?? 0 }} Matches</div>
+                                <div class="text-[10px] font-black uppercase text-amber-600 dark:text-amber-400">🏆 Featured Tournament</div>
+                                <div class="font-black text-sm text-slate-900 dark:text-white truncate">{{ $st->name }}</div>
+                                <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{{ strtoupper(str_replace('_', ' ', $st->format)) }} • {{ $st->overs }} Ov • {{ $st->fixtures_count ?? 0 }} Matches</div>
                             </div>
                             <span class="px-3 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-black text-xs shrink-0">View →</span>
                         </a>

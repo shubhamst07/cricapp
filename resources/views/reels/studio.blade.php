@@ -69,16 +69,16 @@
      data-publish-url="{{ route('reels.publish') }}"
      data-proxy-url="{{ route('reels.proxy-image') }}"
      data-studio-url="{{ route('reels.index') }}"
-     class="py-6 sm:py-8 bg-slate-950 min-h-screen text-slate-100 font-sans">
+     class="py-6 sm:py-8 bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100 font-sans transition-colors">
 
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         @if(session('social_success'))
-            <div class="mb-5 px-4 py-3 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-between gap-3">
+            <div class="mb-5 px-4 py-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-200 text-xs sm:text-sm font-bold flex items-center justify-between gap-3">
                 <span>✅ {{ session('social_success') }}</span>
             </div>
         @endif
         @if(session('social_error'))
-            <div class="mb-5 px-4 py-3 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-200 text-xs sm:text-sm font-bold">
+            <div class="mb-5 px-4 py-3 rounded-2xl bg-rose-50 dark:bg-rose-500/15 border border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-200 text-xs sm:text-sm font-bold">
                 ⚠️ {{ session('social_error') }}
             </div>
         @endif
@@ -88,37 +88,37 @@
             <div class="lg:col-span-7 space-y-5 order-2 lg:order-1">
 
                 <!-- 1. Voiceover & Music Mixer -->
-                <div class="rounded-3xl bg-slate-900/75 border border-white/10 p-5 space-y-4">
+                <div class="rounded-3xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-white/10 p-5 space-y-4 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                            <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white flex items-center gap-2">
                                 <span>🎙️ Voiceover &amp; Background Beat</span>
                             </h3>
-                            <p class="text-xs text-slate-400">Free Indian-English &amp; Hindi AI voices, live mic recording, or custom audio upload.</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Free Indian-English &amp; Hindi AI voices, live mic recording, or custom audio upload.</p>
                         </div>
                         <span id="reel-voice-status"
-                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30">
                             Auto AI Voiceover On
                         </span>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div class="sm:col-span-2">
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">AI Narrator Voice (Free)</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">AI Narrator Voice (Free)</label>
                             <select id="reel-voice"
-                                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white">
                                 @foreach($voiceOptions as $voice)
                                     <option value="{{ $voice['id'] }}" @selected($voice['id'] === ($project['voice'] ?? 'hi-IN-MadhurNeural'))>{{ $voice['label'] }}</option>
                                 @endforeach
                             </select>
-                            <p class="mt-1 text-[10px] text-emerald-400/90 font-semibold">
+                            <p class="mt-1 text-[10px] text-emerald-600 dark:text-emerald-400/90 font-semibold">
                                 Voice change karne par neeche Spoken Voiceover &amp; Captions automatically Hinglish (Hindi voice) ya English (English voice) mein switch ho jaate hain.
                             </p>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Speaking Speed</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Speaking Speed</label>
                             <select id="reel-voice-rate"
-                                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white">
                                 <option value="+0%">Normal (1.0x)</option>
                                 <option value="+5%" selected>Crisp (+5%)</option>
                                 <option value="+12%">Fast Reel (+12%)</option>
@@ -135,38 +135,38 @@
                             🎙️ Generate AI Voiceover
                         </button>
                         <button type="button" id="btn-record-mic"
-                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-white transition cursor-pointer">
+                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white transition cursor-pointer">
                             🎤 Record Mic
                         </button>
-                        <label class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-200 transition cursor-pointer">
+                        <label class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-slate-200 transition cursor-pointer">
                             📁 Upload Voice
                             <input type="file" id="input-upload-voice" accept="audio/*" class="hidden">
                         </label>
                         <button type="button" id="btn-clear-voice"
-                                class="px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-400 transition cursor-pointer">
+                                class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-600 dark:text-slate-400 transition cursor-pointer">
                             Mute Voice
                         </button>
                     </div>
 
                     <div id="reel-voice-feedback" class="hidden"></div>
 
-                    <div class="pt-2 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div class="pt-2 border-t border-slate-200 dark:border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Royalty-Free Stadium Beat</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Royalty-Free Stadium Beat</label>
                             <select id="reel-beat-style"
-                                    class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                    class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white">
                                 <option value="pulse" selected>Pulse Groove (Built-in)</option>
                                 <option value="hype">Matchday Hype (Built-in)</option>
                                 <option value="off">No Beat / Voice Only</option>
                             </select>
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Music Level (Auto-Ducks)</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Music Level (Auto-Ducks)</label>
                             <input type="range" id="reel-music-volume" min="0" max="100" value="25"
                                    class="w-full accent-emerald-500 cursor-pointer">
                         </div>
                         <div>
-                            <label class="block text-center px-3 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 border border-white/10 text-xs font-bold text-slate-300 transition cursor-pointer">
+                            <label class="block text-center px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-950 dark:hover:bg-slate-800 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-700 dark:text-slate-300 transition cursor-pointer">
                                 🎵 Upload BG Music
                                 <input type="file" id="input-upload-music" accept="audio/*" class="hidden">
                             </label>
@@ -175,13 +175,13 @@
                 </div>
 
                 <!-- 2. Storyboard Slides -->
-                <div class="rounded-3xl bg-slate-900/75 border border-white/10 p-5 space-y-4">
+                <div class="rounded-3xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-white/10 p-5 space-y-4 shadow-sm">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-black uppercase tracking-wider text-white">
+                            <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">
                                 🎞️ Reel Storyboard Slides
                             </h3>
-                            <p class="text-xs text-slate-400">Edit text, images &amp; spoken lines. Generating AI Voiceover automatically tunes slide timing.</p>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Edit text, images &amp; spoken lines. Generating AI Voiceover automatically tunes slide timing.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" id="btn-refresh-reel"
@@ -191,7 +191,7 @@
                             </button>
                             <button type="button" id="btn-shuffle-bg"
                                     title="Sirf background photos aur visual theme change karein"
-                                    class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs font-bold transition cursor-pointer">
+                                    class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer">
                                 🖼️ Change BG
                             </button>
                             <button type="button" id="btn-add-slide"
@@ -205,53 +205,53 @@
                 </div>
 
                 <!-- 3. Ready Social Caption & Hashtags -->
-                <div class="rounded-3xl bg-slate-900/75 border border-white/10 p-5 space-y-3">
+                <div class="rounded-3xl bg-white dark:bg-slate-900/75 border border-slate-200 dark:border-white/10 p-5 space-y-3 shadow-sm">
                     <div class="flex items-center justify-between gap-2">
                         <div>
-                            <h3 class="text-sm font-black uppercase tracking-wider text-white">📲 Instagram &amp; YouTube Shorts Caption</h3>
-                            <p class="text-xs text-slate-400">Copy this description with link &amp; tags when uploading your Reel.</p>
+                            <h3 class="text-sm font-black uppercase tracking-wider text-slate-900 dark:text-white">📲 Instagram &amp; YouTube Shorts Caption</h3>
+                            <p class="text-xs text-slate-600 dark:text-slate-400">Copy this description with link &amp; tags when uploading your Reel.</p>
                         </div>
                         <button type="button" id="btn-copy-caption"
-                                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-white transition cursor-pointer">
+                                class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-white transition cursor-pointer">
                             📋 Copy Caption &amp; Tags
                         </button>
                     </div>
                     <textarea id="reel-social-caption" rows="5"
-                              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/10 text-xs text-slate-200 leading-relaxed"></textarea>
+                              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs text-slate-800 dark:text-slate-200 leading-relaxed"></textarea>
                 </div>
 
             </div>
 
             <!-- Right Column: Live 9:16 Canvas Preview & Export -->
             <div class="lg:col-span-5 lg:sticky lg:top-6 space-y-4 order-1 lg:order-2">
-                <div class="rounded-3xl bg-slate-900/85 border border-white/10 p-5 space-y-4 shadow-2xl">
+                <div class="rounded-3xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-white/10 p-5 space-y-4 shadow-sm dark:shadow-2xl">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Visual Theme</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Visual Theme</label>
                             <select id="reel-theme"
-                                    class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                                    class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white">
                                 <option value="stadium">Stadium Night (Emerald)</option>
                                 <option value="crimson">Matchday Red (High Contrast)</option>
                                 <option value="pitch">Gold &amp; Turf</option>
                             </select>
-                            <label for="reel-animation-style" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-1">Scene Animation</label>
-                            <select id="reel-animation-style" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
+                            <label for="reel-animation-style" class="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mt-2 mb-1">Scene Animation</label>
+                            <select id="reel-animation-style" class="px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 text-xs font-bold text-slate-900 dark:text-white">
                                 <option value="2d">2D Motion Graphics</option>
                                 <option value="3d">3D Depth Scene</option>
                             </select>
                         </div>
 
-                        <div class="flex flex-col gap-1.5 text-xs font-bold text-slate-300">
+                        <div class="flex flex-col gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" id="reel-auto-voice-toggle" checked class="rounded text-emerald-500 bg-slate-950 border-white/20">
+                                <input type="checkbox" id="reel-auto-voice-toggle" checked class="rounded text-emerald-500 bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20">
                                 <span>Auto AI Voiceover</span>
                             </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" id="reel-captions-toggle" checked class="rounded text-emerald-500 bg-slate-950 border-white/20">
+                                <input type="checkbox" id="reel-captions-toggle" checked class="rounded text-emerald-500 bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20">
                                 <span>Animated Captions</span>
                             </label>
                             <label class="inline-flex items-center gap-2 cursor-pointer">
-                                <input type="checkbox" id="reel-convert-mp4-toggle" checked class="rounded text-emerald-500 bg-slate-950 border-white/20">
+                                <input type="checkbox" id="reel-convert-mp4-toggle" checked class="rounded text-emerald-500 bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20">
                                 <span>Convert to IG MP4</span>
                             </label>
                         </div>
@@ -260,12 +260,12 @@
                     <!-- 9:16 Vertical Canvas -->
                     <div class="flex justify-center">
                         <canvas id="reel-canvas" width="720" height="1280"
-                                class="aspect-[9/16] w-full max-w-[330px] rounded-2xl border border-white/15 shadow-2xl bg-[#050b18]"></canvas>
+                                class="aspect-[9/16] w-full max-w-[330px] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl bg-[#050b18]"></canvas>
                     </div>
 
                     <!-- Scrubber -->
                     <div class="space-y-1.5">
-                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-400">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-slate-600 dark:text-slate-400">
                             <span>Timeline</span>
                             <span id="reel-time-label">0.0s / 25.0s</span>
                         </div>
@@ -276,7 +276,7 @@
                     <!-- Playback & Export Actions -->
                     <div class="grid grid-cols-2 gap-3">
                         <button type="button" id="btn-preview-reel"
-                                class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-white text-xs sm:text-sm font-black tracking-wide transition cursor-pointer">
+                                class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/15 text-slate-800 dark:text-white text-xs sm:text-sm font-black tracking-wide transition cursor-pointer">
                             ▶ Play Preview
                         </button>
                         <button type="button" id="btn-export-reel"
@@ -286,29 +286,29 @@
                     </div>
 
                     <!-- 1-Click Publish to Instagram Reels & YouTube Shorts -->
-                    <div class="rounded-2xl bg-slate-950/85 border border-indigo-500/25 p-4 space-y-3">
+                    <div class="rounded-2xl bg-slate-50 dark:bg-slate-950/85 border border-indigo-200 dark:border-indigo-500/25 p-4 space-y-3">
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-xs font-black uppercase tracking-wider text-indigo-300">🚀 1-Click Auto-Post</span>
-                            <span class="text-[10px] text-slate-400 font-semibold">Auto-converts MP4 &amp; publishes</span>
+                            <span class="text-xs font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-300">🚀 1-Click Auto-Post</span>
+                            <span class="text-[10px] text-slate-500 dark:text-slate-400 font-semibold">Auto-converts MP4 &amp; publishes</span>
                         </div>
 
                         <div class="space-y-2 text-xs">
                             <!-- Instagram Channel Row -->
-                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2">
-                                <label class="inline-flex items-center gap-2 font-bold {{ $igConnected ? 'text-pink-300 cursor-pointer' : 'text-slate-500 cursor-not-allowed' }}">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 px-3 py-2">
+                                <label class="inline-flex items-center gap-2 font-bold {{ $igConnected ? 'text-pink-600 dark:text-pink-300 cursor-pointer' : 'text-slate-400 dark:text-slate-500 cursor-not-allowed' }}">
                                     <input type="checkbox" id="pub-check-instagram" value="instagram"
                                            @checked($igConnected) @disabled(!$igConnected)
-                                           class="rounded text-pink-500 bg-slate-950 border-white/20">
+                                           class="rounded text-pink-500 bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20">
                                     <span>Instagram Reels</span>
                                 </label>
                                 <div class="flex items-center gap-2">
                                     @if($igConnected)
-                                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-500/30">
                                             {{ $social['instagram']['account_name'] ?? 'Connected' }}
                                         </span>
                                         <form method="POST" action="{{ route('social.instagram.disconnect', $returnQuery) }}">
                                             @csrf
-                                            <button type="submit" class="text-[10px] font-bold text-rose-400 hover:text-rose-300 underline cursor-pointer">Disconnect</button>
+                                            <button type="submit" class="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 underline cursor-pointer">Disconnect</button>
                                         </form>
                                     @elseif($igOAuthReady)
                                         <a href="{{ route('social.instagram.connect', $returnQuery) }}"
@@ -316,27 +316,27 @@
                                             Connect IG
                                         </a>
                                     @else
-                                        <span class="text-[10px] text-amber-400 font-semibold">Set META_APP_ID/SECRET</span>
+                                        <span class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">Set META_APP_ID/SECRET</span>
                                     @endif
                                 </div>
                             </div>
 
                             <!-- YouTube Channel Row -->
-                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-900/90 border border-white/10 px-3 py-2">
-                                <label class="inline-flex items-center gap-2 font-bold {{ $ytConnected ? 'text-rose-300 cursor-pointer' : 'text-slate-500 cursor-not-allowed' }}">
+                            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-white/10 px-3 py-2">
+                                <label class="inline-flex items-center gap-2 font-bold {{ $ytConnected ? 'text-rose-600 dark:text-rose-300 cursor-pointer' : 'text-slate-400 dark:text-slate-500 cursor-not-allowed' }}">
                                     <input type="checkbox" id="pub-check-youtube" value="youtube"
                                            @checked($ytConnected) @disabled(!$ytConnected)
-                                           class="rounded text-rose-500 bg-slate-950 border-white/20">
+                                           class="rounded text-rose-500 bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20">
                                     <span>YouTube Shorts</span>
                                 </label>
                                 <div class="flex items-center gap-2">
                                     @if($ytConnected)
-                                        <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-bold border border-emerald-500/30">
+                                        <span class="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold border border-emerald-200 dark:border-emerald-500/30">
                                             {{ $social['youtube']['account_name'] ?? 'Connected' }}
                                         </span>
                                         <form method="POST" action="{{ route('social.youtube.disconnect', $returnQuery) }}">
                                             @csrf
-                                            <button type="submit" class="text-[10px] font-bold text-rose-400 hover:text-rose-300 underline cursor-pointer">Disconnect</button>
+                                            <button type="submit" class="text-[10px] font-bold text-rose-600 dark:text-rose-400 hover:text-rose-500 dark:hover:text-rose-300 underline cursor-pointer">Disconnect</button>
                                         </form>
                                     @elseif($ytOAuthReady)
                                         <a href="{{ route('social.youtube.connect', $returnQuery) }}"
@@ -344,7 +344,7 @@
                                             Connect YT
                                         </a>
                                     @else
-                                        <span class="text-[10px] text-amber-400 font-semibold">Set YOUTUBE_CLIENT_ID/SECRET</span>
+                                        <span class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold">Set YOUTUBE_CLIENT_ID/SECRET</span>
                                     @endif
                                 </div>
                             </div>
@@ -352,7 +352,7 @@
 
                         <div class="flex items-center gap-2">
                             <select id="pub-youtube-privacy"
-                                    class="px-2.5 py-2 rounded-xl bg-slate-900 border border-white/10 text-[11px] font-bold text-slate-200">
+                                    class="px-2.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-[11px] font-bold text-slate-800 dark:text-slate-200">
                                 <option value="public" selected>YT: Public</option>
                                 <option value="unlisted">YT: Unlisted</option>
                                 <option value="private">YT: Private</option>
@@ -365,12 +365,12 @@
                         </div>
 
                         @if(!$igConnected)
-                            <details class="text-[11px] text-slate-400 pt-1">
-                                <summary class="cursor-pointer font-semibold text-slate-300 hover:text-white">Or paste Meta Graph Token manually (quick connect)</summary>
+                            <details class="text-[11px] text-slate-600 dark:text-slate-400 pt-1">
+                                <summary class="cursor-pointer font-semibold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">Or paste Meta Graph Token manually (quick connect)</summary>
                                 <form method="POST" action="{{ route('social.instagram.manual-token', $returnQuery) }}" class="mt-2 flex items-center gap-2">
                                     @csrf
                                     <input type="password" name="access_token" required placeholder="Paste Meta User/Page Access Token..."
-                                           class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-white/10 text-xs text-white">
+                                           class="flex-1 px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/10 text-xs text-slate-900 dark:text-white">
                                     <button type="submit" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-bold cursor-pointer">Save</button>
                                 </form>
                             </details>
@@ -379,20 +379,20 @@
                         <div id="reel-social-results" class="hidden space-y-1.5 text-xs"></div>
 
                         <!-- Upload & Publish Pre-Made Reel (MP4/MOV/WebM) -->
-                        <div class="pt-3 mt-2 border-t border-white/10 space-y-2">
-                            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-300">
+                        <div class="pt-3 mt-2 border-t border-slate-200 dark:border-white/10 space-y-2">
+                            <div class="text-[11px] font-black uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
                                 📤 Or Upload Existing Reel Video (MP4 / MOV / WebM)
                             </div>
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                                 <input type="file" id="direct-reel-file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov"
-                                       class="flex-1 text-[11px] text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-800 file:text-slate-200 hover:file:bg-slate-700 bg-slate-900 border border-white/10 rounded-xl p-1 cursor-pointer">
+                                       class="flex-1 text-[11px] text-slate-600 dark:text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-[11px] file:font-bold file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300 dark:file:bg-slate-800 dark:file:text-slate-200 dark:hover:file:bg-slate-700 bg-white dark:bg-slate-900 border border-slate-300 dark:border-white/10 rounded-xl p-1 cursor-pointer">
                                 <button type="button" id="btn-upload-direct-reel"
                                         @disabled(!$igConnected && !$ytConnected)
                                         class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-45 disabled:cursor-not-allowed text-slate-950 text-[11px] font-black uppercase tracking-wider transition cursor-pointer shrink-0">
                                     📤 Upload &amp; Post
                                 </button>
                             </div>
-                            <p class="text-[10px] text-slate-400">
+                            <p class="text-[10px] text-slate-500 dark:text-slate-400">
                                 Pehle se bani hui reel upload karein (max 60MB) — upar wale Caption, YT Privacy aur selected platforms par seedha post hogi.
                             </p>
                         </div>
@@ -402,8 +402,8 @@
                     <div id="reel-status-box" class="hidden"></div>
 
                     <!-- Rendered Output Preview -->
-                    <div id="reel-export-result" class="hidden pt-3 border-t border-white/10 space-y-3">
-                        <div class="text-xs font-black uppercase tracking-wider text-emerald-400">
+                    <div id="reel-export-result" class="hidden pt-3 border-t border-slate-200 dark:border-white/10 space-y-3">
+                        <div class="text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                             ✅ Rendered Reel Preview
                         </div>
                         <video id="reel-export-video" controls playsinline

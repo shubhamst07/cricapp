@@ -63,7 +63,7 @@
         <!-- PWA & Mobile App Meta Tags -->
         <link rel="alternate" type="application/rss+xml" title="CricApp.in - Cricket News &amp; Match Reports" href="{{ url('/rss.xml') }}">
         <link rel="manifest" href="/manifest.json">
-        <meta name="theme-color" content="#0f172a">
+        <meta id="meta-theme-color" name="theme-color" content="#0f172a">
         <meta name="mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-capable" content="yes">
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -87,21 +87,31 @@
 
         <!-- Theme Initialization to prevent FOUC -->
         <script>
-            if (localStorage.theme === 'light') {
-                document.documentElement.classList.remove('dark');
-            } else {
-                document.documentElement.classList.add('dark');
-            }
-            function toggleTheme() {
-                if (document.documentElement.classList.contains('dark')) {
+            (function () {
+                const applyMetaTheme = (isDark) => {
+                    const meta = document.getElementById('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute('content', isDark ? '#080d1a' : '#f8fafc');
+                };
+                if (localStorage.theme === 'light') {
                     document.documentElement.classList.remove('dark');
-                    localStorage.theme = 'light';
+                    applyMetaTheme(false);
                 } else {
                     document.documentElement.classList.add('dark');
-                    localStorage.theme = 'dark';
+                    applyMetaTheme(true);
                 }
-                window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: localStorage.theme } }));
-            }
+                window.toggleTheme = function () {
+                    const willBeDark = !document.documentElement.classList.contains('dark');
+                    if (willBeDark) {
+                        document.documentElement.classList.add('dark');
+                        localStorage.theme = 'dark';
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                        localStorage.theme = 'light';
+                    }
+                    applyMetaTheme(willBeDark);
+                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: localStorage.theme } }));
+                };
+            })();
         </script>
 
         <!-- Non-blocking Fonts -->
@@ -233,15 +243,15 @@
         <!-- PWA Mobile Install Banner (Floating Bottom Card) -->
         <div id="pwa-install-banner" 
              style="display: none;" 
-             class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 bg-[#131b2e]/95 backdrop-blur-xl border border-red-500/30 rounded-2xl p-3.5 sm:p-4 shadow-2xl text-white">
+             class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-6 sm:bottom-6 sm:max-w-md z-50 bg-white/95 dark:bg-[#131b2e]/95 backdrop-blur-xl border border-slate-200 dark:border-red-500/30 rounded-2xl p-3.5 sm:p-4 shadow-2xl text-slate-900 dark:text-white transition-colors">
             <div class="flex items-center gap-3">
-                <img src="/icons/icon-192x192.png" alt="CricApp" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-md border border-white/10 shrink-0">
+                <img src="/icons/icon-192x192.png" alt="CricApp" class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl shadow-md border border-slate-200 dark:border-white/10 shrink-0">
                 <div class="flex-1 min-w-0">
-                    <h4 class="font-black text-xs sm:text-sm text-white truncate flex items-center gap-1.5">
+                    <h4 class="font-black text-xs sm:text-sm text-slate-900 dark:text-white truncate flex items-center gap-1.5">
                         <span>CricApp.in</span>
-                        <span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-red-600/30 text-red-300">Fast ⚡</span>
+                        <span class="px-1.5 py-0.2 rounded text-[9px] font-black bg-rose-500/15 dark:bg-red-600/30 text-rose-600 dark:text-red-300">Fast ⚡</span>
                     </h4>
-                    <p class="text-[11px] text-slate-300 line-clamp-1">Fast ball-by-ball scores & full screen experience</p>
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-1">Fast ball-by-ball scores & full screen experience</p>
                 </div>
                 <div class="flex items-center gap-2 shrink-0">
                     <button type="button" onclick="triggerPwaInstall()" 
@@ -249,7 +259,7 @@
                         Install 📲
                     </button>
                     <button id="pwa-close-btn" type="button" 
-                            class="p-1.5 text-slate-400 hover:text-white rounded-lg transition" 
+                            class="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white rounded-lg transition" 
                             title="Dismiss">
                         ✕
                     </button>
@@ -260,52 +270,52 @@
         <!-- PWA Manual Install Instructions Modal (For iOS Safari & Supported Browsers) -->
         <div id="pwa-guide-modal" 
              style="display: none;" 
-             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
-            <div class="relative w-full max-w-sm rounded-3xl bg-[#131b2e] border border-white/15 p-6 shadow-2xl space-y-5 text-white">
-                <div class="flex items-center justify-between border-b border-white/10 pb-3">
+             class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 dark:bg-black/80 backdrop-blur-md">
+            <div class="relative w-full max-w-sm rounded-3xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/15 p-6 shadow-2xl space-y-5 text-slate-900 dark:text-white">
+                <div class="flex items-center justify-between border-b border-slate-200 dark:border-white/10 pb-3">
                     <div class="flex items-center gap-2">
                         <span class="text-xl">📲</span>
-                        <h3 class="font-black text-base text-white">Install CricApp</h3>
+                        <h3 class="font-black text-base text-slate-900 dark:text-white">Install CricApp</h3>
                     </div>
-                    <button type="button" onclick="closePwaGuideModal()" class="text-slate-400 hover:text-white font-bold text-sm">
+                    <button type="button" onclick="closePwaGuideModal()" class="text-slate-400 hover:text-slate-700 dark:hover:text-white font-bold text-sm">
                         ✕
                     </button>
                 </div>
 
                 <!-- Instructions Content (Dynamically shown based on OS) -->
-                <div id="pwa-ios-instructions" class="space-y-3.5 text-xs text-slate-200">
-                    <p class="text-slate-300">Follow these 2 simple steps to install on your <strong>iPhone / iPad</strong>:</p>
-                    <div class="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-2">
-                        <div class="flex items-center gap-2.5 font-bold text-white">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-600 flex items-center justify-center text-xs">1</span>
+                <div id="pwa-ios-instructions" class="space-y-3.5 text-xs text-slate-700 dark:text-slate-200">
+                    <p class="text-slate-600 dark:text-slate-300">Follow these 2 simple steps to install on your <strong>iPhone / iPad</strong>:</p>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/5 space-y-2">
+                        <div class="flex items-center gap-2.5 font-bold text-slate-900 dark:text-white">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs">1</span>
                             <span>Tap Safari Share button</span>
                             <span class="text-base">⎙</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 pl-8">Located at the bottom of your Safari screen.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-8">Located at the bottom of your Safari screen.</p>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-2">
-                        <div class="flex items-center gap-2.5 font-bold text-white">
-                            <span class="w-6 h-6 rounded-lg bg-indigo-600 flex items-center justify-center text-xs">2</span>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/5 space-y-2">
+                        <div class="flex items-center gap-2.5 font-bold text-slate-900 dark:text-white">
+                            <span class="w-6 h-6 rounded-lg bg-indigo-600 text-white flex items-center justify-center text-xs">2</span>
                             <span>Scroll & tap "Add to Home Screen"</span>
                             <span class="text-base">➕</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 pl-8">CricApp will appear on your home screen!</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-8">CricApp will appear on your home screen!</p>
                     </div>
                 </div>
 
-                <div id="pwa-android-instructions" class="space-y-3.5 text-xs text-slate-200" style="display: none;">
-                    <p class="text-slate-300">To install on <strong>Android / Chrome / Edge</strong>:</p>
-                    <div class="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-2">
-                        <div class="flex items-center gap-2.5 font-bold text-white">
-                            <span class="w-6 h-6 rounded-lg bg-red-600 flex items-center justify-center text-xs">1</span>
+                <div id="pwa-android-instructions" class="space-y-3.5 text-xs text-slate-700 dark:text-slate-200" style="display: none;">
+                    <p class="text-slate-600 dark:text-slate-300">To install on <strong>Android / Chrome / Edge</strong>:</p>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/5 space-y-2">
+                        <div class="flex items-center gap-2.5 font-bold text-slate-900 dark:text-white">
+                            <span class="w-6 h-6 rounded-lg bg-red-600 text-white flex items-center justify-center text-xs">1</span>
                             <span>Tap Chrome Menu</span>
                             <span class="text-base">⋮</span>
                         </div>
-                        <p class="text-[11px] text-slate-400 pl-8">At the top-right corner of your browser.</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 pl-8">At the top-right corner of your browser.</p>
                     </div>
-                    <div class="p-3 rounded-xl bg-slate-900 border border-white/5 space-y-2">
-                        <div class="flex items-center gap-2.5 font-bold text-white">
-                            <span class="w-6 h-6 rounded-lg bg-red-600 flex items-center justify-center text-xs">2</span>
+                    <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/5 space-y-2">
+                        <div class="flex items-center gap-2.5 font-bold text-slate-900 dark:text-white">
+                            <span class="w-6 h-6 rounded-lg bg-red-600 text-white flex items-center justify-center text-xs">2</span>
                             <span>Select "Install app" or "Add to Home screen"</span>
                         </div>
                     </div>

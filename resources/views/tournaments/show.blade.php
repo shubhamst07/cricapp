@@ -759,18 +759,18 @@
     <div x-show="activeTab === 'venues'" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         @forelse($venueList as $vn)
             <div class="p-5 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 space-y-2 shadow-sm">
-                <div class="text-xs font-black uppercase text-emerald-400">🏟️ Tournament Ground</div>
+                <div class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-400">🏟️ Tournament Ground</div>
                 <h3 class="text-base font-black text-slate-900 dark:text-white">{{ $vn['name'] }}</h3>
-                <div class="flex items-center gap-3 text-xs text-slate-400 pt-1">
-                    <span><b class="text-white">{{ $vn['total_matches'] }}</b> Total Matches</span>
+                <div class="flex items-center gap-3 text-xs text-slate-600 dark:text-slate-400 pt-1">
+                    <span><b class="text-slate-900 dark:text-white">{{ $vn['total_matches'] }}</b> Total Matches</span>
                     <span>•</span>
-                    <span><b class="text-emerald-400">{{ $vn['completed_matches'] }}</b> Completed</span>
+                    <span><b class="text-emerald-600 dark:text-emerald-400">{{ $vn['completed_matches'] }}</b> Completed</span>
                     <span>•</span>
-                    <span><b class="text-amber-400">{{ $vn['upcoming_matches'] }}</b> Upcoming</span>
+                    <span><b class="text-amber-600 dark:text-amber-400">{{ $vn['upcoming_matches'] }}</b> Upcoming</span>
                 </div>
             </div>
         @empty
-            <div class="col-span-full p-8 text-center text-xs text-slate-400">No venues configured yet.</div>
+            <div class="col-span-full p-8 text-center text-xs text-slate-500 dark:text-slate-400">No venues configured yet.</div>
         @endforelse
     </div>
 
@@ -788,7 +788,7 @@
                             <input type="text" name="awards_prize[]" value="{{ $aw['prize'] ?? '' }}" placeholder="Prize / Reward"
                                    class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-slate-900 dark:text-white">
                             <input type="text" name="awards_winner[]" value="{{ $aw['winner'] ?? '' }}" placeholder="Winner Name (optional)"
-                                   class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-emerald-400 font-bold">
+                                   class="rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-emerald-600 dark:text-emerald-400 font-bold">
                         </div>
                     @endforeach
                 </div>
@@ -837,7 +837,7 @@
                             <input type="text" name="sponsors_link[]" x-model="sp.link_url" placeholder="Website / Insta Link"
                                    class="sm:col-span-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-slate-900 dark:text-white">
                             <button type="button" @click="sponsorsList.splice(idx, 1)"
-                                    class="sm:col-span-1 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 font-bold cursor-pointer">✕</button>
+                                    class="sm:col-span-1 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-rose-50 dark:hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 font-bold cursor-pointer">✕</button>
                         </div>
                     </template>
                 </div>

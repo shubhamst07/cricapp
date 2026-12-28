@@ -60,13 +60,13 @@
     <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
         @if(session('status'))
-            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-sm font-bold flex items-center gap-2">
+            <div class="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-sm font-bold flex items-center gap-2">
                 <span>✓ {{ session('status') }}</span>
             </div>
         @endif
 
         @if(session('error'))
-            <div class="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-300 text-sm font-bold flex items-center gap-2">
+            <div class="p-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-300 text-sm font-bold flex items-center gap-2">
                 <span>⚠️ {{ session('error') }}</span>
             </div>
         @endif

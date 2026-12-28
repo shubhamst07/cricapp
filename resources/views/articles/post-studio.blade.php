@@ -83,13 +83,13 @@
         <!-- Left: Image Preview -->
         <div class="p-5 rounded-3xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm space-y-4">
             <h3 class="font-black text-sm uppercase tracking-wider text-slate-700 dark:text-slate-300">📸 Post Image Preview</h3>
-            <div class="aspect-square rounded-2xl overflow-hidden bg-slate-900 border border-white/10">
+            <div class="aspect-square rounded-2xl overflow-hidden bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10">
                 <img :src="previewUrl || imageUrl" alt="Post preview" class="w-full h-full object-cover" />
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Upload Photo from Device</label>
                 <input type="file" accept="image/*" @change="onFileSelected($event)"
-                       class="w-full text-xs text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-pink-500/20 file:text-pink-300 hover:file:bg-pink-500/30 cursor-pointer" />
+                       class="w-full text-xs text-slate-500 dark:text-slate-400 file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-pink-500/15 dark:file:bg-pink-500/20 file:text-pink-700 dark:file:text-pink-300 hover:file:bg-pink-500/25 dark:hover:file:bg-pink-500/30 cursor-pointer" />
             </div>
             <div>
                 <label class="block text-xs font-bold text-slate-500 dark:text-slate-400 mb-1">Or Image URL (Auto-filled from article)</label>

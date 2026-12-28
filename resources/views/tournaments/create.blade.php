@@ -232,7 +232,7 @@
                                class="sm:col-span-5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-xs text-slate-900 dark:text-white">
                         <input type="text" name="awards_prize[]" x-model="award.prize" placeholder="Prize / Reward (e.g. ₹2,100 + Trophy)"
                                class="sm:col-span-6 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-xs text-slate-900 dark:text-white">
-                        <button type="button" @click="removeAward(idx)" class="sm:col-span-1 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-bold cursor-pointer">
+                        <button type="button" @click="removeAward(idx)" class="sm:col-span-1 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-rose-50 dark:hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold cursor-pointer">
                             ✕
                         </button>
                     </div>
@@ -269,7 +269,7 @@
                                class="sm:col-span-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-xs text-slate-900 dark:text-white">
                         <input type="text" name="sponsors_link[]" x-model="sp.link_url" placeholder="Website / Insta Link (optional)"
                                class="sm:col-span-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 px-3 py-2 text-xs text-slate-900 dark:text-white">
-                        <button type="button" @click="removeSponsor(idx)" class="sm:col-span-1 py-2 rounded-xl bg-white/5 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 text-xs font-bold cursor-pointer">
+                        <button type="button" @click="removeSponsor(idx)" class="sm:col-span-1 py-2 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-rose-50 dark:hover:bg-rose-500/20 text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 text-xs font-bold cursor-pointer">
                             ✕
                         </button>
                     </div>

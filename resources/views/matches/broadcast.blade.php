@@ -57,11 +57,10 @@
 @endsection
 
 @section('content')
-<!-- Agora WebRTC Live Streaming SDK for Real-time In-App Phone Camera Broadcast -->
-<script src="https://download.agora.io/sdk/release/AgoraRTC_N-4.20.0.js"></script>
+<!-- Direct Self-Hosted WebRTC Live Broadcast (Zero Agora) -->
 <script src="{{ asset('js/voice-to-score.js') }}"></script>
 
-<div class="py-4 sm:py-6 bg-slate-950 min-h-screen text-slate-100 font-sans select-none" x-data="{
+<div class="py-4 sm:py-6 bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100 font-sans select-none transition-colors" x-data="{
     // Broadcast Source ('camera', 'youtube', or 'replay')
     streamSource: '{{ !empty($match->embed_stream_url) ? 'youtube' : ($match->is_direct_video && !empty($match->stream_url) && !$isOwner ? 'replay' : 'camera') }}',
     streamUrlInput: '{{ addslashes($match->stream_url ?? '') }}',
@@ -69,16 +68,11 @@
     editStreamModal: false,
     activeStreamTab: 'camera',
 
-    // In-App WebRTC Camera Broadcast States
-    agoraAppId: '{{ $agoraAppId }}',
-    agoraChannel: '{{ $agoraChannel }}',
-    agoraToken: '{{ $agoraToken ?? '' }}',
-    broadcastMode: 'agora', // 'agora' or 'webrtc_p2p'
+    // Self-Hosted Direct WebRTC P2P Camera Broadcast States (Zero Agora)
+    webrtcRoomChannel: 'livecricket_match_{{ $match->id }}',
+    webrtcIceServers: @js($webrtcIceServers ?? [['urls' => 'stun:stun.l.google.com:19302'], ['urls' => 'stun:stun1.l.google.com:19302']]),
+    broadcastMode: 'webrtc_p2p',
     isCameraLive: {{ $isCameraLive ? 'true' : 'false' }},
-    agoraClient: null,
-    localAudioTrack: null,
-    localVideoTrack: null,
-    hasAgoraStream: false,
     viewerConnected: false,
     isConnectingAudience: false,
     streamActive: {{ $isCameraLive ? 'true' : 'false' }},
@@ -358,20 +352,7 @@
             return;
         }
 
-        let streamToRecord = null;
-        if (window.localMediaStream) {
-            streamToRecord = window.localMediaStream;
-        } else if (this.localVideoTrack) {
-            try {
-                const tracks = [this.localVideoTrack.getMediaStreamTrack()];
-                if (this.localAudioTrack) {
-                    tracks.push(this.localAudioTrack.getMediaStreamTrack());
-                }
-                streamToRecord = new MediaStream(tracks);
-            } catch(e) {
-                console.warn('Could not extract Agora tracks for recording:', e);
-            }
-        }
+        const streamToRecord = window.localMediaStream || null;
 
         if (!streamToRecord) {
             console.warn('No active camera media stream available to record.');
@@ -500,76 +481,34 @@
             if (this.isStartingBroadcast) return;
             this.isStartingBroadcast = true;
 
-            // 1. Try Agora WebRTC Live Broadcast (ONLY if BOTH App ID and Token are configured)
-            if (typeof AgoraRTC !== 'undefined' && this.agoraAppId && this.agoraToken) {
-                try {
-                    if (window._agoraClient) {
-                        try { await window._agoraClient.leave(); } catch(e) {}
-                        window._agoraClient = null;
-                    }
-                    const hostClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
-                    window._agoraClient = hostClient;
-                    await hostClient.setClientRole('host');
-                    await hostClient.join(this.agoraAppId, this.agoraChannel, this.agoraToken || null, 0);
-
-                    const [audioTrack, videoTrack] = await AgoraRTC.createMicrophoneAndCameraTracks(
-                        { AEC: true, ANS: true },
-                        { facingMode: this.facingMode, encoderConfig: '720p_1' }
-                    );
-                    this.localAudioTrack = audioTrack;
-                    this.localVideoTrack = videoTrack;
-
-                    await hostClient.publish([audioTrack, videoTrack]);
-
-                    const previewDiv = document.getElementById('broadcasterAgoraPreview');
-                    if (previewDiv) {
-                        videoTrack.play(previewDiv);
-                    }
-                    this.hasAgoraStream = true;
-                    this.broadcastMode = 'agora';
-
-                    // Re-use Agora's tracks for recording & P2P fallback without secondary getUserMedia lock
-                    try {
-                        window.localMediaStream = new MediaStream([videoTrack.getMediaStreamTrack(), audioTrack.getMediaStreamTrack()]);
-                    } catch(streamWrapErr) {
-                        console.warn('MediaStream wrap notice:', streamWrapErr);
-                    }
-                } catch(agoraErr) {
-                    console.warn('Agora WebRTC connect notice (will use Direct WebRTC P2P stream):', agoraErr);
-                    this.hasAgoraStream = false;
-                    if (window._agoraClient) {
-                        try { await window._agoraClient.leave(); } catch(e) {}
-                        window._agoraClient = null;
-                    }
-                }
-            }
-
-            // Fallback: only acquire local camera media stream via getUserMedia if Agora was NOT used
-            if (!this.hasAgoraStream && !window.localMediaStream) {
-                const constraints = {
-                    video: {
-                        facingMode: { ideal: this.facingMode },
-                        width: { ideal: 1280 },
-                        height: { ideal: 720 }
-                    },
-                    audio: !this.micMuted
+            if (!window.localMediaStream) {
+                const videoConstraints = {
+                    facingMode: { ideal: this.facingMode },
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 }
                 };
-                const stream = await navigator.mediaDevices.getUserMedia(constraints);
+                let stream;
+                try {
+                    stream = await navigator.mediaDevices.getUserMedia({
+                        video: videoConstraints,
+                        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+                    });
+                } catch(camWithAudioErr) {
+                    stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+                }
+                stream.getAudioTracks().forEach(t => { t.enabled = !this.micMuted; });
                 window.localMediaStream = stream;
                 const videoElem = document.getElementById('broadcastVideo');
                 if (videoElem) {
                     videoElem.srcObject = stream;
-                    videoElem.play();
+                    videoElem.play().catch(() => {});
                 }
             }
 
             this.streamActive = true;
             this.isBroadcasting = true;
             this.isCameraLive = true;
-
-            if (!this.hasAgoraStream) {
-                this.broadcastMode = 'webrtc_p2p';
-            }
+            this.broadcastMode = 'webrtc_p2p';
 
             // Start automatic recording of live camera stream
             this.startRecording();
@@ -585,7 +524,7 @@
                 body: JSON.stringify({ is_camera_live: true, heartbeat: true })
             });
 
-            this.showToast(this.broadcastMode === 'agora' ? '🔴 YOU ARE LIVE! (Agora Cloud Stream)' : '🔴 YOU ARE LIVE! (Direct WebRTC Low Latency Stream)');
+            this.showToast('🔴 YOU ARE LIVE! (Direct WebRTC Low Latency Stream)');
         } catch(err) {
             console.error('Camera access error:', err);
             this.showToast('⚠️ Camera permission denied or device not found.');
@@ -595,21 +534,22 @@
     },
 
     async handlePendingViewerOffers(offers) {
-        if (!this.streamActive || !window.localMediaStream || this.broadcastMode !== 'webrtc_p2p') return;
+        if (!this.streamActive || !window.localMediaStream) return;
 
         const answersToSend = {};
         for (const [vId, offerData] of Object.entries(offers || {})) {
-            if (this.webrtcPeerConnections[vId] && this.webrtcPeerConnections[vId].connectionState === 'connected') {
+            const existingPc = this.webrtcPeerConnections[vId];
+            if (existingPc && ['new', 'connecting', 'connected'].includes(existingPc.connectionState) && existingPc._offerSdp === offerData.offer) {
                 continue;
+            }
+            if (existingPc) {
+                try { existingPc.close(); } catch(e) {}
+                delete this.webrtcPeerConnections[vId];
             }
 
             try {
-                const pc = new RTCPeerConnection({
-                    iceServers: [
-                        { urls: 'stun:stun.l.google.com:19302' },
-                        { urls: 'stun:stun1.l.google.com:19302' }
-                    ]
-                });
+                const pc = new RTCPeerConnection({ iceServers: this.webrtcIceServers });
+                pc._offerSdp = offerData.offer;
 
                 window.localMediaStream.getTracks().forEach(track => {
                     pc.addTrack(track, window.localMediaStream);
@@ -631,7 +571,7 @@
                             }
                         };
                         pc.addEventListener('icegatheringstatechange', checkState);
-                        setTimeout(resolve, 800);
+                        setTimeout(resolve, 900);
                     }
                 });
 
@@ -666,20 +606,6 @@
             }
             this.webrtcPeerConnections = {};
 
-            if (this.localAudioTrack) {
-                this.localAudioTrack.stop();
-                this.localAudioTrack.close();
-                this.localAudioTrack = null;
-            }
-            if (this.localVideoTrack) {
-                this.localVideoTrack.stop();
-                this.localVideoTrack.close();
-                this.localVideoTrack = null;
-            }
-            if (window._agoraClient) {
-                try { await window._agoraClient.leave(); } catch(e) {}
-                window._agoraClient = null;
-            }
             if (window.localMediaStream) {
                 window.localMediaStream.getTracks().forEach(track => track.stop());
                 window.localMediaStream = null;
@@ -690,7 +616,6 @@
             this.streamActive = false;
             this.isBroadcasting = false;
             this.isCameraLive = false;
-            this.hasAgoraStream = false;
 
             // Notify backend that stream ended
             await fetch('{{ route('matches.stream-signal', $match) }}', {
@@ -719,9 +644,6 @@
 
     toggleMic() {
         this.micMuted = !this.micMuted;
-        if (this.localAudioTrack) {
-            this.localAudioTrack.setEnabled(!this.micMuted);
-        }
         if (window.localMediaStream) {
             const audioTracks = window.localMediaStream.getAudioTracks();
             audioTracks.forEach(t => t.enabled = !this.micMuted);
@@ -729,76 +651,14 @@
         this.showToast(this.micMuted ? '🔇 Microphone muted' : '🎙️ Microphone on');
     },
 
-    // Audience In-App Live Stream Subscriber (Agora Cloud + Direct WebRTC P2P Fallback)
-    async connectAudienceStream(data) {
+    // Audience In-App Live Stream Subscriber (100% Direct WebRTC P2P, Zero Agora)
+    async connectAudienceStream() {
         if (this.viewerConnected || this.isBroadcaster || this.isConnectingAudience) return;
         this.isConnectingAudience = true;
-
-        const appId = data.agora_app_id || this.agoraAppId;
-        const channel = data.agora_channel || this.agoraChannel;
-        const token = data.agora_token || this.agoraToken;
-
-        let agoraAttempted = false;
-        if (typeof AgoraRTC !== 'undefined' && appId && channel && token) {
-            try {
-                if (window._agoraClient) {
-                    try { await window._agoraClient.leave(); } catch(e) {}
-                    window._agoraClient = null;
-                }
-
-                const audClient = AgoraRTC.createClient({ mode: 'live', codec: 'vp8' });
-                window._agoraClient = audClient;
-                await audClient.setClientRole('audience');
-
-                audClient.on('user-published', async (user, mediaType) => {
-                    try {
-                        await audClient.subscribe(user, mediaType);
-                        if (mediaType === 'video') {
-                            this.hasAgoraStream = true;
-                            const container = document.getElementById('audienceAgoraVideo');
-                            if (container && user.videoTrack) {
-                                user.videoTrack.play(container);
-                            }
-                        }
-                        if (mediaType === 'audio') {
-                            try {
-                                await user.audioTrack.play();
-                                this.audienceMuted = false;
-                            } catch(e) {
-                                this.audienceMuted = true;
-                            }
-                        }
-                    } catch(subErr) {
-                        console.warn('Agora subscribe notice for ' + (user?.uid || 'unknown') + ':', subErr);
-                    }
-                });
-
-                audClient.on('user-unpublished', (user, mediaType) => {
-                    if (mediaType === 'video') {
-                        this.hasAgoraStream = false;
-                    }
-                });
-
-                await audClient.join(appId, channel, token || null, 0);
-                this.viewerConnected = true;
-                agoraAttempted = true;
-            } catch(e) {
-                console.warn('Audience Agora stream connect notice (initiating Direct WebRTC P2P fallback):', e);
-                if (window._agoraClient) {
-                    try { await window._agoraClient.leave(); } catch(err) {}
-                    window._agoraClient = null;
-                }
-                agoraAttempted = false;
-            } finally {
-                this.isConnectingAudience = false;
-            }
-        } else {
-            this.isConnectingAudience = false;
-        }
-
-        // If Agora is not connected or failed, initiate Direct WebRTC P2P immediately
-        if (!agoraAttempted) {
+        try {
             await this.initP2pAudience();
+        } finally {
+            this.isConnectingAudience = false;
         }
     },
 
@@ -806,12 +666,7 @@
         if (this.p2pClient) return;
 
         try {
-            const pc = new RTCPeerConnection({
-                iceServers: [
-                    { urls: 'stun:stun.l.google.com:19302' },
-                    { urls: 'stun:stun1.l.google.com:19302' }
-                ]
-            });
+            const pc = new RTCPeerConnection({ iceServers: this.webrtcIceServers });
             this.p2pClient = pc;
 
             pc.addTransceiver('video', { direction: 'recvonly' });
@@ -846,7 +701,7 @@
                         }
                     };
                     pc.addEventListener('icegatheringstatechange', checkState);
-                    setTimeout(resolve, 800);
+                    setTimeout(resolve, 900);
                 }
             });
 
@@ -1174,7 +1029,7 @@
                     if (data.is_camera_live) {
                         this.isCameraLive = true;
                         if (!this.isBroadcaster && !this.viewerConnected) {
-                            this.connectAudienceStream(data);
+                            this.connectAudienceStream();
                         }
 
                         // Audience: check for broadcaster's P2P answer
@@ -1192,12 +1047,7 @@
                         if (!this.isBroadcaster && this.isCameraLive) {
                             this.isCameraLive = false;
                             this.viewerConnected = false;
-                            this.hasAgoraStream = false;
                             this.hasP2pStream = false;
-                            if (this.agoraClient) {
-                                try { await this.agoraClient.leave(); } catch(e) {}
-                                this.agoraClient = null;
-                            }
                             if (this.p2pClient) {
                                 try { this.p2pClient.close(); } catch(e) {}
                                 this.p2pClient = null;
@@ -1256,7 +1106,7 @@
             scheduleNext(initialDelay);
         }
     }
-}" x-init="startPolling(); const syncFs = () => { isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }; document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs); if (!isBroadcaster && isCameraLive) { connectAudienceStream({ agora_app_id: agoraAppId, agora_channel: agoraChannel, agora_token: agoraToken }); } window.addEventListener('beforeunload', () => { if (isBroadcaster && streamActive) { navigator.sendBeacon('{{ route('matches.stream-signal', $match) }}', new Blob([JSON.stringify({ is_camera_live: false, _token: '{{ csrf_token() }}' })], { type: 'application/json' })); } });">
+}" x-init="startPolling(); const syncFs = () => { isFullscreen = !!(document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement); }; document.addEventListener('fullscreenchange', syncFs); document.addEventListener('webkitfullscreenchange', syncFs); if (!isBroadcaster && isCameraLive) { connectAudienceStream(); } window.addEventListener('beforeunload', () => { if (isBroadcaster && streamActive) { navigator.sendBeacon('{{ route('matches.stream-signal', $match) }}', new Blob([JSON.stringify({ is_camera_live: false, _token: '{{ csrf_token() }}' })], { type: 'application/json' })); } });">
 
     <!-- Floating Notification -->
     <div x-cloak x-show="toastMsg" x-transition 
@@ -1267,28 +1117,28 @@
 
     <!-- Modal: Broadcast Settings & Stream Options (Broadcaster Only) -->
     @if($isOwner)
-    <div x-cloak x-show="editStreamModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm"
+    <div x-cloak x-show="editStreamModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 dark:bg-black/80 backdrop-blur-sm"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0"
          x-transition:enter-end="opacity-100">
-        <div class="bg-[#131b2e] border border-white/15 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
-                <div class="flex items-center gap-2 font-black text-white text-base">
+        <div class="bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/15 rounded-3xl p-6 max-w-lg w-full space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
+                <div class="flex items-center gap-2 font-black text-slate-900 dark:text-white text-base">
                     <span class="text-xl">📡</span>
                     <span>Live Broadcast Studio Settings</span>
                 </div>
-                <button type="button" @click="editStreamModal = false" class="text-slate-400 hover:text-white font-bold text-sm">✕</button>
+                <button type="button" @click="editStreamModal = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold text-sm">✕</button>
             </div>
 
             <!-- Tabs: Phone Camera vs External Stream -->
-            <div class="grid grid-cols-2 gap-2 p-1 bg-black/40 rounded-2xl border border-white/10 text-xs font-bold">
+            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-black/40 rounded-2xl border border-slate-200 dark:border-white/10 text-xs font-bold">
                 <button type="button" @click="activeStreamTab = 'camera'"
-                        :class="activeStreamTab === 'camera' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
+                        :class="activeStreamTab === 'camera' ? 'bg-red-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                         class="py-2 rounded-xl transition flex items-center justify-center gap-1.5">
                     <span>📱 In-App Phone Camera</span>
                 </button>
                 <button type="button" @click="activeStreamTab = 'youtube'"
-                        :class="activeStreamTab === 'youtube' ? 'bg-red-600 text-white shadow-md' : 'text-slate-400 hover:text-white'"
+                        :class="activeStreamTab === 'youtube' ? 'bg-red-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
                         class="py-2 rounded-xl transition flex items-center justify-center gap-1.5">
                     <span>🔴 YouTube / FB Live</span>
                 </button>
@@ -1296,27 +1146,27 @@
 
             <!-- Tab 1: In-App Camera Details -->
             <div x-show="activeStreamTab === 'camera'" class="space-y-3 text-xs">
-                <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 space-y-1">
+                <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-300 space-y-1">
                     <span class="font-extrabold flex items-center gap-1.5">
                         <span>✓</span>
                         <span>Zero External App Needed!</span>
                     </span>
-                    <p class="text-[11px] text-slate-300">
+                    <p class="text-[11px] text-slate-600 dark:text-slate-300">
                         Organizers can broadcast live directly from their mobile phone camera (rear ground view or selfie). All users watching will see the real-time video with the TV scoreboard overlay on top.
                     </p>
                 </div>
 
-                <div class="p-3 rounded-xl bg-white/5 border border-white/5 text-[11px] space-y-1">
-                    <span class="text-slate-400 font-bold uppercase block">Agora WebRTC Cloud Relay:</span>
-                    <div class="flex items-center justify-between text-slate-300">
-                        <span>Channel Name:</span>
-                        <code class="font-mono text-amber-300 font-bold" x-text="agoraChannel"></code>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-[11px] space-y-1">
+                    <span class="text-slate-500 dark:text-slate-400 font-bold uppercase block">Direct WebRTC Relay (Zero Agora):</span>
+                    <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
+                        <span>Channel / Room:</span>
+                        <code class="font-mono text-amber-600 dark:text-amber-300 font-bold" x-text="webrtcRoomChannel"></code>
                     </div>
-                    <div class="flex items-center justify-between text-slate-300">
+                    <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
                         <span>Status:</span>
-                        <span class="text-emerald-400 font-bold flex items-center gap-1">
-                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                            <span>Ultra-Low Latency Ready (0.3s)</span>
+                        <span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
+                            <span>Self-Hosted WebRTC Ready (0.3s)</span>
                         </span>
                     </div>
                 </div>
@@ -1332,23 +1182,23 @@
 
             <!-- Tab 2: External Stream (YouTube / Facebook / Twitch) -->
             <div x-show="activeStreamTab === 'youtube'" class="space-y-3 text-xs">
-                <p class="text-slate-300 leading-relaxed">
+                <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
                     If you are already streaming on YouTube Live or Facebook Live, paste the video URL below to embed it with the real-time TV scorecard overlay.
                 </p>
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1">Live Stream URL</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Live Stream URL</label>
                     <input type="url" x-model="streamUrlInput" 
                            placeholder="https://www.youtube.com/watch?v=... or https://facebook.com/.../videos/..."
-                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                 </div>
-                <div class="p-3 rounded-xl bg-white/5 border border-white/5 text-[11px] text-slate-400 space-y-1">
-                    <div class="font-bold text-white">Supported Platforms:</div>
+                <div class="p-3 rounded-xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
+                    <div class="font-bold text-slate-900 dark:text-white">Supported Platforms:</div>
                     <div>• <b>YouTube Live:</b> Watch link (`youtube.com/watch?v=...`) or Share link (`youtu.be/...`)</div>
                     <div>• <b>Facebook Live:</b> Video page link (`facebook.com/.../videos/...`)</div>
                     <div>• <b>Twitch:</b> Channel link (`twitch.tv/...`)</div>
                 </div>
                 <div class="flex items-center justify-end gap-2 pt-2">
-                    <button type="button" @click="editStreamModal = false" class="px-4 py-2 rounded-xl text-slate-400 hover:text-white font-bold text-xs">
+                    <button type="button" @click="editStreamModal = false" class="px-4 py-2 rounded-xl text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold text-xs">
                         Cancel
                     </button>
                     <button type="button" @click="saveStreamUrl()" class="px-5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-bold text-xs shadow-md">
@@ -1365,7 +1215,7 @@
     <!-- ============================================================== -->
     @if($isOwner)
     <div x-cloak x-show="playerModalOpen" 
-         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/70 dark:bg-black/80 backdrop-blur-md"
          @keydown.escape.window="playerModalOpen = false"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95"
@@ -1373,28 +1223,28 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95">
-        <div class="relative bg-slate-900 border border-white/20 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 text-slate-100"
+        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/20 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100"
              @click.away="playerModalOpen = false">
             
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                 <div class="flex items-center gap-2.5">
                     <span class="w-8 h-8 rounded-lg bg-emerald-600 text-white font-black flex items-center justify-center text-sm">🏏</span>
                     <div>
-                        <h3 class="font-black text-base sm:text-lg text-white" x-text="playerModalMode === 'bowler' ? 'Change Bowler 🎯' : 'Select Batsmen & Bowler 🏏'"></h3>
-                        <p class="text-[11px] text-slate-400" x-text="playerModalMode === 'bowler' ? 'Select bowler from {{ addslashes($activeBowlingTeam) }}' : 'Select active players for live TV broadcast overlay'"></p>
+                        <h3 class="font-black text-base sm:text-lg text-slate-900 dark:text-white" x-text="playerModalMode === 'bowler' ? 'Change Bowler 🎯' : 'Select Batsmen & Bowler 🏏'"></h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400" x-text="playerModalMode === 'bowler' ? 'Select bowler from {{ addslashes($activeBowlingTeam) }}' : 'Select active players for live TV broadcast overlay'"></p>
                     </div>
                 </div>
-                <button type="button" @click="playerModalOpen = false" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+                <button type="button" @click="playerModalOpen = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold p-1">✕</button>
             </div>
 
             <div class="space-y-4 text-xs">
                 <!-- Striker Selection (shown if mode !== 'bowler') -->
                 <div x-show="playerModalMode !== 'bowler'">
-                    <label class="block text-emerald-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
+                    <label class="block text-emerald-600 dark:text-emerald-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
                         <span>🏏 Striker (Batter 1 - On Strike)</span>
-                        <span class="text-slate-400 font-normal">from {{ $activeBattingTeam }}</span>
+                        <span class="text-slate-500 dark:text-slate-400 font-normal">from {{ $activeBattingTeam }}</span>
                     </label>
-                    <select x-model="selectedStrikerId" class="w-full bg-slate-950 border border-white/15 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
+                    <select x-model="selectedStrikerId" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/15 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white">
                         <option value="">-- Choose Striker --</option>
                         <template x-for="p in battingSquadList" :key="'st-' + p.id">
                             <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Batter') + ')'"></option>
@@ -1404,11 +1254,11 @@
 
                 <!-- Non-Striker Selection (shown if mode !== 'bowler') -->
                 <div x-show="playerModalMode !== 'bowler'" class="space-y-2">
-                    <label class="block text-indigo-300 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
+                    <label class="block text-indigo-600 dark:text-indigo-300 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
                         <span>🏃 Non-Striker (Batter 2)</span>
-                        <span class="text-slate-400 font-normal">from {{ $activeBattingTeam }}</span>
+                        <span class="text-slate-500 dark:text-slate-400 font-normal">from {{ $activeBattingTeam }}</span>
                     </label>
-                    <select x-model="selectedNonStrikerId" class="w-full bg-slate-950 border border-white/15 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
+                    <select x-model="selectedNonStrikerId" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/15 focus:border-indigo-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white">
                         <option value="">-- Choose Non-Striker --</option>
                         <template x-for="p in battingSquadList" :key="'nst-' + p.id">
                             <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Batter') + ')'"></option>
@@ -1417,7 +1267,7 @@
                     <div class="flex items-center gap-1.5 pt-1">
                         <input type="text" x-model="quickBatterName" placeholder="Add new batter name (Non-Striker)..."
                                @keydown.enter.prevent="addQuickPlayer('non_striker')"
-                               class="flex-1 bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500">
+                               class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500">
                         <button type="button" @click="addQuickPlayer('non_striker')" :disabled="addingQuickPlayer || !quickBatterName.trim()"
                                 class="px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-bold text-[11px] shrink-0">
                             + Add
@@ -1427,11 +1277,11 @@
 
                 <!-- Bowler Selection -->
                 <div class="space-y-2">
-                    <label class="block text-rose-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
+                    <label class="block text-rose-600 dark:text-rose-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px] flex items-center justify-between">
                         <span>🎯 Active Bowler</span>
-                        <span class="text-slate-400 font-normal">from {{ $activeBowlingTeam }}</span>
+                        <span class="text-slate-500 dark:text-slate-400 font-normal">from {{ $activeBowlingTeam }}</span>
                     </label>
-                    <select x-model="selectedBowlerId" class="w-full bg-slate-950 border border-white/15 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
+                    <select x-model="selectedBowlerId" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/15 focus:border-rose-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white">
                         <option value="">-- Choose Bowler --</option>
                         <template x-for="p in bowlingSquadList" :key="'bw-' + p.id">
                             <option :value="String(p.id)" x-text="p.player_name + ' (' + (p.player_role || 'Bowler') + ')'"></option>
@@ -1440,7 +1290,7 @@
                     <div class="flex items-center gap-1.5 pt-1">
                         <input type="text" x-model="quickBowlerName" placeholder="Add new bowler name..."
                                @keydown.enter.prevent="addQuickPlayer('bowler')"
-                               class="flex-1 bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-white placeholder-slate-500">
+                               class="flex-1 bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500">
                         <button type="button" @click="addQuickPlayer('bowler')" :disabled="addingQuickPlayer || !quickBowlerName.trim()"
                                 class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white font-bold text-[11px] shrink-0">
                             + Add
@@ -1449,17 +1299,17 @@
                 </div>
 
                 @if($battingSquad->isEmpty() || $bowlingSquad->isEmpty())
-                    <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-[11px] flex items-start gap-2">
+                    <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 text-[11px] flex items-start gap-2">
                         <span class="text-base">ℹ️</span>
                         <div>
-                            Players squad empty? Go to <a href="{{ route('matches.show', $match) }}" class="underline font-bold text-white hover:text-amber-200">Full Scorecard</a> to add players to {{ $match->team1_name }} and {{ $match->team2_name }}.
+                            Players squad empty? Go to <a href="{{ route('matches.show', $match) }}" class="underline font-bold text-slate-900 dark:text-white hover:text-amber-700 dark:hover:text-amber-200">Full Scorecard</a> to add players to {{ $match->team1_name }} and {{ $match->team2_name }}.
                         </div>
                     </div>
                 @endif
             </div>
 
-            <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
-                <button type="button" @click="playerModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white">Cancel</button>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
+                <button type="button" @click="playerModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Cancel</button>
                 <button type="button" @click="submitPlayerSelection()" 
                         class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs shadow-lg shadow-emerald-600/30 transition">
                     Confirm & Update Overlay ⚡
@@ -1472,7 +1322,7 @@
     <!-- MODAL: WICKET & NEXT BATTER SELECTOR -->
     <!-- ============================================================== -->
     <div x-cloak x-show="wicketModalOpen" 
-         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/70 dark:bg-black/80 backdrop-blur-md"
          @keydown.escape.window="wicketModalOpen = false"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95"
@@ -1480,50 +1330,50 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95">
-        <div class="relative bg-slate-900 border border-white/20 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 text-slate-100"
+        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/20 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5 text-slate-900 dark:text-slate-100"
              @click.away="wicketModalOpen = false">
             
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                 <div class="flex items-center gap-2.5">
                     <span class="w-8 h-8 rounded-lg bg-rose-600 text-white font-black flex items-center justify-center text-sm">☝️</span>
                     <div>
-                        <h3 class="font-black text-base sm:text-lg text-white">Wicket! Dismissal & Next Batter</h3>
-                        <p class="text-[11px] text-slate-400">Record dismissal and bring in the new batsman</p>
+                        <h3 class="font-black text-base sm:text-lg text-slate-900 dark:text-white">Wicket! Dismissal & Next Batter</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Record dismissal and bring in the new batsman</p>
                     </div>
                 </div>
-                <button type="button" @click="wicketModalOpen = false" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+                <button type="button" @click="wicketModalOpen = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold p-1">✕</button>
             </div>
 
             <div class="space-y-4 text-xs">
                 <!-- How Out -->
                 <div>
-                    <label class="block text-rose-300 font-extrabold mb-1.5 uppercase tracking-wider text-[10px]">How Out</label>
+                    <label class="block text-rose-600 dark:text-rose-300 font-extrabold mb-1.5 uppercase tracking-wider text-[10px]">How Out</label>
                     <div class="grid grid-cols-3 gap-1.5">
                         <button type="button" @click="wicketHowOut = 'bowled'" 
-                                :class="wicketHowOut === 'bowled' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'bowled' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">Bowled</button>
                         <button type="button" @click="wicketHowOut = 'caught'" 
-                                :class="wicketHowOut === 'caught' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'caught' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">Caught</button>
                         <button type="button" @click="wicketHowOut = 'lbw'" 
-                                :class="wicketHowOut === 'lbw' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'lbw' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">LBW</button>
                         <button type="button" @click="wicketHowOut = 'run_out'" 
-                                :class="wicketHowOut === 'run_out' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'run_out' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">Run Out</button>
                         <button type="button" @click="wicketHowOut = 'stumped'" 
-                                :class="wicketHowOut === 'stumped' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'stumped' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">Stumped</button>
                         <button type="button" @click="wicketHowOut = 'hit_wicket'" 
-                                :class="wicketHowOut === 'hit_wicket' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-950 text-slate-300 border-white/10'" 
+                                :class="wicketHowOut === 'hit_wicket' ? 'bg-rose-600 text-white font-black border-rose-500' : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'" 
                                 class="py-2 px-2 rounded-xl border text-center transition">Hit Wicket</button>
                     </div>
                 </div>
 
                 <!-- Next Batsman -->
                 <div>
-                    <label class="block text-emerald-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px]">Next Batsman In (from {{ $activeBattingTeam }})</label>
-                    <select x-model="wicketNextBatterId" class="w-full bg-slate-950 border border-white/15 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-white">
+                    <label class="block text-emerald-600 dark:text-emerald-400 font-extrabold mb-1.5 uppercase tracking-wider text-[10px]">Next Batsman In (from {{ $activeBattingTeam }})</label>
+                    <select x-model="wicketNextBatterId" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/15 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white">
                         <option value="">-- Choose Next Batsman --</option>
                         @foreach($availableNextBatsmen as $p)
                             <option value="{{ $p->id }}">{{ $p->player_name }} ({{ $p->player_role }})</option>
@@ -1532,8 +1382,8 @@
                 </div>
             </div>
 
-            <div class="flex items-center justify-end gap-3 pt-3 border-t border-white/10">
-                <button type="button" @click="wicketModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-400 hover:text-white">Cancel</button>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-slate-200 dark:border-white/10">
+                <button type="button" @click="wicketModalOpen = false" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white">Cancel</button>
                 <button type="button" @click="submitWicket()" 
                         class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-black text-xs shadow-lg shadow-rose-600/30 transition">
                     Confirm Wicket ☝️
@@ -1547,7 +1397,7 @@
     <!-- MODAL: MATCH RECORDING SAVED (REPLAY & DOWNLOAD) -->
     <!-- ============================================================== -->
     <div x-cloak x-show="showRecordingSavedModal" 
-         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/80 backdrop-blur-md"
+         class="fixed inset-0 z-50 overflow-y-auto flex items-center justify-center p-4 bg-black/70 dark:bg-black/80 backdrop-blur-md"
          @keydown.escape.window="showRecordingSavedModal = false"
          x-transition:enter="transition ease-out duration-200"
          x-transition:enter-start="opacity-0 scale-95"
@@ -1555,41 +1405,41 @@
          x-transition:leave="transition ease-in duration-150"
          x-transition:leave-start="opacity-100 scale-100"
          x-transition:leave-end="opacity-0 scale-95">
-        <div class="relative bg-slate-900 border border-white/20 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-slate-100"
+        <div class="relative bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/20 rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 text-slate-900 dark:text-slate-100"
              @click.away="showRecordingSavedModal = false">
             
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                 <div class="flex items-center gap-2.5">
-                    <span class="w-9 h-9 rounded-xl bg-emerald-500/20 text-emerald-400 font-black flex items-center justify-center text-lg border border-emerald-500/30">📹</span>
+                    <span class="w-9 h-9 rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 font-black flex items-center justify-center text-lg border border-emerald-200 dark:border-emerald-500/30">📹</span>
                     <div>
-                        <h3 class="font-black text-base sm:text-lg text-white">Live Broadcast Saved! 🏏</h3>
-                        <p class="text-[11px] text-slate-400">Match video recorded & saved directly to this app</p>
+                        <h3 class="font-black text-base sm:text-lg text-slate-900 dark:text-white">Live Broadcast Saved! 🏏</h3>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">Match video recorded & saved directly to this app</p>
                     </div>
                 </div>
-                <button type="button" @click="showRecordingSavedModal = false" class="text-slate-400 hover:text-white font-bold p-1">✕</button>
+                <button type="button" @click="showRecordingSavedModal = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold p-1">✕</button>
             </div>
 
             <!-- Video Preview -->
             <template x-if="savedVideoBlobUrl">
-                <div class="rounded-2xl overflow-hidden bg-black border border-white/10 aspect-video flex items-center justify-center shadow-inner">
+                <div class="rounded-2xl overflow-hidden bg-black border border-slate-200 dark:border-white/10 aspect-video flex items-center justify-center shadow-inner">
                     <video :src="savedVideoBlobUrl" controls playsinline class="w-full h-full object-contain"></video>
                 </div>
             </template>
 
             <!-- Upload & Storage Status -->
-            <div class="p-3.5 rounded-2xl bg-white/5 border border-white/10 space-y-1.5 text-xs">
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/10 space-y-1.5 text-xs">
                 <div class="flex items-center gap-2">
                     <template x-if="isUploadingRecording">
                         <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
                     </template>
                     <template x-if="!isUploadingRecording">
-                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
                     </template>
-                    <span class="font-bold text-slate-200" x-text="uploadProgressText"></span>
+                    <span class="font-bold text-slate-800 dark:text-slate-200" x-text="uploadProgressText"></span>
                 </div>
-                <p class="text-[11px] text-slate-400 leading-relaxed">
+                <p class="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed">
                     This match video is automatically saved so any viewer can re-watch the full match anytime from the 
-                    <a href="{{ route('matches.show', $match) }}" class="underline text-emerald-400 font-bold">Scorecard</a> or Broadcast Arena. You can also save a direct copy to your mobile phone gallery below!
+                    <a href="{{ route('matches.show', $match) }}" class="underline text-emerald-600 dark:text-emerald-400 font-bold">Scorecard</a> or Broadcast Arena. You can also save a direct copy to your mobile phone gallery below!
                 </p>
             </div>
 
@@ -1600,7 +1450,7 @@
                     <span>📥 Download to Phone Gallery</span>
                 </a>
                 <button type="button" @click="showRecordingSavedModal = false" 
-                        class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white font-bold text-xs transition">
+                        class="w-full sm:w-auto px-5 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold text-xs transition">
                     Done & Close
                 </button>
             </div>
@@ -1612,7 +1462,7 @@
         @include('tournaments.partials.sponsor-strip', ['tournament' => $match->resolvedTournament()])
 
         @if($isPublicPreview ?? false)
-            <div class="px-4 py-2.5 rounded-2xl bg-indigo-950/80 border border-indigo-500/40 text-indigo-100 text-xs flex items-center justify-between gap-2">
+            <div class="px-4 py-2.5 rounded-2xl bg-indigo-50 dark:bg-indigo-950/80 border border-indigo-200 dark:border-indigo-500/40 text-indigo-900 dark:text-indigo-100 text-xs flex items-center justify-between gap-2">
                 <span>👁️ <b>Public Viewer Preview:</b> Unauthorized viewers only see the live stream, TV scoreboard, commentary & replays (all scorer & player change controls are hidden).</span>
                 <a href="{{ route('matches.broadcast', $match) }}" class="px-3 py-1 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-[11px] shrink-0">Back to Studio</a>
             </div>
@@ -1625,25 +1475,21 @@
              :class="isFullscreen ? 'w-screen h-screen rounded-none border-0' : 'aspect-video min-h-[240px] sm:min-h-[380px] sm:rounded-3xl border border-white/10'"
              class="relative w-full overflow-hidden bg-black shadow-2xl flex flex-col justify-between">
 
-            <!-- 1. BROADCASTER DEVICE LIVE CAMERA PREVIEW -->
+            <!-- 1. BROADCASTER DEVICE LIVE CAMERA PREVIEW (100% Direct WebRTC) -->
             @if($isOwner)
-                <div id="broadcasterAgoraPreview" x-show="streamSource === 'camera' && hasAgoraStream" class="absolute inset-0 w-full h-full object-cover z-0"></div>
-                <video x-show="streamSource === 'camera' && !hasAgoraStream && streamActive" id="broadcastVideo" autoplay playsinline muted 
+                <video x-show="streamSource === 'camera' && streamActive" id="broadcastVideo" autoplay playsinline muted 
                        class="absolute inset-0 w-full h-full object-cover z-0"></video>
             @endif
 
-            <!-- 2. AUDIENCE LIVE IN-APP CAMERA STREAM (Real-time Video from Organizer's Phone Camera) -->
+            <!-- 2. AUDIENCE LIVE IN-APP CAMERA STREAM (Direct WebRTC P2P from Organizer's Phone Camera) -->
             @if(!$isOwner)
-                <div x-show="(isCameraLive || hasAgoraStream || hasP2pStream) && streamSource === 'camera'" class="absolute inset-0 w-full h-full z-0 overflow-hidden bg-black flex items-center justify-center">
-                    <!-- Agora Cloud Stream Container -->
-                    <div id="audienceAgoraVideo" class="absolute inset-0 w-full h-full object-cover"></div>
-
+                <div x-show="(isCameraLive || hasP2pStream) && streamSource === 'camera'" class="absolute inset-0 w-full h-full z-0 overflow-hidden bg-black flex items-center justify-center">
                     <!-- Direct WebRTC P2P Stream Video -->
-                    <video id="audienceP2pVideo" x-show="!hasAgoraStream && hasP2pStream" autoplay playsinline muted 
+                    <video id="audienceP2pVideo" x-show="hasP2pStream" autoplay playsinline muted 
                            class="absolute inset-0 w-full h-full object-cover"></video>
 
                     <!-- Stream Connecting / Buffering Loader -->
-                    <div x-show="!hasAgoraStream && !hasP2pStream" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-black">
+                    <div x-show="!hasP2pStream" class="absolute inset-0 flex flex-col items-center justify-center p-6 text-center z-10 bg-black">
                         <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-full border-4 border-red-500 border-t-transparent animate-spin mb-3"></div>
                         <div class="text-xs sm:text-sm font-black text-white flex items-center gap-2">
                             <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
@@ -1653,7 +1499,7 @@
                     </div>
 
                     <!-- Unmute Audio Floating Pill -->
-                    <div x-cloak x-show="(hasAgoraStream || hasP2pStream) && audienceMuted" 
+                    <div x-cloak x-show="hasP2pStream && audienceMuted" 
                          class="absolute bottom-14 sm:bottom-20 left-1/2 -translate-x-1/2 z-20 pointer-events-auto">
                         <button type="button" @click="unmuteAudienceAudio()"
                                 class="px-4 py-2 rounded-full bg-red-600/95 hover:bg-red-500 text-white font-extrabold text-xs shadow-2xl flex items-center gap-2 border border-white/30 backdrop-blur-md transition transform active:scale-95 animate-bounce">
@@ -2103,7 +1949,7 @@
             <!-- QUICK LIVE SCORER: DEDICATED MOBILE BOTTOM SHEET / MODAL -->
             <!-- ============================================================== -->
             <div x-cloak x-show="showKeypadDrawer" 
-                 class="fixed inset-x-0 bottom-0 z-50 p-4 pb-6 bg-slate-950/95 border-t-2 border-amber-500/50 backdrop-blur-2xl shadow-2xl rounded-t-3xl max-w-lg mx-auto space-y-3 pointer-events-auto"
+                 class="fixed inset-x-0 bottom-0 z-50 p-4 pb-6 bg-white/95 dark:bg-slate-950/95 border-t-2 border-amber-500/50 backdrop-blur-2xl shadow-2xl rounded-t-3xl max-w-lg mx-auto space-y-3 pointer-events-auto"
                  x-transition:enter="transition ease-out duration-200"
                  x-transition:enter-start="opacity-0 translate-y-full"
                  x-transition:enter-end="opacity-100 translate-y-0"
@@ -2112,30 +1958,30 @@
                  x-transition:leave-end="opacity-0 translate-y-full">
                 
                 <!-- Drawer Header -->
-                <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                <div class="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-white/10">
                     <div class="flex items-center gap-2">
                         <span class="text-base">⚡</span>
-                        <span class="font-black text-xs sm:text-sm text-white">Live Quick Scorer</span>
-                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono font-bold" x-text="scoreRuns + '/' + scoreWickets + ' (' + scoreOvers + ' ov)'"></span>
+                        <span class="font-black text-xs sm:text-sm text-slate-900 dark:text-white">Live Quick Scorer</span>
+                        <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono font-bold" x-text="scoreRuns + '/' + scoreWickets + ' (' + scoreOvers + ' ov)'"></span>
                     </div>
-                    <button type="button" @click="showKeypadDrawer = false" class="p-1 text-slate-400 hover:text-white font-bold text-xs">✕ Close</button>
+                    <button type="button" @click="showKeypadDrawer = false" class="p-1 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold text-xs">✕ Close</button>
                 </div>
 
                 <!-- Voice-to-Score Control Bar -->
-                <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-white/5 border border-white/10 text-[11px]">
+                <div class="flex flex-wrap items-center justify-between gap-2 p-2 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-[11px]">
                     <div class="flex items-center gap-1.5 min-w-0">
                         <button type="button" @click="toggleVoiceScorer()"
-                                :class="voiceListening ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/30' : 'bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-200 border border-indigo-500/40'"
+                                :class="voiceListening ? 'bg-rose-600 text-white animate-pulse shadow-md shadow-rose-600/30' : 'bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/30 dark:hover:bg-indigo-600/50 text-indigo-700 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-500/40'"
                                 class="px-2.5 py-1 rounded-lg font-black flex items-center gap-1 transition shrink-0">
                             <span x-text="voiceListening ? '🔴 Listening' : '🎙️ Voice'"></span>
                         </button>
                         <button type="button" @click="voiceAutoApply = !voiceAutoApply"
-                                :class="voiceAutoApply ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/40' : 'bg-white/5 text-slate-400 border-white/10'"
+                                :class="voiceAutoApply ? 'bg-emerald-50 dark:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/40' : 'bg-white dark:bg-white/5 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-white/10'"
                                 class="px-2 py-1 rounded-lg border font-bold transition shrink-0"
                                 title="Auto-apply spoken score without confirm">
                             <span x-text="voiceAutoApply ? 'Auto: ON' : 'Auto: OFF'"></span>
                         </button>
-                        <span x-show="voiceTranscript" class="text-slate-300 truncate max-w-[140px] italic" x-text="'“' + voiceTranscript + '”'"></span>
+                        <span x-show="voiceTranscript" class="text-slate-700 dark:text-slate-300 truncate max-w-[140px] italic" x-text="'“' + voiceTranscript + '”'"></span>
                     </div>
                     <template x-if="voicePendingCmd">
                         <div class="flex items-center gap-1.5">
@@ -2143,88 +1989,88 @@
                                     class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black transition shadow">
                                 ✓ <span x-text="voicePendingCmd.label"></span>
                             </button>
-                            <button type="button" @click="voicePendingCmd = null" class="px-1.5 py-1 text-slate-400 hover:text-white font-bold">✕</button>
+                            <button type="button" @click="voicePendingCmd = null" class="px-1.5 py-1 text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold">✕</button>
                         </div>
                     </template>
                 </div>
 
                 <!-- Runs Row (Tapping 1,2,3,4,6 opens 5s Ground Wagon-Wheel) -->
                 <div class="grid grid-cols-6 gap-2 text-sm font-black font-mono">
-                    <button type="button" @click="recordBall('run', { runs: 0 })" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">0</button>
-                    <button type="button" @click="tapRunWithWagon(1)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">1</button>
-                    <button type="button" @click="tapRunWithWagon(2)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">2</button>
-                    <button type="button" @click="tapRunWithWagon(3)" class="py-3 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 text-white transition shadow">3</button>
+                    <button type="button" @click="recordBall('run', { runs: 0 })" class="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 text-slate-900 dark:text-white transition shadow">0</button>
+                    <button type="button" @click="tapRunWithWagon(1)" class="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 text-slate-900 dark:text-white transition shadow">1</button>
+                    <button type="button" @click="tapRunWithWagon(2)" class="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 text-slate-900 dark:text-white transition shadow">2</button>
+                    <button type="button" @click="tapRunWithWagon(3)" class="py-3 rounded-2xl bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 active:scale-95 text-slate-900 dark:text-white transition shadow">3</button>
                     <button type="button" @click="tapRunWithWagon(4)" class="py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white transition shadow-lg shadow-blue-600/30">4 🏏</button>
                     <button type="button" @click="tapRunWithWagon(6)" class="py-3 rounded-2xl bg-purple-600 hover:bg-purple-500 active:scale-95 text-white transition shadow-lg shadow-purple-600/30">6 💥</button>
                 </div>
 
                 <!-- Extras, Out & Undo Row -->
                 <div class="grid grid-cols-5 gap-1.5 text-[11px] font-bold">
-                    <button type="button" @click="recordBall('wide', { runs: 1 })" class="py-2.5 rounded-xl bg-amber-600/25 text-amber-300 border border-amber-500/40 hover:bg-amber-600/40 active:scale-95 transition">Wide</button>
-                    <button type="button" @click="recordBall('no_ball', { runs: 1 })" class="py-2.5 rounded-xl bg-orange-600/25 text-orange-300 border border-orange-500/40 hover:bg-orange-600/40 active:scale-95 transition">No Ball</button>
-                    <button type="button" @click="recordBall('swap_strike')" class="py-2.5 rounded-xl bg-white/10 text-slate-200 hover:bg-white/20 active:scale-95 transition">Rotate ⇄</button>
+                    <button type="button" @click="recordBall('wide', { runs: 1 })" class="py-2.5 rounded-xl bg-amber-100 dark:bg-amber-600/25 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 hover:bg-amber-200 dark:hover:bg-amber-600/40 active:scale-95 transition">Wide</button>
+                    <button type="button" @click="recordBall('no_ball', { runs: 1 })" class="py-2.5 rounded-xl bg-orange-100 dark:bg-orange-600/25 text-orange-800 dark:text-orange-300 border border-orange-300 dark:border-orange-500/40 hover:bg-orange-200 dark:hover:bg-orange-600/40 active:scale-95 transition">No Ball</button>
+                    <button type="button" @click="recordBall('swap_strike')" class="py-2.5 rounded-xl bg-slate-200 dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-slate-300 dark:hover:bg-white/20 active:scale-95 transition">Rotate ⇄</button>
                     <button type="button" @click="wicketModalOpen = true" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-500 text-white font-black active:scale-95 shadow-lg shadow-red-600/40 transition">☝️ Out</button>
-                    <button type="button" @click="recordBall('undo')" class="py-2.5 rounded-xl bg-rose-950/70 hover:bg-rose-900/80 text-rose-300 border border-rose-500/50 font-black active:scale-95 transition flex items-center justify-center gap-1 shadow-sm">
+                    <button type="button" @click="recordBall('undo')" class="py-2.5 rounded-xl bg-rose-100 hover:bg-rose-200 dark:bg-rose-950/70 dark:hover:bg-rose-900/80 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-500/50 font-black active:scale-95 transition flex items-center justify-center gap-1 shadow-sm">
                         <span>↩️</span><span>Undo</span>
                     </button>
                 </div>
 
                 <!-- Change Batsmen / Bowler -->
-                <div class="grid grid-cols-2 gap-2 text-xs font-bold pt-1 border-t border-white/10">
-                    <button type="button" @click="openPlayerModal('all')" class="py-2 px-3 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 border border-emerald-500/30 flex items-center justify-center gap-1.5 transition">
+                <div class="grid grid-cols-2 gap-2 text-xs font-bold pt-1 border-t border-slate-200 dark:border-white/10">
+                    <button type="button" @click="openPlayerModal('all')" class="py-2 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center gap-1.5 transition">
                         <span>🏏 Change Batsmen</span>
                     </button>
-                    <button type="button" @click="openPlayerModal('bowler')" class="py-2 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 flex items-center justify-center gap-1.5 transition">
+                    <button type="button" @click="openPlayerModal('bowler')" class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-600/20 dark:hover:bg-rose-600/30 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 flex items-center justify-center gap-1.5 transition">
                         <span>🎯 Change Bowler</span>
                     </button>
                 </div>
             </div>
         @endif
         <!-- Mobile Live Match Details Card (Below Video on Phones: Never Blocks the Pitch!) -->
-        <div class="block md:hidden p-3.5 rounded-2xl bg-[#131b2e] border border-white/10 shadow-xl space-y-2.5">
+        <div class="block md:hidden p-3.5 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-xl space-y-2.5">
             <!-- Row 1: Striker & Non-Striker -->
             <div class="grid grid-cols-2 gap-2 text-xs">
                 <!-- Striker -->
                 <div @if($isOwner) @click="openPlayerModal('all')" @endif 
-                     class="p-2 rounded-xl bg-emerald-950/40 border border-emerald-500/40 truncate @if($isOwner) cursor-pointer @endif">
-                    <div class="flex items-center justify-between text-[9px] font-bold text-emerald-400 mb-0.5">
+                     class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-500/40 truncate @if($isOwner) cursor-pointer @endif">
+                    <div class="flex items-center justify-between text-[9px] font-bold text-emerald-700 dark:text-emerald-400 mb-0.5">
                         <span>🏏 ON STRIKE</span>
-                        @if($isOwner)<span class="text-[8px] bg-emerald-500/30 px-1 rounded text-white font-mono">✎</span>@endif
+                        @if($isOwner)<span class="text-[8px] bg-emerald-500/30 px-1 rounded text-emerald-900 dark:text-white font-mono">✎</span>@endif
                     </div>
-                    <div class="font-black text-white truncate text-xs" x-text="striker ? striker.player_name : 'Select Striker'"></div>
-                    <div class="font-mono text-[11px] text-amber-300 font-bold mt-0.5" 
+                    <div class="font-black text-slate-900 dark:text-white truncate text-xs" x-text="striker ? striker.player_name : 'Select Striker'"></div>
+                    <div class="font-mono text-[11px] text-amber-600 dark:text-amber-300 font-bold mt-0.5" 
                          x-text="striker ? (striker.runs_scored + '* (' + striker.balls_faced + 'b)') : '0* (0b)'"></div>
                 </div>
 
                 <!-- Non-Striker -->
                 <div @if($isOwner) @click="openPlayerModal('all')" @endif 
-                     class="p-2 rounded-xl bg-black/40 border border-white/10 truncate @if($isOwner) cursor-pointer @endif">
-                    <div class="flex items-center justify-between text-[9px] font-bold text-slate-400 mb-0.5">
+                     class="p-2 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 truncate @if($isOwner) cursor-pointer @endif">
+                    <div class="flex items-center justify-between text-[9px] font-bold text-slate-500 dark:text-slate-400 mb-0.5">
                         <span>NON-STRIKER</span>
-                        @if($isOwner)<span class="text-[8px] bg-indigo-500/30 px-1 rounded text-indigo-200 font-mono">✎</span>@endif
+                        @if($isOwner)<span class="text-[8px] bg-indigo-500/20 dark:bg-indigo-500/30 px-1 rounded text-indigo-700 dark:text-indigo-200 font-mono">✎</span>@endif
                     </div>
-                    <div class="font-black text-slate-200 truncate text-xs" x-text="nonStriker ? nonStriker.player_name : 'Select Non-Striker'"></div>
-                    <div class="font-mono text-[11px] text-slate-300 font-bold mt-0.5" 
+                    <div class="font-black text-slate-800 dark:text-slate-200 truncate text-xs" x-text="nonStriker ? nonStriker.player_name : 'Select Non-Striker'"></div>
+                    <div class="font-mono text-[11px] text-slate-600 dark:text-slate-300 font-bold mt-0.5" 
                          x-text="nonStriker ? (nonStriker.runs_scored + ' (' + nonStriker.balls_faced + 'b)') : '0 (0b)'"></div>
                 </div>
             </div>
 
             <!-- Row 2: Bowler & Over Timeline -->
-            <div class="p-2.5 rounded-xl bg-black/40 border border-white/10 flex items-center justify-between gap-2 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 text-xs">
                 <div @if($isOwner) @click="openPlayerModal('bowler')" @endif 
                      class="min-w-0 @if($isOwner) cursor-pointer @endif">
-                    <div class="flex items-center gap-1.5 text-[9px] font-bold text-rose-400 uppercase">
+                    <div class="flex items-center gap-1.5 text-[9px] font-bold text-rose-600 dark:text-rose-400 uppercase">
                         <span>🎯 BOWLER</span>
-                        @if($isOwner)<span class="text-[8px] bg-rose-500/30 px-1 rounded text-rose-200 font-mono">✎</span>@endif
+                        @if($isOwner)<span class="text-[8px] bg-rose-500/20 dark:bg-rose-500/30 px-1 rounded text-rose-700 dark:text-rose-200 font-mono">✎</span>@endif
                     </div>
-                    <div class="font-black text-white truncate text-xs mt-0.5" x-text="bowler ? bowler.player_name : 'Select Bowler'"></div>
-                    <div class="font-mono text-[10px] text-slate-300 font-bold" 
+                    <div class="font-black text-slate-900 dark:text-white truncate text-xs mt-0.5" x-text="bowler ? bowler.player_name : 'Select Bowler'"></div>
+                    <div class="font-mono text-[10px] text-slate-600 dark:text-slate-300 font-bold" 
                          x-text="bowler ? (bowler.wickets_taken + '/' + bowler.runs_conceded + ' (' + bowler.overs_bowled + ' ov)') : '0/0 (0.0)'"></div>
                 </div>
 
                 <!-- This Over Balls -->
                 <div class="text-right shrink-0">
-                    <span class="text-[9px] font-bold text-slate-400 uppercase block mb-1">This Over</span>
+                    <span class="text-[9px] font-bold text-slate-500 dark:text-slate-400 uppercase block mb-1">This Over</span>
                     <div class="flex items-center gap-1">
                         <template x-for="(ball, idx) in thisOver" :key="idx">
                             <span :class="{
@@ -2232,7 +2078,7 @@
                                     'bg-purple-600 text-white': ball === '6',
                                     'bg-rose-600 text-white font-black': ball === 'W',
                                     'bg-amber-600 text-white': ball.includes('WD') || ball.includes('NB'),
-                                    'bg-slate-800 text-slate-300': ball === '0',
+                                    'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300': ball === '0',
                                     'bg-slate-700 text-white': ball !== '0' && ball !== '4' && ball !== '6' && ball !== 'W' && !ball.includes('WD') && !ball.includes('NB')
                                   }"
                                   class="px-1.5 py-0.5 rounded text-[9px] font-mono font-bold shadow-sm" 
@@ -2247,17 +2093,17 @@
         </div>
 
         <!-- Broadcast Info & Guide Card -->
-        <div class="p-5 rounded-2xl bg-[#131b2e] border border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
+        <div class="p-5 rounded-2xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4 text-xs">
             <div class="flex items-center gap-3">
                 <span class="text-2xl">📡</span>
                 <div>
-                    <div class="text-white font-extrabold text-sm flex items-center gap-2">
+                    <div class="text-slate-900 dark:text-white font-extrabold text-sm flex items-center gap-2">
                         <span>{{ $isOwner ? 'CricApp Live Broadcast Studio' : 'Cricket Live Match Broadcast' }}</span>
-                        <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-mono text-[10px] font-bold border border-emerald-500/30">
+                        <span class="px-2 py-0.5 rounded-md bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono text-[10px] font-bold border border-emerald-200 dark:border-emerald-500/30">
                             Auto-Sync Active
                         </span>
                     </div>
-                    <div class="text-slate-400 mt-0.5">
+                    <div class="text-slate-600 dark:text-slate-400 mt-0.5">
                         {{ $isOwner 
                             ? 'The TV lower-third scoreboard overlay automatically updates in real time over both Device Camera and YouTube/Facebook streams.'
                             : 'Watch real-time live ball-by-ball updates with official TV scoreboard overlay synchronized with ground play.' }}
@@ -2266,25 +2112,25 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
                 <button type="button" @click="showCommentaryDrawer = !showCommentaryDrawer" 
-                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-purple-600/20 hover:bg-purple-600/30 border border-purple-500/40 text-purple-300 hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
+                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-600/20 dark:hover:bg-purple-600/30 border border-purple-200 dark:border-purple-500/40 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
                     <span>🎙️ Commentary</span>
-                    <span class="px-1.5 py-0.2 rounded-full bg-black/40 text-[10px] font-mono" x-text="commentaryList.length"></span>
+                    <span class="px-1.5 py-0.2 rounded-full bg-purple-200/70 dark:bg-black/40 text-[10px] font-mono" x-text="commentaryList.length"></span>
                 </button>
                 @if($isOwner)
                     <button type="button" @click="showKeypadDrawer = !showKeypadDrawer"
                             class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black transition flex items-center justify-center gap-1.5 text-xs shadow-lg shadow-emerald-600/30 cursor-pointer">
                         <span>⚡ Update Score</span>
                     </button>
-                    <button type="button" @click="editStreamModal = true" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-red-600/20 hover:bg-red-600/30 border border-red-500/40 text-red-300 hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
+                    <button type="button" @click="editStreamModal = true" class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 dark:bg-red-600/20 dark:hover:bg-red-600/30 border border-red-200 dark:border-red-500/40 text-red-700 dark:text-red-300 hover:text-red-900 dark:hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
                         <span>🔗 Stream Link</span>
                     </button>
                 @endif
                 <button type="button" @click="toggleFullscreen()"
-                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-400/40 text-indigo-200 hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
+                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/25 dark:hover:bg-indigo-600/40 border border-indigo-200 dark:border-indigo-400/40 text-indigo-700 dark:text-indigo-200 hover:text-indigo-900 dark:hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
                     <span>⛶</span>
                     <span x-text="isFullscreen ? 'Exit Fullscreen' : 'Fullscreen + Score'"></span>
                 </button>
-                <a href="{{ route('matches.show', $match) }}" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold transition text-xs text-center">
+                <a href="{{ route('matches.show', $match) }}" class="flex-1 sm:flex-initial px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white font-bold transition text-xs text-center">
                     Scorecard ➔
                 </a>
             </div>
@@ -2293,24 +2139,24 @@
         <!-- ============================================================== -->
         <!-- MATCH VIDEOS & REPLAYS GALLERY SECTION -->
         <!-- ============================================================== -->
-        <div class="p-5 sm:p-6 rounded-3xl bg-[#131b2e] border border-white/10 shadow-2xl space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+        <div class="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-200 dark:border-white/10">
                 <div class="flex items-center gap-3">
                     <span class="text-2xl">🎬</span>
                     <div>
                         <div class="flex items-center gap-2">
-                            <h3 class="text-base sm:text-lg font-black text-white">Match Videos & Replays</h3>
-                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono text-xs font-bold border border-emerald-500/30" 
+                            <h3 class="text-base sm:text-lg font-black text-slate-900 dark:text-white">Match Videos & Replays</h3>
+                            <span class="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-bold border border-emerald-200 dark:border-emerald-500/30" 
                                   x-text="matchVideos.length + ' Videos'"></span>
                         </div>
-                        <p class="text-slate-400 text-xs mt-0.5">
+                        <p class="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
                             Watch all recorded match streams, overs highlights, and video replays with TV Scoreboard overlay.
                         </p>
                     </div>
                 </div>
 
                 @if($isOwner)
-                    <div class="text-xs text-amber-300 flex items-center gap-1.5 bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-500/20 font-bold">
+                    <div class="text-xs text-amber-800 dark:text-amber-300 flex items-center gap-1.5 bg-amber-50 dark:bg-amber-500/10 px-3 py-1.5 rounded-xl border border-amber-200 dark:border-amber-500/20 font-bold">
                         <span>🛡️</span>
                         <span>Organizer Controls Active: Delete Unwanted Videos</span>
                     </div>
@@ -2321,42 +2167,42 @@
             <template x-if="matchVideos.length > 0">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pt-1">
                     <template x-for="(video, index) in matchVideos" :key="video.id || index">
-                        <div class="rounded-2xl bg-black/40 border border-white/10 hover:border-emerald-500/40 transition overflow-hidden flex flex-col justify-between group shadow-lg">
+                        <div class="rounded-2xl bg-slate-50 dark:bg-black/40 border border-slate-200 dark:border-white/10 hover:border-emerald-500/40 transition overflow-hidden flex flex-col justify-between group shadow-sm dark:shadow-lg">
                             <!-- Card Body -->
                             <div class="p-4 space-y-2.5">
                                 <div class="flex items-start justify-between gap-2">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-10 h-10 rounded-xl bg-red-600/20 border border-red-500/30 flex items-center justify-center text-xl text-red-400 shrink-0 shadow-inner">
+                                        <div class="w-10 h-10 rounded-xl bg-red-50 dark:bg-red-600/20 border border-red-200 dark:border-red-500/30 flex items-center justify-center text-xl text-red-600 dark:text-red-400 shrink-0 shadow-inner">
                                             📹
                                         </div>
                                         <div>
-                                            <h4 class="font-black text-xs sm:text-sm text-white line-clamp-1 group-hover:text-emerald-400 transition" x-text="video.title || ('Match Video #' + (matchVideos.length - index))"></h4>
-                                            <div class="text-[10px] text-slate-400 font-mono" x-text="video.created_at || 'Recorded Video'"></div>
+                                            <h4 class="font-black text-xs sm:text-sm text-slate-900 dark:text-white line-clamp-1 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition" x-text="video.title || ('Match Video #' + (matchVideos.length - index))"></h4>
+                                            <div class="text-[10px] text-slate-500 dark:text-slate-400 font-mono" x-text="video.created_at || 'Recorded Video'"></div>
                                         </div>
                                     </div>
-                                    <span class="px-2 py-0.5 rounded-md bg-white/10 text-slate-300 font-mono font-bold text-[10px]" x-text="video.duration || 'Replay'"></span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 font-mono font-bold text-[10px]" x-text="video.duration || 'Replay'"></span>
                                 </div>
 
                                 <!-- Score Snapshot Badge -->
                                 <template x-if="video.score_snapshot">
-                                    <div class="px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/5 text-[11px] text-slate-300 flex items-center gap-1.5 font-mono">
+                                    <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-white/5 border border-slate-200 dark:border-white/5 text-[11px] text-slate-700 dark:text-slate-300 flex items-center gap-1.5 font-mono">
                                         <span>🏏</span>
                                         <span class="truncate" x-text="video.score_snapshot"></span>
                                     </div>
                                 </template>
 
                                 <!-- File Size / Overlay Feature -->
-                                <div class="flex items-center justify-between text-[10px] text-slate-400 font-mono pt-1">
+                                <div class="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-400 font-mono pt-1">
                                     <span x-text="'Size: ' + (video.file_size || 'Cloud Stream')"></span>
-                                    <span class="text-emerald-400 flex items-center gap-1 font-bold">
-                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                                    <span class="text-emerald-600 dark:text-emerald-400 flex items-center gap-1 font-bold">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 dark:bg-emerald-400"></span>
                                         <span>TV Scoreboard + Logo</span>
                                     </span>
                                 </div>
                             </div>
 
                             <!-- Card Footer Actions -->
-                            <div class="p-3 bg-white/5 border-t border-white/5 flex items-center justify-between gap-2">
+                            <div class="p-3 bg-slate-100/80 dark:bg-white/5 border-t border-slate-200 dark:border-white/5 flex items-center justify-between gap-2">
                                 <button type="button" @click="selectAndPlayVideo(video)"
                                         class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs shadow-md transition flex items-center justify-center gap-1.5">
                                     <span>▶</span>
@@ -2364,13 +2210,13 @@
                                 </button>
 
                                 <a :href="fixVideoUrl(video.url)" :download="'Match_{{ $match->id }}_video_' + (video.id || index) + '.webm'" target="_blank"
-                                   class="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 hover:text-white font-bold text-xs transition flex items-center justify-center" title="Download video to gallery">
+                                   class="py-2 px-3 rounded-xl bg-white hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white font-bold text-xs border border-slate-200 dark:border-transparent transition flex items-center justify-center" title="Download video to gallery">
                                     <span>📥</span>
                                 </a>
 
                                 @if($isOwner)
                                     <button type="button" @click="deleteMatchVideo(video)" :disabled="videoDeletingId === video.id"
-                                            class="py-2 px-3 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-300 hover:text-rose-100 font-bold text-xs transition flex items-center justify-center gap-1" title="Delete video (Organizer Only)">
+                                            class="py-2 px-3 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-600/20 dark:hover:bg-rose-600/40 border border-rose-200 dark:border-rose-500/40 text-rose-700 dark:text-rose-300 hover:text-rose-900 dark:hover:text-rose-100 font-bold text-xs transition flex items-center justify-center gap-1" title="Delete video (Organizer Only)">
                                         <template x-if="videoDeletingId === video.id">
                                             <span class="w-3.5 h-3.5 rounded-full border-2 border-rose-400 border-t-transparent animate-spin"></span>
                                         </template>
@@ -2387,10 +2233,10 @@
 
             <!-- Empty State -->
             <template x-if="matchVideos.length === 0">
-                <div class="py-10 text-center space-y-2 border border-dashed border-white/10 rounded-2xl bg-black/20 p-6">
+                <div class="py-10 text-center space-y-2 border border-dashed border-slate-300 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-black/20 p-6">
                     <div class="text-4xl mb-1">📹</div>
-                    <div class="text-sm font-bold text-white">No Match Videos Recorded Yet</div>
-                    <p class="text-xs text-slate-400 max-w-sm mx-auto">
+                    <div class="text-sm font-bold text-slate-900 dark:text-white">No Match Videos Recorded Yet</div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 max-w-sm mx-auto">
                         @if($isOwner)
                             Start a live phone camera broadcast above. When you stop broadcasting, the recorded video will automatically save here with TV scoreboard overlay for all audience members!
                         @else
@@ -2402,13 +2248,13 @@
         </div>
 
         <!-- Live Commentary Expandable Slide-Down Card in Broadcast -->
-        <div x-cloak x-show="showCommentaryDrawer" x-transition class="p-6 rounded-3xl bg-[#131b2e] border border-white/10 shadow-2xl space-y-4">
-            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div x-cloak x-show="showCommentaryDrawer" x-transition class="p-6 rounded-3xl bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-2xl space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-white/10">
                 <div class="flex items-center gap-2">
                     <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-                    <h4 class="font-black text-sm text-white">🎙️ Live Ball-by-Ball Commentary Stream</h4>
+                    <h4 class="font-black text-sm text-slate-900 dark:text-white">🎙️ Live Ball-by-Ball Commentary Stream</h4>
                 </div>
-                <button type="button" @click="showCommentaryDrawer = false" class="text-slate-400 hover:text-white text-xs font-bold">✕ Close</button>
+                <button type="button" @click="showCommentaryDrawer = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white text-xs font-bold">✕ Close</button>
             </div>
 
             <div class="space-y-2.5 max-h-96 overflow-y-auto pr-1">
@@ -2419,9 +2265,9 @@
                 </template>
 
                 <template x-for="item in commentaryList" :key="item.id || (item.ball + '-' + item.time)">
-                    <div class="p-3.5 rounded-2xl bg-white/5 border border-white/5 flex items-start gap-3 text-xs">
+                    <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-start gap-3 text-xs">
                         <div class="shrink-0 text-center w-12">
-                            <span class="px-2 py-0.5 rounded-md bg-black/40 font-mono font-bold text-xs text-slate-200 block" x-text="item.ball"></span>
+                            <span class="px-2 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200 dark:border-transparent font-mono font-bold text-xs text-slate-800 dark:text-slate-200 block" x-text="item.ball"></span>
                             <span class="text-[9px] text-slate-500 block mt-0.5 truncate" x-text="item.time"></span>
                         </div>
                         <div class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center font-mono font-black text-xs shadow-md"
@@ -2430,19 +2276,19 @@
                                  'bg-purple-600 text-white shadow-purple-600/40': item.badge_type === 'six' || item.badge === '6',
                                  'bg-blue-600 text-white shadow-blue-600/40': item.badge_type === 'four' || item.badge === '4',
                                  'bg-amber-600 text-white shadow-amber-600/40': item.badge_type === 'extra',
-                                 'bg-slate-800 text-slate-300 border border-white/10': item.badge_type === 'dot' || item.badge === '0',
-                                 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/30': item.badge_type === 'run' || (!['wicket','six','four','extra','dot'].includes(item.badge_type))
+                                 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-white/10': item.badge_type === 'dot' || item.badge === '0',
+                                 'bg-emerald-100 dark:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30': item.badge_type === 'run' || (!['wicket','six','four','extra','dot'].includes(item.badge_type))
                              }">
                             <span x-text="item.badge"></span>
                         </div>
                         <div class="flex-1 min-w-0">
                             <div class="flex items-center justify-between gap-1.5">
-                                <span class="font-black text-white text-xs truncate" x-text="item.heading"></span>
+                                <span class="font-black text-slate-900 dark:text-white text-xs truncate" x-text="item.heading"></span>
                                 <template x-if="item.shot">
-                                    <span class="px-2 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 text-[9px] font-bold border border-emerald-500/30" x-text="item.shot"></span>
+                                    <span class="px-2 py-0.2 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 text-[9px] font-bold border border-emerald-300 dark:border-emerald-500/30" x-text="item.shot"></span>
                                 </template>
                             </div>
-                            <p class="text-[11px] text-slate-300 mt-0.5 leading-snug" x-text="item.text"></p>
+                            <p class="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5 leading-snug" x-text="item.text"></p>
                         </div>
                     </div>
                 </template>

@@ -23,7 +23,7 @@
 
         <!-- PWA & Favicon -->
         <link rel="icon" type="image/x-icon" href="/favicon.ico">
-        <meta name="theme-color" content="#080d1a">
+        <meta id="meta-theme-color" name="theme-color" content="#080d1a">
 
         <x-analytics-head />
 
@@ -34,21 +34,31 @@
 
         <!-- Theme Initialization -->
         <script>
-            if (localStorage.theme === 'light') {
-                document.documentElement.classList.remove('dark');
-            } else {
-                document.documentElement.classList.add('dark');
-            }
-            function toggleTheme() {
-                if (document.documentElement.classList.contains('dark')) {
+            (function () {
+                const applyMetaTheme = (isDark) => {
+                    const meta = document.getElementById('meta-theme-color') || document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.setAttribute('content', isDark ? '#080d1a' : '#f8fafc');
+                };
+                if (localStorage.theme === 'light') {
                     document.documentElement.classList.remove('dark');
-                    localStorage.theme = 'light';
+                    applyMetaTheme(false);
                 } else {
                     document.documentElement.classList.add('dark');
-                    localStorage.theme = 'dark';
+                    applyMetaTheme(true);
                 }
-                window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: localStorage.theme } }));
-            }
+                window.toggleTheme = function () {
+                    const willBeDark = !document.documentElement.classList.contains('dark');
+                    if (willBeDark) {
+                        document.documentElement.classList.add('dark');
+                        localStorage.theme = 'dark';
+                    } else {
+                        document.documentElement.classList.remove('dark');
+                        localStorage.theme = 'light';
+                    }
+                    applyMetaTheme(willBeDark);
+                    window.dispatchEvent(new CustomEvent('theme-changed', { detail: { theme: localStorage.theme } }));
+                };
+            })();
         </script>
 
         <!-- Scripts & Styles -->
@@ -71,7 +81,7 @@
                 class="w-full border-b border-slate-200/80 dark:border-white/10 bg-white/90 dark:bg-[#080e1c]/90 backdrop-blur-xl sticky top-0 z-30 transition-colors duration-200">
             <div class="h-[2.5px] w-full bg-gradient-to-r from-indigo-600 via-emerald-400 to-amber-500"></div>
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-                <a href="{{ route('live-scores.index') }}" class="flex items-center gap-2.5 group whitespace-nowrap shrink-0">
+                <a href="{{ route('home') }}" class="flex items-center gap-2.5 group whitespace-nowrap shrink-0">
                     <div class="relative w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 via-blue-600 to-emerald-500 p-[1px] shadow-md shadow-indigo-600/25 group-hover:scale-105 transition transform">
                         <div class="w-full h-full rounded-[11px] bg-slate-950/90 flex items-center justify-center">
                             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -138,17 +148,17 @@
         </main>
 
         <!-- Minimal Footer -->
-        <footer class="w-full border-t border-white/5 py-4 text-center text-xs text-slate-500">
+        <footer class="w-full border-t border-slate-200 dark:border-white/5 py-4 text-center text-xs text-slate-600 dark:text-slate-500">
             <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-2">
                 <span>© {{ date('Y') }} CricApp.in • The Grassroots Cricket Ecosystem</span>
-                <div class="flex items-center gap-4 text-slate-400 text-[11px]">
-                    <a href="{{ route('live-scores.index') }}" class="hover:text-white transition">Scores</a>
+                <div class="flex items-center gap-4 text-slate-500 dark:text-slate-400 text-[11px]">
+                    <a href="{{ route('live-scores.index') }}" class="hover:text-slate-900 dark:hover:text-white transition">Scores</a>
                     <span>•</span>
-                    <a href="{{ route('grounds.index') }}" class="hover:text-white transition">Grounds</a>
+                    <a href="{{ route('grounds.index') }}" class="hover:text-slate-900 dark:hover:text-white transition">Grounds</a>
                     <span>•</span>
-                    <a href="{{ route('about') }}" class="hover:text-white transition">About</a>
+                    <a href="{{ route('about') }}" class="hover:text-slate-900 dark:hover:text-white transition">About</a>
                     <span>•</span>
-                    <a href="{{ route('contact') }}" class="hover:text-white transition">Contact</a>
+                    <a href="{{ route('contact') }}" class="hover:text-slate-900 dark:hover:text-white transition">Contact</a>
                 </div>
             </div>
         </footer>

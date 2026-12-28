@@ -235,30 +235,30 @@ function matchCreateData() {
 
                 <!-- Tournament Name -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Tournament / League / Series</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Tournament / League / Series</label>
                     <input type="text" name="tournament_name" value="{{ old('tournament_name', 'Gully Premier League 2026') }}" required
-                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                 </div>
 
                 <!-- Teams Row -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Team 1 Name</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Team 1 Name</label>
                         <input type="text" name="team1_name" x-model="matchTeam1Name" value="{{ old('team1_name', 'Royal Strikers') }}" placeholder="e.g. Royal Strikers" required
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Team 2 Name</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Team 2 Name</label>
                         <input type="text" name="team2_name" x-model="matchTeam2Name" value="{{ old('team2_name', 'Thunder Titans') }}" placeholder="e.g. Thunder Titans" required
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                 </div>
 
                 <!-- Overs, Ball Type, Status -->
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Total Overs</label>
-                        <select name="total_overs" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Total Overs</label>
+                        <select name="total_overs" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white">
                             <option value="6">6 Overs</option>
                             <option value="10">10 Overs</option>
                             <option value="12">12 Overs</option>
@@ -268,10 +268,10 @@ function matchCreateData() {
                         </select>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Custom)</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Ball Type (or Custom)</label>
                         <input type="text" name="ball_type" list="create-match-ball-types" value="{{ old('ball_type', 'Tennis Ball') }}"
                                placeholder="e.g. Tennis Ball, Hard Tennis, Leather..."
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white">
                         <datalist id="create-match-ball-types">
                             <option value="Tennis Ball">
                             <option value="Hard Tennis">
@@ -285,8 +285,8 @@ function matchCreateData() {
                         </datalist>
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Match State</label>
-                        <select name="status" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-white">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Match State</label>
+                        <select name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white">
                             <option value="live">🔴 Live Now</option>
                             <option value="scheduled" selected>⏳ Scheduled</option>
                             <option value="completed">🏆 Completed</option>
@@ -297,16 +297,16 @@ function matchCreateData() {
                 <!-- Date & Venue -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Match Date</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Match Date</label>
                         <input type="date" name="match_date" value="{{ date('Y-m-d') }}" required
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">🏟️ Ground / Venue</label>
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">🏟️ Ground / Venue</label>
                         @if(isset($grounds) && $grounds->isNotEmpty())
                             <div class="space-y-1.5" x-data="{ customVenue: false }">
                                 <div x-show="!customVenue">
-                                    <select name="ground_id" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                                    <select name="ground_id" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                                             @change="if($event.target.value === 'custom') { customVenue = true; $event.target.value = ''; }">
                                         <option value="">-- Choose Registered Ground (Optional) --</option>
                                         @foreach($grounds as $g)
@@ -317,24 +317,24 @@ function matchCreateData() {
                                 </div>
                                 <div x-show="customVenue" class="flex gap-2">
                                     <input type="text" name="venue" placeholder="e.g. Shivaji Park Ground, Dadar"
-                                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-                                    <button type="button" @click="customVenue = false" class="px-3 py-1 rounded-xl bg-white/10 text-xs text-slate-300 hover:text-white shrink-0">▾ List</button>
+                                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                    <button type="button" @click="customVenue = false" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/10 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0">▾ List</button>
                                 </div>
                             </div>
                         @else
                             <input type="text" name="venue" placeholder="e.g. Shivaji Park Ground"
-                                   class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                         @endif
                     </div>
                 </div>
 
                 <!-- Match Official / Umpire -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">⚖️ Official Match Umpire</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">⚖️ Official Match Umpire</label>
                     @if(isset($umpires) && $umpires->isNotEmpty())
                         <div class="space-y-1.5" x-data="{ customUmpire: false }">
                             <div x-show="!customUmpire">
-                                <select name="umpire_id" class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+                                <select name="umpire_id" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"
                                         @change="if($event.target.value === 'custom') { customUmpire = true; $event.target.value = ''; }">
                                     <option value="">-- Select Certified Umpire (Optional) --</option>
                                     @foreach($umpires as $u)
@@ -345,32 +345,32 @@ function matchCreateData() {
                             </div>
                             <div x-show="customUmpire" class="flex gap-2">
                                 <input type="text" name="umpire_name" placeholder="Enter umpire name (e.g. Anil Chaudhary)"
-                                       class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
-                                <button type="button" @click="customUmpire = false" class="px-3 py-1 rounded-xl bg-white/10 text-xs text-slate-300 hover:text-white shrink-0">▾ List</button>
+                                       class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                                <button type="button" @click="customUmpire = false" class="px-3 py-1 rounded-xl bg-slate-100 dark:bg-white/10 text-xs text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white shrink-0">▾ List</button>
                             </div>
                         </div>
                     @else
                         <input type="text" name="umpire_name" placeholder="Enter umpire name (Optional)"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500 focus:outline-none">
                     @endif
                 </div>
 
                 <!-- Toss Details -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1">Toss Details (Optional)</label>
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Toss Details (Optional)</label>
                     <input type="text" name="toss_decision" placeholder="e.g. Royal Strikers won toss & elected to bat"
-                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                 </div>
 
                 <!-- Player of the Match Dropdown (Populated Dynamically from Both Teams) -->
                 <div>
                     <div class="flex items-center justify-between mb-1">
-                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+                        <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                             🏆 Player of the Match (Optional)
                         </label>
                         <button type="button" 
                                 @click="customPlayerOfMatch = !customPlayerOfMatch"
-                                class="text-[11px] text-amber-400 hover:text-amber-300 font-semibold underline">
+                                class="text-[11px] text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300 font-semibold underline">
                             <span x-text="customPlayerOfMatch ? '▾ Choose from Squads Dropdown' : '✍️ Type custom name'"></span>
                         </button>
                     </div>
@@ -382,16 +382,16 @@ function matchCreateData() {
                                     x-ref="playerOfMatchSelect"
                                     x-model="selectedPlayerOfMatch"
                                     @change="selectedPlayerOfMatch = $event.target.value"
-                                    class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none appearance-none pr-10">
+                                    class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none appearance-none pr-10">
                                 <option value="">-- Select Player of the Match (Optional) --</option>
                             </select>
                             <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3.5 text-slate-400 text-xs">
                                 ▼
                             </div>
                         </div>
-                        <p class="text-[11px] text-slate-400 mt-1 flex items-center justify-between">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex items-center justify-between">
                             <span>Players will appear in the dropdown once added to both team squads.</span>
-                            <span class="text-emerald-400 font-mono font-bold" x-text="((team1Squad.length + team2Squad.length)) + ' players in squads'"></span>
+                            <span class="text-emerald-600 dark:text-emerald-400 font-mono font-bold" x-text="((team1Squad.length + team2Squad.length)) + ' players in squads'"></span>
                         </p>
                     </div>
 
@@ -401,28 +401,28 @@ function matchCreateData() {
                                :name="customPlayerOfMatch ? 'player_of_match' : ''"
                                x-model="selectedPlayerOfMatch" 
                                placeholder="Enter custom Player of the Match name"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                 </div>
 
                 <!-- Live Stream Link (YouTube / Facebook / Twitch) -->
                 <div>
-                    <label class="block text-xs font-bold text-slate-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+                    <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1 flex items-center justify-between">
                         <span class="flex items-center gap-1.5">
                             <span class="text-red-500">🔴</span>
                             <span>Live Stream Link (YouTube Live / Facebook Live / Twitch)</span>
                         </span>
-                        <span class="text-[10px] text-slate-400 lowercase font-normal">optional</span>
+                        <span class="text-[10px] text-slate-500 dark:text-slate-400 lowercase font-normal">optional</span>
                     </label>
                     <div class="relative">
                         <input type="url" name="stream_url" value="{{ old('stream_url') }}"
                                placeholder="e.g. https://www.youtube.com/watch?v=... or https://facebook.com/.../videos/..."
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white focus:ring-2 focus:ring-red-500 focus:outline-none pl-9">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none pl-9">
                         <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-red-500 text-sm">
                             🎥
                         </span>
                     </div>
-                    <p class="text-[11px] text-slate-400 mt-1">
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
                         Paste YouTube Live or Facebook Live stream URL here if broadcasting this match.
                     </p>
                 </div>
@@ -430,44 +430,44 @@ function matchCreateData() {
                 <!-- ============================================================== -->
                 <!-- CRICHEROES SQUAD BUILDER & WHATSAPP LOOKUP SECTION -->
                 <!-- ============================================================== -->
-                <div class="pt-5 border-t border-white/10 space-y-4">
+                <div class="pt-5 border-t border-slate-200 dark:border-white/10 space-y-4">
                     <div>
-                        <span class="text-xs font-black uppercase text-emerald-400 flex items-center gap-1.5">
+                        <span class="text-xs font-black uppercase text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
                             <span>📱 ADD PLAYERS VIA WHATSAPP / PHONE</span>
                         </span>
-                        <p class="text-[11px] text-slate-400 mt-0.5">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
                             Enter player's WhatsApp number to auto-fetch past cricket career stats & add to playing squad.
                         </p>
                     </div>
 
                     <!-- Team Selector Tabs -->
-                    <div class="flex items-center gap-2 p-1 bg-black/40 rounded-xl border border-white/5">
+                    <div class="flex items-center gap-2 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/5">
                         <button type="button" 
                                 @click="activeSquadTab = 1"
-                                :class="activeSquadTab === 1 ? 'bg-red-600 text-white font-bold' : 'text-slate-400 hover:text-white'"
+                                :class="activeSquadTab === 1 ? 'bg-red-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                                 class="flex-1 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                             <span x-text="matchTeam1Name || 'Team 1'"></span>
-                            <span class="px-1.5 py-0.2 rounded-full bg-black/30 text-[10px]" x-text="team1Squad.length"></span>
+                            <span class="px-1.5 py-0.2 rounded-full bg-black/15 dark:bg-black/30 text-[10px]" x-text="team1Squad.length"></span>
                         </button>
                         <button type="button" 
                                 @click="activeSquadTab = 2"
-                                :class="activeSquadTab === 2 ? 'bg-red-600 text-white font-bold' : 'text-slate-400 hover:text-white'"
+                                :class="activeSquadTab === 2 ? 'bg-red-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
                                 class="flex-1 py-2 rounded-lg text-xs transition flex items-center justify-center gap-1.5">
                             <span x-text="matchTeam2Name || 'Team 2'"></span>
-                            <span class="px-1.5 py-0.2 rounded-full bg-black/30 text-[10px]" x-text="team2Squad.length"></span>
+                            <span class="px-1.5 py-0.2 rounded-full bg-black/15 dark:bg-black/30 text-[10px]" x-text="team2Squad.length"></span>
                         </button>
                     </div>
 
                     <!-- WhatsApp / Phone Search Input -->
                     <div class="flex items-center gap-2">
                         <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-400 text-sm">
+                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-emerald-600 dark:text-emerald-400 text-sm">
                                 💬
                             </span>
                             <input type="text" x-model="playerSearchQuery" 
                                    @keydown.enter.prevent="searchPlayerWhatsApp()"
                                    placeholder="Enter WhatsApp/Phone (e.g. 9876543210, 9812345678) or Player Name"
-                                   class="w-full bg-slate-950 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                         <button type="button" @click="searchPlayerWhatsApp()" 
                                 class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shrink-0 transition flex items-center gap-1.5 shadow-md">
@@ -476,57 +476,57 @@ function matchCreateData() {
                         </button>
                         <button type="button" @click="openManualAdd(playerSearchQuery)"
                                 title="Directly add a new player without searching directory"
-                                class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white font-bold text-xs shrink-0 transition flex items-center gap-1 border border-white/10">
+                                class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white font-bold text-xs shrink-0 transition flex items-center gap-1 border border-slate-200 dark:border-white/10">
                             <span>+ Manual Add</span>
                         </button>
                     </div>
 
                     <!-- 1. Player Found Card with Past Stats -->
                     <template x-if="searchedPlayer">
-                        <div class="p-3.5 rounded-xl bg-gradient-to-r from-slate-950 to-indigo-950/70 border border-emerald-500/30 animate-in fade-in space-y-2.5">
+                        <div class="p-3.5 rounded-xl bg-gradient-to-r from-emerald-50 to-indigo-50 dark:from-slate-950 dark:to-indigo-950/70 border border-emerald-500/30 animate-in fade-in space-y-2.5">
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2.5">
                                     <img :src="searchedPlayer.avatar" class="w-10 h-10 rounded-full object-cover border border-emerald-400">
                                     <div>
-                                        <div class="font-extrabold text-white text-xs flex items-center gap-1">
+                                        <div class="font-extrabold text-slate-900 dark:text-white text-xs flex items-center gap-1">
                                             <span x-text="searchedPlayer.name"></span>
-                                            <span class="text-blue-400 text-[10px]">✓</span>
+                                            <span class="text-blue-500 dark:text-blue-400 text-[10px]">✓</span>
                                         </div>
-                                        <div class="text-[11px] text-emerald-400 font-mono" x-text="searchedPlayer.phone"></div>
+                                        <div class="text-[11px] text-emerald-600 dark:text-emerald-400 font-mono" x-text="searchedPlayer.phone"></div>
                                     </div>
                                 </div>
-                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30" x-text="searchedPlayer.role"></span>
+                                <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30" x-text="searchedPlayer.role"></span>
                             </div>
 
                             <!-- Past Cricket Career Stats (CricHeroes Record) -->
-                            <div class="grid grid-cols-4 gap-1.5 p-2 rounded-lg bg-black/40 text-[10px] text-center border border-white/5">
+                            <div class="grid grid-cols-4 gap-1.5 p-2 rounded-lg bg-white dark:bg-black/40 text-[10px] text-center border border-slate-200 dark:border-white/5">
                                 <div>
-                                    <div class="text-slate-400 uppercase font-bold text-[9px]">Matches</div>
-                                    <div class="font-black text-white text-xs" x-text="searchedPlayer.stats.matches"></div>
+                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Matches</div>
+                                    <div class="font-black text-slate-900 dark:text-white text-xs" x-text="searchedPlayer.stats.matches"></div>
                                 </div>
                                 <div>
-                                    <div class="text-slate-400 uppercase font-bold text-[9px]">Runs (HS)</div>
-                                    <div class="font-black text-amber-300 text-xs" x-text="searchedPlayer.stats.runs + ' (' + searchedPlayer.stats.highest_score + ')'"></div>
+                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Runs (HS)</div>
+                                    <div class="font-black text-amber-600 dark:text-amber-300 text-xs" x-text="searchedPlayer.stats.runs + ' (' + searchedPlayer.stats.highest_score + ')'"></div>
                                 </div>
                                 <div>
-                                    <div class="text-slate-400 uppercase font-bold text-[9px]">Avg / SR</div>
-                                    <div class="font-black text-white text-xs" x-text="searchedPlayer.stats.batting_avg + ' / ' + searchedPlayer.stats.strike_rate"></div>
+                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Avg / SR</div>
+                                    <div class="font-black text-slate-900 dark:text-white text-xs" x-text="searchedPlayer.stats.batting_avg + ' / ' + searchedPlayer.stats.strike_rate"></div>
                                 </div>
                                 <div>
-                                    <div class="text-slate-400 uppercase font-bold text-[9px]">Wickets (BBI)</div>
-                                    <div class="font-black text-rose-400 text-xs" x-text="searchedPlayer.stats.wickets + ' (' + searchedPlayer.stats.best_bowling + ')'"></div>
+                                    <div class="text-slate-500 dark:text-slate-400 uppercase font-bold text-[9px]">Wickets (BBI)</div>
+                                    <div class="font-black text-rose-600 dark:text-rose-400 text-xs" x-text="searchedPlayer.stats.wickets + ' (' + searchedPlayer.stats.best_bowling + ')'"></div>
                                 </div>
                             </div>
 
                             <!-- Captain / WK checkbox and Add button -->
                             <div class="flex items-center justify-between pt-1">
-                                <div class="flex items-center gap-3 text-xs text-slate-300">
+                                <div class="flex items-center gap-3 text-xs text-slate-700 dark:text-slate-300">
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-slate-900 border-white/20 text-red-600 focus:ring-0">
+                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-red-600 focus:ring-0">
                                         <span>Captain (C)</span>
                                     </label>
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isWkTag" class="rounded bg-slate-900 border-white/20 text-amber-500 focus:ring-0">
+                                        <input type="checkbox" x-model="isWkTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-amber-500 focus:ring-0">
                                         <span>Wicketkeeper (WK)</span>
                                     </label>
                                 </div>
@@ -537,13 +537,13 @@ function matchCreateData() {
                             </div>
 
                             <!-- Option to add a fresh player instead of matched profile -->
-                            <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-                                <span class="text-slate-400 text-[11px]">
-                                    Want to add a different "<span class="text-white font-bold" x-text="playerSearchQuery || searchedPlayer.name"></span>"?
+                            <div class="pt-2 border-t border-slate-200 dark:border-white/10 flex items-center justify-between text-xs">
+                                <span class="text-slate-500 dark:text-slate-400 text-[11px]">
+                                    Want to add a different "<span class="text-slate-900 dark:text-white font-bold" x-text="playerSearchQuery || searchedPlayer.name"></span>"?
                                 </span>
                                 <button type="button" 
                                         @click="openManualAdd(playerSearchQuery || searchedPlayer.name)"
-                                        class="text-amber-400 hover:text-amber-300 font-bold underline text-[11px] flex items-center gap-1 transition">
+                                        class="text-amber-600 dark:text-amber-400 hover:text-amber-500 dark:hover:text-amber-300 font-bold underline text-[11px] flex items-center gap-1 transition">
                                     <span>➕ Create new player instead</span>
                                 </button>
                             </div>
@@ -552,20 +552,20 @@ function matchCreateData() {
 
                     <!-- 2. Player Not Found in DB / Quick Manual Add Card -->
                     <template x-if="searchNotFound">
-                        <div class="p-3.5 rounded-xl bg-white/5 border border-amber-500/30 animate-in fade-in space-y-2 text-xs">
-                            <div class="flex items-center justify-between text-amber-300 font-bold">
+                        <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-white/5 border border-amber-500/30 animate-in fade-in space-y-2 text-xs">
+                            <div class="flex items-center justify-between text-amber-700 dark:text-amber-300 font-bold">
                                 <div class="flex items-center gap-1.5">
                                     <span>⚡</span>
                                     <span>New Player: Enter details to add to this squad:</span>
                                 </div>
-                                <button type="button" @click="searchNotFound = false" class="text-slate-400 hover:text-white text-xs">✕ Cancel</button>
+                                <button type="button" @click="searchNotFound = false" class="text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white text-xs">✕ Cancel</button>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                 <input type="text" x-model="newPlayerName" placeholder="Player Full Name *" 
-                                       class="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                                 <input type="text" x-model="newPlayerPhone" placeholder="Phone/WhatsApp (Optional)" 
-                                       class="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
-                                <select x-model="newPlayerRole" class="bg-slate-950 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                                       class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
+                                <select x-model="newPlayerRole" class="bg-white dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 dark:text-white">
                                     <option value="Top-Order Batter">Top-Order Batter</option>
                                     <option value="Middle-Order Batter">Middle-Order Batter</option>
                                     <option value="All-Rounder" selected>All-Rounder</option>
@@ -575,13 +575,13 @@ function matchCreateData() {
                                 </select>
                             </div>
                             <div class="flex items-center justify-between pt-1">
-                                <div class="flex items-center gap-3 text-slate-300">
+                                <div class="flex items-center gap-3 text-slate-700 dark:text-slate-300">
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-slate-900 border-white/20 text-red-600">
+                                        <input type="checkbox" x-model="isCaptainTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-red-600">
                                         <span>Captain (C)</span>
                                     </label>
                                     <label class="flex items-center gap-1 cursor-pointer">
-                                        <input type="checkbox" x-model="isWkTag" class="rounded bg-slate-900 border-white/20 text-amber-500">
+                                        <input type="checkbox" x-model="isWkTag" class="rounded bg-white dark:bg-slate-900 border-slate-300 dark:border-white/20 text-amber-500">
                                         <span>WK</span>
                                     </label>
                                 </div>
@@ -595,9 +595,9 @@ function matchCreateData() {
 
                     <!-- 3. Current Squad List Display -->
                     <div class="space-y-2">
-                        <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                            <span>Playing Squad: <span class="text-white" x-text="activeSquadTab === 1 ? (matchTeam1Name || 'Team 1') : (matchTeam2Name || 'Team 2')"></span></span>
-                            <span class="text-slate-400" x-text="(activeSquadTab === 1 ? team1Squad.length : team2Squad.length) + ' players'"></span>
+                        <div class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center justify-between">
+                            <span>Playing Squad: <span class="text-slate-900 dark:text-white" x-text="activeSquadTab === 1 ? (matchTeam1Name || 'Team 1') : (matchTeam2Name || 'Team 2')"></span></span>
+                            <span class="text-slate-500 dark:text-slate-400" x-text="(activeSquadTab === 1 ? team1Squad.length : team2Squad.length) + ' players'"></span>
                         </div>
 
                         <!-- Team 1 Squad Chips -->
@@ -606,11 +606,11 @@ function matchCreateData() {
                                 <div class="text-[11px] text-slate-500 italic py-1">No players added to this team yet. Search WhatsApp above to add.</div>
                             </template>
                             <template x-for="(p, index) in team1Squad" :key="index">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-600/20 border border-blue-500/30 text-xs text-white">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-500/15 dark:bg-blue-600/20 border border-blue-500/30 text-xs text-slate-900 dark:text-white">
                                     <span class="font-bold" x-text="p.player_name"></span>
-                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-[9px] font-black">C</span></template>
-                                    <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-[9px] font-black">WK</span></template>
-                                    <button type="button" @click="removePlayer(1, index)" class="text-slate-400 hover:text-red-400 ml-1 font-bold">✕</button>
+                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-white text-[9px] font-black">C</span></template>
+                                    <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-white text-[9px] font-black">WK</span></template>
+                                    <button type="button" @click="removePlayer(1, index)" class="text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 ml-1 font-bold">✕</button>
                                 </div>
                             </template>
                         </div>
@@ -621,19 +621,19 @@ function matchCreateData() {
                                 <div class="text-[11px] text-slate-500 italic py-1">No players added to this team yet. Search WhatsApp above to add.</div>
                             </template>
                             <template x-for="(p, index) in team2Squad" :key="index">
-                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/30 text-xs text-white">
+                                <div class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-rose-500/15 dark:bg-rose-600/20 border border-rose-500/30 text-xs text-slate-900 dark:text-white">
                                     <span class="font-bold" x-text="p.player_name"></span>
-                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-[9px] font-black">C</span></template>
-                                    <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-[9px] font-black">WK</span></template>
-                                    <button type="button" @click="removePlayer(2, index)" class="text-slate-400 hover:text-red-400 ml-1 font-bold">✕</button>
+                                    <template x-if="p.is_captain"><span class="px-1 rounded bg-red-600 text-white text-[9px] font-black">C</span></template>
+                                    <template x-if="p.is_wicketkeeper"><span class="px-1 rounded bg-amber-600 text-white text-[9px] font-black">WK</span></template>
+                                    <button type="button" @click="removePlayer(2, index)" class="text-slate-500 dark:text-slate-400 hover:text-red-500 dark:hover:text-red-400 ml-1 font-bold">✕</button>
                                 </div>
                             </template>
                         </div>
                     </div>
                 </div>
 
-                <div class="flex items-center justify-end gap-3 pt-5 border-t border-white/10">
-                    <a href="{{ route('matches.index') }}" class="px-4 py-2 text-xs font-bold text-slate-400 hover:text-white">Cancel</a>
+                <div class="flex items-center justify-end gap-3 pt-5 border-t border-slate-200 dark:border-white/10">
+                    <a href="{{ route('matches.index') }}" class="px-4 py-2 text-xs font-bold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Cancel</a>
                     <button type="submit" 
                             class="px-8 py-3 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white font-extrabold text-xs shadow-lg shadow-red-600/30 transition transform active:scale-95">
                         Start Match & Save Squad 🏏

@@ -862,12 +862,12 @@ export default function LiveScoresApp({
 
                 {/* Cricketers Found Bar (Quick Profile Preview chips) */}
                 {playerResults.length > 0 && (
-                    <div className="mt-4 pt-3.5 border-t border-white/5 animate-in fade-in duration-200">
+                    <div className="mt-4 pt-3.5 border-t border-slate-200 dark:border-white/5 animate-in fade-in duration-200">
                         <div className="flex items-center justify-between mb-2">
-                            <span className="text-[11px] font-black uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                                <Sparkles className="w-3.5 h-3.5 text-amber-400" /> Matching Cricketers ({playerResults.length})
+                            <span className="text-[11px] font-black uppercase tracking-wider text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+                                <Sparkles className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400" /> Matching Cricketers ({playerResults.length})
                             </span>
-                            <span className="text-[10px] text-slate-400">Click any cricketer to open career profile & records</span>
+                            <span className="text-[10px] text-slate-500 dark:text-slate-400">Click any cricketer to open career profile & records</span>
                         </div>
                         <div className="flex items-center gap-2.5 overflow-x-auto pb-1.5 scrollbar-thin">
                             {playerResults.map((player) => {
@@ -878,12 +878,12 @@ export default function LiveScoresApp({
                                         key={player.id}
                                         type="button"
                                         onClick={() => handleOpenPlayerProfile(player)}
-                                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-950/90 border border-white/10 hover:border-indigo-500/60 hover:bg-slate-900 transition-all shrink-0 text-left group shadow-md"
+                                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950/90 border border-slate-200 dark:border-white/10 hover:border-indigo-500/60 hover:bg-slate-100 dark:hover:bg-slate-900 transition-all shrink-0 text-left group shadow-sm dark:shadow-md"
                                     >
                                         <img
                                             src={player.avatar}
                                             alt={player.name}
-                                            className="w-8 h-8 rounded-lg object-cover border border-white/10 shrink-0 group-hover:scale-105 transition"
+                                            className="w-8 h-8 rounded-lg object-cover border border-slate-200 dark:border-white/10 shrink-0 group-hover:scale-105 transition"
                                             onError={(e) => {
                                                 e.target.onerror = null;
                                                 e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(player.name)}&background=0D8ABC&color=fff`;
@@ -891,24 +891,24 @@ export default function LiveScoresApp({
                                         />
                                         <div className="min-w-0 pr-1">
                                             <div className="flex items-center gap-1.5">
-                                                <span className="text-xs font-black text-white group-hover:text-indigo-400 transition truncate">
+                                                <span className="text-xs font-black text-slate-900 dark:text-white group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition truncate">
                                                     {player.name}
                                                 </span>
-                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-white/10 text-slate-300">
+                                                <span className="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300">
                                                     {player.country}
                                                 </span>
                                                 {hasLiveMatch && (
-                                                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 flex items-center gap-1 shrink-0">
+                                                    <span className="text-[9px] font-black px-1.5 py-0.2 rounded bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40 flex items-center gap-1 shrink-0">
                                                         <span className="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                                                         Match Live
                                                     </span>
                                                 )}
                                             </div>
-                                            <p className="text-[10px] text-slate-400 truncate">
+                                            <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
                                                 {player.role}
                                             </p>
                                         </div>
-                                        <ChevronRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-indigo-400 transition shrink-0 ml-1" />
+                                        <ChevronRight className="w-3.5 h-3.5 text-slate-400 dark:text-slate-500 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition shrink-0 ml-1" />
                                     </button>
                                 );
                             })}
@@ -1568,12 +1568,12 @@ export default function LiveScoresApp({
                             ) : playerProfileData ? (
                                 <>
                                     {/* Player Hero Card */}
-                                    <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-950/40 via-slate-900 to-slate-950 border border-white/10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
+                                    <div className="p-5 rounded-2xl bg-gradient-to-br from-indigo-50 via-white to-slate-50 dark:from-indigo-950/40 dark:via-slate-900 dark:to-slate-950 border border-slate-200 dark:border-white/10 flex flex-col sm:flex-row items-center sm:items-start gap-5">
                                         <div className="relative shrink-0">
                                             <img
                                                 src={playerProfileData.image || selectedPlayer.avatar}
                                                 alt={playerProfileData.name}
-                                                className="w-24 h-24 rounded-2xl object-cover border-2 border-indigo-500/40 shadow-xl bg-slate-950"
+                                                className="w-24 h-24 rounded-2xl object-cover border-2 border-indigo-400/50 dark:border-indigo-500/40 shadow-xl bg-slate-100 dark:bg-slate-950"
                                                 onError={(e) => {
                                                     e.target.onerror = null;
                                                     e.target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(playerProfileData.name)}&background=0D8ABC&color=fff&size=200`;
@@ -1586,39 +1586,39 @@ export default function LiveScoresApp({
 
                                         <div className="flex-1 text-center sm:text-left min-w-0">
                                             <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
-                                                <h2 className="text-xl font-black text-white">{playerProfileData.name}</h2>
-                                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-white/10 text-slate-300 border border-white/10">
+                                                <h2 className="text-xl font-black text-slate-900 dark:text-white">{playerProfileData.name}</h2>
+                                                <span className="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
                                                     {selectedPlayer.country}
                                                 </span>
                                             </div>
 
                                             {playerProfileData.highlights && (
-                                                <p className="text-xs text-amber-300 font-bold mb-3 flex items-center justify-center sm:justify-start gap-1.5">
-                                                    <Award className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                                                <p className="text-xs text-amber-600 dark:text-amber-300 font-bold mb-3 flex items-center justify-center sm:justify-start gap-1.5">
+                                                    <Award className="w-3.5 h-3.5 text-amber-500 dark:text-amber-400 shrink-0" />
                                                     <span>{playerProfileData.highlights}</span>
                                                 </p>
                                             )}
 
-                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-white/5 text-[11px]">
+                                            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200 dark:border-white/5 text-[11px]">
                                                 <div>
                                                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Batting Style</span>
-                                                    <span className="text-slate-200 font-semibold">{playerProfileData.personal_info?.batting_style || 'N/A'}</span>
+                                                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{playerProfileData.personal_info?.batting_style || 'N/A'}</span>
                                                 </div>
                                                 <div>
                                                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Bowling Style</span>
-                                                    <span className="text-slate-200 font-semibold">{playerProfileData.personal_info?.bowling_style || 'N/A'}</span>
+                                                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{playerProfileData.personal_info?.bowling_style || 'N/A'}</span>
                                                 </div>
                                                 <div>
                                                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Born / Age</span>
-                                                    <span className="text-slate-200 font-semibold">{playerProfileData.personal_info?.born || 'N/A'}</span>
+                                                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{playerProfileData.personal_info?.born || 'N/A'}</span>
                                                 </div>
                                                 <div>
                                                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Birth Place</span>
-                                                    <span className="text-slate-200 font-semibold">{playerProfileData.personal_info?.birth_place || 'N/A'}</span>
+                                                    <span className="text-slate-800 dark:text-slate-200 font-semibold">{playerProfileData.personal_info?.birth_place || 'N/A'}</span>
                                                 </div>
                                                 <div className="col-span-2 sm:col-span-2">
                                                     <span className="text-slate-500 block text-[10px] uppercase font-bold">Teams</span>
-                                                    <span className="text-indigo-300 font-semibold truncate block">{playerProfileData.personal_info?.teams || 'N/A'}</span>
+                                                    <span className="text-indigo-600 dark:text-indigo-300 font-semibold truncate block">{playerProfileData.personal_info?.teams || 'N/A'}</span>
                                                 </div>
                                             </div>
                                         </div>
@@ -1626,7 +1626,7 @@ export default function LiveScoresApp({
 
                                     {/* Bio summary */}
                                     {playerProfileData.bio && (
-                                        <div className="p-3.5 rounded-2xl bg-white/5 border border-white/5 text-xs text-slate-300 leading-relaxed">
+                                        <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
                                             {playerProfileData.bio}
                                         </div>
                                     )}
@@ -1638,12 +1638,12 @@ export default function LiveScoresApp({
                                             : getMatchesForPlayer(selectedPlayer);
                                         if (pMatches.length === 0) return null;
                                         return (
-                                            <div className="space-y-3 p-4 rounded-2xl bg-indigo-950/40 border border-indigo-500/30">
+                                            <div className="space-y-3 p-4 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30">
                                                 <div className="flex items-center justify-between">
-                                                    <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
+                                                    <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
                                                         <Radio className="w-3.5 h-3.5 text-rose-500 animate-pulse" /> Active & Scheduled Matches ({pMatches.length})
                                                     </h4>
-                                                    <span className="text-[10px] text-indigo-300 font-bold">Matches featuring {selectedPlayer.country}</span>
+                                                    <span className="text-[10px] text-indigo-600 dark:text-indigo-300 font-bold">Matches featuring {selectedPlayer.country}</span>
                                                 </div>
                                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                     {pMatches.map((pm) => {
@@ -1652,28 +1652,28 @@ export default function LiveScoresApp({
                                                         return (
                                                             <div
                                                                 key={pm.id}
-                                                                className="p-3.5 rounded-xl bg-slate-950/80 border border-white/10 hover:border-indigo-500/50 transition flex flex-col justify-between gap-3 shadow-md"
+                                                                className="p-3.5 rounded-xl bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-white/10 hover:border-indigo-500/50 transition flex flex-col justify-between gap-3 shadow-sm dark:shadow-md"
                                                             >
                                                                 <div>
                                                                     <div className="flex items-center justify-between gap-2 mb-1.5">
-                                                                        <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-white/10 text-indigo-300">
+                                                                        <span className="text-[9px] font-black uppercase px-2 py-0.5 rounded bg-indigo-50 dark:bg-white/10 text-indigo-700 dark:text-indigo-300">
                                                                             {pm.matchType || 'Match'}
                                                                         </span>
                                                                         <span className={`text-[9px] font-black px-2 py-0.5 rounded-full ${
-                                                                            isLive ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30 animate-pulse' : 'bg-white/10 text-slate-400'
+                                                                            isLive ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 animate-pulse' : 'bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-slate-400'
                                                                         }`}>
                                                                             {pm.status_text || pm.status || 'Scheduled'}
                                                                         </span>
                                                                     </div>
-                                                                    <h5 className="text-xs font-black text-white line-clamp-1">{pm.name}</h5>
-                                                                    <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">{pm.series || pm.venue}</p>
+                                                                    <h5 className="text-xs font-black text-slate-900 dark:text-white line-clamp-1">{pm.name}</h5>
+                                                                    <p className="text-[10px] text-slate-500 dark:text-slate-400 line-clamp-1 mt-0.5">{pm.series || pm.venue}</p>
 
                                                                     {scores.length > 0 && (
-                                                                        <div className="mt-2 pt-2 border-t border-white/5 space-y-1">
+                                                                        <div className="mt-2 pt-2 border-t border-slate-100 dark:border-white/5 space-y-1">
                                                                             {scores.map((sc, sIdx) => (
                                                                                 <div key={sIdx} className="flex justify-between items-center text-[11px]">
-                                                                                    <span className="text-slate-300 font-medium truncate">{sc.batting_team || sc.inning || `Team ${sIdx + 1}`}</span>
-                                                                                    <span className="font-black text-white font-mono">{sc.display_score || `${sc.runs ?? sc.r ?? 0}/${sc.wickets ?? sc.w ?? 0}`}</span>
+                                                                                    <span className="text-slate-600 dark:text-slate-300 font-medium truncate">{sc.batting_team || sc.inning || `Team ${sIdx + 1}`}</span>
+                                                                                    <span className="font-black text-slate-900 dark:text-white font-mono">{sc.display_score || `${sc.runs ?? sc.r ?? 0}/${sc.wickets ?? sc.w ?? 0}`}</span>
                                                                                 </div>
                                                                             ))}
                                                                         </div>
@@ -1698,28 +1698,28 @@ export default function LiveScoresApp({
                                     {playerProfileData.batting_career?.stats?.length > 0 && (
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                                                    <TrendingUp className="w-3.5 h-3.5 text-indigo-400" /> Batting Career Records
+                                                <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                                                    <TrendingUp className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" /> Batting Career Records
                                                 </h4>
                                             </div>
-                                            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60">
+                                            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60">
                                                 <table className="w-full text-left text-xs whitespace-nowrap">
                                                     <thead>
-                                                        <tr className="border-b border-white/10 bg-white/5 text-slate-400 font-black text-[10px] uppercase">
+                                                        <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-black text-[10px] uppercase">
                                                             <th className="px-3 py-2.5">Format</th>
                                                             <th className="px-3 py-2.5 text-right">Mat</th>
                                                             <th className="px-3 py-2.5 text-right">Inns</th>
-                                                            <th className="px-3 py-2.5 text-right font-black text-indigo-400">Runs</th>
+                                                            <th className="px-3 py-2.5 text-right font-black text-indigo-600 dark:text-indigo-400">Runs</th>
                                                             <th className="px-3 py-2.5 text-right">HS</th>
-                                                            <th className="px-3 py-2.5 text-right text-emerald-400">Avg</th>
-                                                            <th className="px-3 py-2.5 text-right text-sky-400">SR</th>
-                                                            <th className="px-3 py-2.5 text-right text-amber-400">100s</th>
-                                                            <th className="px-3 py-2.5 text-right text-blue-300">50s</th>
+                                                            <th className="px-3 py-2.5 text-right text-emerald-600 dark:text-emerald-400">Avg</th>
+                                                            <th className="px-3 py-2.5 text-right text-sky-600 dark:text-sky-400">SR</th>
+                                                            <th className="px-3 py-2.5 text-right text-amber-600 dark:text-amber-400">100s</th>
+                                                            <th className="px-3 py-2.5 text-right text-blue-600 dark:text-blue-300">50s</th>
                                                             <th className="px-3 py-2.5 text-right">4s</th>
                                                             <th className="px-3 py-2.5 text-right">6s</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-white/5 font-medium">
+                                                    <tbody className="divide-y divide-slate-200 dark:divide-white/5 font-medium">
                                                         {playerProfileData.batting_career.stats.map((row, idx) => {
                                                             const fmt = row.format || row.label || `Format ${idx + 1}`;
                                                             const mat = row.matches ?? (row.values ? row.values[0] : '-');
@@ -1733,18 +1733,18 @@ export default function LiveScoresApp({
                                                             const fours = row.fours ?? (row.values ? row.values[8] : '-');
                                                             const sixes = row.sixes ?? (row.values ? row.values[9] : '-');
                                                             return (
-                                                                <tr key={idx} className="hover:bg-white/5 transition">
-                                                                    <td className="px-3 py-2 font-black text-white">{fmt}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-300 font-mono">{mat}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-400 font-mono">{inns}</td>
-                                                                    <td className="px-3 py-2 text-right font-black text-white font-mono">{runs}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-300 font-mono">{hs}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-emerald-400 font-mono">{avg}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-sky-400 font-mono">{sr}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-amber-400 font-mono">{hundreds}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-blue-300 font-mono">{fifties}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-400 font-mono">{fours}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-400 font-mono">{sixes}</td>
+                                                                <tr key={idx} className="hover:bg-white dark:hover:bg-white/5 transition">
+                                                                    <td className="px-3 py-2 font-black text-slate-900 dark:text-white">{fmt}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-300 font-mono">{mat}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">{inns}</td>
+                                                                    <td className="px-3 py-2 text-right font-black text-slate-900 dark:text-white font-mono">{runs}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-300 font-mono">{hs}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-emerald-600 dark:text-emerald-400 font-mono">{avg}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-sky-600 dark:text-sky-400 font-mono">{sr}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-amber-600 dark:text-amber-400 font-mono">{hundreds}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-blue-600 dark:text-blue-300 font-mono">{fifties}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">{fours}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">{sixes}</td>
                                                                 </tr>
                                                             );
                                                         })}
@@ -1758,25 +1758,25 @@ export default function LiveScoresApp({
                                     {playerProfileData.bowling_career?.stats?.length > 0 && (
                                         <div className="space-y-2">
                                             <div className="flex items-center justify-between">
-                                                <h4 className="text-xs font-black text-white uppercase tracking-wider flex items-center gap-1.5">
-                                                    <Flame className="w-3.5 h-3.5 text-rose-400" /> Bowling Career Records
+                                                <h4 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-wider flex items-center gap-1.5">
+                                                    <Flame className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" /> Bowling Career Records
                                                 </h4>
                                             </div>
-                                            <div className="overflow-x-auto rounded-2xl border border-white/10 bg-slate-950/60">
+                                            <div className="overflow-x-auto rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/60">
                                                 <table className="w-full text-left text-xs whitespace-nowrap">
                                                     <thead>
-                                                        <tr className="border-b border-white/10 bg-white/5 text-slate-400 font-black text-[10px] uppercase">
+                                                        <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-slate-600 dark:text-slate-400 font-black text-[10px] uppercase">
                                                             <th className="px-3 py-2.5">Format</th>
                                                             <th className="px-3 py-2.5 text-right">Mat</th>
                                                             <th className="px-3 py-2.5 text-right">Balls</th>
                                                             <th className="px-3 py-2.5 text-right">Runs</th>
-                                                            <th className="px-3 py-2.5 text-right font-black text-rose-400">Wkts</th>
-                                                            <th className="px-3 py-2.5 text-right text-amber-400">BBI</th>
-                                                            <th className="px-3 py-2.5 text-right text-emerald-400">Econ</th>
-                                                            <th className="px-3 py-2.5 text-right text-sky-400">Avg</th>
+                                                            <th className="px-3 py-2.5 text-right font-black text-rose-600 dark:text-rose-400">Wkts</th>
+                                                            <th className="px-3 py-2.5 text-right text-amber-600 dark:text-amber-400">BBI</th>
+                                                            <th className="px-3 py-2.5 text-right text-emerald-600 dark:text-emerald-400">Econ</th>
+                                                            <th className="px-3 py-2.5 text-right text-sky-600 dark:text-sky-400">Avg</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-white/5 font-medium">
+                                                    <tbody className="divide-y divide-slate-200 dark:divide-white/5 font-medium">
                                                         {playerProfileData.bowling_career.stats.map((row, idx) => {
                                                             const fmt = row.format || row.label || `Format ${idx + 1}`;
                                                             const mat = row.matches ?? (row.values ? row.values[0] : '-');
@@ -1787,15 +1787,15 @@ export default function LiveScoresApp({
                                                             const econ = row.economy ?? (row.values ? row.values[5] : '-');
                                                             const avg = row.average ?? (row.values ? row.values[6] : '-');
                                                             return (
-                                                                <tr key={idx} className="hover:bg-white/5 transition">
-                                                                    <td className="px-3 py-2 font-black text-white">{fmt}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-300 font-mono">{mat}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-400 font-mono">{balls}</td>
-                                                                    <td className="px-3 py-2 text-right text-slate-400 font-mono">{runs}</td>
-                                                                    <td className="px-3 py-2 text-right font-black text-rose-400 font-mono">{wkts}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-amber-400 font-mono">{bbi}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-emerald-400 font-mono">{econ}</td>
-                                                                    <td className="px-3 py-2 text-right font-bold text-sky-400 font-mono">{avg}</td>
+                                                                <tr key={idx} className="hover:bg-white dark:hover:bg-white/5 transition">
+                                                                    <td className="px-3 py-2 font-black text-slate-900 dark:text-white">{fmt}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-700 dark:text-slate-300 font-mono">{mat}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">{balls}</td>
+                                                                    <td className="px-3 py-2 text-right text-slate-600 dark:text-slate-400 font-mono">{runs}</td>
+                                                                    <td className="px-3 py-2 text-right font-black text-rose-600 dark:text-rose-400 font-mono">{wkts}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-amber-600 dark:text-amber-400 font-mono">{bbi}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-emerald-600 dark:text-emerald-400 font-mono">{econ}</td>
+                                                                    <td className="px-3 py-2 text-right font-bold text-sky-600 dark:text-sky-400 font-mono">{avg}</td>
                                                                 </tr>
                                                             );
                                                         })}
@@ -1806,15 +1806,15 @@ export default function LiveScoresApp({
                                     )}
                                 </>
                             ) : (
-                                <div className="py-12 text-center text-xs text-slate-400">
+                                <div className="py-12 text-center text-xs text-slate-500 dark:text-slate-400">
                                     Player records could not be loaded. Please try again.
                                 </div>
                             )}
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="p-4 bg-slate-950/80 border-t border-white/10 flex items-center justify-between">
-                            <span className="text-[11px] text-slate-400 font-medium">
+                        <div className="p-4 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-white/10 flex items-center justify-between">
+                            <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
                                 Source: Verified International & Domestic Records
                             </span>
                             <button
@@ -1822,7 +1822,7 @@ export default function LiveScoresApp({
                                     setSelectedPlayer(null);
                                     setPlayerProfileData(null);
                                 }}
-                                className="px-5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition"
+                                className="px-5 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition"
                             >
                                 Close
                             </button>
@@ -1896,18 +1896,17 @@ export default function LiveScoresApp({
                                 {loadingPointsTable && !isLiveFeed && (!standings || standings.length === 0) ? (
                                     <div className="py-10">
                                         <CricketLoader
-                                            dark
                                             label="Fetching Live Points Table"
                                             sublabel={`Connecting to official tournament standings for ${titleText}...`}
                                         />
                                     </div>
                                 ) : (!standings || standings.length === 0) ? (
-                                    <div className="py-12 text-center space-y-3 px-4 bg-slate-900/50 rounded-2xl border border-white/5">
-                                        <div className="w-12 h-12 rounded-2xl bg-amber-500/10 text-amber-400 flex items-center justify-center mx-auto border border-amber-500/20">
+                                    <div className="py-12 text-center space-y-3 px-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-white/5">
+                                        <div className="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto border border-amber-200 dark:border-amber-500/20">
                                             <Trophy className="w-6 h-6" />
                                         </div>
-                                        <h4 className="text-base font-extrabold text-white">Points Table in Progress</h4>
-                                        <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                                        <h4 className="text-base font-extrabold text-slate-900 dark:text-white">Points Table in Progress</h4>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
                                             Standings for {titleText} are being compiled as matches conclude. You can filter and view all matches in this series below.
                                         </p>
                                     </div>
@@ -1923,13 +1922,13 @@ export default function LiveScoresApp({
                                                         onClick={() => setSelectedGroupTab(gIdx)}
                                                         className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap border shrink-0 flex items-center gap-2 ${
                                                             selectedGroupTab === gIdx
-                                                                ? 'bg-amber-500/25 text-amber-300 border-amber-500/50 shadow-md shadow-amber-500/10'
-                                                                : 'bg-white/5 text-slate-400 hover:text-white border-white/10'
+                                                                ? 'bg-amber-50 dark:bg-amber-500/25 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/50 shadow-sm dark:shadow-md shadow-amber-500/10'
+                                                                : 'bg-slate-100 dark:bg-white/5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border-slate-200 dark:border-white/10'
                                                         }`}
                                                     >
-                                                        <span className={`w-2 h-2 rounded-full ${selectedGroupTab === gIdx ? 'bg-amber-400' : 'bg-slate-500'}`}></span>
+                                                        <span className={`w-2 h-2 rounded-full ${selectedGroupTab === gIdx ? 'bg-amber-500 dark:bg-amber-400' : 'bg-slate-400 dark:bg-slate-500'}`}></span>
                                                         <span>{grp.groupName}</span>
-                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-white/10 text-slate-300 font-mono">
+                                                        <span className="text-[10px] px-1.5 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 font-mono">
                                                             {grp.teams?.length || 0}
                                                         </span>
                                                     </button>
@@ -1938,22 +1937,22 @@ export default function LiveScoresApp({
                                         )}
 
                                         {/* Standings Table */}
-                                        <div className="bg-slate-950/80 border border-white/5 rounded-2xl overflow-hidden shadow-xl">
+                                        <div className="bg-white dark:bg-slate-950/80 border border-slate-200 dark:border-white/5 rounded-2xl overflow-hidden shadow-sm dark:shadow-xl">
                                             <div className="overflow-x-auto scrollbar-thin">
                                                 <table className="w-full text-left border-collapse min-w-[560px]">
                                                     <thead>
-                                                        <tr className="border-b border-white/10 bg-slate-900/90 text-[11px] font-black uppercase tracking-wider text-slate-400">
+                                                        <tr className="border-b border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-slate-900/90 text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400">
                                                             <th className="py-3 px-3 text-center w-12">Pos</th>
                                                             <th className="py-3 px-3">Team</th>
                                                             <th className="py-3 px-2 text-center w-12" title="Matches Played">P</th>
                                                             <th className="py-3 px-2 text-center w-12" title="Won">W</th>
                                                             <th className="py-3 px-2 text-center w-12" title="Lost">L</th>
                                                             <th className="py-3 px-2 text-center w-14" title="Tied / No Result">NR</th>
-                                                            <th className="py-3 px-3 text-center w-16 text-white" title="Points">PTS</th>
+                                                            <th className="py-3 px-3 text-center w-16 text-slate-900 dark:text-white" title="Points">PTS</th>
                                                             <th className="py-3 px-3 text-center w-20" title="Net Run Rate">NRR</th>
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-white/5 text-xs">
+                                                    <tbody className="divide-y divide-slate-100 dark:divide-white/5 text-xs">
                                                         {standings.map((team, idx) => {
                                                             const isQualifiedSpot = idx < 2;
                                                             const posNum = team.pos || (idx + 1);
@@ -1966,46 +1965,46 @@ export default function LiveScoresApp({
                                                             return (
                                                                 <tr
                                                                     key={team.team || team.code || idx}
-                                                                    className={`hover:bg-white/5 transition-colors ${
-                                                                        isQualifiedSpot ? 'bg-indigo-950/15' : ''
+                                                                    className={`hover:bg-slate-50 dark:hover:bg-white/5 transition-colors ${
+                                                                        isQualifiedSpot ? 'bg-indigo-50/50 dark:bg-indigo-950/15' : ''
                                                                     }`}
                                                                 >
                                                                     <td className="py-3.5 px-3 text-center">
                                                                         <span className={`inline-flex items-center justify-center w-6 h-6 rounded-lg text-xs font-black ${
                                                                             idx === 0
-                                                                                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                                                                                ? 'bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40'
                                                                                 : isQualifiedSpot
-                                                                                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                                                                                    : 'text-slate-400 bg-white/5'
+                                                                                    ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40'
+                                                                                    : 'text-slate-600 dark:text-slate-400 bg-slate-100 dark:bg-white/5'
                                                                         }`}>
                                                                             {posNum}
                                                                         </span>
                                                                     </td>
                                                                     <td className="py-3.5 px-3">
                                                                         <div className="flex items-center gap-2.5 min-w-0">
-                                                                            <div className="w-7 h-7 rounded-lg bg-slate-800 border border-white/10 flex items-center justify-center shrink-0 shadow-xs">
-                                                                                <span className="text-[10px] font-black text-indigo-300 uppercase leading-none">
+                                                                            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-white/10 flex items-center justify-center shrink-0 shadow-xs">
+                                                                                <span className="text-[10px] font-black text-indigo-600 dark:text-indigo-300 uppercase leading-none">
                                                                                     {teamCode.slice(0, 3)}
                                                                                 </span>
                                                                             </div>
                                                                             <div className="min-w-0">
-                                                                                <span className="font-extrabold text-white text-sm block truncate" title={teamName}>
+                                                                                <span className="font-extrabold text-slate-900 dark:text-white text-sm block truncate" title={teamName}>
                                                                                     {teamName}
                                                                                 </span>
                                                                             </div>
                                                                         </div>
                                                                     </td>
-                                                                    <td className="py-3.5 px-2 text-center font-bold text-slate-200">{team.p ?? team.played ?? 0}</td>
-                                                                    <td className="py-3.5 px-2 text-center font-bold text-emerald-400">{team.w ?? team.won ?? 0}</td>
-                                                                    <td className="py-3.5 px-2 text-center font-bold text-rose-400">{team.l ?? team.lost ?? 0}</td>
-                                                                    <td className="py-3.5 px-2 text-center font-medium text-slate-400">{team.nr ?? (team.tied + team.nr) ?? 0}</td>
+                                                                    <td className="py-3.5 px-2 text-center font-bold text-slate-700 dark:text-slate-200">{team.p ?? team.played ?? 0}</td>
+                                                                    <td className="py-3.5 px-2 text-center font-bold text-emerald-600 dark:text-emerald-400">{team.w ?? team.won ?? 0}</td>
+                                                                    <td className="py-3.5 px-2 text-center font-bold text-rose-600 dark:text-rose-400">{team.l ?? team.lost ?? 0}</td>
+                                                                    <td className="py-3.5 px-2 text-center font-medium text-slate-500 dark:text-slate-400">{team.nr ?? (team.tied + team.nr) ?? 0}</td>
                                                                     <td className="py-3.5 px-3 text-center">
-                                                                        <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-500/20 border border-indigo-500/30 text-white font-black font-mono text-sm shadow-xs">
+                                                                        <span className="inline-block px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 border border-indigo-200 dark:border-indigo-500/30 text-indigo-700 dark:text-white font-black font-mono text-sm shadow-xs">
                                                                             {team.pts ?? team.points ?? 0}
                                                                         </span>
                                                                     </td>
                                                                     <td className={`py-3.5 px-3 text-center font-mono font-bold text-xs ${
-                                                                        isPositiveNRR ? 'text-emerald-400' : isNegativeNRR ? 'text-rose-400' : 'text-slate-400'
+                                                                        isPositiveNRR ? 'text-emerald-600 dark:text-emerald-400' : isNegativeNRR ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
                                                                     }`}>
                                                                         {nrrStr}
                                                                     </td>
@@ -2015,9 +2014,9 @@ export default function LiveScoresApp({
                                                     </tbody>
                                                 </table>
                                             </div>
-                                            <div className="p-3 bg-slate-900/60 border-t border-white/5 flex items-center justify-between text-[11px] text-slate-400">
+                                            <div className="p-3 bg-slate-50 dark:bg-slate-900/60 border-t border-slate-200 dark:border-white/5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
                                                 <span className="flex items-center gap-1.5">
-                                                    <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-400"></span>
+                                                    <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-500 dark:border-emerald-400"></span>
                                                     Top 2 Qualification Zone
                                                 </span>
                                                 <span>Win = 2 pts, NR/Tie = 1 pt</span>
@@ -2028,14 +2027,14 @@ export default function LiveScoresApp({
                             </div>
 
                             {/* Modal Footer */}
-                            <div className="p-4 sm:p-5 border-t border-white/10 bg-slate-950/80 flex items-center justify-between gap-3">
+                            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-3">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         handleSeriesSelect(pointsTableModal.seriesName);
                                         setPointsTableModal(null);
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 rounded-xl text-xs font-extrabold transition"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/30 dark:hover:bg-indigo-600/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40 rounded-xl text-xs font-extrabold transition"
                                 >
                                     <Filter className="w-3.5 h-3.5" />
                                     <span>Filter Main List by this Series</span>
@@ -2044,7 +2043,7 @@ export default function LiveScoresApp({
                                 <button
                                     type="button"
                                     onClick={() => setPointsTableModal(null)}
-                                    className="px-5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition"
+                                    className="px-5 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition"
                                 >
                                     Close
                                 </button>
@@ -2113,13 +2112,13 @@ export default function LiveScoresApp({
                                     onClick={() => setScheduleTab('upcoming')}
                                     className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap border shrink-0 flex items-center gap-1.5 ${
                                         scheduleTab === 'upcoming'
-                                            ? 'bg-indigo-600/30 text-indigo-300 border-indigo-500/50 shadow-md shadow-indigo-500/10'
-                                            : 'bg-white/5 text-slate-400 hover:text-white border-white/10'
+                                            ? 'bg-indigo-600 text-white dark:bg-indigo-600/30 dark:text-indigo-300 border-indigo-500/50 shadow-sm dark:shadow-md shadow-indigo-500/10'
+                                            : 'bg-white dark:bg-white/5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border-slate-200 dark:border-white/10'
                                     }`}
                                 >
                                     <Clock className="w-3.5 h-3.5" />
                                     <span>Upcoming</span>
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/10 text-slate-300 font-mono">
+                                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${scheduleTab === 'upcoming' ? 'bg-white/20 text-white dark:text-indigo-200' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'}`}>
                                         {activeScheduleMatches.upcoming.length}
                                     </span>
                                 </button>
@@ -2130,13 +2129,13 @@ export default function LiveScoresApp({
                                         onClick={() => setScheduleTab('live')}
                                         className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap border shrink-0 flex items-center gap-1.5 ${
                                             scheduleTab === 'live'
-                                                ? 'bg-rose-600/30 text-rose-300 border-rose-500/50 shadow-md shadow-rose-500/10'
-                                                : 'bg-white/5 text-slate-400 hover:text-white border-white/10'
+                                                ? 'bg-rose-600 text-white dark:bg-rose-600/30 dark:text-rose-300 border-rose-500/50 shadow-sm dark:shadow-md shadow-rose-500/10'
+                                                : 'bg-white dark:bg-white/5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border-slate-200 dark:border-white/10'
                                         }`}
                                     >
                                         <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                                         <span>Live Now</span>
-                                        <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-rose-500/20 text-rose-300 font-mono">
+                                        <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${scheduleTab === 'live' ? 'bg-white/20 text-white' : 'bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300'}`}>
                                             {activeScheduleMatches.live.length}
                                         </span>
                                     </button>
@@ -2147,13 +2146,13 @@ export default function LiveScoresApp({
                                     onClick={() => setScheduleTab('completed')}
                                     className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap border shrink-0 flex items-center gap-1.5 ${
                                         scheduleTab === 'completed'
-                                            ? 'bg-emerald-600/30 text-emerald-300 border-emerald-500/50 shadow-md shadow-emerald-500/10'
-                                            : 'bg-white/5 text-slate-400 hover:text-white border-white/10'
+                                            ? 'bg-emerald-600 text-white dark:bg-emerald-600/30 dark:text-emerald-300 border-emerald-500/50 shadow-sm dark:shadow-md shadow-emerald-500/10'
+                                            : 'bg-white dark:bg-white/5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border-slate-200 dark:border-white/10'
                                     }`}
                                 >
                                     <Trophy className="w-3.5 h-3.5" />
                                     <span>Recent Results</span>
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/10 text-slate-300 font-mono">
+                                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${scheduleTab === 'completed' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'}`}>
                                         {activeScheduleMatches.completed.length}
                                     </span>
                                 </button>
@@ -2163,12 +2162,12 @@ export default function LiveScoresApp({
                                     onClick={() => setScheduleTab('all')}
                                     className={`px-3.5 py-2 rounded-xl text-xs font-black transition whitespace-nowrap border shrink-0 flex items-center gap-1.5 ${
                                         scheduleTab === 'all'
-                                            ? 'bg-white/20 text-white border-white/30 shadow-md'
-                                            : 'bg-white/5 text-slate-400 hover:text-white border-white/10'
+                                            ? 'bg-slate-900 text-white dark:bg-white/20 border-slate-900 dark:border-white/30 shadow-sm dark:shadow-md'
+                                            : 'bg-white dark:bg-white/5 text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white border-slate-200 dark:border-white/10'
                                     }`}
                                 >
                                     <span>All Matches</span>
-                                    <span className="text-[10px] px-1.5 py-0.2 rounded-md bg-white/10 text-slate-300 font-mono">
+                                    <span className={`text-[10px] px-1.5 py-0.2 rounded-md font-mono ${scheduleTab === 'all' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300'}`}>
                                         {activeScheduleMatches.all.length}
                                     </span>
                                 </button>
@@ -2179,18 +2178,17 @@ export default function LiveScoresApp({
                                 {loadingSchedule && (!currentTabMatches || currentTabMatches.length === 0) ? (
                                     <div className="py-10">
                                         <CricketLoader
-                                            dark
                                             label="Fetching Tournament Schedule"
                                             sublabel={`Retrieving official fixture calendar for ${titleText}...`}
                                         />
                                     </div>
                                 ) : (!currentTabMatches || currentTabMatches.length === 0) ? (
-                                    <div className="py-12 text-center space-y-3 px-4 bg-slate-900/50 rounded-2xl border border-white/5">
-                                        <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mx-auto border border-indigo-500/20">
+                                    <div className="py-12 text-center space-y-3 px-4 bg-slate-50 dark:bg-slate-900/50 rounded-2xl border border-slate-200 dark:border-white/5">
+                                        <div className="w-12 h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto border border-indigo-200 dark:border-indigo-500/20">
                                             <Calendar className="w-6 h-6" />
                                         </div>
-                                        <h4 className="text-base font-extrabold text-white">No {scheduleTab === 'upcoming' ? 'Upcoming' : scheduleTab === 'live' ? 'Live' : 'Completed'} Fixtures Found</h4>
-                                        <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+                                        <h4 className="text-base font-extrabold text-slate-900 dark:text-white">No {scheduleTab === 'upcoming' ? 'Upcoming' : scheduleTab === 'live' ? 'Live' : 'Completed'} Fixtures Found</h4>
+                                        <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md mx-auto leading-relaxed">
                                             No matches currently listed under this tab for {titleText}. Switch to another tab to view other fixtures.
                                         </p>
                                     </div>
@@ -2208,17 +2206,17 @@ export default function LiveScoresApp({
                                         return (
                                             <div
                                                 key={m.id || idx}
-                                                className="bg-slate-900/70 hover:bg-slate-900 border border-white/5 hover:border-indigo-500/30 rounded-2xl p-4 sm:p-5 transition-all duration-150 space-y-3"
+                                                className="bg-white hover:bg-slate-50 dark:bg-slate-900/70 dark:hover:bg-slate-900 border border-slate-200 dark:border-white/5 hover:border-indigo-400 dark:hover:border-indigo-500/30 rounded-2xl p-4 sm:p-5 transition-all duration-150 space-y-3 shadow-xs"
                                             >
                                                 {/* Card Header: Date, Format, Status Badge */}
-                                                <div className="flex items-center justify-between text-xs text-slate-400 gap-2 flex-wrap">
+                                                <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 gap-2 flex-wrap">
                                                     <div className="flex items-center gap-2">
-                                                        <span className="flex items-center gap-1 font-bold text-slate-300">
-                                                            <Calendar className="w-3.5 h-3.5 text-indigo-400" />
+                                                        <span className="flex items-center gap-1 font-bold text-slate-700 dark:text-slate-300">
+                                                            <Calendar className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-400" />
                                                             {formatScheduleDate(m)}
                                                         </span>
                                                         {(m.matchDesc || m.matchFormat) && (
-                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-white/5 text-slate-300 border border-white/10">
+                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded bg-slate-100 dark:bg-white/5 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10">
                                                                 {[m.matchDesc, m.matchFormat].filter(Boolean).join(' • ')}
                                                             </span>
                                                         )}
@@ -2226,16 +2224,16 @@ export default function LiveScoresApp({
 
                                                     <div>
                                                         {isLive ? (
-                                                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
-                                                                <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-ping"></span>
+                                                            <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40">
+                                                                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400 animate-ping"></span>
                                                                 LIVE
                                                             </span>
                                                         ) : isCompleted ? (
-                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/40">
                                                                 COMPLETED
                                                             </span>
                                                         ) : (
-                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                                                            <span className="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-500/40">
                                                                 UPCOMING
                                                             </span>
                                                         )}
@@ -2247,28 +2245,28 @@ export default function LiveScoresApp({
                                                     <div className="space-y-2 min-w-0">
                                                         {/* Team 1 */}
                                                         <div className="flex items-center gap-2.5">
-                                                            <span className="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 font-black text-[11px] flex items-center justify-center shrink-0 border border-indigo-500/30">
+                                                            <span className="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-black text-[11px] flex items-center justify-center shrink-0 border border-indigo-200 dark:border-indigo-500/30">
                                                                 {t1Code.substring(0, 3)}
                                                             </span>
-                                                            <span className="font-bold text-white text-sm truncate">{t1}</span>
+                                                            <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{t1}</span>
                                                             {m.score && m.score[0] && (
-                                                                <span className="font-mono font-black text-slate-200 text-xs ml-auto sm:ml-2">
+                                                                <span className="font-mono font-black text-slate-800 dark:text-slate-200 text-xs ml-auto sm:ml-2">
                                                                     {m.score[0].display_score ? normalizeScoreString(m.score[0].display_score).replace(/\s*\([\d.]+\s*(?:ov(?:ers?)?)?\)/gi, '').trim() : `${m.score[0].runs}/${m.score[0].wickets}`}
-                                                                    {formatCricketOvers(m.score[0].overs) && <span className="text-slate-400 text-[10px] ml-1">({formatCricketOvers(m.score[0].overs)} ov)</span>}
+                                                                    {formatCricketOvers(m.score[0].overs) && <span className="text-slate-500 dark:text-slate-400 text-[10px] ml-1">({formatCricketOvers(m.score[0].overs)} ov)</span>}
                                                                 </span>
                                                             )}
                                                         </div>
 
                                                         {/* Team 2 */}
                                                         <div className="flex items-center gap-2.5">
-                                                            <span className="w-7 h-7 rounded-lg bg-sky-500/20 text-sky-300 font-black text-[11px] flex items-center justify-center shrink-0 border border-sky-500/30">
+                                                            <span className="w-7 h-7 rounded-lg bg-sky-50 dark:bg-sky-500/20 text-sky-700 dark:text-sky-300 font-black text-[11px] flex items-center justify-center shrink-0 border border-sky-200 dark:border-sky-500/30">
                                                                 {t2Code.substring(0, 3)}
                                                             </span>
-                                                            <span className="font-bold text-white text-sm truncate">{t2}</span>
+                                                            <span className="font-bold text-slate-900 dark:text-white text-sm truncate">{t2}</span>
                                                             {m.score && m.score[1] && (
-                                                                <span className="font-mono font-black text-slate-200 text-xs ml-auto sm:ml-2">
+                                                                <span className="font-mono font-black text-slate-800 dark:text-slate-200 text-xs ml-auto sm:ml-2">
                                                                     {m.score[1].display_score ? normalizeScoreString(m.score[1].display_score).replace(/\s*\([\d.]+\s*(?:ov(?:ers?)?)?\)/gi, '').trim() : `${m.score[1].runs}/${m.score[1].wickets}`}
-                                                                    {formatCricketOvers(m.score[1].overs) && <span className="text-slate-400 text-[10px] ml-1">({formatCricketOvers(m.score[1].overs)} ov)</span>}
+                                                                    {formatCricketOvers(m.score[1].overs) && <span className="text-slate-500 dark:text-slate-400 text-[10px] ml-1">({formatCricketOvers(m.score[1].overs)} ov)</span>}
                                                                 </span>
                                                             )}
                                                         </div>
@@ -2278,7 +2276,7 @@ export default function LiveScoresApp({
                                                     <div className="sm:self-center shrink-0 pt-2 sm:pt-0">
                                                         <a
                                                             href={targetMatchUrl}
-                                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 text-xs font-bold transition w-full sm:w-auto justify-center"
+                                                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/30 dark:hover:bg-indigo-600/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40 text-xs font-bold transition w-full sm:w-auto justify-center"
                                                         >
                                                             <span>{isCompleted ? 'Scorecard' : isLive ? 'Live Center' : 'Match Info'}</span>
                                                             <ChevronRight className="w-3.5 h-3.5" />
@@ -2287,15 +2285,15 @@ export default function LiveScoresApp({
                                                 </div>
 
                                                 {/* Status text & Venue */}
-                                                <div className="pt-2 border-t border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs gap-1.5">
+                                                <div className="pt-2 border-t border-slate-100 dark:border-white/5 flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs gap-1.5">
                                                     {m.status_text && (
-                                                        <span className="font-semibold text-amber-300/90 text-xs line-clamp-1">
+                                                        <span className="font-semibold text-amber-600 dark:text-amber-300/90 text-xs line-clamp-1">
                                                             {m.status_text}
                                                         </span>
                                                     )}
                                                     {m.venue && (
-                                                        <span className="flex items-center gap-1 text-slate-400 text-[11px] sm:ml-auto">
-                                                            <MapPin className="w-3 h-3 text-slate-500 shrink-0" />
+                                                        <span className="flex items-center gap-1 text-slate-500 dark:text-slate-400 text-[11px] sm:ml-auto">
+                                                            <MapPin className="w-3 h-3 text-slate-400 dark:text-slate-500 shrink-0" />
                                                             <span className="truncate max-w-xs">{m.venue}</span>
                                                         </span>
                                                     )}
@@ -2307,14 +2305,14 @@ export default function LiveScoresApp({
                             </div>
 
                             {/* Modal Footer */}
-                            <div className="p-4 sm:p-5 border-t border-white/10 bg-slate-950/80 flex items-center justify-between gap-3">
+                            <div className="p-4 sm:p-5 border-t border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between gap-3">
                                 <button
                                     type="button"
                                     onClick={() => {
                                         handleSeriesSelect(scheduleModal.seriesName);
                                         setScheduleModal(null);
                                     }}
-                                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 rounded-xl text-xs font-extrabold transition"
+                                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-600/30 dark:hover:bg-indigo-600/50 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/40 rounded-xl text-xs font-extrabold transition"
                                 >
                                     <Filter className="w-3.5 h-3.5" />
                                     <span>Filter Main List by this Series</span>
@@ -2323,7 +2321,7 @@ export default function LiveScoresApp({
                                 <button
                                     type="button"
                                     onClick={() => setScheduleModal(null)}
-                                    className="px-5 py-2 bg-white/10 hover:bg-white/20 text-white rounded-xl text-xs font-bold transition"
+                                    className="px-5 py-2 bg-slate-200 hover:bg-slate-300 dark:bg-white/10 dark:hover:bg-white/20 text-slate-800 dark:text-white rounded-xl text-xs font-bold transition"
                                 >
                                     Close
                                 </button>

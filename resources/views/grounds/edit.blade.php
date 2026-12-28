@@ -35,7 +35,7 @@
                     </h3>
                     <p class="text-slate-500 dark:text-slate-400 text-xs mt-1">Make changes to pitch type, pricing, slot timings, amenities or photos of your cricket arena.</p>
                 </div>
-                <span class="px-3 py-1 rounded-full text-xs font-black bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                <span class="px-3 py-1 rounded-full text-xs font-black bg-blue-500/15 dark:bg-blue-500/20 text-blue-700 dark:text-blue-300 border border-blue-500/30">
                     👑 Owner Mode
                 </span>
             </div>
@@ -98,22 +98,22 @@
 
                 <!-- Ground Name -->
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Ground / Venue Name *</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Ground / Venue Name *</label>
                     <input type="text" name="name" value="{{ old('name', $ground->name) }}" required placeholder="e.g. Shivaji Park Cricket Ground, Lords Arena Turf"
-                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
 
                 <!-- City & Pitch Type -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">City *</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">City *</label>
                         <input type="text" name="city" value="{{ old('city', $ground->city) }}" required placeholder="e.g. Shimla, Mumbai, Delhi, Pune"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Pitch Type *</label>
-                        <select name="pitch_type" required class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Pitch Type *</label>
+                        <select name="pitch_type" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                             <option value="Turf Pitch" {{ old('pitch_type', $ground->pitch_type) === 'Turf Pitch' ? 'selected' : '' }}>🌱 Turf Pitch</option>
                             <option value="Natural Grass" {{ old('pitch_type', $ground->pitch_type) === 'Natural Grass' ? 'selected' : '' }}>🌿 Natural Grass</option>
                             <option value="Cement / Matting" {{ old('pitch_type', $ground->pitch_type) === 'Cement / Matting' ? 'selected' : '' }}>🏏 Cement / Matting</option>
@@ -124,22 +124,22 @@
 
                 <!-- Full Address -->
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Full Address / Landmark *</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Full Address / Landmark *</label>
                     <input type="text" name="address" value="{{ old('address', $ground->address) }}" required placeholder="e.g. Verma Niwas, Opposite New Apple Mandi Near Canara Bank, Sanjauli, Shimla"
-                           class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                 </div>
 
                 <!-- Pricing & Slot Duration -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Price Per Slot (₹) *</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Price Per Slot (₹) *</label>
                         <input type="number" step="0.01" name="price_per_slot" value="{{ old('price_per_slot', $ground->price_per_slot) }}" required placeholder="1500"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Slot Duration *</label>
-                        <select name="slot_duration" required class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Slot Duration *</label>
+                        <select name="slot_duration" required class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                             <option value="2 Hours" {{ old('slot_duration', $ground->slot_duration) === '2 Hours' ? 'selected' : '' }}>2 Hours</option>
                             <option value="3 Hours" {{ old('slot_duration', $ground->slot_duration) === '3 Hours' ? 'selected' : '' }}>3 Hours (Standard T20 Match)</option>
                             <option value="4 Hours" {{ old('slot_duration', $ground->slot_duration) === '4 Hours' ? 'selected' : '' }}>4 Hours</option>
@@ -152,22 +152,22 @@
                 <!-- Contact & WhatsApp -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Contact Phone Number *</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Contact Phone Number *</label>
                         <input type="text" name="phone" value="{{ old('phone', $ground->phone) }}" required placeholder="e.g. 9876543210"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
 
                     <div>
-                        <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">WhatsApp Number (Optional)</label>
+                        <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">WhatsApp Number (Optional)</label>
                         <input type="text" name="whatsapp" value="{{ old('whatsapp', $ground->whatsapp) }}" placeholder="WhatsApp number for team bookings"
-                               class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                               class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                     </div>
                 </div>
 
                 <!-- Listing Status -->
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Venue Availability Status *</label>
-                    <select name="status" class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Venue Availability Status *</label>
+                    <select name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         <option value="available" {{ old('status', $ground->status) === 'available' ? 'selected' : '' }}>🟢 Available & Accepting Bookings</option>
                         <option value="maintenance" {{ old('status', $ground->status) === 'maintenance' ? 'selected' : '' }}>🟡 Under Maintenance / Pitch Repair</option>
                         <option value="booked" {{ old('status', $ground->status) === 'booked' ? 'selected' : '' }}>🔴 Fully Booked</option>
@@ -177,8 +177,8 @@
 
                 <!-- Ground Amenities Checkboxes -->
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-2">Ground Facilities & Amenities</label>
-                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-4 rounded-2xl bg-black/30 border border-white/5">
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2">Ground Facilities & Amenities</label>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 p-4 rounded-2xl bg-slate-50 dark:bg-black/30 border border-slate-200 dark:border-white/5">
                         @php
                             $amenityList = [
                                 'Floodlights',
@@ -197,10 +197,10 @@
                             }
                         @endphp
                         @foreach($amenityList as $am)
-                            <label class="flex items-center gap-2 cursor-pointer text-slate-300 hover:text-white">
+                            <label class="flex items-center gap-2 cursor-pointer text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white">
                                 <input type="checkbox" name="amenities[]" value="{{ $am }}"
                                        {{ in_array($am, $currentAmenities) ? 'checked' : '' }}
-                                       class="rounded bg-slate-950 border-white/20 text-emerald-600 focus:ring-emerald-500">
+                                       class="rounded bg-white dark:bg-slate-950 border-slate-300 dark:border-white/20 text-emerald-600 focus:ring-emerald-500">
                                 <span>{{ $am }}</span>
                             </label>
                         @endforeach
@@ -211,33 +211,33 @@
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
                         <div>
-                            <label class="block font-bold text-slate-300 uppercase tracking-wider">
-                                Ground Photos <span class="text-emerald-400 font-normal">(Up to 5 Photos)</span>
+                            <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+                                Ground Photos <span class="text-emerald-600 dark:text-emerald-400 font-normal">(Up to 5 Photos)</span>
                             </label>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Manage existing photos or add new ones. Click ✕ to remove any photo.</p>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Manage existing photos or add new ones. Click ✕ to remove any photo.</p>
                         </div>
-                        <span class="text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg"
+                        <span class="text-xs font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-lg"
                               x-text="totalCount + ' / 5 Total Photos'"></span>
                     </div>
 
                     <!-- Error notification -->
-                    <div x-show="errorMessage" x-cloak class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold flex items-center gap-2">
+                    <div x-show="errorMessage" x-cloak class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center gap-2">
                         <span>⚠️</span>
                         <span x-text="errorMessage"></span>
                     </div>
 
                     <!-- Existing Saved Photos Section -->
                     <div x-show="existingPhotos.length > 0" class="space-y-2">
-                        <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Current Photos</span>
+                        <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider block">Current Photos</span>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                             <template x-for="(pUrl, index) in existingPhotos" :key="'ex-grid-' + index">
-                                <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-white/10 group shadow-md">
+                                <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-white/10 group shadow-md">
                                     <img :src="pUrl" class="w-full h-24 sm:h-28 object-cover">
 
                                     <div x-show="index === 0" class="absolute top-1.5 left-1.5 bg-emerald-600 text-white font-extrabold text-[9px] px-1.5 py-0.5 rounded shadow">
                                         ⭐ Cover Photo
                                     </div>
-                                    <div x-show="index > 0" class="absolute top-1.5 left-1.5 bg-black/70 backdrop-blur text-slate-300 font-bold text-[9px] px-1.5 py-0.5 rounded shadow"
+                                    <div x-show="index > 0" class="absolute top-1.5 left-1.5 bg-black/70 backdrop-blur text-slate-200 font-bold text-[9px] px-1.5 py-0.5 rounded shadow"
                                          x-text="'Photo #' + (index + 1)">
                                     </div>
 
@@ -268,9 +268,9 @@
                             <div class="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-xl group-hover:scale-110 transition">
                                 📸
                             </div>
-                            <span class="font-extrabold text-white text-xs sm:text-sm mt-2">Add More Photos</span>
-                            <span class="text-slate-400 text-[11px] mt-0.5">Select up to <span x-text="5 - totalCount"></span> more photos</span>
-                            <span class="inline-block mt-2.5 px-3 py-1 rounded-lg bg-emerald-600/30 text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">
+                            <span class="font-extrabold text-slate-900 dark:text-white text-xs sm:text-sm mt-2">Add More Photos</span>
+                            <span class="text-slate-500 dark:text-slate-400 text-[11px] mt-0.5">Select up to <span x-text="5 - totalCount"></span> more photos</span>
+                            <span class="inline-block mt-2.5 px-3 py-1 rounded-lg bg-emerald-600/15 dark:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40 text-[11px] font-bold">
                                 + Choose Photos
                             </span>
                         </div>
@@ -278,10 +278,10 @@
 
                     <!-- Newly Selected Photos Preview -->
                     <div x-show="newPhotos.length > 0" x-cloak class="space-y-2 pt-2">
-                        <span class="text-[11px] font-bold text-emerald-400 uppercase tracking-wider block">Newly Added Photos (Pending Save)</span>
+                        <span class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block">Newly Added Photos (Pending Save)</span>
                         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
                             <template x-for="(photo, index) in newPhotos" :key="'new-grid-' + index">
-                                <div class="relative rounded-xl overflow-hidden bg-slate-950 border border-emerald-500/30 group shadow-md ring-1 ring-emerald-500/40">
+                                <div class="relative rounded-xl overflow-hidden bg-slate-100 dark:bg-slate-950 border border-emerald-500/30 group shadow-md ring-1 ring-emerald-500/40">
                                     <img :src="photo.base64" class="w-full h-24 sm:h-28 object-cover">
 
                                     <div class="absolute top-1.5 left-1.5 bg-emerald-500 text-slate-950 font-extrabold text-[9px] px-1.5 py-0.5 rounded shadow">
@@ -295,7 +295,7 @@
                                         ✕
                                     </button>
 
-                                    <div class="p-1.5 bg-slate-900/90 text-[10px] text-slate-400 truncate text-center" x-text="photo.size"></div>
+                                    <div class="p-1.5 bg-slate-100 dark:bg-slate-900/90 text-[10px] text-slate-500 dark:text-slate-400 truncate text-center" x-text="photo.size"></div>
                                 </div>
                             </template>
                         </div>
@@ -303,25 +303,25 @@
 
                     <!-- Optional URL fallback toggle -->
                     <div class="pt-1">
-                        <button type="button" @click="urlMode = !urlMode" class="text-[11px] font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
+                        <button type="button" @click="urlMode = !urlMode" class="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:text-emerald-500 dark:hover:text-emerald-300 flex items-center gap-1">
                             <span x-text="urlMode ? '▾ Hide Photo URL field' : '▸ Or add ground photo by URL'"></span>
                         </button>
                         <div x-show="urlMode" x-cloak class="mt-2">
                             <input type="url" name="image_url" value="{{ old('image_url', $ground->image_url) }}" placeholder="https://images.unsplash.com/photo-..."
-                                   class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2 text-xs text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+                                   class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2 text-xs text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">
                         </div>
                     </div>
                 </div>
 
                 <!-- Description -->
                 <div>
-                    <label class="block font-bold text-slate-300 uppercase tracking-wider mb-1.5">Ground Description & Match Guidelines</label>
+                    <label class="block font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">Ground Description & Match Guidelines</label>
                     <textarea name="description" rows="3" placeholder="Tell captains about ground dimensions, boundary size, spikes allowed/not allowed, ball type recommended..."
-                              class="w-full bg-slate-950 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">{{ old('description', $ground->description) }}</textarea>
+                              class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-4 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-emerald-500 focus:outline-none">{{ old('description', $ground->description) }}</textarea>
                 </div>
 
-                <div class="flex items-center justify-end gap-3 pt-4 border-t border-white/10">
-                    <a href="{{ route('grounds.show', $ground) }}" class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 font-bold text-xs transition">
+                <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-white/10">
+                    <a href="{{ route('grounds.show', $ground) }}" class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-slate-700 dark:text-slate-300 font-bold text-xs transition">
                         Cancel
                     </a>
                     <button type="submit"

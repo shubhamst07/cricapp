@@ -1138,17 +1138,17 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         if (item.type === 'fan_commentary' || item.type === 'fan_update') {
             return (
                 <React.Fragment key={item.id || idx}>
-                    <div className="py-3 px-4 rounded-xl bg-amber-500/[0.08] border-l-4 border-amber-400 border-y border-r border-amber-500/20 my-1 transition hover:bg-amber-500/[0.12] shadow-xs">
+                    <div className="py-3 px-4 rounded-xl bg-amber-50 dark:bg-amber-500/[0.08] border-l-4 border-amber-400 border-y border-r border-amber-200 dark:border-amber-500/20 my-1 transition hover:bg-amber-100/70 dark:hover:bg-amber-500/[0.12] shadow-xs">
                         <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
-                                <p className="text-xs sm:text-sm text-slate-100 leading-relaxed font-sans">
-                                    <span className="font-extrabold text-amber-400 mr-1.5">
+                                <p className="text-xs sm:text-sm text-slate-800 dark:text-slate-100 leading-relaxed font-sans">
+                                    <span className="font-extrabold text-amber-700 dark:text-amber-400 mr-1.5">
                                         {item.author || item.title}:
                                     </span>
                                     <span>{cardDesc}</span>
                                 </p>
-                                <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-400">
-                                    <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
+                                <div className="flex items-center gap-2 mt-1.5 text-[10px] text-slate-500 dark:text-slate-400">
+                                    <span className="px-1.5 py-0.5 rounded bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold border border-amber-300 dark:border-amber-500/30">
                                         {item.tag || 'Live Comm 🎙️'}
                                     </span>
                                     <span>•</span>
@@ -1182,29 +1182,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         if (item.type === 'interview') {
             return (
                 <React.Fragment key={item.id || idx}>
-                    <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-500/10 via-slate-900 to-indigo-950/40 border border-amber-500/30 shadow-md flex items-start gap-2.5 sm:gap-4">
+                    <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-amber-50 via-white to-indigo-50/70 dark:from-amber-500/10 dark:via-slate-900 dark:to-indigo-950/40 border border-amber-200 dark:border-amber-500/30 shadow-sm dark:shadow-md flex items-start gap-2.5 sm:gap-4">
                         <div className="shrink-0 text-center w-11 sm:w-14">
-                            <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-amber-500/20 border border-amber-500/40 font-mono font-black text-[11px] sm:text-xs text-amber-300 block">
+                            <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 font-mono font-black text-[11px] sm:text-xs text-amber-800 dark:text-amber-300 block">
                                 {cardOver}
                             </span>
-                            <span className="text-[9px] text-amber-400/80 mt-1 block truncate font-semibold">
+                            <span className="text-[9px] text-amber-700/80 dark:text-amber-400/80 mt-1 block truncate font-semibold">
                                 {cardTime}
                             </span>
                         </div>
-                        <div className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-amber-500/20 border border-amber-500/40 text-amber-300 text-sm sm:text-base shadow-sm">
+                        <div className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/40 text-amber-700 dark:text-amber-300 text-sm sm:text-base shadow-sm">
                             🎙️
                         </div>
                         <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <h5 className="text-xs sm:text-sm font-black text-amber-200 flex items-center gap-1.5">
+                                <h5 className="text-xs sm:text-sm font-black text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
                                     <span>🎙️</span>
                                     <span>{cardTitle}</span>
                                 </h5>
-                                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 shrink-0">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-300 dark:border-amber-500/30 shrink-0">
                                     {cardTag || (isHi ? 'खिलाड़ी का बयान 🎙️' : 'Player Quote 🎙️')}
                                 </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed font-sans italic border-l-2 border-amber-500/40 pl-2.5 sm:pl-3">
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed font-sans italic border-l-2 border-amber-400 dark:border-amber-500/40 pl-2.5 sm:pl-3">
                                 “{cardDesc}”
                             </p>
                         </div>
@@ -1220,29 +1220,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         if (item.type === 'match_wrap') {
             return (
                 <React.Fragment key={item.id || idx}>
-                    <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-500/10 via-slate-900 to-slate-900 border border-emerald-500/30 shadow-md flex items-start gap-2.5 sm:gap-4">
+                    <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-gradient-to-r from-emerald-50 via-white to-slate-50 dark:from-emerald-500/10 dark:via-slate-900 dark:to-slate-900 border border-emerald-200 dark:border-emerald-500/30 shadow-sm dark:shadow-md flex items-start gap-2.5 sm:gap-4">
                         <div className="shrink-0 text-center w-11 sm:w-14">
-                            <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-emerald-500/20 border border-emerald-500/40 font-mono font-black text-[11px] sm:text-xs text-emerald-300 block">
+                            <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/40 font-mono font-black text-[11px] sm:text-xs text-emerald-800 dark:text-emerald-300 block">
                                 {cardOver}
                             </span>
-                            <span className="text-[9px] text-emerald-400/80 mt-1 block truncate font-semibold">
+                            <span className="text-[9px] text-emerald-700/80 dark:text-emerald-400/80 mt-1 block truncate font-semibold">
                                 {cardTime}
                             </span>
                         </div>
-                        <div className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-sm sm:text-base shadow-sm">
+                        <div className="shrink-0 w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl flex items-center justify-center bg-emerald-100 dark:bg-emerald-500/20 border border-emerald-300 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 text-sm sm:text-base shadow-sm">
                             🏆
                         </div>
                         <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center justify-between gap-1.5">
-                                <h5 className="text-xs sm:text-sm font-black text-emerald-200 flex items-center gap-1.5">
+                                <h5 className="text-xs sm:text-sm font-black text-emerald-900 dark:text-emerald-200 flex items-center gap-1.5">
                                     <span>🏆</span>
                                     <span>{cardTitle}</span>
                                 </h5>
-                                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold border border-emerald-500/30 shrink-0">
+                                <span className="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold border border-emerald-300 dark:border-emerald-500/30 shrink-0">
                                     {cardTag || (isHi ? 'मैच परिणाम 🏆' : 'Match Result 🏆')}
                                 </span>
                             </div>
-                            <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed font-sans">
+                            <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 mt-1 leading-relaxed font-sans">
                                 {cardDesc}
                             </p>
                         </div>
@@ -1257,10 +1257,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         // Regular Deliveries, Over Separators, and Notes
         return (
             <React.Fragment key={item.id || idx}>
-                <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-white/5 border border-white/5 hover:border-white/10 transition flex items-start gap-2.5 sm:gap-4">
+                <div className="p-3 sm:p-5 rounded-xl sm:rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 transition flex items-start gap-2.5 sm:gap-4">
                     {/* Over Badge */}
                     <div className="shrink-0 text-center w-11 sm:w-14">
-                        <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-black/50 border border-white/10 font-mono font-bold text-[11px] sm:text-sm text-slate-200 block">
+                        <span className="px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg bg-white dark:bg-black/50 border border-slate-200 dark:border-white/10 font-mono font-bold text-[11px] sm:text-sm text-slate-800 dark:text-slate-200 block">
                             {cardOver}
                         </span>
                         <span className="text-[9px] text-slate-500 mt-0.5 sm:mt-1 block truncate">
@@ -1284,8 +1284,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 : item.badgeType === 'expert'
                                 ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-bold'
                                 : item.badgeType === 'dot' || item.badge === '0'
-                                ? 'bg-slate-800 text-slate-300 border border-white/10'
-                                : 'bg-emerald-600/30 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-white/10'
+                                : 'bg-emerald-100 dark:bg-emerald-600/30 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/30'
                         }`}
                     >
                         <span>{item.badge}</span>
@@ -1294,16 +1294,16 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     {/* Prose */}
                     <div className="flex-1 min-w-0">
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
-                            <h5 className="text-xs sm:text-sm font-black text-white">
+                            <h5 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white">
                                 {cardTitle}
                             </h5>
                             {cardTag && (
-                                <span className="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[10px] font-bold border border-amber-500/30 shrink-0">
+                                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 text-[10px] font-bold border border-amber-300 dark:border-amber-500/30 shrink-0">
                                     {cardTag}
                                 </span>
                             )}
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed font-sans">
+                        <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-200 mt-1 leading-relaxed font-sans">
                             {cardDesc}
                         </p>
                     </div>
@@ -1498,13 +1498,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             window.history.back();
                         }
                     }}
-                    className="inline-flex items-center text-xs sm:text-sm font-bold text-indigo-400 hover:text-indigo-300 transition"
+                    className="inline-flex items-center text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 transition"
                 >
                     <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4 mr-1.5" /> Back to Live Scores
                 </a>
                 <div className="flex items-center gap-2 sm:gap-3 ml-auto">
                     {lastRefreshMsg && (
-                        <span className="text-[11px] sm:text-xs text-emerald-400 font-bold hidden xs:inline">{lastRefreshMsg}</span>
+                        <span className="text-[11px] sm:text-xs text-emerald-600 dark:text-emerald-400 font-bold hidden xs:inline">{lastRefreshMsg}</span>
                     )}
                     <button
                         type="button"
@@ -1624,16 +1624,16 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     <span>RR: <span className="text-slate-800 dark:text-slate-300 font-bold">{inn.run_rate}</span></span>
                                                 ) : null}
                                                 {formatCricketOvers(inn.overs) ? ` • ${formatCricketOvers(inn.overs)} Overs` : ''}
-                                                <span className="ml-2 text-[10px] text-indigo-400 font-semibold">View Scorecard ›</span>
+                                                <span className="ml-2 text-[10px] text-indigo-600 dark:text-indigo-400 font-semibold">View Scorecard ›</span>
                                             </p>
                                         </div>
                                     </div>
                                     <div className="text-right shrink-0">
-                                        <span className="text-2xl font-black font-mono text-amber-300 tracking-tight">
+                                        <span className="text-2xl font-black font-mono text-amber-600 dark:text-amber-300 tracking-tight">
                                             {normalizeScoreString(inn.score || '0/0')}
                                         </span>
                                         {formatCricketOvers(inn.overs) && (
-                                            <span className="block text-xs font-mono text-slate-400">
+                                            <span className="block text-xs font-mono text-slate-500 dark:text-slate-400">
                                                 ({formatCricketOvers(inn.overs)} ov)
                                             </span>
                                         )}
@@ -1646,7 +1646,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                 {/* Player of the Match / Man of the Match Hero Banner */}
                 {pom && pom.name && (
-                    <div className="p-4 bg-gradient-to-r from-amber-500/20 via-amber-400/10 to-yellow-500/5 border border-amber-500/30 rounded-2xl flex items-center justify-between gap-4 shadow-xl">
+                    <div className="p-4 bg-gradient-to-r from-amber-50 via-amber-50/60 to-yellow-50/40 dark:from-amber-500/20 dark:via-amber-400/10 dark:to-yellow-500/5 border border-amber-300 dark:border-amber-500/30 rounded-2xl flex items-center justify-between gap-4 shadow-sm dark:shadow-xl">
                         <div className="flex items-center gap-3.5 min-w-0">
                             <div className="relative shrink-0">
                                 {pom.image ? (
@@ -1657,7 +1657,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         onError={(e) => { e.target.style.display = 'none'; }}
                                     />
                                 ) : (
-                                    <div className="w-13 h-13 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-300 font-bold">
+                                    <div className="w-13 h-13 rounded-full bg-amber-100 dark:bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center text-amber-700 dark:text-amber-300 font-bold">
                                         <User className="w-6 h-6" />
                                     </div>
                                 )}
@@ -1667,23 +1667,23 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             </div>
                             <div className="min-w-0">
                                 <div className="flex items-center gap-1.5">
-                                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-300 bg-amber-500/20 border border-amber-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
-                                        <Trophy className="w-3 h-3 text-amber-400" />
+                                    <span className="text-[11px] font-black uppercase tracking-wider text-amber-800 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/20 border border-amber-300 dark:border-amber-500/30 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
+                                        <Trophy className="w-3 h-3 text-amber-600 dark:text-amber-400" />
                                         {pom.award || 'Player of the Match'}
                                     </span>
                                 </div>
-                                <h3 className="text-base sm:text-lg font-black text-white truncate mt-1">
+                                <h3 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate mt-1">
                                     {pom.name}
                                 </h3>
                                 {pom.stats && (
-                                    <p className="text-xs font-semibold text-slate-300 mt-0.5">
-                                        Performance: <span className="text-amber-300 font-black">{pom.stats}</span>
+                                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-300 mt-0.5">
+                                        Performance: <span className="text-amber-700 dark:text-amber-300 font-black">{pom.stats}</span>
                                     </p>
                                 )}
                             </div>
                         </div>
-                        <div className="hidden sm:flex items-center gap-2 text-amber-300 font-black text-xs bg-amber-500/20 px-3.5 py-2 rounded-xl border border-amber-500/30 shrink-0">
-                            <Trophy className="w-4 h-4 text-amber-400" />
+                        <div className="hidden sm:flex items-center gap-2 text-amber-800 dark:text-amber-300 font-black text-xs bg-amber-100 dark:bg-amber-500/20 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-500/30 shrink-0">
+                            <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                             <span>Man of the Match</span>
                         </div>
                     </div>
@@ -1963,19 +1963,19 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         </>
                                     ) : (
                                         /* Inning Summary Card when player rows are pending/syncing */
-                                        <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 space-y-6">
-                                            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100">
+                                        <div className="bg-white dark:bg-[#111827] rounded-3xl p-6 sm:p-8 shadow-sm border border-gray-100 dark:border-white/10 space-y-6">
+                                            <div className="flex flex-wrap items-center justify-between gap-4 pb-4 border-b border-gray-100 dark:border-white/10">
                                                 <div>
-                                                    <span className="text-xs font-bold text-indigo-600 uppercase tracking-wider">Innings Scorecard</span>
-                                                    <h2 className="text-xl sm:text-2xl font-black text-gray-900 mt-0.5">
+                                                    <span className="text-xs font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Innings Scorecard</span>
+                                                    <h2 className="text-xl sm:text-2xl font-black text-gray-900 dark:text-white mt-0.5">
                                                         {(activeInning.team || '').replace(/\s*inning\s*\d*/gi, '').trim() || activeInning.team}
                                                     </h2>
                                                 </div>
                                                 <div className="text-right">
-                                                    <div className="text-3xl font-black font-mono text-indigo-700">
+                                                    <div className="text-3xl font-black font-mono text-indigo-700 dark:text-indigo-400">
                                                         {normalizeScoreString(activeInning.score)}
                                                     </div>
-                                                    <div className="text-xs text-gray-500 font-medium mt-0.5">
+                                                    <div className="text-xs text-gray-500 dark:text-slate-400 font-medium mt-0.5">
                                                         {formatCricketOvers(activeInning.overs) ? `${formatCricketOvers(activeInning.overs)} Overs` : ''}
                                                         {activeInning.run_rate && activeInning.run_rate !== 'N/A' ? ` • RR: ${activeInning.run_rate}` : ''}
                                                     </div>
@@ -1984,23 +1984,23 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                             {/* Current Live Crease Batter/Bowler if available for this inning */}
                                             {currentBatting.length > 0 && (
-                                                <div className="bg-gray-50/70 rounded-2xl p-4 border border-gray-100">
-                                                    <h3 className="text-xs font-bold text-gray-700 uppercase tracking-wider mb-3">Live at Crease</h3>
+                                                <div className="bg-gray-50/70 dark:bg-slate-950/60 rounded-2xl p-4 border border-gray-100 dark:border-white/10">
+                                                    <h3 className="text-xs font-bold text-gray-700 dark:text-slate-300 uppercase tracking-wider mb-3">Live at Crease</h3>
                                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                                                         {currentBatting.map((player, idx) => (
-                                                            <div key={idx} className="bg-white p-3 rounded-xl border border-gray-200 flex items-center justify-between">
+                                                            <div key={idx} className="bg-white dark:bg-[#131b2e] p-3 rounded-xl border border-gray-200 dark:border-white/10 flex items-center justify-between">
                                                                 <div>
-                                                                    <div className="font-bold text-gray-900 text-sm flex items-center gap-1.5">
+                                                                    <div className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-1.5">
                                                                         <span>{player.name}</span>
                                                                         {player.out === 'batting' && (
                                                                             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                                                                         )}
                                                                     </div>
-                                                                    <span className="text-xs text-gray-400">{player.out || 'not out'}</span>
+                                                                    <span className="text-xs text-gray-500 dark:text-slate-400">{player.out || 'not out'}</span>
                                                                 </div>
                                                                 <div className="text-right">
-                                                                    <span className="text-base font-black text-gray-900">{player.runs ?? 0}</span>
-                                                                    <span className="text-xs text-gray-500 font-medium ml-1">({player.balls ?? 0}b, {player.fours ?? 0}x4, {player.sixes ?? 0}x6)</span>
+                                                                    <span className="text-base font-black text-gray-900 dark:text-white">{player.runs ?? 0}</span>
+                                                                    <span className="text-xs text-gray-500 dark:text-slate-400 font-medium ml-1">({player.balls ?? 0}b, {player.fours ?? 0}x4, {player.sixes ?? 0}x6)</span>
                                                                 </div>
                                                             </div>
                                                         ))}
@@ -2008,12 +2008,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                 </div>
                                             )}
 
-                                            <div className="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 flex items-start gap-3">
-                                                <Info className="w-5 h-5 text-indigo-600 shrink-0 mt-0.5" />
-                                                <div className="text-xs text-indigo-950 space-y-1">
+                                            <div className="p-4 bg-indigo-50/60 dark:bg-indigo-950/40 rounded-2xl border border-indigo-100 dark:border-indigo-500/30 flex items-start gap-3">
+                                                <Info className="w-5 h-5 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+                                                <div className="text-xs text-indigo-950 dark:text-indigo-200 space-y-1">
                                                     <p className="font-bold">Ball-by-ball player figures syncing from official ground feeds</p>
-                                                    <p className="text-indigo-800/80 leading-relaxed">
-                                                        The verified team total for {(activeInning.team || '').replace(/\s*inning\s*\d*/gi, '').trim() || activeInning.team} is <strong className="text-indigo-950 font-black">{normalizeScoreString(activeInning.score)}</strong> ({formatCricketOvers(activeInning.overs)} ov). Detailed player records will populate as soon as the official match score sheet publishes.
+                                                    <p className="text-indigo-800/80 dark:text-indigo-300/80 leading-relaxed">
+                                                        The verified team total for {(activeInning.team || '').replace(/\s*inning\s*\d*/gi, '').trim() || activeInning.team} is <strong className="text-indigo-950 dark:text-white font-black">{normalizeScoreString(activeInning.score)}</strong> ({formatCricketOvers(activeInning.overs)} ov). Detailed player records will populate as soon as the official match score sheet publishes.
                                                     </p>
                                                 </div>
                                             </div>
@@ -2026,13 +2026,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         /* Fallback if full innings array is not available yet (e.g. beginning of match) */
                         <div className="space-y-6">
                             {currentBatting.length > 0 && (
-                                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                                    <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/70">
-                                        <h2 className="text-base font-bold text-gray-900">Batting Scorecard</h2>
+                                <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 overflow-hidden">
+                                    <div className="px-6 py-4 border-b border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/5">
+                                        <h2 className="text-base font-bold text-gray-900 dark:text-white">Batting Scorecard</h2>
                                     </div>
                                     <div className="overflow-x-auto">
-                                        <table className="min-w-full divide-y divide-gray-200 text-sm">
-                                            <thead className="bg-gray-50 font-semibold text-gray-600 text-xs uppercase">
+                                        <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10 text-sm">
+                                            <thead className="bg-gray-50 dark:bg-white/5 font-semibold text-gray-600 dark:text-slate-400 text-xs uppercase">
                                                 <tr>
                                                     <th className="px-6 py-3 text-left">Batter</th>
                                                     <th className="px-4 py-3 text-right">Runs</th>
@@ -2042,25 +2042,25 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     <th className="px-4 py-3 text-right">SR</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-gray-100 bg-white">
+                                            <tbody className="divide-y divide-gray-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
                                                 {currentBatting.map((player, idx) => (
-                                                    <tr key={idx} className="hover:bg-gray-50">
-                                                        <td className="px-6 py-3 font-semibold text-gray-900">
+                                                    <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-white/5">
+                                                        <td className="px-6 py-3 font-semibold text-gray-900 dark:text-white">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handlePlayerClick(player.id, player.name)}
-                                                                className="hover:text-indigo-600 hover:underline transition text-left cursor-pointer font-bold"
+                                                                className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition text-left cursor-pointer font-bold"
                                                                 title="Click to view career record"
                                                             >
                                                                 {player.name}
                                                             </button>
-                                                            {player.out && <span className="block text-xs font-normal text-gray-400">{player.out}</span>}
+                                                            {player.out && <span className="block text-xs font-normal text-gray-500 dark:text-slate-400">{player.out}</span>}
                                                         </td>
-                                                        <td className="px-4 py-3 text-right font-black text-gray-900">{player.runs ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{player.balls ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{player.fours ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{player.sixes ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{player.strikeRate ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right font-black text-gray-900 dark:text-white">{player.runs ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-600 dark:text-slate-400">{player.balls ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-600 dark:text-slate-400">{player.fours ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-600 dark:text-slate-400">{player.sixes ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-600 dark:text-slate-400">{player.strikeRate ?? 0}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -2074,13 +2074,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             )}
 
                             {currentBowling.length > 0 && (
-                                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                                    <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/70">
-                                        <h2 className="text-base font-bold text-gray-900">Bowling Scorecard</h2>
+                                <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 overflow-hidden">
+                                    <div className="px-6 py-4 border-b border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/5">
+                                        <h2 className="text-base font-bold text-gray-900 dark:text-white">Bowling Scorecard</h2>
                                     </div>
                                     <div className="overflow-x-auto">
-                                        <table className="min-w-full divide-y divide-gray-200 text-sm">
-                                            <thead className="bg-gray-50 font-semibold text-gray-600 text-xs uppercase">
+                                        <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10 text-sm">
+                                            <thead className="bg-gray-50 dark:bg-white/5 font-semibold text-gray-600 dark:text-slate-400 text-xs uppercase">
                                                 <tr>
                                                     <th className="px-6 py-3 text-left">Bowler</th>
                                                     <th className="px-4 py-3 text-right">O</th>
@@ -2090,24 +2090,24 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     <th className="px-4 py-3 text-right">Econ</th>
                                                 </tr>
                                             </thead>
-                                            <tbody className="divide-y divide-gray-100 bg-white">
+                                            <tbody className="divide-y divide-gray-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
                                                 {currentBowling.map((bowler, idx) => (
-                                                    <tr key={idx} className="hover:bg-gray-50">
-                                                        <td className="px-6 py-3 font-semibold text-gray-900">
+                                                    <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-white/5">
+                                                        <td className="px-6 py-3 font-semibold text-gray-900 dark:text-white">
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handlePlayerClick(bowler.id, bowler.name || bowler.bowler)}
-                                                                className="hover:text-indigo-600 hover:underline transition text-left cursor-pointer font-bold"
+                                                                className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition text-left cursor-pointer font-bold"
                                                                 title="Click to view career record"
                                                             >
                                                                 {bowler.name || bowler.bowler}
                                                             </button>
                                                         </td>
-                                                        <td className="px-4 py-3 text-right text-gray-700">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{bowler.maidens ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-700">{bowler.runs ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right font-black text-gray-900">{bowler.wickets ?? 0}</td>
-                                                        <td className="px-4 py-3 text-right text-gray-500">{bowler.economy ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-700 dark:text-slate-300">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-500 dark:text-slate-400">{bowler.maidens ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-700 dark:text-slate-300">{bowler.runs ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right font-black text-gray-900 dark:text-white">{bowler.wickets ?? 0}</td>
+                                                        <td className="px-4 py-3 text-right text-gray-500 dark:text-slate-400">{bowler.economy ?? 0}</td>
                                                     </tr>
                                                 ))}
                                             </tbody>
@@ -2124,10 +2124,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         />
                                     </div>
                                 ) : (
-                                    <div className="bg-white rounded-3xl p-12 text-center shadow-sm border border-gray-100 space-y-2">
-                                        <FileText className="w-8 h-8 mx-auto text-gray-300" />
-                                        <p className="text-base font-bold text-gray-700">Detailed Scorecard Pending</p>
-                                        <p className="text-xs text-gray-500">Full scorecard figures will appear here once official innings records are recorded.</p>
+                                    <div className="bg-white dark:bg-[#111827] rounded-3xl p-12 text-center shadow-sm border border-gray-100 dark:border-white/10 space-y-2">
+                                        <FileText className="w-8 h-8 mx-auto text-gray-300 dark:text-slate-600" />
+                                        <p className="text-base font-bold text-gray-700 dark:text-slate-200">Detailed Scorecard Pending</p>
+                                        <p className="text-xs text-gray-500 dark:text-slate-400">Full scorecard figures will appear here once official innings records are recorded.</p>
                                     </div>
                                 )
                             )}
@@ -2141,14 +2141,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                 <div className="space-y-6">
                     {/* Live Commentary Broadcast Box - ONLY shown to Admin */}
                     {isAdmin && (
-                        <div className="bg-[#131b2e] border border-amber-500/30 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                        <div className="bg-white dark:bg-[#131b2e] border border-amber-300 dark:border-amber-500/30 rounded-3xl p-5 sm:p-6 shadow-sm dark:shadow-xl space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200 dark:border-white/10">
                                 <div className="flex items-center gap-2">
-                                    <Mic className="w-4 h-4 text-amber-400" />
-                                    <h3 className="font-black text-sm text-white">Broadcast Live Commentary / Match Note</h3>
+                                    <Mic className="w-4 h-4 text-amber-500 dark:text-amber-400" />
+                                    <h3 className="font-black text-sm text-slate-900 dark:text-white">Broadcast Live Commentary / Match Note</h3>
                                 </div>
                                 <div className="flex items-center gap-2">
-                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[11px] font-black flex items-center gap-1">
+                                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/30 text-[11px] font-black flex items-center gap-1">
                                         <Shield className="w-3 h-3" /> Admin Live Broadcasting (Direct Over Publishing ⚡)
                                     </span>
                                 </div>
@@ -2165,7 +2165,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             className={`px-3 py-1 rounded-lg shrink-0 transition text-xs ${
                                                 newCommentaryTag === tag
                                                     ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30'
-                                                    : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/5'
+                                                    : 'bg-slate-100 hover:bg-slate-200 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/5'
                                             }`}
                                         >
                                             {tag}
@@ -2179,7 +2179,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         onChange={(e) => setNewCommentaryText(e.target.value)}
                                         placeholder="Add a live commentary moment (e.g. Sensational stroke over cover! India shifting gears now...)"
                                         rows={2}
-                                        className="w-full bg-slate-950/80 border border-white/10 rounded-2xl px-4 py-3 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition resize-none"
+                                        className="w-full bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-white/10 rounded-2xl px-4 py-3 text-xs sm:text-sm text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-amber-500 transition resize-none"
                                     />
                                 </div>
 
@@ -2190,15 +2190,15 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             value={newPostName}
                                             onChange={(e) => setNewPostName(e.target.value)}
                                             placeholder="Commentator Name (Optional)"
-                                            className="bg-slate-950/60 border border-white/10 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-500 w-40 sm:w-48"
+                                            className="bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 w-40 sm:w-48"
                                         />
                                         {commentarySuccessMsg && (
-                                            <span className="text-xs text-emerald-400 font-bold flex items-center gap-1 animate-pulse">
+                                            <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1 animate-pulse">
                                                 <CheckCircle2 className="w-3.5 h-3.5" /> {commentarySuccessMsg}
                                             </span>
                                         )}
                                         {commentaryErrorMsg && (
-                                            <span className="text-xs text-rose-400 font-bold flex items-center gap-1">
+                                            <span className="text-xs text-rose-600 dark:text-rose-400 font-bold flex items-center gap-1">
                                                 ⚠️ {commentaryErrorMsg}
                                             </span>
                                         )}
@@ -2226,66 +2226,66 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                     {/* Live Match Situation & Crease Card */}
                     {miniscore && (
-                        <div className="bg-gradient-to-br from-[#18233c] to-[#0f172a] border border-amber-500/20 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-xl space-y-3 sm:space-y-4">
-                            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2.5 sm:pb-3 border-b border-white/10">
+                        <div className="bg-gradient-to-br from-amber-50/80 via-white to-slate-50 dark:from-[#18233c] dark:to-[#0f172a] border border-amber-200 dark:border-amber-500/20 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 shadow-sm dark:shadow-xl space-y-3 sm:space-y-4">
+                            <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 pb-2.5 sm:pb-3 border-b border-slate-200 dark:border-white/10">
                                 <div className="flex items-center gap-2">
                                     <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping"></span>
-                                    <span className="text-[10px] sm:text-[11px] font-black tracking-wider uppercase text-rose-400">Live Crease</span>
-                                    <span className="text-white font-black text-xs sm:text-base">
+                                    <span className="text-[10px] sm:text-[11px] font-black tracking-wider uppercase text-rose-600 dark:text-rose-400">Live Crease</span>
+                                    <span className="text-slate-900 dark:text-white font-black text-xs sm:text-base">
                                         {liveCreaseBatTeam}{liveCreaseScore ? `: ${normalizeScoreString(liveCreaseScore)}` : ''} ({formatCricketOvers(miniscore.overs)} Ov)
                                     </span>
                                 </div>
                                 {miniscore.status && (
-                                    <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                                    <span className="px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-black bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30">
                                         {miniscore.status}
                                     </span>
                                 )}
                             </div>
 
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                                <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-white/5 border border-white/5 space-y-2">
-                                    <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                                <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-white/90 dark:bg-white/5 border border-slate-200 dark:border-white/5 space-y-2">
+                                    <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
                                         <span>Batters</span>
                                         <span>R (B) • 4s / 6s</span>
                                     </div>
                                     {miniscore.batsmanStriker?.name && (
-                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-black text-white">
-                                            <span className="flex items-center gap-1.5 text-amber-300 min-w-0">
+                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                            <span className="flex items-center gap-1.5 text-amber-600 dark:text-amber-300 min-w-0">
                                                 <span className="truncate">* {miniscore.batsmanStriker.name}</span>
-                                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-400/20 text-amber-300 uppercase shrink-0">On Strike</span>
+                                                <span className="text-[9px] px-1.5 py-0.2 rounded bg-amber-100 dark:bg-amber-400/20 text-amber-700 dark:text-amber-300 uppercase shrink-0">On Strike</span>
                                             </span>
-                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-300">
-                                                <strong className="text-white text-xs sm:text-sm">{miniscore.batsmanStriker.runs}</strong> ({miniscore.batsmanStriker.balls}) • {miniscore.batsmanStriker.fours}x4 {miniscore.batsmanStriker.sixes}x6
+                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                                                <strong className="text-slate-900 dark:text-white text-xs sm:text-sm">{miniscore.batsmanStriker.runs}</strong> ({miniscore.batsmanStriker.balls}) • {miniscore.batsmanStriker.fours}x4 {miniscore.batsmanStriker.sixes}x6
                                             </span>
                                         </div>
                                     )}
                                     {miniscore.batsmanNonStriker?.name && (
-                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-semibold text-slate-300">
+                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-semibold text-slate-700 dark:text-slate-300">
                                             <span className="truncate">{miniscore.batsmanNonStriker.name}</span>
-                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-400">
-                                                <strong className="text-white text-xs sm:text-sm">{miniscore.batsmanNonStriker.runs}</strong> ({miniscore.batsmanNonStriker.balls}) • {miniscore.batsmanNonStriker.fours}x4 {miniscore.batsmanNonStriker.sixes}x6
+                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
+                                                <strong className="text-slate-900 dark:text-white text-xs sm:text-sm">{miniscore.batsmanNonStriker.runs}</strong> ({miniscore.batsmanNonStriker.balls}) • {miniscore.batsmanNonStriker.fours}x4 {miniscore.batsmanNonStriker.sixes}x6
                                             </span>
                                         </div>
                                     )}
                                 </div>
 
-                                <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-white/5 border border-white/5 space-y-2">
-                                    <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+                                <div className="p-3 sm:p-3.5 rounded-xl sm:rounded-2xl bg-white/90 dark:bg-white/5 border border-slate-200 dark:border-white/5 space-y-2">
+                                    <div className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center justify-between">
                                         <span>Bowler</span>
                                         <span>O-M-R-W</span>
                                     </div>
                                     {miniscore.bowlerStriker?.name && (
-                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-black text-white">
-                                            <span className="text-indigo-300 truncate">{miniscore.bowlerStriker.name}</span>
-                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-300">
-                                                {formatCricketOvers(miniscore.bowlerStriker.overs, true) || miniscore.bowlerStriker.overs || 0}-{miniscore.bowlerStriker.maidens}-{miniscore.bowlerStriker.runs}-<strong className="text-indigo-400 text-xs sm:text-sm">{miniscore.bowlerStriker.wickets}</strong>
+                                        <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-0.5 sm:gap-1 text-xs sm:text-sm font-black text-slate-900 dark:text-white">
+                                            <span className="text-indigo-600 dark:text-indigo-300 truncate">{miniscore.bowlerStriker.name}</span>
+                                            <span className="shrink-0 font-mono text-[11px] sm:text-xs text-slate-600 dark:text-slate-300">
+                                                {formatCricketOvers(miniscore.bowlerStriker.overs, true) || miniscore.bowlerStriker.overs || 0}-{miniscore.bowlerStriker.maidens}-{miniscore.bowlerStriker.runs}-<strong className="text-indigo-600 dark:text-indigo-400 text-xs sm:text-sm">{miniscore.bowlerStriker.wickets}</strong>
                                             </span>
                                         </div>
                                     )}
                                     {miniscore.recentOvsStats && (
-                                        <div className="text-[11px] sm:text-xs text-slate-400 pt-1 border-t border-white/5 flex items-center justify-between">
+                                        <div className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200 dark:border-white/5 flex items-center justify-between">
                                             <span className="font-medium text-slate-500">Recent:</span>
-                                            <span className="font-mono text-amber-300 font-bold">{miniscore.recentOvsStats}</span>
+                                            <span className="font-mono text-amber-600 dark:text-amber-300 font-bold">{miniscore.recentOvsStats}</span>
                                         </div>
                                     )}
                                 </div>
@@ -2296,16 +2296,16 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
 
                     {/* Commentary List Container */}
-                    <div className="bg-[#131b2e] border border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-7 shadow-2xl space-y-4 sm:space-y-6">
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 border-b border-white/10">
+                    <div className="bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 rounded-2xl sm:rounded-3xl p-3.5 sm:p-6 md:p-7 shadow-sm dark:shadow-2xl space-y-4 sm:space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 pb-3 sm:pb-4 border-b border-slate-200 dark:border-white/10">
                             <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
-                                <h4 className="font-black text-sm sm:text-base text-white">Ball-by-Ball Timeline & Commentary</h4>
-                                <span className="px-2 py-0.5 rounded-md bg-white/10 text-[10px] font-mono text-slate-300">
+                                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 dark:bg-amber-400 animate-pulse"></span>
+                                <h4 className="font-black text-sm sm:text-base text-slate-900 dark:text-white">Ball-by-Ball Timeline & Commentary</h4>
+                                <span className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-white/10 text-[10px] font-mono text-slate-700 dark:text-slate-300">
                                     {filteredCommentaryList.length}
                                 </span>
                                 {isAdmin ? (
-                                    <span className="px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[10px] font-bold flex items-center gap-1">
+                                    <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/30 text-[10px] font-bold flex items-center gap-1">
                                         <Shield className="w-3 h-3" /> Admin Live
                                     </span>
                                 ) : (
@@ -2313,7 +2313,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         type="button"
                                         onClick={promptAdminLogin}
                                         title="Moderator Access"
-                                        className="text-slate-600 hover:text-amber-400 transition p-1"
+                                        className="text-slate-400 dark:text-slate-600 hover:text-amber-500 dark:hover:text-amber-400 transition p-1"
                                     >
                                         <Shield className="w-3 h-3 opacity-30 hover:opacity-100" />
                                     </button>
@@ -2321,12 +2321,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             </div>
 
                             {/* Filter Pills with Live Counts - Horizontally Scrollable on Mobile */}
-                            <div className="flex items-center gap-1.5 p-1 bg-black/40 rounded-xl border border-white/10 overflow-x-auto scrollbar-none max-w-full text-xs font-bold">
+                            <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/10 overflow-x-auto scrollbar-none max-w-full text-xs font-bold">
                                 <button
                                     type="button"
                                     onClick={() => setCommentaryFilter('all')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'all' ? 'bg-amber-500 text-slate-950 font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     All ({allCommentaryList.length})
@@ -2335,7 +2335,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     type="button"
                                     onClick={() => setCommentaryFilter('admin_blog')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'admin_blog' ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'admin_blog' ? 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     💬 Community Posts ({fanCommentaryList.length})
@@ -2344,7 +2344,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     type="button"
                                     onClick={() => setCommentaryFilter('balls')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'balls' ? 'bg-emerald-600 text-white font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'balls' ? 'bg-emerald-600 text-white font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     Deliveries ({allCommentaryList.filter(i => i.type === 'ball').length})
@@ -2353,7 +2353,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     type="button"
                                     onClick={() => setCommentaryFilter('boundaries')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'boundaries' ? 'bg-blue-600 text-white font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'boundaries' ? 'bg-blue-600 text-white font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     4s & 6s 💥 ({allCommentaryList.filter(i => i.type === 'ball' && (i.badge === '4' || i.badge === '6' || i.badgeType === 'four' || i.badgeType === 'six')).length})
@@ -2362,7 +2362,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     type="button"
                                     onClick={() => setCommentaryFilter('wickets')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'wickets' ? 'bg-rose-600 text-white font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'wickets' ? 'bg-rose-600 text-white font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     Wickets ☝️ ({allCommentaryList.filter(i => i.type === 'ball' && (i.badge === 'W' || i.badgeType === 'wicket')).length})
@@ -2371,7 +2371,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     type="button"
                                     onClick={() => setCommentaryFilter('notes')}
                                     className={`px-3 py-1.5 rounded-lg transition shrink-0 whitespace-nowrap ${
-                                        commentaryFilter === 'notes' ? 'bg-indigo-600 text-white font-black' : 'text-slate-400 hover:text-white'
+                                        commentaryFilter === 'notes' ? 'bg-indigo-600 text-white font-black' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
                                     }`}
                                 >
                                     Over summaries & community posts ({allCommentaryList.filter(i => i.type !== 'ball').length})
@@ -2384,18 +2384,18 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 type="button"
                                 onClick={() => fetchCommentary(false, true)}
                                 disabled={isCommentaryLoading}
-                                className="px-3 py-2 rounded-xl border border-white/10 bg-white/5 text-xs font-bold text-slate-300 hover:bg-white/10 disabled:opacity-50"
+                                className="px-3 py-2 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-white/5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-white/10 disabled:opacity-50"
                             >
                                 {isCommentaryLoading ? 'Loading commentary history…' : 'Load full commentary history'}
                             </button>
                         )}
 
                         {/* Innings Selector & AI Commentary Language Controls */}
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-gradient-to-r from-slate-900 via-black to-slate-900 rounded-2xl border border-white/10 shadow-lg">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-2.5 sm:p-3 bg-slate-50 dark:bg-gradient-to-r dark:from-slate-900 dark:via-black dark:to-slate-900 rounded-2xl border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-lg">
                             {/* Innings Tabs */}
                             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none">
-                                <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 flex items-center gap-1 mr-1">
-                                    <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-400" /> Innings:
+                                <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0 flex items-center gap-1 mr-1">
+                                    <Trophy className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-600 dark:text-indigo-400" /> Innings:
                                 </span>
                                 {availableCommentaryInnings && availableCommentaryInnings.length > 0 ? (
                                     availableCommentaryInnings.map(inn => {
@@ -2412,7 +2412,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                 className={`px-2.5 sm:px-3.5 py-1 sm:py-1.5 rounded-xl text-[11px] sm:text-xs font-black transition flex items-center gap-1.5 border shrink-0 ${
                                                     isSelected
                                                         ? 'bg-gradient-to-r from-indigo-600 to-blue-600 text-white border-indigo-400/50 shadow-md shadow-indigo-600/30'
-                                                        : 'bg-white/5 hover:bg-white/10 text-slate-300 border-white/10'
+                                                        : 'bg-white hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-white/10'
                                                 }`}
                                             >
                                                 {inn.isLive && (
@@ -2420,7 +2420,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                 )}
                                                 <span>{inn.label}</span>
                                                 {inn.isLive && (
-                                                    <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-300 font-extrabold">
+                                                    <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-rose-500/20 text-rose-200 font-extrabold">
                                                         Live
                                                     </span>
                                                 )}
@@ -2428,21 +2428,21 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         );
                                     })
                                 ) : (
-                                    <span className="text-xs text-slate-400 font-bold px-2">Match Innings</span>
+                                    <span className="text-xs text-slate-500 dark:text-slate-400 font-bold px-2">Match Innings</span>
                                 )}
                             </div>
 
-                            <span className="rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-[11px] font-bold text-slate-400">
+                            <span className="rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-black/60 px-3 py-2 text-[11px] font-bold text-slate-600 dark:text-slate-400">
                                 English · Delivery facts only
                             </span>
                         </div>
 
                         {/* Over Selector Bar & Group Controls */}
                         {hasNumericOvers && (
-                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 p-2.5 sm:p-3 bg-black/40 rounded-2xl border border-white/10">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-3 p-2.5 sm:p-3 bg-slate-50 dark:bg-black/40 rounded-2xl border border-slate-200 dark:border-white/10">
                                 <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 sm:pb-0 scrollbar-none max-w-full">
-                                    <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-400 shrink-0 mr-1 flex items-center gap-1">
-                                        <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-400" /> Overs:
+                                    <span className="text-[10px] sm:text-[11px] font-black uppercase tracking-wider text-slate-600 dark:text-slate-400 shrink-0 mr-1 flex items-center gap-1">
+                                        <Layers className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-500 dark:text-amber-400" /> Overs:
                                     </span>
                                     <button
                                         type="button"
@@ -2450,7 +2450,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         className={`px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-black transition shrink-0 ${
                                             selectedOverTab === 'all'
                                                 ? 'bg-indigo-600 text-white shadow-md shadow-indigo-600/30'
-                                                : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                                                : 'bg-white hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'
                                         }`}
                                     >
                                         All ({numericOverGroups.length})
@@ -2467,7 +2467,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             }
                                         }}
                                         aria-label="Jump to specific over"
-                                        className="bg-slate-900 border border-white/15 text-white text-xs font-bold rounded-xl px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 shrink-0"
+                                        className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 text-slate-900 dark:text-white text-xs font-bold rounded-xl px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-indigo-500 shrink-0"
                                     >
                                         <option value="all">Jump to Over...</option>
                                         {numericOverGroups.map(grp => (
@@ -2492,14 +2492,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     isSelected
                                                         ? 'bg-amber-500 text-slate-950 font-black shadow-md shadow-amber-500/30'
                                                         : grp.isCurrent
-                                                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30'
-                                                            : 'bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10'
+                                                            ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/40 hover:bg-rose-100 dark:hover:bg-rose-500/30'
+                                                            : 'bg-white hover:bg-slate-100 dark:bg-white/5 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10'
                                                 }`}
                                             >
-                                                {grp.isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-rose-400 animate-pulse"></span>}
+                                                {grp.isCurrent && <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400 animate-pulse"></span>}
                                                 <span>{grp.isCurrent ? `Live Ov ${grp.overNumber}` : `Ov ${grp.overNumber}`}</span>
                                                 {grp.wickets > 0 && (
-                                                    <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-black/30 text-slate-950' : 'text-rose-400 font-bold'}`}>
+                                                    <span className={`text-[10px] px-1 rounded ${isSelected ? 'bg-black/20 text-slate-950' : 'text-rose-600 dark:text-rose-400 font-bold'}`}>
                                                         {grp.wickets}W
                                                     </span>
                                                 )}
@@ -2508,19 +2508,19 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     })}
                                 </div>
 
-                                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-white/5 shrink-0">
+                                <div className="flex items-center justify-between sm:justify-end gap-2 text-xs w-full sm:w-auto pt-1 sm:pt-0 border-t sm:border-t-0 border-slate-200 dark:border-white/5 shrink-0">
                                     <button
                                         type="button"
                                         onClick={expandAllOvers}
-                                        className="text-[11px] text-slate-400 hover:text-white underline font-semibold transition"
+                                        className="text-[11px] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline font-semibold transition"
                                     >
                                         Expand All
                                     </button>
-                                    <span className="text-slate-600">•</span>
+                                    <span className="text-slate-400 dark:text-slate-600">•</span>
                                     <button
                                         type="button"
                                         onClick={collapseAllOvers}
-                                        className="text-[11px] text-slate-400 hover:text-white underline font-semibold transition"
+                                        className="text-[11px] text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white underline font-semibold transition"
                                     >
                                         Collapse All
                                     </button>
@@ -2532,15 +2532,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         <div className="space-y-4">
                             {isCommentaryLoading && filteredCommentaryList.length === 0 ? (
                                 <CricketLoader
-                                    dark
                                     compact
                                     label="Loading live ball-by-ball commentary..."
                                     sublabel="Fetching real-time updates from match engine..."
                                 />
                             ) : filteredCommentaryList.length === 0 ? (
                                 <div className="py-12 text-center text-slate-500 space-y-2">
-                                    <Radio className="w-8 h-8 mx-auto text-slate-600 animate-pulse" />
-                                    <p className="text-sm font-bold text-slate-400">No commentary entries found for this filter.</p>
+                                    <Radio className="w-8 h-8 mx-auto text-slate-400 dark:text-slate-600 animate-pulse" />
+                                    <p className="text-sm font-bold text-slate-600 dark:text-slate-400">No commentary entries found for this filter.</p>
                                     <p className="text-xs text-slate-500">Live events, deliveries, and post-match notes will appear here.</p>
                                 </div>
                             ) : hasNumericOvers ? (
@@ -2552,29 +2551,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         return (
                                             <div
                                                 key={grp.key}
-                                                className="rounded-2xl border border-white/10 bg-[#151f33]/90 overflow-hidden shadow-lg transition-all"
+                                                className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-[#151f33]/90 overflow-hidden shadow-sm dark:shadow-lg transition-all"
                                             >
                                                 <button
                                                     type="button"
                                                     onClick={() => toggleOver(grp.key)}
-                                                    className="w-full p-4 flex items-center justify-between text-left hover:bg-white/5 transition"
+                                                    className="w-full p-4 flex items-center justify-between text-left hover:bg-slate-100/70 dark:hover:bg-white/5 transition"
                                                 >
                                                     <div className="flex items-center gap-2.5">
-                                                        <span className="w-2 h-2 rounded-full bg-indigo-400"></span>
-                                                        <span className="text-xs font-black uppercase tracking-wider text-slate-200">
+                                                        <span className="w-2 h-2 rounded-full bg-indigo-500 dark:bg-indigo-400"></span>
+                                                        <span className="text-xs font-black uppercase tracking-wider text-slate-800 dark:text-slate-200">
                                                             {grp.title}
                                                         </span>
-                                                        <span className="px-2 py-0.5 rounded-full bg-white/10 text-[10px] text-slate-400 font-bold">
+                                                        <span className="px-2 py-0.5 rounded-full bg-slate-200 dark:bg-white/10 text-[10px] text-slate-600 dark:text-slate-400 font-bold">
                                                             {grp.items.length} {grp.items.length === 1 ? 'entry' : 'entries'}
                                                         </span>
                                                     </div>
-                                                    <div className="flex items-center gap-1.5 text-xs text-slate-400">
+                                                    <div className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400">
                                                         <span>{isOpen ? 'Collapse' : 'View Notes'}</span>
                                                         <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
                                                     </div>
                                                 </button>
                                                 {isOpen && (
-                                                    <div className="p-4 pt-1 space-y-3 border-t border-white/5">
+                                                    <div className="p-4 pt-1 space-y-3 border-t border-slate-200 dark:border-white/5">
                                                         {grp.items.map((item, itemIdx) =>
                                                             renderCommentaryCard(item, `${grp.key}-${itemIdx}`, false)
                                                         )}
@@ -2590,8 +2589,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             key={grp.key}
                                             className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
                                                 grp.isCurrent
-                                                    ? 'bg-gradient-to-b from-[#18233d] to-[#12192c] border-amber-500/40 shadow-xl shadow-amber-500/5'
-                                                    : 'bg-[#151f33]/90 border-white/10 hover:border-white/20'
+                                                    ? 'bg-gradient-to-b from-amber-50/70 to-white dark:from-[#18233d] dark:to-[#12192c] border-amber-300 dark:border-amber-500/40 shadow-md dark:shadow-xl shadow-amber-500/5'
+                                                    : 'bg-slate-50 dark:bg-[#151f33]/90 border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20'
                                             }`}
                                         >
                                             {/* Over Accordion Header */}
@@ -2599,46 +2598,46 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                 type="button"
                                                 onClick={() => toggleOver(grp.key)}
                                                 className={`w-full p-4 sm:p-4.5 flex items-center justify-between text-left transition ${
-                                                    grp.isCurrent ? 'bg-amber-500/10 hover:bg-amber-500/15' : 'hover:bg-white/5'
+                                                    grp.isCurrent ? 'bg-amber-500/10 hover:bg-amber-500/15' : 'hover:bg-slate-100/70 dark:hover:bg-white/5'
                                                 }`}
                                             >
                                                 <div className="flex items-center gap-3 min-w-0">
                                                     <div className={`px-3 py-1.5 rounded-xl font-mono font-black text-xs sm:text-sm flex items-center gap-1.5 shrink-0 ${
                                                         grp.isCurrent
                                                             ? 'bg-amber-500 text-slate-950 shadow-md shadow-amber-500/30'
-                                                            : 'bg-white/10 text-white border border-white/10'
+                                                            : 'bg-slate-200 dark:bg-white/10 text-slate-900 dark:text-white border border-slate-300 dark:border-white/10'
                                                     }`}>
                                                         {grp.isCurrent && <span className="w-2 h-2 rounded-full bg-rose-600 animate-ping"></span>}
                                                         <span>Over {grp.overNumber}</span>
                                                     </div>
 
                                                     {grp.isCurrent && (
-                                                        <span className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/30 text-[10px] font-black uppercase tracking-wider animate-pulse">
-                                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                                                        <span className="hidden xs:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30 text-[10px] font-black uppercase tracking-wider animate-pulse">
+                                                            <span className="w-1.5 h-1.5 rounded-full bg-rose-500 dark:bg-rose-400"></span>
                                                             Current Over
                                                         </span>
                                                     )}
 
                                                     {grp.hasAdminCommentary && (
-                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse">
+                                                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 text-[10px] font-black uppercase tracking-wider animate-pulse">
                                                             🎙️ Admin Note
                                                         </span>
                                                     )}
 
                                                     {/* Over Summary Chips */}
-                                                    <div className="flex items-center gap-2 text-xs text-slate-400 truncate">
+                                                    <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400 truncate">
                                                         {grp.runs !== undefined && (
-                                                            <span className="font-bold text-slate-200">
+                                                            <span className="font-bold text-slate-800 dark:text-slate-200">
                                                                 {grp.runs} {grp.runs === 1 ? 'run' : 'runs'}
                                                             </span>
                                                         )}
                                                         {grp.wickets > 0 && (
-                                                            <span className="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 text-[11px] font-black border border-rose-500/30">
+                                                            <span className="px-2 py-0.5 rounded-md bg-rose-100 dark:bg-rose-500/20 text-rose-700 dark:text-rose-300 text-[11px] font-black border border-rose-200 dark:border-rose-500/30">
                                                                 {grp.wickets} {grp.wickets === 1 ? 'wicket' : 'wickets'} ☝️
                                                             </span>
                                                         )}
                                                         {grp.bowler && (
-                                                            <span className="text-slate-400 hidden sm:inline truncate">
+                                                            <span className="text-slate-500 dark:text-slate-400 hidden sm:inline truncate">
                                                                 • Bowler: {grp.bowler}
                                                             </span>
                                                         )}
@@ -2646,11 +2645,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                 </div>
 
                                                 <div className="flex items-center gap-2 sm:gap-3 shrink-0 ml-2">
-                                                    <span className="text-[11px] font-mono text-slate-400 hidden sm:inline">
+                                                    <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 hidden sm:inline">
                                                         {grp.items.length} {grp.items.length === 1 ? 'ball/note' : 'balls/notes'}
                                                     </span>
-                                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center bg-white/5 border border-white/10 text-slate-300 transition-transform duration-200 ${
-                                                        isOpen ? 'rotate-180 bg-amber-500/20 text-amber-300 border-amber-500/30' : ''
+                                                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 transition-transform duration-200 ${
+                                                        isOpen ? 'rotate-180 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-500/30' : ''
                                                     }`}>
                                                         <ChevronDown className="w-4 h-4" />
                                                     </div>
@@ -2659,7 +2658,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                             {/* Over Deliveries & Commentary List (Visible when Open) */}
                                             {isOpen && (
-                                                <div className="p-3.5 sm:p-5 pt-2 sm:pt-3 border-t border-white/10 space-y-3 bg-black/20">
+                                                <div className="p-3.5 sm:p-5 pt-2 sm:pt-3 border-t border-slate-200 dark:border-white/10 space-y-3 bg-slate-50/50 dark:bg-black/20">
                                                     {grp.items.map((item, itemIdx) =>
                                                         renderCommentaryCard(item, `${grp.key}-${itemIdx}`, itemIdx === 3)
                                                     )}
@@ -2682,9 +2681,9 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
             {activeTab === 'live' && (
                 <div className="space-y-6">
                     {/* Innings Scores Summary Cards */}
-                    <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
-                        <h2 className="text-base font-bold text-gray-900 mb-4 flex items-center gap-2">
-                            <Activity className="w-5 h-5 text-indigo-600" /> Current Innings Scores
+                    <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 p-6">
+                        <h2 className="text-base font-bold text-gray-900 dark:text-white mb-4 flex items-center gap-2">
+                            <Activity className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> Current Innings Scores
                         </h2>
 
                         {match.score && match.score.length > 0 ? (
@@ -2694,14 +2693,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     const hasInnOvers = Boolean(innOvers);
                                     const displayScore = normalizeScoreString(inn.display_score || `${inn.runs ?? inn.r ?? 0}/${inn.wickets ?? inn.w ?? 0}`);
                                     return (
-                                        <div key={idx} className="bg-gray-50 border border-gray-100 rounded-xl p-4 flex justify-between items-center">
+                                        <div key={idx} className="bg-gray-50 dark:bg-slate-950/70 border border-gray-100 dark:border-white/10 rounded-xl p-4 flex justify-between items-center">
                                             <div>
-                                                <h3 className="font-bold text-gray-800 text-sm">{inn.batting_team || inn.inning || `Innings ${idx + 1}`}</h3>
+                                                <h3 className="font-bold text-gray-800 dark:text-slate-200 text-sm">{inn.batting_team || inn.inning || `Innings ${idx + 1}`}</h3>
                                                 {hasInnOvers && (
-                                                    <p className="text-xs text-gray-500 mt-0.5">{innOvers} overs</p>
+                                                    <p className="text-xs text-gray-500 dark:text-slate-400 mt-0.5">{innOvers} overs</p>
                                                 )}
                                             </div>
-                                            <div className="text-2xl font-black text-gray-900">
+                                            <div className="text-2xl font-black text-gray-900 dark:text-white">
                                                 {displayScore}
                                             </div>
                                         </div>
@@ -2709,22 +2708,22 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 })}
                             </div>
                         ) : (
-                            <p className="text-sm text-gray-400">Score updates will appear here once available.</p>
+                            <p className="text-sm text-gray-500 dark:text-slate-400">Score updates will appear here once available.</p>
                         )}
                     </div>
 
                     {/* Active Batters on Crease */}
                     {currentBatting.length > 0 && (
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/70 flex items-center justify-between">
-                                <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
+                        <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/5 flex items-center justify-between">
+                                <h2 className="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
                                     <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
                                     Batters at the Crease
                                 </h2>
                             </div>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                                    <thead className="bg-gray-50 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                                <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10 text-sm">
+                                    <thead className="bg-gray-50 dark:bg-white/5 font-semibold text-gray-600 dark:text-slate-400 text-xs uppercase tracking-wider">
                                         <tr>
                                             <th className="px-6 py-3 text-left">Batter</th>
                                             <th className="px-4 py-3 text-right">Runs</th>
@@ -2734,27 +2733,27 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             <th className="px-4 py-3 text-right">SR</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-100 bg-white">
+                                    <tbody className="divide-y divide-gray-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
                                         {currentBatting.map((player, idx) => (
-                                            <tr key={idx} className="hover:bg-gray-50">
-                                                <td className="px-6 py-3.5 font-bold text-gray-900">
+                                            <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-white/5">
+                                                <td className="px-6 py-3.5 font-bold text-gray-900 dark:text-white">
                                                     <button
                                                         type="button"
                                                         onClick={() => handlePlayerClick(player.id, player.name)}
-                                                        className="hover:text-indigo-600 hover:underline transition text-left cursor-pointer inline-flex items-center gap-1.5"
+                                                        className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition text-left cursor-pointer inline-flex items-center gap-1.5"
                                                         title="Click to view career record"
                                                     >
                                                         <span>{player.name}</span>
                                                     </button>
-                                                    <span className="ml-2 text-xs text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-md">
+                                                    <span className="ml-2 text-xs text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-500/15 px-2 py-0.5 rounded-md">
                                                         {player.out || 'batting'}
                                                     </span>
                                                 </td>
-                                                <td className="px-4 py-3.5 text-right font-black text-gray-900 text-base">{player.runs ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-500">{player.balls ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-500">{player.fours ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-500">{player.sixes ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-700 font-semibold">{player.strikeRate ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right font-black text-gray-900 dark:text-white text-base">{player.runs ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-500 dark:text-slate-400">{player.balls ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-500 dark:text-slate-400">{player.fours ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-500 dark:text-slate-400">{player.sixes ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-700 dark:text-slate-300 font-semibold">{player.strikeRate ?? 0}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -2765,13 +2764,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                     {/* Active Bowler in Action */}
                     {currentBowling.length > 0 && (
-                        <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                            <div className="px-6 py-4 border-b border-gray-100 bg-gray-50/70">
-                                <h2 className="text-base font-bold text-gray-900">Bowlers</h2>
+                        <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 overflow-hidden">
+                            <div className="px-6 py-4 border-b border-gray-100 dark:border-white/10 bg-gray-50/70 dark:bg-white/5">
+                                <h2 className="text-base font-bold text-gray-900 dark:text-white">Bowlers</h2>
                             </div>
                             <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-gray-200 text-sm">
-                                    <thead className="bg-gray-50 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                                <table className="min-w-full divide-y divide-gray-200 dark:divide-white/10 text-sm">
+                                    <thead className="bg-gray-50 dark:bg-white/5 font-semibold text-gray-600 dark:text-slate-400 text-xs uppercase tracking-wider">
                                         <tr>
                                             <th className="px-6 py-3 text-left">Bowler</th>
                                             <th className="px-4 py-3 text-right">O</th>
@@ -2781,24 +2780,24 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             <th className="px-4 py-3 text-right">Econ</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="divide-y divide-gray-100 bg-white">
+                                    <tbody className="divide-y divide-gray-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
                                         {currentBowling.map((bowler, idx) => (
-                                            <tr key={idx} className="hover:bg-gray-50">
-                                                <td className="px-6 py-3.5 font-bold text-gray-900">
+                                            <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-white/5">
+                                                <td className="px-6 py-3.5 font-bold text-gray-900 dark:text-white">
                                                     <button
                                                         type="button"
                                                         onClick={() => handlePlayerClick(bowler.id, bowler.name || bowler.bowler)}
-                                                        className="hover:text-indigo-600 hover:underline transition text-left cursor-pointer"
+                                                        className="hover:text-indigo-600 dark:hover:text-indigo-400 hover:underline transition text-left cursor-pointer"
                                                         title="Click to view career record"
                                                     >
                                                         {bowler.name || bowler.bowler}
                                                     </button>
                                                 </td>
-                                                <td className="px-4 py-3.5 text-right text-gray-700">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-500">{bowler.maidens ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-700">{bowler.runs ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right font-black text-indigo-700">{bowler.wickets ?? 0}</td>
-                                                <td className="px-4 py-3.5 text-right text-gray-500 font-semibold">{bowler.economy ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-700 dark:text-slate-300">{formatCricketOvers(bowler.overs, true) || bowler.overs || 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-500 dark:text-slate-400">{bowler.maidens ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-700 dark:text-slate-300">{bowler.runs ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right font-black text-indigo-700 dark:text-indigo-400">{bowler.wickets ?? 0}</td>
+                                                <td className="px-4 py-3.5 text-right text-gray-500 dark:text-slate-400 font-semibold">{bowler.economy ?? 0}</td>
                                             </tr>
                                         ))}
                                     </tbody>
@@ -2808,15 +2807,15 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     )}
 
                     {/* Live Summary Social Buzz Quick Peek */}
-                    <div className="bg-gradient-to-br from-white to-rose-50/30 rounded-2xl shadow-sm border border-rose-100 p-6 space-y-4">
+                    <div className="bg-gradient-to-br from-white to-rose-50/30 dark:from-[#131b2e] dark:to-rose-950/20 rounded-2xl shadow-sm border border-rose-100 dark:border-rose-500/20 p-6 space-y-4">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                                 <div className="w-8 h-8 rounded-xl bg-rose-500 text-white flex items-center justify-center shadow-xs">
                                     <Flame className="w-4 h-4 fill-white" />
                                 </div>
                                 <div>
-                                    <h3 className="text-base font-bold text-gray-900">Live Match Fan Buzz & Memes</h3>
-                                    <p className="text-xs text-gray-500">Trending fan takes, memes & reels for this match</p>
+                                    <h3 className="text-base font-bold text-gray-900 dark:text-white">Live Match Fan Buzz & Memes</h3>
+                                    <p className="text-xs text-gray-500 dark:text-slate-400">Trending fan takes, memes & reels for this match</p>
                                 </div>
                             </div>
                             <button
@@ -2832,29 +2831,29 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         {posts.length > 0 ? (
                             <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                                 {posts.slice(0, 2).map((p, idx) => (
-                                    <div key={idx} className="bg-white border border-gray-100 rounded-xl p-4 shadow-xs flex flex-col justify-between space-y-3">
+                                    <div key={idx} className="bg-white dark:bg-slate-950/70 border border-gray-100 dark:border-white/10 rounded-xl p-4 shadow-xs flex flex-col justify-between space-y-3">
                                         <div className="flex items-center justify-between">
                                             <div className="flex items-center gap-2">
-                                                <div className="w-7 h-7 rounded-full bg-indigo-100 text-indigo-700 font-bold text-xs flex items-center justify-center">
+                                                <div className="w-7 h-7 rounded-full bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 font-bold text-xs flex items-center justify-center">
                                                     {(p.user_name || 'Fan')[0]}
                                                 </div>
-                                                <span className="font-bold text-gray-900 text-xs">{p.user_name}</span>
+                                                <span className="font-bold text-gray-900 dark:text-white text-xs">{p.user_name}</span>
                                             </div>
                                             {p.team_tag && (
-                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700">
+                                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
                                                     {p.team_tag}
                                                 </span>
                                             )}
                                         </div>
-                                        <p className="text-xs text-gray-700 line-clamp-3 leading-relaxed">{p.content}</p>
-                                        <div className="flex items-center justify-between text-xs text-gray-400 pt-1 border-t border-gray-50">
-                                            <span className="flex items-center gap-1 text-rose-600 font-semibold">
-                                                <Heart className="w-3.5 h-3.5 fill-rose-600" /> {p.likes_count || 0}
+                                        <p className="text-xs text-gray-700 dark:text-slate-300 line-clamp-3 leading-relaxed">{p.content}</p>
+                                        <div className="flex items-center justify-between text-xs text-gray-400 dark:text-slate-500 pt-1 border-t border-gray-50 dark:border-white/5">
+                                            <span className="flex items-center gap-1 text-rose-600 dark:text-rose-400 font-semibold">
+                                                <Heart className="w-3.5 h-3.5 fill-rose-600 dark:fill-rose-400" /> {p.likes_count || 0}
                                             </span>
                                             <button
                                                 type="button"
                                                 onClick={() => setActiveTab('buzz')}
-                                                className="text-indigo-600 hover:underline font-semibold"
+                                                className="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold"
                                             >
                                                 View Discussion
                                             </button>
@@ -2863,7 +2862,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                 ))}
                             </div>
                         ) : (
-                            <p className="text-xs text-gray-400 italic">No posts yet. Be the first to share your opinion!</p>
+                            <p className="text-xs text-gray-500 dark:text-slate-400 italic">No posts yet. Be the first to share your opinion!</p>
                         )}
                     </div>
                 </div>
@@ -2889,7 +2888,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                     </div>
 
                     {/* Post Creation Box */}
-                    <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 space-y-4">
+                    <div className="bg-white dark:bg-[#111827] rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 p-6 space-y-4">
                         <form onSubmit={handleCreatePost} className="space-y-4">
                             <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                                 <input
@@ -2897,14 +2896,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     placeholder="Your Name (e.g. Virat Fan, Dhoni Army)"
                                     value={newPostName}
                                     onChange={(e) => setNewPostName(e.target.value)}
-                                    className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition flex-1"
+                                    className="px-4 py-2.5 bg-gray-50 dark:bg-slate-950/80 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-semibold text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white dark:focus:bg-slate-950 transition flex-1"
                                 />
 
                                 {match.teams && match.teams.length > 0 && (
                                     <select
                                         value={newPostTeam}
                                         onChange={(e) => setNewPostTeam(e.target.value)}
-                                        className="px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs font-semibold text-gray-700 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition"
+                                        className="px-4 py-2.5 bg-gray-50 dark:bg-slate-950/80 border border-gray-200 dark:border-white/10 rounded-xl text-xs font-semibold text-gray-700 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white dark:focus:bg-slate-950 transition"
                                     >
                                         <option value="">Cheering For (Optional)</option>
                                         {match.teams.map((t, i) => (
@@ -2920,25 +2919,25 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     placeholder="What's happening in the match? Share a thought, paste an Instagram Reel link, or drop a meme..."
                                     value={newPostContent}
                                     onChange={(e) => setNewPostContent(e.target.value)}
-                                    className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-2xl text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition resize-none"
+                                    className="w-full px-4 py-3 bg-gray-50 dark:bg-slate-950/80 border border-gray-200 dark:border-white/10 rounded-2xl text-sm text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white dark:focus:bg-slate-950 transition resize-none"
                                     required
                                 />
                             </div>
 
                             {/* Optional Media & Instagram URL Inputs */}
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="flex items-center gap-2 px-3.5 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 focus-within:ring-2 focus-within:ring-pink-500 focus-within:bg-white transition">
-                                    <span className="font-bold text-pink-600 shrink-0">Insta URL:</span>
+                                <div className="flex items-center gap-2 px-3.5 py-2.5 bg-gray-50 dark:bg-slate-950/80 border border-gray-200 dark:border-white/10 rounded-xl text-xs text-gray-600 dark:text-slate-300 focus-within:ring-2 focus-within:ring-pink-500 focus-within:bg-white dark:focus-within:bg-slate-950 transition">
+                                    <span className="font-bold text-pink-600 dark:text-pink-400 shrink-0">Insta URL:</span>
                                     <input
                                         type="url"
                                         placeholder="https://instagram.com/reel/..."
                                         value={newPostInsta}
                                         onChange={(e) => setNewPostInsta(e.target.value)}
-                                        className="w-full bg-transparent border-none text-xs text-gray-800 placeholder-gray-400 focus:outline-none"
+                                        className="w-full bg-transparent border-none text-xs text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none"
                                     />
                                 </div>
 
-                                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 border border-gray-200 rounded-xl text-xs text-gray-600 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white transition">
+                                <div className="flex items-center gap-2 px-3 py-1.5 bg-gray-50 dark:bg-slate-950/80 border border-gray-200 dark:border-white/10 rounded-xl text-xs text-gray-600 dark:text-slate-300 focus-within:ring-2 focus-within:ring-indigo-500 focus-within:bg-white dark:focus-within:bg-slate-950 transition">
                                     <input
                                         type="file"
                                         ref={fileInputRef}
@@ -2957,7 +2956,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         <span>Select Photo</span>
                                     </button>
 
-                                    <span className="text-gray-300">|</span>
+                                    <span className="text-gray-300 dark:text-slate-600">|</span>
 
                                     <input
                                         type="url"
@@ -2970,15 +2969,15 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             }
                                         }}
                                         disabled={!!selectedImageFile}
-                                        className="w-full bg-transparent border-none text-xs text-gray-800 placeholder-gray-400 focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
+                                        className="w-full bg-transparent border-none text-xs text-gray-800 dark:text-white placeholder-gray-400 dark:placeholder-slate-500 focus:outline-none disabled:opacity-40 disabled:cursor-not-allowed"
                                     />
                                 </div>
                             </div>
 
                             {/* Image Preview Box when user selects a photo */}
                             {imagePreviewUrl && (
-                                <div className="relative inline-flex items-center gap-3 p-2 bg-indigo-50/70 border border-indigo-200 rounded-xl animate-in fade-in zoom-in-95">
-                                    <div className="w-14 h-14 rounded-lg overflow-hidden border border-indigo-300 bg-gray-900 shrink-0 shadow-xs">
+                                <div className="relative inline-flex items-center gap-3 p-2 bg-indigo-50/70 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30 rounded-xl animate-in fade-in zoom-in-95">
+                                    <div className="w-14 h-14 rounded-lg overflow-hidden border border-indigo-300 dark:border-indigo-500/40 bg-gray-900 shrink-0 shadow-xs">
                                         <img
                                             src={imagePreviewUrl}
                                             alt="Selected Meme Preview"
@@ -2989,17 +2988,17 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 bg-indigo-600 text-white rounded text-[10px] font-bold mb-0.5">
                                             Photo Selected
                                         </span>
-                                        <p className="font-bold text-gray-800 truncate max-w-[200px] sm:max-w-xs">
+                                        <p className="font-bold text-gray-800 dark:text-white truncate max-w-[200px] sm:max-w-xs">
                                             {selectedImageFile?.name}
                                         </p>
-                                        <p className="text-[10px] text-gray-500 font-medium">
+                                        <p className="text-[10px] text-gray-500 dark:text-slate-400 font-medium">
                                             {selectedImageFile ? (selectedImageFile.size / 1024).toFixed(1) + ' KB' : ''} • Ready to post
                                         </p>
                                     </div>
                                     <button
                                         type="button"
                                         onClick={handleRemoveSelectedImage}
-                                        className="absolute top-2 right-2 p-1 bg-white hover:bg-rose-50 text-gray-400 hover:text-rose-600 border border-gray-200 rounded-lg shadow-xs transition cursor-pointer"
+                                        className="absolute top-2 right-2 p-1 bg-white dark:bg-slate-900 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-gray-400 hover:text-rose-600 dark:hover:text-rose-400 border border-gray-200 dark:border-white/10 rounded-lg shadow-xs transition cursor-pointer"
                                         title="Remove Photo"
                                     >
                                         <X className="w-3.5 h-3.5" />
@@ -3009,13 +3008,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                             {/* Quick Match Tags */}
                             <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                <span className="text-[11px] font-bold text-gray-400 mr-1">Quick Tags:</span>
+                                <span className="text-[11px] font-bold text-gray-500 dark:text-slate-400 mr-1">Quick Tags:</span>
                                 {['#Sixer 🔥', '#WhatACatch 🦅', '#InForm 🏏', '#MatchTurningMoment ⚡', '#CheeringForWin 🏆'].map((tag, i) => (
                                     <button
                                         key={i}
                                         type="button"
                                         onClick={() => setNewPostContent(prev => prev ? `${prev} ${tag}` : tag)}
-                                        className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 rounded-lg text-[11px] font-semibold text-gray-700 transition cursor-pointer"
+                                        className="px-2.5 py-1 bg-gray-100 hover:bg-gray-200 dark:bg-white/5 dark:hover:bg-white/10 rounded-lg text-[11px] font-semibold text-gray-700 dark:text-slate-300 transition cursor-pointer"
                                     >
                                         {tag}
                                     </button>
@@ -3023,14 +3022,14 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             </div>
 
                             {postSuccessMsg && (
-                                <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-800 flex items-center gap-2">
-                                    <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                                <div className="p-3 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-200 flex items-center gap-2">
+                                    <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                                     <span>{postSuccessMsg}</span>
                                 </div>
                             )}
 
-                            <div className="flex items-center justify-between pt-2 border-t border-gray-100">
-                                <span className="text-xs text-gray-400">
+                            <div className="flex items-center justify-between pt-2 border-t border-gray-100 dark:border-white/10">
+                                <span className="text-xs text-gray-500 dark:text-slate-400">
                                     No login required — instant posting!
                                 </span>
                                 <button
@@ -3060,7 +3059,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                                         feedFilter === f.key
                                             ? 'bg-rose-600 text-white shadow-xs'
-                                            : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                                            : 'bg-white dark:bg-white/5 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-300 hover:bg-gray-50 dark:hover:bg-white/10'
                                     }`}
                                 >
                                     {f.label}
@@ -3070,7 +3069,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         <button
                             type="button"
                             onClick={fetchPosts}
-                            className="text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1 cursor-pointer"
+                            className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 flex items-center gap-1 cursor-pointer"
                         >
                             <RefreshCw className="w-3.5 h-3.5" /> Refresh Feed
                         </button>
@@ -3098,7 +3097,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                     return (
                                         <div
                                             key={post.id}
-                                            className="bg-white rounded-3xl shadow-sm border border-gray-100 p-5 sm:p-6 space-y-4 transition hover:border-gray-200"
+                                            className="bg-white dark:bg-[#111827] rounded-3xl shadow-sm border border-gray-100 dark:border-white/10 p-5 sm:p-6 space-y-4 transition hover:border-gray-200 dark:hover:border-white/20"
                                         >
                                             {/* Post Author Bar */}
                                             <div className="flex items-center justify-between">
@@ -3107,10 +3106,10 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                         {(post.user_name || 'Fan')[0]?.toUpperCase()}
                                                     </div>
                                                     <div>
-                                                        <h4 className="font-extrabold text-sm text-gray-900 leading-tight">
+                                                        <h4 className="font-extrabold text-sm text-gray-900 dark:text-white leading-tight">
                                                             {post.user_name}
                                                         </h4>
-                                                        <p className="text-[11px] text-gray-400">
+                                                        <p className="text-[11px] text-gray-500 dark:text-slate-400">
                                                             {new Date(post.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} • Cricket Fan
                                                         </p>
                                                     </div>
@@ -3118,7 +3117,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                                 <div className="flex items-center gap-2">
                                                     {post.team_tag && (
-                                                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700">
+                                                        <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300">
                                                             {post.team_tag}
                                                         </span>
                                                     )}
@@ -3128,7 +3127,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                         </span>
                                                     )}
                                                     {post.post_type === 'meme' && (
-                                                        <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700">
+                                                        <span className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300">
                                                             Meme 😂
                                                         </span>
                                                     )}
@@ -3136,13 +3135,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             </div>
 
                                             {/* Content */}
-                                            <p className="text-sm text-gray-800 leading-relaxed font-normal whitespace-pre-line">
+                                            <p className="text-sm text-gray-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">
                                                 {post.content}
                                             </p>
 
                                             {/* Media / Meme Image */}
                                             {post.media_url && !post.insta_url && (
-                                                <div className="rounded-2xl overflow-hidden border border-gray-100 bg-gray-900 max-h-96 relative group">
+                                                <div className="rounded-2xl overflow-hidden border border-gray-100 dark:border-white/10 bg-gray-900 max-h-96 relative group">
                                                     <img
                                                         src={post.media_url}
                                                         alt="Match Meme / Media"
@@ -3159,23 +3158,23 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                             {/* Instagram Reel Player Card */}
                                             {post.insta_url && (
-                                                <div className="rounded-3xl border border-pink-200/80 bg-gradient-to-br from-pink-50/60 via-purple-50/20 to-rose-50/50 p-4 space-y-3 shadow-xs">
+                                                <div className="rounded-3xl border border-pink-200/80 dark:border-pink-500/30 bg-gradient-to-br from-pink-50/60 via-purple-50/20 to-rose-50/50 dark:from-pink-950/30 dark:via-purple-950/20 dark:to-rose-950/30 p-4 space-y-3 shadow-xs">
                                                     {/* Instagram Profile Header */}
                                                     <div className="flex items-center justify-between">
                                                         <div className="flex items-center gap-2">
                                                             <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 via-rose-500 to-purple-600 p-0.5 shadow-xs flex items-center justify-center">
-                                                                <div className="w-full h-full bg-white rounded-full flex items-center justify-center text-rose-600 font-black text-[11px]">
+                                                                <div className="w-full h-full bg-white dark:bg-slate-900 rounded-full flex items-center justify-center text-rose-600 dark:text-rose-400 font-black text-[11px]">
                                                                     IG
                                                                 </div>
                                                             </div>
                                                             <div>
                                                                 <div className="flex items-center gap-1">
-                                                                    <span className="font-extrabold text-xs text-gray-900">
+                                                                    <span className="font-extrabold text-xs text-gray-900 dark:text-white">
                                                                         {post.team_tag ? `@${post.team_tag.toLowerCase().replace(/[^a-z0-9]/g, '')}_cricket` : '@icc_matchreels'}
                                                                     </span>
                                                                     <span className="w-3.5 h-3.5 rounded-full bg-blue-500 text-white text-[9px] flex items-center justify-center font-bold">✓</span>
                                                                 </div>
-                                                                <span className="text-[10px] text-gray-500 font-medium">Instagram Reels • Audio Trending</span>
+                                                                <span className="text-[10px] text-gray-500 dark:text-slate-400 font-medium">Instagram Reels • Audio Trending</span>
                                                             </div>
                                                         </div>
                                                         <a
@@ -3240,17 +3239,17 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             )}
 
                                             {/* Action Buttons: Like, Comment, WhatsApp Share */}
-                                            <div className="flex items-center justify-between pt-3 border-t border-gray-100 text-xs">
+                                            <div className="flex items-center justify-between pt-3 border-t border-gray-100 dark:border-white/10 text-xs">
                                                 <button
                                                     type="button"
                                                     onClick={() => handleLikePost(post.id)}
                                                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition cursor-pointer ${
                                                         isLiked
-                                                            ? 'bg-rose-50 text-rose-600'
-                                                            : 'text-gray-500 hover:bg-gray-100 hover:text-rose-600'
+                                                            ? 'bg-rose-50 dark:bg-rose-500/20 text-rose-600 dark:text-rose-400'
+                                                            : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/5 hover:text-rose-600 dark:hover:text-rose-400'
                                                     }`}
                                                 >
-                                                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-600 text-rose-600' : ''}`} />
+                                                    <Heart className={`w-4 h-4 ${isLiked ? 'fill-rose-600 text-rose-600 dark:fill-rose-400 dark:text-rose-400' : ''}`} />
                                                     <span>{post.likes_count || 0} Likes</span>
                                                 </button>
 
@@ -3261,7 +3260,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                         )}`}
                                                         target="_blank"
                                                         rel="noopener noreferrer"
-                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-xl font-bold transition"
+                                                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/25 rounded-xl font-bold transition"
                                                         title="Share on WhatsApp"
                                                     >
                                                         <Share2 className="w-3.5 h-3.5" />
@@ -3279,44 +3278,44 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
             {/* ==================== TAB 4: MATCH INFO ==================== */}
             {activeTab === 'info' && (
-                <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 space-y-6">
-                    <h2 className="text-base font-bold text-gray-900 border-b border-gray-100 pb-3">Match Details</h2>
+                <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-gray-100 dark:border-white/10 p-6 space-y-6">
+                    <h2 className="text-base font-bold text-gray-900 dark:text-white border-b border-gray-100 dark:border-white/10 pb-3">Match Details</h2>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-y-4 gap-x-8 text-sm">
-                        <div className="flex justify-between py-2 border-b border-gray-50">
-                            <span className="text-gray-500">Match</span>
-                            <span className="font-bold text-gray-900">{match.name || match.title}</span>
+                        <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5">
+                            <span className="text-gray-500 dark:text-slate-400">Match</span>
+                            <span className="font-bold text-gray-900 dark:text-white">{match.name || match.title}</span>
                         </div>
-                        <div className="flex justify-between py-2 border-b border-gray-50">
-                            <span className="text-gray-500">Format / Type</span>
-                            <span className="font-bold text-gray-900">{match.matchType || 'T20'}</span>
+                        <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5">
+                            <span className="text-gray-500 dark:text-slate-400">Format / Type</span>
+                            <span className="font-bold text-gray-900 dark:text-white">{match.matchType || 'T20'}</span>
                         </div>
-                        <div className="flex justify-between py-2 border-b border-gray-50">
-                            <span className="text-gray-500">Venue</span>
-                            <span className="font-bold text-gray-900">{match.venue || 'TBA'}</span>
+                        <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5">
+                            <span className="text-gray-500 dark:text-slate-400">Venue</span>
+                            <span className="font-bold text-gray-900 dark:text-white">{match.venue || 'TBA'}</span>
                         </div>
-                        <div className="flex justify-between py-2 border-b border-gray-50">
-                            <span className="text-gray-500">Toss</span>
-                            <span className="font-bold text-gray-900">{match.status_text || 'TBA'}</span>
+                        <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5">
+                            <span className="text-gray-500 dark:text-slate-400">Toss</span>
+                            <span className="font-bold text-gray-900 dark:text-white">{match.status_text || 'TBA'}</span>
                         </div>
                         {match.dateTimeGMT && (
-                            <div className="flex justify-between py-2 border-b border-gray-50">
-                                <span className="text-gray-500">Date & Time</span>
-                                <span className="font-bold text-gray-900">{match.dateTimeGMT} GMT</span>
+                            <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5">
+                                <span className="text-gray-500 dark:text-slate-400">Date & Time</span>
+                                <span className="font-bold text-gray-900 dark:text-white">{match.dateTimeGMT} GMT</span>
                             </div>
                         )}
                         {match.teams && match.teams.length > 0 && (
-                            <div className="flex justify-between py-2 border-b border-gray-50 md:col-span-2">
-                                <span className="text-gray-500">Teams</span>
-                                <span className="font-bold text-indigo-700">{match.teams.join(' vs ')}</span>
+                            <div className="flex justify-between py-2 border-b border-gray-50 dark:border-white/5 md:col-span-2">
+                                <span className="text-gray-500 dark:text-slate-400">Teams</span>
+                                <span className="font-bold text-indigo-700 dark:text-indigo-400">{match.teams.join(' vs ')}</span>
                             </div>
                         )}
                         {pom && pom.name && (
-                            <div className="flex justify-between items-center py-2.5 border-b border-amber-100 bg-amber-50/50 px-3 rounded-xl md:col-span-2">
-                                <span className="text-amber-800 font-bold flex items-center gap-1.5">
-                                    <Trophy className="w-4 h-4 text-amber-600" />
+                            <div className="flex justify-between items-center py-2.5 border-b border-amber-100 dark:border-amber-500/30 bg-amber-50/50 dark:bg-amber-500/15 px-3 rounded-xl md:col-span-2">
+                                <span className="text-amber-800 dark:text-amber-300 font-bold flex items-center gap-1.5">
+                                    <Trophy className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                                     Player of the Match (Man of the Match)
                                 </span>
-                                <span className="font-black text-gray-900">
+                                <span className="font-black text-gray-900 dark:text-white">
                                     {pom.name} {pom.stats ? `(${pom.stats})` : ''}
                                 </span>
                             </div>
@@ -3327,12 +3326,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
             {/* ==================== PLAYER CAREER PROFILE MODAL ==================== */}
             {selectedPlayer && (
-                <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+                <div className="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 dark:bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
                     <div
                         className="fixed inset-0"
                         onClick={closePlayerModal}
                     />
-                    <div className="relative bg-white rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col z-10 animate-in fade-in zoom-in-95 duration-150 border border-gray-100">
+                    <div className="relative bg-white dark:bg-[#111827] rounded-3xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden flex flex-col z-10 animate-in fade-in zoom-in-95 duration-150 border border-gray-100 dark:border-white/10">
                         {/* Modal Header */}
                         <div className="px-6 py-4 bg-gradient-to-r from-gray-900 via-indigo-950 to-gray-900 text-white flex items-center justify-between">
                             <div className="flex items-center gap-2.5">
@@ -3367,11 +3366,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                             {playerError && (
                                 <div className="py-12 text-center space-y-3">
-                                    <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-full flex items-center justify-center mx-auto">
+                                    <div className="w-12 h-12 bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400 rounded-full flex items-center justify-center mx-auto">
                                         <Info className="w-6 h-6" />
                                     </div>
-                                    <h4 className="font-bold text-gray-900 text-base">{playerError}</h4>
-                                    <p className="text-xs text-gray-500">We couldn't retrieve the career stats for this player.</p>
+                                    <h4 className="font-bold text-gray-900 dark:text-white text-base">{playerError}</h4>
+                                    <p className="text-xs text-gray-500 dark:text-slate-400">We couldn't retrieve the career stats for this player.</p>
                                     <button
                                         type="button"
                                         onClick={() => handlePlayerClick(selectedPlayer.id, selectedPlayer.name)}
@@ -3385,9 +3384,9 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             {!playerLoading && !playerError && playerProfile && (
                                 <div className="space-y-6">
                                     {/* Player Profile Card */}
-                                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-5 bg-gradient-to-br from-indigo-50/70 via-white to-gray-50 rounded-2xl border border-indigo-100/60 shadow-xs">
+                                    <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 p-5 bg-gradient-to-br from-indigo-50/70 via-white to-gray-50 dark:from-indigo-950/50 dark:via-slate-900 dark:to-slate-950 rounded-2xl border border-indigo-100/60 dark:border-white/10 shadow-xs">
                                         {/* Photo */}
-                                        <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-indigo-100 border-2 border-white shadow-md shrink-0 flex items-center justify-center">
+                                        <div className="relative w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-indigo-100 dark:bg-slate-800 border-2 border-white dark:border-white/20 shadow-md shrink-0 flex items-center justify-center">
                                             {playerProfile.image ? (
                                                 <img
                                                     src={playerProfile.image}
@@ -3396,13 +3395,13 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     onError={(e) => { e.currentTarget.style.display = 'none'; }}
                                                 />
                                             ) : (
-                                                <User className="w-12 h-12 text-indigo-300" />
+                                                <User className="w-12 h-12 text-indigo-400 dark:text-indigo-300" />
                                             )}
                                         </div>
 
                                         {/* Info */}
                                         <div className="space-y-2 text-center sm:text-left flex-1 min-w-0">
-                                            <h3 className="text-2xl font-black text-gray-900 tracking-tight">
+                                            <h3 className="text-2xl font-black text-gray-900 dark:text-white tracking-tight">
                                                 {playerProfile.name}
                                             </h3>
 
@@ -3414,23 +3413,23 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     </span>
                                                 )}
                                                 {playerProfile.personal_info?.batting_style && (
-                                                    <span className="px-2.5 py-1 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg">
+                                                    <span className="px-2.5 py-1 bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-300 text-xs font-medium rounded-lg">
                                                         Bat: {playerProfile.personal_info.batting_style}
                                                     </span>
                                                 )}
                                                 {playerProfile.personal_info?.bowling_style && (
-                                                    <span className="px-2.5 py-1 bg-white border border-gray-200 text-gray-700 text-xs font-medium rounded-lg">
+                                                    <span className="px-2.5 py-1 bg-white dark:bg-white/10 border border-gray-200 dark:border-white/10 text-gray-700 dark:text-slate-300 text-xs font-medium rounded-lg">
                                                         Bowl: {playerProfile.personal_info.bowling_style}
                                                     </span>
                                                 )}
                                             </div>
 
-                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-500 pt-2 border-t border-gray-200/60">
+                                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-gray-500 dark:text-slate-400 pt-2 border-t border-gray-200/60 dark:border-white/10">
                                                 {playerProfile.personal_info?.born && (
-                                                    <div><strong className="text-gray-700">Born:</strong> {playerProfile.personal_info.born}</div>
+                                                    <div><strong className="text-gray-700 dark:text-slate-200">Born:</strong> {playerProfile.personal_info.born}</div>
                                                 )}
                                                 {playerProfile.personal_info?.birth_place && (
-                                                    <div><strong className="text-gray-700">Birth Place:</strong> {playerProfile.personal_info.birth_place}</div>
+                                                    <div><strong className="text-gray-700 dark:text-slate-200">Birth Place:</strong> {playerProfile.personal_info.birth_place}</div>
                                                 )}
                                             </div>
                                         </div>
@@ -3438,16 +3437,16 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                     {/* Batting Career Summary */}
                                     {playerProfile.batting_career && playerProfile.batting_career.stats && playerProfile.batting_career.stats.length > 0 && (
-                                        <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
-                                            <div className="px-5 py-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
-                                                <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
+                                        <div className="bg-white dark:bg-slate-950/60 rounded-2xl border border-gray-100 dark:border-white/10 shadow-xs overflow-hidden">
+                                            <div className="px-5 py-3 bg-gray-50/80 dark:bg-white/5 border-b border-gray-100 dark:border-white/10 flex items-center justify-between">
+                                                <h4 className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-2">
                                                     <Trophy className="w-4 h-4 text-amber-500" />
                                                     Batting Career Summary
                                                 </h4>
                                             </div>
                                             <div className="overflow-x-auto">
-                                                <table className="min-w-full divide-y divide-gray-100 text-xs">
-                                                    <thead className="bg-gray-50 font-bold text-gray-600">
+                                                <table className="min-w-full divide-y divide-gray-100 dark:divide-white/5 text-xs">
+                                                    <thead className="bg-gray-50 dark:bg-white/5 font-bold text-gray-600 dark:text-slate-400">
                                                         <tr>
                                                             <th className="px-4 py-2.5 text-left">Stat</th>
                                                             {playerProfile.batting_career.formats.map((fmt, i) => (
@@ -3455,12 +3454,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                             ))}
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-gray-100">
+                                                    <tbody className="divide-y divide-gray-100 dark:divide-white/5">
                                                         {playerProfile.batting_career.stats.map((row, idx) => (
-                                                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                                                                <td className="px-4 py-2 font-semibold text-gray-700 whitespace-nowrap">{row.label}</td>
+                                                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white dark:bg-transparent' : 'bg-gray-50/40 dark:bg-white/[0.03]'}>
+                                                                <td className="px-4 py-2 font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">{row.label}</td>
                                                                 {row.values.map((val, vi) => (
-                                                                    <td key={vi} className={`px-4 py-2 text-right font-medium ${row.label === 'Runs' || row.label === 'Avg' ? 'font-bold text-gray-900' : 'text-gray-600'}`}>
+                                                                    <td key={vi} className={`px-4 py-2 text-right font-medium ${row.label === 'Runs' || row.label === 'Avg' ? 'font-bold text-gray-900 dark:text-white' : 'text-gray-600 dark:text-slate-400'}`}>
                                                                         {val || '-'}
                                                                     </td>
                                                                 ))}
@@ -3474,16 +3473,16 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
 
                                     {/* Bowling Career Summary */}
                                     {playerProfile.bowling_career && playerProfile.bowling_career.stats && playerProfile.bowling_career.stats.length > 0 && (
-                                        <div className="bg-white rounded-2xl border border-gray-100 shadow-xs overflow-hidden">
-                                            <div className="px-5 py-3 bg-gray-50/80 border-b border-gray-100 flex items-center justify-between">
-                                                <h4 className="font-bold text-gray-900 text-sm flex items-center gap-2">
-                                                    <Shield className="w-4 h-4 text-indigo-500" />
+                                        <div className="bg-white dark:bg-slate-950/60 rounded-2xl border border-gray-100 dark:border-white/10 shadow-xs overflow-hidden">
+                                            <div className="px-5 py-3 bg-gray-50/80 dark:bg-white/5 border-b border-gray-100 dark:border-white/10 flex items-center justify-between">
+                                                <h4 className="font-bold text-gray-900 dark:text-white text-sm flex items-center gap-2">
+                                                    <Shield className="w-4 h-4 text-indigo-500 dark:text-indigo-400" />
                                                     Bowling Career Summary
                                                 </h4>
                                             </div>
                                             <div className="overflow-x-auto">
-                                                <table className="min-w-full divide-y divide-gray-100 text-xs">
-                                                    <thead className="bg-gray-50 font-bold text-gray-600">
+                                                <table className="min-w-full divide-y divide-gray-100 dark:divide-white/5 text-xs">
+                                                    <thead className="bg-gray-50 dark:bg-white/5 font-bold text-gray-600 dark:text-slate-400">
                                                         <tr>
                                                             <th className="px-4 py-2.5 text-left">Stat</th>
                                                             {playerProfile.bowling_career.formats.map((fmt, i) => (
@@ -3491,12 +3490,12 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                             ))}
                                                         </tr>
                                                     </thead>
-                                                    <tbody className="divide-y divide-gray-100">
+                                                    <tbody className="divide-y divide-gray-100 dark:divide-white/5">
                                                         {playerProfile.bowling_career.stats.map((row, idx) => (
-                                                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50/40'}>
-                                                                <td className="px-4 py-2 font-semibold text-gray-700 whitespace-nowrap">{row.label}</td>
+                                                            <tr key={idx} className={idx % 2 === 0 ? 'bg-white dark:bg-transparent' : 'bg-gray-50/40 dark:bg-white/[0.03]'}>
+                                                                <td className="px-4 py-2 font-semibold text-gray-700 dark:text-slate-300 whitespace-nowrap">{row.label}</td>
                                                                 {row.values.map((val, vi) => (
-                                                                    <td key={vi} className={`px-4 py-2 text-right font-medium ${row.label === 'Wickets' || row.label === 'Econ' ? 'font-bold text-indigo-900' : 'text-gray-600'}`}>
+                                                                    <td key={vi} className={`px-4 py-2 text-right font-medium ${row.label === 'Wickets' || row.label === 'Econ' ? 'font-bold text-indigo-900 dark:text-indigo-300' : 'text-gray-600 dark:text-slate-400'}`}>
                                                                         {val || '-'}
                                                                     </td>
                                                                 ))}
@@ -3512,11 +3511,11 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                         </div>
 
                         {/* Modal Footer */}
-                        <div className="px-6 py-3.5 bg-gray-50 border-t border-gray-100 flex justify-end">
+                        <div className="px-6 py-3.5 bg-gray-50 dark:bg-slate-950/80 border-t border-gray-100 dark:border-white/10 flex justify-end">
                             <button
                                 type="button"
                                 onClick={closePlayerModal}
-                                className="px-4 py-2 bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold rounded-xl transition cursor-pointer"
+                                className="px-4 py-2 bg-gray-200 hover:bg-gray-300 dark:bg-white/10 dark:hover:bg-white/20 text-gray-800 dark:text-white text-xs font-bold rounded-xl transition cursor-pointer"
                             >
                                 Close
                             </button>

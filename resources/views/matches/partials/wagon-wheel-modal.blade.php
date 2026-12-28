@@ -22,38 +22,38 @@
      x-transition:enter="transition ease-out duration-150"
      x-transition:enter-start="opacity-0 scale-95"
      x-transition:enter-end="opacity-100 scale-100">
-    <div class="relative w-full max-w-sm rounded-3xl bg-slate-900 border border-emerald-500/40 shadow-2xl p-4 space-y-3 text-slate-100"
+    <div class="relative w-full max-w-sm rounded-3xl bg-white dark:bg-slate-900 border border-emerald-500/40 shadow-2xl p-4 space-y-3 text-slate-900 dark:text-slate-100"
          @click.away="skipWagonWheel()">
 
         <!-- Header + 5s Countdown -->
         <div class="flex items-center justify-between gap-2">
             <div>
-                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">
+                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                     🧭 Tap Shot Direction on Ground
                 </div>
-                <div class="text-sm font-black text-white">
+                <div class="text-sm font-black text-slate-900 dark:text-white">
                     <span x-text="wagonPendingLabel"></span>
-                    <span class="text-xs font-mono text-amber-300 ml-1" x-text="'(' + wagonSecondsLeft + 's)'"></span>
+                    <span class="text-xs font-mono text-amber-600 dark:text-amber-300 ml-1" x-text="'(' + wagonSecondsLeft + 's)'"></span>
                 </div>
             </div>
             <button type="button" @click="skipWagonWheel()"
-                    class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold text-slate-200 cursor-pointer shrink-0">
+                    class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer shrink-0">
                 Skip (Auto) ➔
             </button>
         </div>
 
         <!-- 5s Visual Progress Bar -->
-        <div class="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
             <div class="h-full bg-gradient-to-r from-emerald-400 to-amber-400 transition-all duration-1000 ease-linear"
                  :style="'width: ' + (wagonSecondsLeft * 20) + '%'"></div>
         </div>
 
         <!-- 360° Clickable Cricket Ground SVG -->
         <div class="flex flex-col items-center">
-            <div class="flex items-center justify-between w-full px-2 text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
-                <span class="text-sky-400">← OFF SIDE</span>
+            <div class="flex items-center justify-between w-full px-2 text-[10px] font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 mb-1">
+                <span class="text-sky-600 dark:text-sky-400">← OFF SIDE</span>
                 <span class="text-slate-500 text-[9px]">KEEPER</span>
-                <span class="text-rose-400">LEG SIDE →</span>
+                <span class="text-rose-600 dark:text-rose-400">LEG SIDE →</span>
             </div>
 
             <svg viewBox="0 0 320 320" class="w-full max-w-[290px] aspect-square select-none drop-shadow-xl">

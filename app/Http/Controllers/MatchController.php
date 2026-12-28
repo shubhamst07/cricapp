@@ -508,25 +508,45 @@ class MatchController extends Controller
             }
         }
 
-        $agoraAppId = config('services.agora.app_id', env('AGORA_APP_ID', ''));
-        $agoraCert = config('services.agora.app_certificate', env('AGORA_APP_CERTIFICATE', ''));
-        $agoraChannel = 'livecricket_match_' . $match->id;
-        $agoraToken = '';
-        if (!empty($agoraAppId) && !empty($agoraCert)) {
-            $agoraTokenService = app(\App\Services\AgoraTokenService::class);
-            $role = $isOwner ? \App\Services\AgoraTokenService::ROLE_PUBLISHER : \App\Services\AgoraTokenService::ROLE_SUBSCRIBER;
-            $agoraToken = $agoraTokenService->buildToken($agoraChannel, 0, $role) ?: '';
-        }
+        $webrtcIceServers = $this->webrtcIceServers();
 
         $videos = $match->videos;
         return response()
             ->view('matches.broadcast', compact(
                 'match', 'state', 'striker', 'nonStriker', 'bowler',
                 'score1', 'score2', 'currentScoreObj', 'activeInningNum',
-                'isOwner', 'isTrueOwner', 'isPublicPreview', 'agoraAppId', 'agoraChannel', 'agoraToken', 'isCameraLive', 'videos',
+                'isOwner', 'isTrueOwner', 'isPublicPreview', 'webrtcIceServers', 'isCameraLive', 'videos',
                 'battingSquad', 'bowlingSquad', 'activeBattingTeam', 'activeBowlingTeam', 'availableNextBatsmen'
             ))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    }
+
+    protected function webrtcIceServers(): array
+    {
+        $servers = [
+            ['urls' => 'stun:stun.l.google.com:19302'],
+            ['urls' => 'stun:stun1.l.google.com:19302'],
+            ['urls' => 'stun:stun2.l.google.com:19302'],
+            ['urls' => 'stun:stun.cloudflare.com:3478'],
+        ];
+
+        $turnUrls = trim((string) config('services.signaling.turn_urls', ''));
+        if ($turnUrls !== '') {
+            $username = (string) config('services.signaling.turn_username', '');
+            $credential = (string) config('services.signaling.turn_password', '');
+            foreach (array_filter(array_map('trim', explode(',', $turnUrls))) as $url) {
+                $entry = ['urls' => $url];
+                if ($username !== '') {
+                    $entry['username'] = $username;
+                }
+                if ($credential !== '') {
+                    $entry['credential'] = $credential;
+                }
+                $servers[] = $entry;
+            }
+        }
+
+        return $servers;
     }
 
     /**
@@ -594,31 +614,17 @@ class MatchController extends Controller
             \Illuminate\Support\Facades\Cache::put($cacheKey, $cached, $ttl);
         }
 
-        $isOwner = Auth::check() && (int) ($cached['owner_user_id'] ?? 0) === (int) Auth::id();
         $cameraLiveAt = (int) ($cached['camera_live_at'] ?? 0);
         $isCameraLive = !empty($cached['raw_camera_live']) && $cameraLiveAt > 0 && ((now()->timestamp - $cameraLiveAt) <= 25);
 
-        $agoraAppId = config('services.agora.app_id', env('AGORA_APP_ID', ''));
-        $agoraCert = config('services.agora.app_certificate', env('AGORA_APP_CERTIFICATE', ''));
-        $agoraChannel = 'livecricket_match_' . $matchId;
-        $agoraToken = null;
-        if (!empty($agoraAppId) && !empty($agoraCert)) {
-            $agoraTokenService = app(\App\Services\AgoraTokenService::class);
-            $role = $isOwner ? \App\Services\AgoraTokenService::ROLE_PUBLISHER : \App\Services\AgoraTokenService::ROLE_SUBSCRIBER;
-            $agoraToken = $agoraTokenService->buildToken($agoraChannel, 0, $role);
-        }
-
         $payload = $cached['payload'];
         $payload['is_camera_live'] = $isCameraLive;
-        $payload['agora_app_id'] = $agoraAppId;
-        $payload['agora_channel'] = $agoraChannel;
-        $payload['agora_token'] = $agoraToken;
 
         return response()->json($payload);
     }
 
     /**
-     * Update Live Stream Signal (In-App Camera WebRTC / Agora sync).
+     * Update Live Stream Signal (In-App Camera Direct WebRTC P2P sync).
      */
     public function updateStreamSignal(Request $request, CricketMatch $match): JsonResponse
     {
@@ -672,6 +678,7 @@ class MatchController extends Controller
         }
 
         $match->update(['live_state' => $state]);
+        \Illuminate\Support\Facades\Cache::forget("broadcast_state_v1_{$match->id}");
 
         return response()->json([
             'status' => 'success',
