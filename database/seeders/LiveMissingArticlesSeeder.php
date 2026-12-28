@@ -16,59 +16,6 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
-                'title' => 'IND vs SL 3rd T20I: Vaibhav Sooryavanshi 66(25) Seals 3-0 Sweep & Record 29 Wins',
-                'slug' => 'ind-vs-sl-3rd-t20i-vaibhav-sooryavanshi-66-india-29-t20i-wins-2026-record',
-                'category' => 'Match Previews',
-                'excerpt' => 'India beat Sri Lanka by 17 runs in Pune after Vaibhav Sooryavanshi smashed 66 off 25 balls to complete a 3-0 sweep and set a world record of 29 T20I wins in 2026.',
-                'content' => '**India ended 2026 with a historic world record**, defeating **Sri Lanka by 17 runs** in the 3rd and final T20I in Pune on Sunday night (December 27, 2026) to complete a **3-0 series whitewash**—powered by 15-year-old prodigy **Vaibhav Sooryavanshi’s blistering 66 off 25 balls**.
-
-The victory gave India **29 T20I wins in 2026**, breaking their own previous record of **28 wins in a single calendar year (2022)** by a full-member team. Follow live international scorecards, player stats, and domestic fixtures on [CricApp Live Scores](https://www.cricapp.in/live-scores).
-
-## IND vs SL 3rd T20I (Pune): Match Summary & Key Stats
-
-| Category | Details |
-| :--- | :--- |
-| **Result** | **India beat Sri Lanka by 17 runs** *(India win series 3–0)* |
-| **India Total** | **259/6 (20 overs)** |
-| **Sri Lanka Total** | **242 all out (19.4 overs)** |
-| **Top Indian Scorers** | **Vaibhav Sooryavanshi 66 (25)**, Tilak Varma 54, Shreyas Iyer 51 |
-| **Top SL Scorer** | **Dasun Shanaka 76** |
-| **Indian Wicket-Takers** | Mohammed Siraj (2), Shivam Dube (2), Varun Chakaravarthy (2), Axar Patel (2) |
-| **World Record** | **29 T20I wins in 2026** *(most in a calendar year by a full-member team)* |
-
-## Vaibhav Sooryavanshi’s 25-Ball 66 Sets the Tone
-
-Fresh off his domestic fireworks in the Vijay Hazare Trophy—read our breakdown of [Vaibhav Sooryavanshi’s 102 off 42 balls vs Tamil Nadu](https://www.cricapp.in/articles/vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27)—the teenage opener dismantled Sri Lanka’s new-ball attack with **5 fours and 7 sixes** in Pune.
-
-With **Tilak Varma (54)** and captain **Shreyas Iyer (51)** keeping the tempo fierce through the middle and death overs, India piled up a commanding **259/6** before holding off a brave counter-attack from **Dasun Shanaka (76)** to wrap up Sri Lanka for **242** in 19.4 overs.
-
-## Related Match Reports & IPL 2027 Analysis
-- [IND vs SL 1st T20I Rajkot Preview, Pitch Report & Playing XI](https://www.cricapp.in/articles/ind-vs-sl-1st-t20i-rajkot-preview-playing-xi-pitch-report-live-score-dec-22-2026)
-- [Uday Saharan 196(107) & Record 18 Sixes in Vijay Hazare Trophy](https://www.cricapp.in/articles/uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027)
-- [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
-- [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
-
-Official international match records and rankings are published on the [ICC Official Website](https://www.icc-cricket.com/).
-
-## Frequently Asked Questions (FAQ)
-
-### Who won the IND vs SL 3rd T20I in Pune?
-- **India beat Sri Lanka by 17 runs** after posting **259/6**, bowling Sri Lanka out for **242** in 19.4 overs to win the 3-match series **3-0**.
-
-### How many runs did Vaibhav Sooryavanshi score in the 3rd T20I?
-- **Vaibhav Sooryavanshi** scored **66 runs off 25 balls**, smashing **5 fours and 7 sixes**.
-
-### How many T20I matches did India win in 2026?
-- India recorded **29 T20I victories in 2026**, setting a new world record for the most T20I wins in a calendar year by a full-member team (breaking their previous record of 28 wins in 2022).',
-                'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
-                'author_name' => 'Shubham Thakur',
-                'tags' => 'IND vs SL 3rd T20I, Vaibhav Sooryavanshi 66, India 29 T20I Wins 2026, Shreyas Iyer, Tilak Varma, IND vs SL Highlights, Pune T20I Result',
-                'status' => 'published',
-                'is_featured' => true,
-                'reading_time' => 4,
-                'published_at' => Carbon::parse('2026-12-28T09:55:00+00:00'),
-            ],
-            [
                 'title' => 'Vijay Hazare Trophy Format 2026-27: Elite vs Plate Groups, Points & Knockouts',
                 'slug' => 'vijay-hazare-trophy-2026-27-format-elite-plate-groups-points-system-knockouts',
                 'category' => 'Vijay Hazare Trophy',
@@ -167,7 +114,7 @@ Before this knock, Saharan was best known for his calm, high-volume run-scoring 
 ## Related Vijay Hazare Trophy & IPL 2027 Reads
 - [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
 - [Vijay Hazare Trophy Format 2026-27: Elite vs Plate Groups & Points System](https://www.cricapp.in/articles/vijay-hazare-trophy-2026-27-format-elite-plate-groups-points-system-knockouts)
-- [IND vs SL 3rd T20I: Vaibhav Sooryavanshi 66(25) & India’s 29-Win Record](https://www.cricapp.in/articles/ind-vs-sl-3rd-t20i-vaibhav-sooryavanshi-66-india-29-t20i-wins-2026-record)
+- [IND vs SL 3rd T20I Highlights: India Win Series 3-0](https://www.cricapp.in/articles/ind-vs-sl-3rd-t20i-highlights-india-win-series-3-0)
 - [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
 - [IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams)
 - [Who Is Bailapudi Yeswanth? ₹15.25 Cr SRH Spin Star Stats](https://www.cricapp.in/articles/who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction)
