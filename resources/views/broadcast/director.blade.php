@@ -887,12 +887,26 @@
           <button @click="triggerEvent('free-hit', '🆓 FREE HIT!')" class="px-3 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-black text-sm transition min-h-[40px]">FH</button>
           <button @click="triggerEvent('drinks', '🥤 DRINKS BREAK')" class="px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-black text-sm transition min-h-[40px]">🥤</button>
         </div>
-        <div class="rounded-xl bg-slate-900 p-3 border border-white/5 mb-3">
-          <label class="flex items-center gap-2 mb-2">
-            <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
-            <span class="text-sm font-medium">Sponsor Logo</span>
-          </label>
-          <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="https://example.com/logo.png" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+        <div class="rounded-xl bg-slate-900 p-3 border border-white/5 mb-3 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <label class="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" x-model="graphics.sponsorLogo.visible" @change="updateGraphics()" class="rounded text-emerald-500 border-white/20">
+              <span class="text-sm font-medium">Sponsor Logo</span>
+            </label>
+            <button type="button" x-show="graphics.sponsorLogo.url" @click="clearSponsorLogo()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-rose-300 font-bold cursor-pointer">✕ Remove</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <label class="flex-1 px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-400/30 text-indigo-200 text-xs font-bold text-center cursor-pointer transition">
+              <span>📁 Choose Image from Device</span>
+              <input type="file" accept="image/*" @change="handleSponsorFileUpload($event)" class="hidden">
+            </label>
+            <template x-if="graphics.sponsorLogo.url">
+              <img :src="graphics.sponsorLogo.url" alt="Sponsor preview" class="h-9 w-auto max-w-[90px] object-contain rounded-lg bg-black/50 p-1 border border-white/10 shrink-0">
+            </template>
+          </div>
+
+          <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="Or paste image URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
         </div>
 
         <!-- 1-Click Live TV Broadcast Graphics Overlays -->
@@ -1695,6 +1709,43 @@ function directorControlRoom() {
       }
     },
 
+    handleSponsorFileUpload(event) {
+      const file = event?.target?.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxW = 280;
+          const maxH = 100;
+          const scale = Math.min(maxW / img.width, maxH / img.height, 1);
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const mime = (file.type === 'image/png' || file.type === 'image/webp' || file.type === 'image/svg+xml') ? 'image/png' : 'image/jpeg';
+          const dataUrl = mime === 'image/png' ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.85);
+          this.graphics.sponsorLogo = { url: dataUrl, visible: true };
+          this.updateGraphics();
+          this.showToast('✅ Sponsor logo uploaded to live stream!');
+        };
+        img.onerror = () => this.showToast('❌ Could not load image file');
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+      event.target.value = '';
+    },
+
+    clearSponsorLogo() {
+      this.graphics.sponsorLogo = { url: '', visible: false };
+      this.updateGraphics();
+      this.showToast('Sponsor logo removed');
+    },
+
     triggerEvent(type, text) {
       this.graphics.eventBanner = { type, text, visible: true };
       if (this.eventBannerTimer) clearTimeout(this.eventBannerTimer);
@@ -1831,15 +1882,14 @@ function directorControlRoom() {
           ctx.fillText('Replay Standby Ready', canvas.width / 2, canvas.height / 2);
         }
 
-        if (frame) {
-          ctx.fillStyle = this.graphics.replayMode ? 'rgba(225, 29, 72, 0.9)' : 'rgba(245, 158, 11, 0.9)';
+        if (frame && !this.graphics.replayMode) {
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.9)';
           ctx.fillRect(14, 12, dualFrame ? 275 : 225, 30);
-          ctx.fillStyle = this.graphics.replayMode ? '#ffffff' : '#0f172a';
+          ctx.fillStyle = '#0f172a';
           ctx.font = 'bold 14px monospace';
           ctx.textAlign = 'left';
           const statusTag = this.replayPaused ? 'PAUSED' : `${this.replaySpeed}x`;
-          const prefix = this.graphics.replayMode ? (dualFrame ? 'SPLIT REPLAY' : 'REPLAY') : 'STANDBY';
-          ctx.fillText(`${prefix} • ${statusTag} • ${Number(this.drsZoom).toFixed(1)}x`, 22, 32);
+          ctx.fillText(`STANDBY • ${statusTag} • ${Number(this.drsZoom).toFixed(1)}x`, 22, 32);
         }
       };
 

@@ -8,13 +8,17 @@
   <!-- Header Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-black/90 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
-      <a href="/" class="p-2 rounded-xl bg-white/10 text-white shrink-0" aria-label="Home" style="min-width: 44px; min-height: 44px;">
+      <a href="/" class="p-2 rounded-xl bg-white/10 text-white shrink-0 flex items-center justify-center" aria-label="Home" style="min-width: 40px; min-height: 40px;">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
         </svg>
       </a>
-      <div class="min-w-0">
-        <h1 class="font-black text-base truncate" x-text="matchTitle"></h1>
+      <a href="/" class="flex items-center gap-1.5 shrink-0" title="CricApp.in">
+        <x-application-logo class="w-8 h-8 shrink-0" />
+        <span class="hidden sm:inline font-black text-xs tracking-tight text-white">Cric<span class="text-amber-400">App</span><span class="text-indigo-400 text-[10px]">.in</span></span>
+      </a>
+      <div class="min-w-0 pl-1 border-l border-white/10">
+        <h1 class="font-black text-sm sm:text-base truncate" x-text="matchTitle"></h1>
         <p class="text-[11px] text-slate-400 truncate" x-text="venue"></p>
       </div>
     </div>
@@ -22,12 +26,12 @@
     <div class="flex items-center gap-2 shrink-0">
       <!-- Live/Replay Badge -->
       <div class="flex items-center gap-1.5 shrink-0">
-        <span class="px-2 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-1.5"
-              :class="graphics.replayMode ? 'bg-rose-600' : 'bg-red-600'">
-          <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+        <span class="px-2.5 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-1.5"
+              :class="graphics.replayMode ? 'bg-amber-500 text-slate-950' : 'bg-red-600 text-white'">
+          <span class="w-1.5 h-1.5 rounded-full animate-pulse" :class="graphics.replayMode ? 'bg-slate-950' : 'bg-white'"></span>
           <span x-text="graphics.replayMode ? 'REPLAY' : 'LIVE'"></span>
         </span>
-        <span x-show="graphics.replayMode" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono" x-text="graphics.replaySpeed + 'x'"></span>
+        <span x-show="graphics.replayMode" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono text-white" x-text="(graphics.replaySpeed || 0.5) + 'x'"></span>
       </div>
 
       <!-- Viewer Count -->
@@ -85,27 +89,27 @@
       </div>
 
       <!-- Connection Quality Indicator - Top right, compact -->
-      <div class="fixed top-14 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur border border-white/10">
+      <div class="fixed top-16 right-3 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/80 backdrop-blur border border-white/10">
         <span class="w-1.5 h-1.5 rounded-full" :class="connectionQuality === 'Excellent' ? 'bg-emerald-400' : connectionQuality === 'Good' ? 'bg-amber-400' : 'bg-rose-400'"></span>
         <span class="text-xs font-mono text-white" x-text="connectionQuality"></span>
       </div>
 
-      <!-- Replay Badge Overlay - Top center -->
-      <div x-show="graphics.replayMode" class="fixed top-14 left-1/2 -translate-x-1/2 z-30">
-        <div class="px-3 py-1.5 rounded-full bg-rose-600 text-white font-black text-xs tracking-wider flex items-center gap-2 animate-pulse shadow-lg">
-          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-          </svg>
-          <span>REPLAY</span>
-          <span class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="(graphics.replaySpeed || 0.5) + 'x'"></span>
-          <span x-show="graphics.replayPaused" class="px-1.5 py-0.5 rounded bg-amber-500 text-slate-950 text-[10px]">DRS PAUSED</span>
-          <span x-show="(graphics.replayZoom || 1) > 1" class="px-1.5 py-0.5 rounded bg-white/20 text-[10px]" x-text="Number(graphics.replayZoom).toFixed(1) + 'x ZOOM'"></span>
-        </div>
+      <!-- DRS Pause / Zoom Overlay (only shown when Director pauses or zooms Replay) -->
+      <div x-show="graphics.replayMode && (graphics.replayPaused || Number(graphics.replayZoom || 1) > 1)" class="fixed top-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5">
+        <span x-show="graphics.replayPaused" class="px-2.5 py-1 rounded-full bg-amber-500 text-slate-950 font-black text-[11px] shadow-lg">⏸ DRS PAUSED</span>
+        <span x-show="Number(graphics.replayZoom || 1) > 1" class="px-2.5 py-1 rounded-full bg-slate-900/90 border border-white/20 text-white font-mono text-[11px] shadow-lg" x-text="Number(graphics.replayZoom).toFixed(1) + 'x ZOOM'"></span>
       </div>
 
-      <!-- Sponsor Logo (Top Left below header) -->
-      <div x-show="graphics.sponsorLogo && graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="fixed top-14 left-3 z-30 bg-black/70 backdrop-blur rounded-xl p-1.5 border border-white/10">
-        <img :src="graphics.sponsorLogo?.url" alt="Sponsor" class="h-7 sm:h-9 w-auto max-w-[120px] object-contain">
+      <!-- Broadcast Brand Bug (CricApp.in Logo) + Sponsor Logo (Top Left below header) -->
+      <div class="fixed top-16 left-3 z-30 flex items-center gap-2 flex-wrap">
+        <div class="flex items-center gap-1.5 px-2 py-1 rounded-xl bg-black/65 backdrop-blur-md border border-white/15 shadow-lg">
+          <x-application-logo class="w-5 h-5 shrink-0" />
+          <span class="font-black text-[11px] tracking-tight text-white">Cric<span class="text-amber-400">App</span><span class="text-indigo-400 text-[9px]">.in</span></span>
+        </div>
+        <div x-show="graphics.sponsorLogo && graphics.sponsorLogo.visible && graphics.sponsorLogo.url" class="flex items-center gap-1.5 bg-black/75 backdrop-blur-md rounded-xl px-2 py-1 border border-white/15 shadow-lg">
+          <span class="text-[9px] uppercase font-bold text-slate-300 hidden sm:inline">Sponsor</span>
+          <img :src="graphics.sponsorLogo?.url" alt="Sponsor" class="h-6 sm:h-8 w-auto max-w-[130px] object-contain rounded">
+        </div>
       </div>
 
       <!-- TV Broadcast Popup Overlays (Full Scorecard / Squads / Remaining Batters / Bowlers / Match Info) -->

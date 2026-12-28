@@ -15,7 +15,7 @@ class BroadcastRoomController extends Controller
     private const CAMERA_STALE_SECONDS = 45;
     private const DIRECTOR_STALE_SECONDS = 30;
     private const VIEWER_STALE_SECONDS = 30;
-    public const BROADCAST_UI_VERSION = '20261228_2';
+    public const BROADCAST_UI_VERSION = '20261228_3';
 
     public static function directorToken(string $roomId): string
     {
@@ -353,6 +353,16 @@ class BroadcastRoomController extends Controller
             }
         }
 
+        // Auto-clear stale replay state if no Director is currently online
+        if (empty($room['directors']) && !empty($room['graphics']['replayMode'])) {
+            $room['graphics']['replayMode'] = false;
+            $room['graphics']['replayDualMode'] = false;
+            $room['graphics']['replayPaused'] = false;
+            $room['graphics']['replayCameraId'] = null;
+            $room['graphics']['replayCameraLabel'] = '';
+            $changed = true;
+        }
+
         // Auto-expire temporary event banners
         if (!empty($room['graphics']['eventBanner']['visible']) && !empty($room['graphics']['eventBanner']['expiresAt']) && $now >= (int) $room['graphics']['eventBanner']['expiresAt']) {
             $room['graphics']['eventBanner']['visible'] = false;
@@ -498,6 +508,12 @@ class BroadcastRoomController extends Controller
                 $room['directors'][$peerId] = $now;
                 $room['directorId'] = $peerId;
                 $room['directorLastSeen'] = $now;
+                // Fresh/reloaded Director session always starts in LIVE mode so stale replay never sticks for viewers
+                $room['graphics']['replayMode'] = false;
+                $room['graphics']['replayDualMode'] = false;
+                $room['graphics']['replayPaused'] = false;
+                $room['graphics']['replayCameraId'] = null;
+                $room['graphics']['replayCameraLabel'] = '';
                 $this->saveRoom($roomId, $room);
 
                 return response()->json([
