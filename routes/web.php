@@ -275,6 +275,15 @@ Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Req
         return response()->json(['ok' => false, 'message' => 'Unauthorized cron token.'], 403);
     }
 
+    if (!config('services.growth_agent.enabled')) {
+        return response()->json([
+            'ok' => true,
+            'paused' => true,
+            'processed' => 0,
+            'message' => 'GrowthAgent automation is currently paused.',
+        ]);
+    }
+
     try {
         $results = $agent->runMatchCycle(
             broadcast: true,
