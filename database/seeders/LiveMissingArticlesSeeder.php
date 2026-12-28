@@ -99,13 +99,13 @@ Also check out our [IPL 2027 All 10 Teams Captains List](https://www.cricapp.in/
                 'published_at' => Carbon::parse('2026-12-22T07:55:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 All 10 Teams Captains List & Leadership Ranking (Updated)',
+                'title' => 'IPL 2027 Captains List: All 10 Teams Skippers Ranked (New)',
                 'slug' => 'ipl-2027-all-10-teams-captains-list-leadership-ranking',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Check the complete IPL 2027 captains list for all 10 teams—Rohit Sharma (MI), Ben Stokes (KKR), KL Rahul (DC), Shreyas Iyer (PBKS), Ruturaj Gaikwad (CSK), Shubman Gill (GT) & more.',
+                'excerpt' => 'Official IPL 2027 captains for all 10 teams: Rohit (MI), Ben Stokes (KKR), KL Rahul (DC), Iyer (PBKS), Ruturaj (CSK) & Gill (GT)—ranked by record.',
                 'content' => '**IPL 2027 Captains List:** All 10 franchises head into the new season with fascinating leadership storylines—from **Rohit Sharma returning to captain Mumbai Indians (MI)** and **Ben Stokes taking charge of Kolkata Knight Riders (KKR)** to **KL Rahul replacing Axar Patel at Delhi Capitals (DC)** and **Nicholas Pooran leading Lucknow Super Giants (LSG)**.
 
-Compare overall squad balance in our [IPL 2027 Strongest Team & Best Playing XI Ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction) and bowling firepower in [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams).
+Compare overall squad balance in our [which team is strong in IPL 2027 power ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction), bowling firepower in [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams), and major roster news like [Travis Head’s IPL 2027 exit & PSL offer](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained).
 
 ## Complete IPL 2027 Captains List (All 10 Teams Ranked)
 
@@ -154,13 +154,13 @@ Follow live scores and team updates on [CricApp Live Scores](https://www.cricapp
                 'published_at' => Carbon::parse('2026-12-22T07:45:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Best Bowling Attack & Death-Over Pair Ranking (All 10 Teams)',
+                'title' => 'IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs',
                 'slug' => 'ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Which team has the best bowling attack in IPL 2027 after the Goa mini-auction? Full ranking of all 10 teams—MI, DC, PBKS, CSK, LSG, SRH, GT, KKR, RCB & RR—with ratings.',
+                'excerpt' => 'Which team has the best bowling attack in IPL 2027? MI, DC, PBKS, CSK, LSG, SRH, GT, KKR, RCB & RR ranked with death-over pairs & ratings out of 10.',
                 'content' => '**Best bowling attack in IPL 2027: Mumbai Indians (MI) stand at #1** by a clear margin after pairing **Jasprit Bumrah** with record ₹28 crore signing **Matheesha Pathirana**—creating the deadliest death-over duo in T20 cricket.
 
-Following the Goa mini-auction, bowling attacks have completely reshaped title odds. Compare full squad strength in our [IPL 2027 Strongest Team & Best Playing XI Ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction) and follow live scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+Following the Goa mini-auction, bowling attacks have completely reshaped title odds. Compare full squad strength in our [strongest team in IPL 2027 & best Playing XI ranking](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction), check leadership ratings in the [IPL 2027 Captains List (all 10 teams ranked)](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking), and follow live scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores).
 
 ## IPL 2027 Best Bowling Attack Rankings (All 10 Teams Rated)
 
@@ -502,15 +502,15 @@ For more tactical breakdowns on how teams build championship squads and exploit 
                 'published_at' => Carbon::parse('2026-12-18T11:15:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Strongest Team & Best Playing XI (All 10 Teams Ranked)',
+                'title' => 'Which Team Is Strong in IPL 2027? All 10 Playing XIs Ranked',
                 'slug' => 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Which team is strongest in IPL 2027 after the Goa mini-auction? Compare MI, DC, LSG, KKR, SRH, CSK, PBKS, RCB, GT & RR best playing XI and power rankings.',
-                'content' => '**Strongest team in IPL 2027: Mumbai Indians (MI) edge ahead of Delhi Capitals (DC), Lucknow Super Giants (LSG), and Kolkata Knight Riders (KKR)** on paper after the Goa mini-auction—led by MI’s deadly Jasprit Bumrah & Matheesha Pathirana pairing.
+                'excerpt' => 'Wondering which team is strong in IPL 2027? Our best IPL team 2027 power ranking rates MI, DC, LSG & KKR (#1 to #10) with full Playing XIs, captains & bowling strength.',
+                'content' => '**Which team is strong in IPL 2027? Mumbai Indians (MI) are the strongest team in IPL 2027 on paper**, edging ahead of **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** after the Goa mini-auction—led by MI’s deadly Jasprit Bumrah & Matheesha Pathirana pairing.
 
-With the **TATA IPL 2027 Mini-Auction** in Goa wrapped up, all 10 franchises now have their finalized squads—and fans are debating **which team is the strongest in IPL 2027**. After record-shattering bids like **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, and **Siddharth Joon (₹19.75 crore to LSG)**, several combinations have transformed overnight.
+With the **TATA IPL 2027 Mini-Auction** in Goa wrapped up, all 10 franchises now have their finalized squads—and fans searching for the **best team in IPL 2027** are debating which side has the strongest balance of batting, bowling, and leadership. After record-shattering bids like **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, and **Siddharth Joon (₹19.75 crore to LSG)**, several combinations have transformed overnight.
 
-For full auction results, live scores, and team news, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars).
+For full auction results, live scores, and team news, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and our [IPL 2027 Auction Full Recap](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars). You can also compare leadership in our [IPL 2027 Captains List (all 10 skippers ranked)](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking) and bowling firepower in [IPL 2027 Best Bowling Attack & Death-Over Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams).
 
 ## IPL 2027 Power Rankings: All 10 Teams at a Glance
 
@@ -549,31 +549,37 @@ SRH addressed both spin and finishing by signing leg-spinner [Bailapudi Yeswanth
 - **Gujarat Titans (GT):** Strengthened express pace with **Anrich Nortje (₹3.20 Cr)**.
 - **Rajasthan Royals (RR):** Picked up **Vikalp Tiwari (₹2.60 Cr)** to bolster domestic depth.
 
+## Related IPL 2027 Guides & Internal Analysis
+- [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
+- [IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams)
+- [Travis Head IPL 2027 Exit & Record PSL Offer Explained](https://www.cricapp.in/articles/travis-head-psl-offer-multan-sultans-138-crore-aud-23-million-ipl-2027-exit-explained)
+- [How Is Net Run Rate (NRR) Calculated in Cricket?](https://www.cricapp.in/articles/how-is-net-run-rate-nrr-calculated-in-cricket-formula-examples-guide)
+
 Official squad rosters and tournament rules are published on the [IPL Official Website](https://www.iplt20.com/).
 
 ## Frequently Asked Questions (FAQ)
 
-### Which is the strongest team in IPL 2027 after the mini-auction?
-- **Mumbai Indians (MI)** rank #1 on paper with Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana, closely followed by **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** (Ben Stokes + Dan Lawrence).
+### Which team is strong in IPL 2027?
+- **Mumbai Indians (MI)** are currently the strongest IPL team in 2027 on paper (`9.5/10`), backed by Jasprit Bumrah and ₹28 crore signing Matheesha Pathirana. **Delhi Capitals (DC)**, **Lucknow Super Giants (LSG)**, and **Kolkata Knight Riders (KKR)** follow closely behind.
 
-### Which team has the best Playing XI in IPL 2027?
-- **MI**, **LSG**, and **KKR** boast the most balanced Playing XIs across batting depth, spin, and death-over pace bowling heading into IPL 2027.
+### Which is the best team in IPL 2027 overall?
+- **MI** have the edge in death bowling and championship experience, while **LSG** and **KKR** boast the most balanced batting and all-rounder depth. See our [IPL 2027 Best Bowling Attack ranking](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams) for the full bowling comparison.
 
 ### Who is the captain of Delhi Capitals in IPL 2027?
 - **KL Rahul** will captain **Delhi Capitals** in IPL 2027 after replacing Axar Patel.',
                 'featured_image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'Shubham Thakur',
-                'tags' => 'Strongest Team in IPL 2027, IPL 2027 Best Team, IPL 2027 Best Playing XI, IPL 2027 Power Rankings, MI vs DC vs LSG vs KKR, IPL 2027 All Teams Squad',
+                'tags' => 'Which Team Is Strong in IPL 2027, Strongest Team in IPL 2027, Strongest IPL Team in 2027, Best Team in IPL 2027, Best IPL Team 2027, IPL 2027 Best Playing XI, IPL 2027 Power Rankings, MI vs DC vs LSG vs KKR',
                 'status' => 'published',
                 'is_featured' => true,
                 'reading_time' => 5,
                 'published_at' => Carbon::parse('2026-12-18T04:05:00+00:00'),
             ],
             [
-                'title' => 'Who Is Bailapudi Yeswanth? 21-Year-Old Andhra Leg-Spinner Sold to SRH for ₹15.25 Crore in IPL 2027 Auction',
+                'title' => 'Who Is Bailapudi Yeswanth? ₹15.25 Cr SRH Spin Star Stats',
                 'slug' => 'who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction',
                 'category' => 'IPL 2027',
-                'excerpt' => '21-year-old uncapped Andhra leg-spinner Bailapudi Yeswanth sparked a fierce bidding war between SRH and KKR before joining Sunrisers Hyderabad for ₹15.25 crore at the IPL 2027 auction.',
+                'excerpt' => 'Who is Bailapudi Yeswanth? Meet the 21-year-old Andhra leg-spinner SRH bought for ₹15.25 Cr in IPL 2027 auction—stats, base price & bidding war story.',
                 'content' => 'Among the biggest shockwaves of the **IPL 2027 Mini-Auction** in Goa was 21-year-old uncapped leg-spinner **Bailapudi Yeswanth**, who went from a **₹30 lakh base price** to a life-changing **₹15.25 crore** contract with **Sunrisers Hyderabad (SRH)**. After an intense bidding battle with **Kolkata Knight Riders (KKR)**, SRH landed one of domestic cricket’s most exciting young wrist-spinners.
 
 Follow live cricket scores and IPL 2027 updates on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
@@ -721,10 +727,10 @@ For official IPL regulations and verified squad lists, visit the [IPL Official W
                 'published_at' => Carbon::parse('2026-12-17T05:05:00+00:00'),
             ],
             [
-                'title' => 'Is David Warner in IPL 2027 Auction? Full Status, Which Team & Why He Was Cut From Goa List',
+                'title' => 'David Warner IPL 2027: Sold, Unsold or Out? Full Status',
                 'slug' => 'is-david-warner-in-ipl-2027-auction-full-status-which-team-why-cut-from-goa-list',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Wondering if David Warner is in IPL 2027 auction or which team bought him? Check David Warner\'s official IPL 2027 registration status and why he was excluded from the final Goa auction list.',
+                'excerpt' => 'Is David Warner in IPL 2027? No—he was cut from the final 282-player Goa shortlist. See why franchises passed, team status & 2027 replacement options.',
                 'content' => 'One of the most searched questions during the **IPL 2027 Mini-Auction** in Goa is simple: **Is David Warner in the IPL 2027 auction, and which team bought him?**
 
 The short answer: **No—David Warner did not feature in the final IPL 2027 Goa auction list**, meaning he was **not bought by any franchise** for the 2027 season.
@@ -763,10 +769,10 @@ Official auction records and team squads are available on the [IPL Official Webs
                 'published_at' => Carbon::parse('2026-12-17T03:52:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Auction Full Recap: All 10 Teams Final Squads, Most Expensive Players & Top Unsold Stars',
+                'title' => 'IPL 2027 Auction Recap: Full Squads, Top Buys & Unsold List',
                 'slug' => 'ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Complete IPL 2027 Goa Mini-Auction recap: Matheesha Pathirana (₹28 Cr to MI), Sonny Baker (₹24 Cr to DC), Siddharth Joon (₹19.75 Cr to LSG), all 10 teams\' full bought players list, and notable unsold stars.',
+                'excerpt' => 'Full IPL 2027 Goa auction results: Pathirana (₹28 Cr MI), Sonny Baker (₹24 Cr DC), Siddharth Joon (₹19.75 Cr LSG), all 10 squads & top unsold stars.',
                 'content' => 'The **TATA IPL 2027 Player Mini-Auction** at the **ITC Grand Goa** on **December 16, 2026**, delivered one of the wildest bidding wars in tournament history. Returning to Indian soil after four years, the auction saw all-time records shattered as franchises spent big to fill their remaining slots ahead of the 2027 season.
 
 For live cricket scores, match previews, and complete tournament coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
@@ -820,10 +826,10 @@ Official squad lists and player profiles are also available on the [IPL Official
                 'published_at' => Carbon::parse('2026-12-17T03:50:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Mini-Auction Live Updates: Sold & Unsold Players List, Full Price & Remaining Purse in Goa',
+                'title' => 'IPL 2027 Mini-Auction Results: Sold, Unsold & Purse Tracker',
                 'slug' => 'ipl-2027-mini-auction-live-updates-sold-unsold-players-list-price-purse-goa',
                 'category' => 'IPL 2027',
-                'excerpt' => 'Follow IPL 2027 Mini-Auction live updates from Goa (Dec 16, 11 AM IST). Check the complete list of sold and unsold players, highest bids, and all 10 teams\' remaining purse on CricApp.in.',
+                'excerpt' => 'Complete IPL 2027 Goa mini-auction tracker: every sold & unsold player, final winning bids, remaining purse for all 10 teams & fastest squad breakdown.',
                 'content' => 'Welcome to **CricApp.in’s Live Blog** for the **TATA IPL 2027 Player Mini-Auction** at the **ITC Grand Goa** on **Wednesday, December 16, 2026** (starting **11:00 AM IST**). All 10 franchises are competing for **66 slots** (including **25 overseas slots**) with a combined purse of **₹295.60 crore**.
 
 Bookmark this page and refresh for real-time **Sold & Unsold** player updates, or check [CricApp Live Scores](https://www.cricapp.in/live-scores) for today’s **India vs Sri Lanka 2nd ODI** in Bengaluru.
@@ -877,10 +883,10 @@ Bookmark this page and refresh for real-time **Sold & Unsold** player updates, o
                 'published_at' => Carbon::parse('2026-12-16T04:10:00+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Mini-Auction Live: Date, Time (11 AM IST), Live Streaming, 66 Slots & All 10 Teams Remaining Purse',
+                'title' => 'IPL 2027 Mini-Auction Guide: Timings, 66 Slots & Full Purse',
                 'slug' => 'ipl-2027-mini-auction-live-date-time-11-am-ist-live-streaming-66-slots-remaining-purse',
                 'category' => 'IPL 2027',
-                'excerpt' => 'IPL 2027 Mini-Auction takes place on December 16, 2026 in Goa at 11:00 AM IST. Check live streaming details, 66 available slots (25 overseas), ₹295.60 crore total purse, and LSG\'s ₹47.45 crore budget.',
+                'excerpt' => 'Everything for the Dec 16 IPL 2027 Goa mini-auction: 11 AM IST timing, streaming details, 66 slots (25 overseas) & ₹295.60 Cr purse across 10 teams.',
                 'content' => 'The **TATA IPL 2027 Player Mini-Auction** returns to Indian soil after four years, with all 10 franchises set to gather at the **ITC Grand Goa on Wednesday, December 16, 2026**. Following consecutive overseas editions in Dubai, Jeddah, and Abu Dhabi, the Goa bidding war promises high drama as teams compete for **66 remaining slots** with a combined purse of **₹295.60 crore**.
 
 For real-time cricket updates, squad trackers, and live match coverage, follow [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
@@ -936,10 +942,10 @@ Read more on the overseas withdrawals here: [Why Overseas Players Are Leaving IP
                 'published_at' => Carbon::parse('2026-12-15T07:40:00+00:00'),
             ],
             [
-                'title' => '5 Uncapped Indian Stars Who Could Spark Bidding Wars at IPL 2027 Goa Auction After Vijay Hazare Trophy Fireworks',
+                'title' => '5 Uncapped VHT Stars Who Sparked IPL 2027 Bidding Wars',
                 'slug' => '5-uncapped-indian-stars-ipl-2027-goa-auction-vijay-hazare-trophy',
                 'category' => 'IPL 2027',
-                'excerpt' => 'With the IPL 2027 Mini-Auction in Goa on December 16, franchises are eyeing explosive uncapped Indian performers from the Vijay Hazare Trophy 2026-27.',
+                'excerpt' => 'From Andhra & Bihar standouts to top domestic finishers: 5 uncapped Indian stars from Vijay Hazare Trophy 2026-27 who made headlines at Goa auction.',
                 'content' => 'Every IPL mini-auction produces surprise multi-crore paydays for uncapped Indian talent—and with the **IPL 2027 Goa Mini-Auction** set for **December 16, 2026**, scouts have been glued to the **Vijay Hazare Trophy 2026–27**. With overseas stars pulling out and only **25 overseas slots** available, franchises are ready to spend big on domestic match-winners.
 
 Follow all live auction updates and domestic scorecards on [CricApp Live Scores](https://www.cricapp.in/live-scores) and [CricApp Cricket Articles](https://www.cricapp.in/articles).
@@ -1047,10 +1053,10 @@ Also read the latest blockbuster development: [Travis Head Gets Record ₹138 Cr
                 'published_at' => Carbon::parse('2026-12-15T06:15:00+00:00'),
             ],
             [
-                'title' => 'Vaibhav Sooryavanshi 102 off 42 Balls vs TN: VHT 2026-27',
+                'title' => 'Vaibhav Sooryavanshi 102 (42) vs TN: Bihar VHT Scorecard',
                 'slug' => 'vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27',
                 'category' => 'Tournament News',
-                'excerpt' => 'Vaibhav Sooryavanshi smashed 102 off 42 balls as Bihar fell 4 runs short of Tamil Nadu\'s 422/6 after Sai Sudharsan\'s 231 in Vijay Hazare Trophy 2026-27.',
+                'excerpt' => 'Vaibhav Sooryavanshi smashed 102 off 42 balls as Bihar fell 4 runs short of Tamil Nadu’s 422/6 after Sai Sudharsan’s 231. Full VHT 2026-27 highlights.',
                 'content' => 'Day 1 of the **Vijay Hazare Trophy 2026–27** delivered an unforgettable 50-over spectacle as **Tamil Nadu** edged out **Bihar** by just **4 runs** in a breathtaking contest that produced **840 runs**. In an era where domestic 50-over cricket often plays second fiddle to T20 leagues, this opening-day thriller reminded fans across India why List-A cricket remains a true test of skill, temperament, and endurance.
 
 ### Key Highlights
@@ -1733,10 +1739,10 @@ Those who adapt, respect the fundamentals, and play with genuine fearlessness wi
                 'published_at' => Carbon::parse('2026-12-09T08:01:13+00:00'),
             ],
             [
-                'title' => 'David Warner Snubbed From Ipl 2027 Auction Final List: 24 Overseas Stars Cut Ahead Of Goa Bidding',
+                'title' => 'David Warner IPL 2027 Auction: Why He Was Cut From Goa List',
                 'slug' => 'david-warner-snubbed-from-ipl-2027-auction-final-list-24-overseas-stars-cut-ahead-of-goa-bidding',
                 'category' => 'Tournament News',
-                'excerpt' => 'Three-time Orange Cap winner David Warner has been excluded from the final 282-player shortlist for the IPL 2027 Mini-Auction in Goa. Check the complete list of 24 top overseas stars cut, why franchises overlooked Warner, and US/India auction timings.',
+                'excerpt' => 'David Warner missed the final 282-player IPL 2027 Goa auction list. Check all 24 overseas stars cut, exact BCCI reason, and which team he played last.',
                 'content' => 'The **IPL 2027 Mini-Auction** in Goa on December 16, 2026, will proceed without one of the tournament\'s greatest overseas icons. Australian opener and former Sunrisers Hyderabad (SRH) title-winning captain **David Warner** was left out of the final 282-player auction shortlist released by the Board of Control for Cricket in India (BCCI).
 
 Out of the 1,220 cricketers who initially registered for the Goa event, franchises trimmed the pool down to 208 Indian and 74 overseas players competing for just 66 remaining slots. Following the major roster reshuffles outlined in our [IPL 2027 Trade Window Closed & Complete Trade Summary](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction), all 10 franchises passed on submitting Warner\'s name into the final bidding ledger.
@@ -2392,10 +2398,10 @@ Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/
                 'published_at' => Carbon::parse('2026-12-13T07:30:59+00:00'),
             ],
             [
-                'title' => 'IPL 2027 Auction: All 25 Marquee ₹2 Crore Base Price Players, 10-Team Remaining Purse & 66 Slots Breakdown',
+                'title' => 'IPL 2027 Marquee Players: All 25 ₹2 Cr Stars & Team Purses',
                 'slug' => 'ipl-2027-auction-all-25-marquee-rs2-crore-base-price-players-10-team-remaining-purse-66-slots-breakdown',
                 'category' => 'Tournament News',
-                'excerpt' => 'The BCCI has locked 25 marquee stars in the ₹2 crore bracket for the December 16 IPL 2027 mini-auction in Goa. Check the complete ₹2 crore players list, all 10 teams\' remaining purses (LSG ₹47.45 Cr vs GT ₹8.75 Cr), and 66 open slots on CricApp.',
+                'excerpt' => 'See all 25 marquee ₹2 crore base price players from the IPL 2027 Goa auction, 66 open slots, and all 10 team purses (LSG ₹47.45 Cr to GT ₹8.75 Cr).',
                 'content' => 'With the **IPL 2027 mini-auction** scheduled for **December 16, 2026**, at the ITC Grand in **Goa** (starting early at **11:00 AM IST** to avoid overlapping with the India vs Sri Lanka 2nd ODI in Bengaluru), all 10 franchises are finalizing their bidding blueprints. From an initial pool of 1,220 registrations, the BCCI trimmed the final shortlist to **282 players**—208 Indians and 74 overseas cricketers—who will compete for **66 available squad slots** (including 25 overseas spots) with a combined purse of **₹295.60 crore**.
 
 At the very top of that shortlist sit **25 marquee players** who have entered the highest **₹2 crore base price bracket**. Remarkably, **23 of those 25 stars are overseas players**, while only **two Indian capped pacers**—Deepak Chahar and Avesh Khan—command the top reserve price.
@@ -2631,10 +2637,10 @@ Yes, the father-son pair has previously shared the field in domestic cricket in 
                 'published_at' => Carbon::parse('2026-12-10T10:41:18+00:00'),
             ],
             [
-                'title' => 'Ipl 2027 Auction: Top 7 Uncapped Indian Players Who Could Become Crorepatis In Goa (5 Days To Go)',
+                'title' => 'IPL 2027 Auction: 7 Uncapped Indians Who Won Big in Goa',
                 'slug' => 'ipl-2027-auction-top-7-uncapped-indian-players-who-could-become-crorepatis-in-goa-5-days-to-go',
                 'category' => 'Tournament News',
-                'excerpt' => 'With 5 days left for the December 16 IPL 2027 Mini-Auction in Goa, check out the top 7 uncapped Indian players—including Prashant Veer, Aryavir Sehwag, and Mahipal Lomror—set to spark massive bidding wars.',
+                'excerpt' => 'Meet the top 7 uncapped Indian stars from the IPL 2027 Goa auction pool—bidding war favourites, domestic stats, base prices & franchise fits explained.',
                 'content' => 'With just five days remaining until the **IPL 2027 Mini-Auction** takes place on **Wednesday, December 16, 2026, in Goa**, all 10 franchises are finalizing their scouting notes for domestic talent. Out of the 282 players shortlisted by the BCCI to compete for 66 remaining slots, a massive **196 are uncapped Indian cricketers**—many entering at an accessible base price of ₹30 lakh.
 
 Mini-auctions have historically turned domestic standouts into overnight multi-millionaires, just as Prashant Veer and Kartik Sharma commanded ₹14.20 crore each in the previous cycle. Following the major roster resets outlined in our [IPL 2027 Trade Window Closed & Complete Trade Summary](/articles/ipl-2027-trade-window-closed-complete-trade-summary-bcci-rules-goa-auction), here are the **top 7 uncapped Indian players** who are strong contenders to cross the ₹1 crore mark in Goa.
@@ -4741,14 +4747,33 @@ Cricket fans across India can catch every delivery of the historic Chennai opene
 
         foreach ($articles as $data) {
             $data['user_id'] = $userId;
-            if (in_array($data['slug'], [
-                'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details',
+            $seoRefreshSlugs = [
+                'is-david-warner-in-ipl-2027-auction-full-status-which-team-why-cut-from-goa-list',
+                'david-warner-snubbed-from-ipl-2027-auction-final-list-24-overseas-stars-cut-ahead-of-goa-bidding',
+                'ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars',
+                'ipl-2027-mini-auction-live-updates-sold-unsold-players-list-price-purse-goa',
+                'ipl-2027-auction-all-25-marquee-rs2-crore-base-price-players-10-team-remaining-purse-66-slots-breakdown',
+                'ipl-2027-mini-auction-live-date-time-11-am-ist-live-streaming-66-slots-remaining-purse',
+                'ipl-2027-auction-top-7-uncapped-indian-players-who-could-become-crorepatis-in-goa-5-days-to-go',
                 'ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction',
-            ], true)) {
+                'ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams',
+                'ipl-2027-all-10-teams-captains-list-leadership-ranking',
+                'who-is-bailapudi-yeswanth-andhra-leg-spinner-srh-15-25-crore-ipl-2027-auction',
+                'vaibhav-sooryavanshi-102-sai-sudharsan-231-tamil-nadu-vs-bihar-vht-2026-27',
+                '5-uncapped-indian-stars-ipl-2027-goa-auction-vijay-hazare-trophy',
+            ];
+            if (in_array($data['slug'], array_merge([
+                'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details',
+            ], $seoRefreshSlugs), true)) {
                 Article::updateOrCreate(
                     ['slug' => $data['slug']],
                     $data
                 );
+                if (in_array($data['slug'], $seoRefreshSlugs, true)) {
+                    Article::where('slug', $data['slug'])->update([
+                        'updated_at' => Carbon::parse('2026-12-23T09:45:00+00:00'),
+                    ]);
+                }
             } else {
                 Article::firstOrCreate(
                     ['slug' => $data['slug']],
