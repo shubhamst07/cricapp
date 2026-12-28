@@ -387,15 +387,17 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
         return () => clearInterval(pollTimer);
     }, [matchId, match?.status, match?.status_text, activeTab, hasFullCommentary]);
 
-    // On mount or tab switch: fetch scorecard asynchronously so full innings data is always ready
+    const scorecardFetchedRef = useRef(null);
+
+    // On mount or tab switch: fetch scorecard if player batting/bowling arrays are missing
     useEffect(() => {
-        if (matchId) {
-            const hasData = (scorecard?.data?.innings && scorecard.data.innings.length > 0) ||
-                            (scorecard?.data?.batting && scorecard.data.batting.length > 0) ||
-                            (scorecard?.innings && scorecard.innings.length > 0);
-            if (!hasData) {
-                fetchScorecard(true);
-            }
+        if (!matchId) return;
+        const inningsList = scorecard?.data?.innings || scorecard?.innings || [];
+        const hasPlayerData = (scorecard?.data?.batting && scorecard.data.batting.length > 0) ||
+                              inningsList.some(inn => Array.isArray(inn?.batting) && inn.batting.length > 0);
+        if (!hasPlayerData && scorecardFetchedRef.current !== matchId) {
+            scorecardFetchedRef.current = matchId;
+            fetchScorecard(false);
         }
     }, [activeTab, matchId]);
 

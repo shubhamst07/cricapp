@@ -955,54 +955,59 @@ class CricketDataService
 
     public function getMatchScorecard(string $matchId): array
     {
-        if ($this->provider === 'local') {
-            return Cache::remember($this->cacheKey("scorecard_{$matchId}"), $this->scorecardTtl, function () use ($matchId) {
-                $targetId = $matchId;
-                if (!is_numeric($targetId)) {
-                    $cricbuzzId = $this->resolveCricbuzzIdForMatch($matchId);
-                    if ($cricbuzzId) {
-                        $targetId = $cricbuzzId;
-                    }
-                }
-
-                if (is_numeric($targetId)) {
-                    try {
-                        $response = Http::timeout(10)->get("{$this->localUrl}/scorecard/{$targetId}");
-                        if ($response->successful()) {
-                            $json = $response->json();
-                            if (!empty($json) && ($json['status'] ?? '') === 'success' && (!empty($json['data']['innings']) || !empty($json['data']['batting']))) {
-                                return $json;
-                            }
-                        }
-                    } catch (\Throwable $e) {
-                        // ignore
-                    }
-
-                    $direct = $this->scrapeCricbuzzScorecardDirectly($targetId);
-                    if (!empty($direct) && (!empty($direct['innings']) || !empty($direct['batting']))) {
-                        return ['status' => 'success', 'data' => $direct];
-                    }
-                }
-
-                // Fallback: If match has live score in current matches list, synthesize full innings
-                $synth = $this->synthesizeScorecardFromMatch($matchId);
-                if (!empty($synth) && !empty($synth['innings'])) {
-                    return ['status' => 'success', 'data' => $synth];
-                }
-
-                return ['status' => 'error', 'data' => ['batting' => [], 'bowling' => [], 'innings' => []]];
-            });
+        $normCacheKey = $this->cacheKey("scorecard_norm_v2_{$matchId}");
+        $cachedNorm = Cache::get($normCacheKey);
+        if (is_array($cachedNorm) && ($cachedNorm['status'] ?? '') === 'success' && (!empty($cachedNorm['data']['batting']) || !empty($cachedNorm['data']['innings'][0]['batting']))) {
+            return $cachedNorm;
         }
 
-        $raw = null;
-        if (config('services.cricket.allow_scorecard_api', false)) {
-            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("scorecard_{$matchId}"));
+        if ($this->provider === 'local') {
+            $targetId = $matchId;
+            if (!is_numeric($targetId)) {
+                $cricbuzzId = $this->resolveCricbuzzIdForMatch($matchId);
+                if ($cricbuzzId) {
+                    $targetId = $cricbuzzId;
+                }
+            }
+
+            if (is_numeric($targetId)) {
+                try {
+                    $response = Http::timeout(10)->get("{$this->localUrl}/scorecard/{$targetId}");
+                    if ($response->successful()) {
+                        $json = $response->json();
+                        if (!empty($json) && ($json['status'] ?? '') === 'success' && (!empty($json['data']['innings'][0]['batting']) || !empty($json['data']['batting']))) {
+                            Cache::put($normCacheKey, $json, $this->scorecardTtl);
+                            return $json;
+                        }
+                    }
+                } catch (\Throwable $e) {
+                    // ignore
+                }
+
+                $direct = $this->scrapeCricbuzzScorecardDirectly($targetId);
+                if (!empty($direct) && (!empty($direct['innings'][0]['batting']) || !empty($direct['batting']))) {
+                    $res = ['status' => 'success', 'data' => $direct];
+                    Cache::put($normCacheKey, $res, $this->scorecardTtl);
+                    return $res;
+                }
+            }
+        }
+
+        // CricAPI match_scorecard (works in cricapi mode AND as resilient fallback when local Cricbuzz scraper lacks UUID/match data)
+        if (!empty($this->apiKey) && !filter_var(config('services.cricket.disable_scorecard_api', false), FILTER_VALIDATE_BOOLEAN)) {
+            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("cricapi_raw_scorecard_v2_{$matchId}"));
             if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
-                if (!empty($raw['data']['innings']) || !empty($raw['data']['batting'])) {
-                    return ['status' => 'success', 'data' => $raw['data']];
+                if (!empty($raw['data']['innings'][0]['batting']) || !empty($raw['data']['batting'])) {
+                    $res = ['status' => 'success', 'data' => $raw['data']];
+                    Cache::put($normCacheKey, $res, $this->scorecardTtl);
+                    return $res;
                 }
                 if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
-                    return $this->normalizeCricApiScorecard($raw['data']);
+                    $normalized = $this->normalizeCricApiScorecard($raw['data']);
+                    if (!empty($normalized['data']['innings'])) {
+                        Cache::put($normCacheKey, $normalized, $this->scorecardTtl);
+                        return $normalized;
+                    }
                 }
             }
         }
@@ -1153,9 +1158,11 @@ class CricketDataService
                 'wickets' => $wickets,
                 'overs' => $overs,
                 'run_rate' => ((float) $overs > 0) ? number_format($runs / (float) $overs, 2) : 'N/A',
-                'is_batting' => false,
+                'is_batting' => !((bool) ($data['matchEnded'] ?? false)) && ($idx === count($rawInnings) - 1),
                 'batting' => $batting,
                 'bowling' => $bowling,
+                'extras' => is_array($inn['extras'] ?? null) ? $inn['extras'] : null,
+                'totals' => is_array($inn['totals'] ?? null) ? $inn['totals'] : null,
             ];
         }
 
@@ -3307,7 +3314,11 @@ class CricketDataService
 
     public function getCachedScorecard(string $matchId): ?array
     {
-        return Cache::get($this->cacheKey("scorecard_{$matchId}"));
+        $cached = Cache::get($this->cacheKey("scorecard_norm_v2_{$matchId}"));
+        if (is_array($cached) && (!empty($cached['data']['batting']) || !empty($cached['data']['innings'][0]['batting']))) {
+            return $cached;
+        }
+        return null;
     }
 
     public function getCachedCommentary(string $matchId): ?array
@@ -3330,6 +3341,8 @@ class CricketDataService
         if ($matchId) {
             Cache::forget($this->cacheKey("match_{$matchId}"));
             Cache::forget($this->cacheKey("scorecard_{$matchId}"));
+            Cache::forget($this->cacheKey("scorecard_norm_v2_{$matchId}"));
+            Cache::forget($this->cacheKey("cricapi_raw_scorecard_v2_{$matchId}"));
         } else {
             Cache::forget($this->cacheKey('local_current_matches'));
             Cache::forget($this->cacheKey('current_matches'));

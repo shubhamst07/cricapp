@@ -355,7 +355,8 @@ class LiveScoreController extends Controller
 
         // Fast RAM/disk cache lookup for scorecard and commentary - progressive asynchronous loading
         $scorecard = $cricket->getCachedScorecard($matchId);
-        if (empty($scorecard) || empty($scorecard['data']['innings'])) {
+        $hasPlayers = !empty($scorecard['data']['batting']) || !empty($scorecard['data']['innings'][0]['batting']);
+        if (empty($scorecard) || empty($scorecard['data']['innings']) || !$hasPlayers) {
             try {
                 $scorecard = $cricket->getMatchScorecard($matchId);
             } catch (\Throwable $e) {
