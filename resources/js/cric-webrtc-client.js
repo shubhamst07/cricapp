@@ -31,6 +31,7 @@ export class CricWebRTCClient {
     // WebRTC peer state
     this.peerConnections = new Map(); // remotePeerId -> RTCPeerConnection
     this.peerMeta = new Map(); // remotePeerId -> { lastOfferAt, lastRequestAt, state, iceState, disconnectedSince }
+    this.relayPeerIds = new Set(); // viewerIds receiving program relay fallback from director
     this.camFirstSeenAt = new Map(); // cameraId -> timestamp
     this.pendingIceCandidates = new Map(); // remotePeerId -> RTCIceCandidateInit[]
     this.remoteStreams = new Map(); // remotePeerId -> MediaStream
@@ -57,6 +58,7 @@ export class CricWebRTCClient {
     this.onDRSControl = options.onDRSControl || (() => {});
     this.onAudioMixerUpdate = options.onAudioMixerUpdate || (() => {});
     this.onDirectorCommentary = options.onDirectorCommentary || (() => {});
+    this.onProgramRelayRequested = options.onProgramRelayRequested || (() => {});
     this.onUiVersion = options.onUiVersion || (() => {});
     this.onError = options.onError || ((err) => console.error(err));
     this.onConnected = options.onConnected || (() => {});
@@ -441,7 +443,18 @@ export class CricWebRTCClient {
 
     if (this.role === 'director') {
       const validCamIds = new Set(this.cameras.filter(c => c.isBroadcasting).map(c => c.id));
-      const validViewerIds = new Set(this.directorStream ? (this.viewerIds || []) : []);
+      const activeViewerSet = new Set(this.viewerIds || []);
+      const validViewerIds = new Set();
+      if (this.directorStream) {
+        for (const id of activeViewerSet) validViewerIds.add(id);
+      }
+      for (const id of this.relayPeerIds) {
+        if (activeViewerSet.has(id)) {
+          validViewerIds.add(id);
+        } else {
+          this.relayPeerIds.delete(id);
+        }
+      }
       for (const [remoteId] of this.peerConnections) {
         if (remoteId.startsWith('viewer_')) {
           if (!validViewerIds.has(remoteId)) {
@@ -508,18 +521,46 @@ export class CricWebRTCClient {
         }
       }
 
-      if (!this.activeCameraId) return;
+      if (!this.activeCameraId) {
+        this._waitingVideoSince = 0;
+        return;
+      }
       const activeCam = this.cameras.find(c => c.id === this.activeCameraId);
-      if (!activeCam || !activeCam.isBroadcasting) return;
+      if (!activeCam || !activeCam.isBroadcasting) {
+        this._waitingVideoSince = 0;
+        return;
+      }
 
       const pc = this.peerConnections.get(this.activeCameraId);
       const hasVideo = this.hasLiveVideoTrack(this.activeCameraId);
+      const hasDirVideo = !!(this.directorId && this.hasLiveVideoTrack(this.directorId));
+      if (hasVideo || hasDirVideo) {
+        this._waitingVideoSince = 0;
+      } else if (!this._waitingVideoSince) {
+        this._waitingVideoSince = now;
+      }
+
       const meta = this.peerMeta.get(this.activeCameraId) || {};
       const broken = !pc || pc.connectionState === 'failed' || pc.connectionState === 'closed';
       const staleConnecting = pc && pc.connectionState !== 'connected' && !hasVideo && meta.createdAt && (now - meta.createdAt) > 14000;
 
       if (broken || staleConnecting) {
         await this.sendOfferRequest(this.activeCameraId);
+      }
+
+      // If direct Camera -> Viewer P2P hasn't delivered video within 4.5s (e.g. symmetric NAT), request Director relay fallback
+      if (!hasVideo && !hasDirVideo && this.directorId && this._waitingVideoSince && (now - this._waitingVideoSince) > 4500) {
+        const dirMeta = this.peerMeta.get(this.directorId) || {};
+        if (!dirMeta.lastRelayRequestAt || (now - dirMeta.lastRelayRequestAt) > 8000) {
+          dirMeta.lastRelayRequestAt = now;
+          this.peerMeta.set(this.directorId, dirMeta);
+          this.apiPost('/signal', {
+            targetId: this.directorId,
+            fromId: this.peerId,
+            type: 'request-program-relay',
+            payload: { cameraId: this.activeCameraId }
+          }).catch(() => {});
+        }
       }
     }
   }
@@ -530,10 +571,21 @@ export class CricWebRTCClient {
       await this._connectPromise;
     }
 
-    this.localStream = await navigator.mediaDevices.getUserMedia({
-      video: this.videoConstraints,
-      audio: this.audioConstraints
-    });
+    try {
+      this.localStream = await navigator.mediaDevices.getUserMedia({
+        video: this.videoConstraints,
+        audio: this.audioConstraints
+      });
+    } catch (err) {
+      try {
+        this.localStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: this.videoConstraints?.facingMode?.ideal || 'environment' } },
+          audio: false
+        });
+      } catch (err2) {
+        this.localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
+    }
 
     this.isBroadcasting = true;
 
@@ -607,6 +659,8 @@ export class CricWebRTCClient {
         return;
       }
       await this.createAndSendOffer(sig.fromId);
+    } else if (sig.type === 'request-program-relay' && this.role === 'director') {
+      this.onProgramRelayRequested(sig.fromId, sig.payload || {});
     } else if (sig.type === 'offer') {
       await this.handleOffer(sig.fromId, sig.payload);
     } else if (sig.type === 'answer') {
@@ -631,7 +685,7 @@ export class CricWebRTCClient {
     }
   }
 
-  createPeerConnection(remoteId) {
+  createPeerConnection(remoteId, explicitStream = null) {
     const existing = this.peerConnections.get(remoteId);
     if (existing) {
       try { existing.close(); } catch (e) {}
@@ -717,10 +771,9 @@ export class CricWebRTCClient {
       emitStream();
     };
 
-    if (this.localStream && this.role === 'camera') {
-      this.localStream.getTracks().forEach(track => pc.addTrack(track, this.localStream));
-    } else if (this.directorStream && this.role === 'director' && remoteId.startsWith('viewer_')) {
-      this.directorStream.getTracks().forEach(track => pc.addTrack(track, this.directorStream));
+    const outgoing = explicitStream || (this.localStream && this.role === 'camera' ? this.localStream : (this.role === 'director' && remoteId.startsWith('viewer_') ? this.directorStream : null));
+    if (outgoing) {
+      outgoing.getTracks().forEach(track => pc.addTrack(track, outgoing));
     }
 
     this.peerConnections.set(remoteId, pc);
@@ -754,11 +807,11 @@ export class CricWebRTCClient {
     }).catch(() => {});
   }
 
-  async createAndSendOffer(targetId) {
-    const outgoingStream = this.role === 'camera' ? this.localStream : (this.role === 'director' && targetId?.startsWith('viewer_') ? this.directorStream : null);
+  async createAndSendOffer(targetId, explicitStream = null) {
+    const outgoingStream = explicitStream || (this.role === 'camera' ? this.localStream : (this.role === 'director' && targetId?.startsWith('viewer_') ? this.directorStream : null));
     if (!outgoingStream || !targetId) return;
     this.pendingIceCandidates.delete(targetId);
-    const pc = this.createPeerConnection(targetId);
+    const pc = this.createPeerConnection(targetId, outgoingStream);
     const meta = this.peerMeta.get(targetId) || {};
     meta.lastOfferAt = Date.now();
     this.peerMeta.set(targetId, meta);
@@ -772,6 +825,12 @@ export class CricWebRTCClient {
       payload: pc.localDescription
     });
     this.flushLocalIceQueue(targetId);
+  }
+
+  async sendStreamToPeer(targetId, stream) {
+    if (!targetId || !stream || stream.getTracks().length === 0) return;
+    this.relayPeerIds.add(targetId);
+    await this.createAndSendOffer(targetId, stream);
   }
 
   async flushIceCandidates(remoteId, pc) {

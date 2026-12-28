@@ -4,7 +4,7 @@
 
 @section('content')
 <!-- Public Live Viewer Page -->
-<div x-data="publicLiveViewer()" data-room-id="{{ $roomId ?? '' }}" class="min-h-screen bg-black text-white overflow-x-hidden">
+<div x-data="publicLiveViewer()" data-room-id="{{ $roomId ?? '' }}" data-ui-version="{{ \App\Http\Controllers\Api\BroadcastRoomController::BROADCAST_UI_VERSION }}" class="min-h-screen bg-black text-white overflow-x-hidden">
   <!-- Header Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-black/90 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between pt-safe-top">
     <div class="flex items-center gap-2 min-w-0">
@@ -516,6 +516,7 @@ function publicLiveViewer() {
       this.commentaryAudio = this.$refs.commentaryAudio;
       this.setupReplayVideoEvents();
       this.startLocalReplayCapture();
+      this.expectedUiVersion = this.$el.dataset.uiVersion || '20261228_2';
       this.roomId = this.$el.dataset.roomId || new URLSearchParams(window.location.search).get('room');
       if (!this.roomId) {
         this.showToast('No room specified');
@@ -557,6 +558,7 @@ function publicLiveViewer() {
                 this.liveVideo.muted = true;
                 this.liveVideo.play().then(() => {
                   this.isLoading = false;
+                  this.connectionQuality = 'Excellent';
                 }).catch(() => {});
               });
             }
@@ -564,20 +566,43 @@ function publicLiveViewer() {
         },
         onDirectorStream: (dirId, stream) => {
           const audioTracks = stream.getAudioTracks().filter(t => t.readyState === 'live');
-          if (this.commentaryAudio && audioTracks.length > 0) {
+          if (this.commentaryAudio && audioTracks.length > 0 && (this.graphics.replayMode || !this.cameraStream)) {
             this.commentaryAudio.muted = this.isMuted;
             this.commentaryAudio.srcObject = new MediaStream(audioTracks);
             this.commentaryAudio.play().catch(() => {});
           }
           const videoTracks = stream.getVideoTracks().filter(t => t.readyState === 'live');
           if (videoTracks.length > 0) {
-            this.directorReplayStream = new MediaStream(videoTracks);
-            if (this.replayVideo) {
-              this.hasReplayVideoReady = false;
-              this.replayVideo.muted = true;
-              this.replayVideo.playsInline = true;
-              this.replayVideo.srcObject = this.directorReplayStream;
-              this.replayVideo.play().catch(() => {});
+            if (this.graphics.replayMode) {
+              this.directorReplayStream = new MediaStream(videoTracks);
+              if (this.replayVideo) {
+                this.hasReplayVideoReady = false;
+                this.replayVideo.muted = true;
+                this.replayVideo.playsInline = true;
+                this.replayVideo.srcObject = this.directorReplayStream;
+                this.replayVideo.play().catch(() => {});
+              }
+            } else if (!this.cameraStream || !this.cameraStream.getVideoTracks().some(t => t.readyState === 'live')) {
+              // Relay fallback stream from Director when direct Camera->Viewer P2P is blocked by NAT
+              const relayMedia = new MediaStream(stream.getTracks());
+              if (this.liveVideo) {
+                this.liveVideo.muted = this.isMuted;
+                this.liveVideo.playsInline = true;
+                if (this.liveVideo.srcObject !== relayMedia) {
+                  this.liveVideo.srcObject = relayMedia;
+                }
+                this.liveVideo.play().then(() => {
+                  this.isLoading = false;
+                  this.connectionQuality = 'Excellent';
+                }).catch(() => {
+                  this.isMuted = true;
+                  this.liveVideo.muted = true;
+                  this.liveVideo.play().then(() => {
+                    this.isLoading = false;
+                    this.connectionQuality = 'Excellent';
+                  }).catch(() => {});
+                });
+              }
             }
           }
         },
@@ -597,7 +622,12 @@ function publicLiveViewer() {
           this.viewerCount = count;
         },
         onUiVersion: (ver) => {
-          if (ver && ver !== '20261227_7' && !window.__uiReloadScheduled) {
+          if (ver && this.expectedUiVersion && ver !== this.expectedUiVersion && !window.__uiReloadScheduled) {
+            const guardKey = `cric_ui_reloaded_${ver}`;
+            try {
+              if (sessionStorage.getItem(guardKey)) return;
+              sessionStorage.setItem(guardKey, '1');
+            } catch (e) {}
             window.__uiReloadScheduled = true;
             window.location.reload();
           }
@@ -663,6 +693,9 @@ function publicLiveViewer() {
         this.liveVideo.addEventListener('play', () => this.isLoading = false);
         this.liveVideo.addEventListener('playing', () => this.isLoading = false);
         this.liveVideo.addEventListener('loadeddata', () => this.isLoading = false);
+        this.liveVideo.addEventListener('loadedmetadata', () => {
+          if (this.liveVideo.videoWidth > 0) this.isLoading = false;
+        });
         this.liveVideo.addEventListener('waiting', () => {
           if (!this.liveVideo.srcObject) this.isLoading = true;
         });

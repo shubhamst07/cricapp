@@ -362,10 +362,12 @@ function mobileCameraPage() {
         this.webrtcClient.disconnect(false);
       }
 
+      const authToken = this.$el.dataset.authToken || new URLSearchParams(window.location.search).get('cam_key') || '';
       this.webrtcClient = new CricWebRTCClient({
         signalingUrl: window.CRIC_SIGNALING_URL || 'http://localhost:3001',
         roomId: this.roomId,
         role: 'camera',
+        authToken,
         cameraLabel: this.cameraLabel,
         cameraMetadata: { device: navigator.userAgent },
         onCamerasUpdate: (cameras, activeId) => {

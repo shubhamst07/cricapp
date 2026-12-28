@@ -1233,6 +1233,9 @@ function directorControlRoom() {
           if (data.commentaryLevel !== undefined) this.commentaryLevel = data.commentaryLevel;
         },
         onDirectorCommentary: (data) => {},
+        onProgramRelayRequested: (viewerId) => {
+          this.relayProgramToViewer(viewerId);
+        },
         onReplayStart: (data) => {
           this.graphics.replayMode = true;
           this.graphics.replayCameraId = data.cameraId || this.replayCameraId;
@@ -1375,6 +1378,28 @@ function directorControlRoom() {
           el.srcObject = null;
         }
       });
+      if (this.relayViewerIds && this.relayViewerIds.size > 0 && activeStream) {
+        for (const vId of Array.from(this.relayViewerIds)) {
+          if (this.webrtcClient?.viewerIds?.includes(vId)) {
+            this.relayProgramToViewer(vId);
+          } else {
+            this.relayViewerIds.delete(vId);
+          }
+        }
+      }
+    },
+
+    async relayProgramToViewer(viewerId) {
+      if (!viewerId || !this.webrtcClient || this.graphics.replayMode) return;
+      if (!this.relayViewerIds) this.relayViewerIds = new Set();
+      this.relayViewerIds.add(viewerId);
+      const activeStream = this.activeCameraId ? this.remoteStreams[this.activeCameraId] : null;
+      if (!activeStream || activeStream.getVideoTracks().length === 0) return;
+      const relayTracks = [...activeStream.getVideoTracks(), ...activeStream.getAudioTracks()];
+      if (this.commentaryMicOn && this.commentaryOutStream) {
+        this.commentaryOutStream.getAudioTracks().forEach(t => relayTracks.push(t));
+      }
+      await this.webrtcClient.sendStreamToPeer(viewerId, new MediaStream(relayTracks)).catch(() => {});
     },
 
     updateActiveCameraLabel() {
