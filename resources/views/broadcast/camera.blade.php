@@ -19,6 +19,11 @@
       </div>
     </div>
     <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button"
+              @click="$dispatch('open-broadcast-tutorial', { tab: 'multi' })"
+              class="px-2.5 py-1 rounded-full bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 text-[11px] font-black cursor-pointer">
+        📖 Help
+      </button>
       <span class="px-2 py-1 rounded-full text-[10px] font-bold" 
             :class="isConnected ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'">
         <span class="flex items-center gap-1">
@@ -166,6 +171,7 @@
     </div>
   </div>
 </div>
+@include('broadcast.partials.how-to-broadcast-modal', ['defaultTab' => 'multi'])
 
 <script>
 function mobileCameraPage() {

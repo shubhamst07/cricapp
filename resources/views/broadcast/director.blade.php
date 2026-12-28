@@ -58,6 +58,14 @@
         <span class="hidden sm:inline">Live Link</span>
       </button>
 
+      <button type="button"
+              @click="$dispatch('open-broadcast-tutorial', { tab: 'multi' })"
+              class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-amber-300 font-black text-xs transition flex items-center gap-1 cursor-pointer"
+              title="How to Start Multi-Camera Broadcast Tutorial">
+        <span>📖</span>
+        <span class="hidden sm:inline">Tutorial</span>
+      </button>
+
       <!-- Mobile Menu Toggle -->
       <button @click="showMobileMenu = !showMobileMenu" class="p-2 rounded-xl bg-white/10 hover:bg-white/20 text-white lg:hidden" style="min-width: 44px; min-height: 44px;" aria-label="Menu">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" :class="{ 'rotate-90': showMobileMenu }">
@@ -668,6 +676,11 @@
                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs transition">
               📹 Open Camera Here
             </a>
+            <button type="button"
+                    @click="$dispatch('open-broadcast-tutorial', { tab: 'multi' })"
+                    class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-amber-300 font-black text-xs transition cursor-pointer">
+              📖 How to Broadcast Guide
+            </button>
           </div>
         </div>
       </div>
@@ -1081,6 +1094,7 @@
     </div>
   </template>
 </div>
+@include('broadcast.partials.how-to-broadcast-modal', ['defaultTab' => 'multi'])
 
 <script>
 function directorControlRoom() {

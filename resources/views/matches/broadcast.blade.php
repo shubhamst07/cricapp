@@ -48,6 +48,13 @@
                     </a>
                 @endif
             @endif
+            <button type="button"
+                    onclick="window.dispatchEvent(new CustomEvent('open-broadcast-tutorial', { detail: { tab: 'single' } }))"
+                    class="px-3 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-black text-xs border border-amber-500/30 transition flex items-center gap-1.5 cursor-pointer"
+                    title="How to Start Live Broadcast Tutorial">
+                <span>📖</span>
+                <span>Tutorial</span>
+            </button>
             <a href="{{ route('matches.show', $match) }}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-white/10 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 font-bold text-xs border border-slate-200 dark:border-white/10 transition flex items-center gap-1.5">
                 <span>📋</span>
                 <span class="hidden sm:inline">Full</span><span>Scorecard</span>
@@ -1608,6 +1615,12 @@
                         <div class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2">2. Set rear camera toward the ground</div>
                         <div class="rounded-xl bg-white/5 border border-white/10 px-2.5 py-2">3. Check mic and stable internet</div>
                     </div>
+                    <button type="button"
+                            @click="$dispatch('open-broadcast-tutorial', { tab: 'single' })"
+                            class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-amber-300 border border-white/15 transition cursor-pointer">
+                        <span>📖</span>
+                        <span>How to Start Multi-Cam / Live Broadcast? (Watch Tutorial)</span>
+                    </button>
 
                     <!-- ONE PROMINENT, UNMISSABLE ACTION BUTTON -->
                     <div class="mt-3 sm:mt-4 flex flex-col items-center gap-2.5 w-full max-w-xs">
@@ -2297,5 +2310,6 @@
 
     </div>
 @include('matches.partials.wagon-wheel-modal')
+@include('broadcast.partials.how-to-broadcast-modal', ['defaultTab' => 'single'])
 </div>
 @endsection
