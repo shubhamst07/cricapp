@@ -115,8 +115,12 @@ class CricketDataService
                 Cache::put($cKey, $backup, 120);
                 return $backup;
             }
-            // Cache error response for 10 minutes so repeated page loads/polls don't hammer CricAPI
-            Cache::put($cKey, $result, min($ttl, 600));
+            // Only cache explicit API quota/auth errors briefly (60s); never cache transient timeouts so next request can recover immediately
+            $errMsg = strtolower((string) ($result['error'] ?? $result['reason'] ?? ''));
+            $isQuotaOrAuth = str_contains($errMsg, 'exceeded') || str_contains($errMsg, 'limit') || str_contains($errMsg, 'invalid') || str_contains($errMsg, 'blocked');
+            if ($isQuotaOrAuth) {
+                Cache::put($cKey, $result, 60);
+            }
         }
 
         return $result;
@@ -225,7 +229,8 @@ class CricketDataService
         if (!empty($this->apiKey)) {
             try {
                 $this->recordApiHit('cricapi', $endpoint);
-                $response = Http::timeout(10)
+                $response = Http::timeout(15)
+                    ->connectTimeout(5)
                     ->withHeaders(['Accept' => 'application/json'])
                     ->get("{$this->baseUrl}/{$endpoint}", array_merge($params, ['apikey' => $this->apiKey]));
 
@@ -281,7 +286,7 @@ class CricketDataService
             if ($this->provider === 'local') {
                 try {
                     $this->recordApiHit('local', 'matches');
-                    $response = Http::timeout(6)->get("{$this->localUrl}/matches");
+                    $response = Http::timeout(3)->connectTimeout(1)->get("{$this->localUrl}/matches");
                     if ($response->successful()) {
                         $raw = $response->json();
                         if ($raw && isset($raw['data']) && is_array($raw['data']) && !empty($raw['data'])) {
@@ -315,6 +320,11 @@ class CricketDataService
                 $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
                 Cache::put($cacheKey, $fresh, $putTtl);
                 Cache::put($staleKey, $fresh, now()->addHours(24)); // 24-hour fallback
+                try {
+                    Cache::store('database')->put('cricket_db_matches_backup_v1', $fresh, now()->addDays(2));
+                } catch (\Throwable $e) {
+                    // ignore DB cache backup failure
+                }
                 return $fresh;
             }
         } catch (\Throwable $e) {
@@ -325,6 +335,17 @@ class CricketDataService
         $stale = Cache::get($staleKey);
         if ($stale && !empty($stale)) {
             return self::sortMatchesByPriority($stale);
+        }
+
+        // Return persistent DB snapshot if container filesystem cache was wiped (e.g. fresh deploy)
+        try {
+            $dbBackup = Cache::store('database')->get('cricket_db_matches_backup_v1');
+            if (is_array($dbBackup) && !empty($dbBackup)) {
+                Cache::put($staleKey, $dbBackup, now()->addHours(12));
+                return self::sortMatchesByPriority($dbBackup);
+            }
+        } catch (\Throwable $e) {
+            // ignore
         }
 
         return [];
@@ -1006,10 +1027,26 @@ class CricketDataService
                     $normalized = $this->normalizeCricApiScorecard($raw['data']);
                     if (!empty($normalized['data']['innings'])) {
                         Cache::put($normCacheKey, $normalized, $this->scorecardTtl);
+                        try {
+                            Cache::store('database')->put("cricket_db_scorecard_v2_{$matchId}", $normalized, now()->addHours(12));
+                        } catch (\Throwable $e) {
+                            // ignore DB cache backup failure
+                        }
                         return $normalized;
                     }
                 }
             }
+        }
+
+        // Fallback to persistent DB scorecard backup before falling back to empty summary
+        try {
+            $dbSc = Cache::store('database')->get("cricket_db_scorecard_v2_{$matchId}");
+            if (is_array($dbSc) && (!empty($dbSc['data']['batting']) || !empty($dbSc['data']['innings'][0]['batting']))) {
+                Cache::put($normCacheKey, $dbSc, min(300, $this->scorecardTtl));
+                return $dbSc;
+            }
+        } catch (\Throwable $e) {
+            // ignore
         }
 
         $synth = $this->synthesizeScorecardFromMatch($matchId);
@@ -3174,6 +3211,13 @@ class CricketDataService
 
         $mappedStatus = $this->mapStatus($statusText, $matchStarted, $matchEnded);
 
+        $rawSeries = $data['series'] ?? ($data['series_name'] ?? '');
+        if (is_array($rawSeries)) {
+            $seriesStr = (string) ($rawSeries['name'] ?? $rawSeries['title'] ?? '');
+        } else {
+            $seriesStr = (string) $rawSeries;
+        }
+
         return [
             'id' => (string) ($data['id'] ?? ''),
             'name' => (string) ($data['name'] ?? $data['title'] ?? ''),
@@ -3190,7 +3234,7 @@ class CricketDataService
             'tossChoice' => (string) ($data['tossChoice'] ?? ''),
             'winnerTeam' => (string) ($data['winnerTeam'] ?? ''),
             'season' => (string) ($data['season'] ?? ''),
-            'series' => $data['series'] ?? [],
+            'series' => $seriesStr,
             'current_batsmen' => $data['current_batsmen'] ?? [],
             'current_bowler' => $data['current_bowler'] ?? [],
             'player_of_the_match' => $data['player_of_the_match'] ?? null,
@@ -3309,7 +3353,18 @@ class CricketDataService
 
     public function getCachedMatches(): array
     {
-        return Cache::get($this->cacheKey('current_matches'), []);
+        $cached = Cache::get($this->cacheKey('local_current_matches'))
+            ?: Cache::get($this->cacheKey('current_matches'))
+            ?: Cache::get($this->cacheKey('local_current_matches') . '_stale');
+        if (is_array($cached) && !empty($cached)) {
+            return $cached;
+        }
+        try {
+            $dbBackup = Cache::store('database')->get('cricket_db_matches_backup_v1');
+            return is_array($dbBackup) ? $dbBackup : [];
+        } catch (\Throwable $e) {
+            return [];
+        }
     }
 
     public function getCachedScorecard(string $matchId): ?array

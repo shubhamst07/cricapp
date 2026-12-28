@@ -353,6 +353,13 @@ class LiveScoreController extends Controller
             }
         }
 
+        if (empty($match['id'])) {
+            $match['id'] = $matchId;
+        }
+        if (isset($match['series']) && is_array($match['series'])) {
+            $match['series'] = (string) ($match['series']['name'] ?? $match['series']['title'] ?? '');
+        }
+
         // Fast RAM/disk cache lookup for scorecard and commentary - progressive asynchronous loading
         $scorecard = $cricket->getCachedScorecard($matchId);
         $hasPlayers = !empty($scorecard['data']['batting']) || !empty($scorecard['data']['innings'][0]['batting']);

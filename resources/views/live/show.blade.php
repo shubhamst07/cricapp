@@ -86,7 +86,11 @@
         return $raw;
     };
 
-    $seriesName = trim((string) ($match['series_name'] ?? $match['tournament_name'] ?? $match['series'] ?? ''));
+    $rawSeriesCandidate = $match['series_name'] ?? $match['tournament_name'] ?? $match['series'] ?? '';
+    if (is_array($rawSeriesCandidate)) {
+        $rawSeriesCandidate = $rawSeriesCandidate['name'] ?? $rawSeriesCandidate['title'] ?? '';
+    }
+    $seriesName = trim((string) $rawSeriesCandidate);
     $seriesName = trim(preg_replace('/(?:,?\s*)\b' . preg_quote((string) (now('Asia/Kolkata')->year), '/') . '\b/i', '', $seriesName) ?? $seriesName);
     try {
         $matchYear = \Illuminate\Support\Carbon::parse($match['dateTimeGMT'] ?? $match['date'] ?? now())->timezone('Asia/Kolkata')->year;
