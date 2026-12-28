@@ -1,12 +1,12 @@
 <!-- Broadcast Tutorial Modal (Reusable across Broadcast Studio, Director & Camera) -->
-<div x-data="{ open: false, tab: '{{ $defaultTab ?? 'multi' }}' }"
-     @open-broadcast-tutorial.window="open = true; if ($event.detail && $event.detail.tab) tab = $event.detail.tab;"
+<div x-data="{ open: false, tab: '{{ $defaultTab ?? 'multi' }}', openedAt: 0 }"
+     @open-broadcast-tutorial.window="openedAt = Date.now(); open = true; if ($event.detail && $event.detail.tab) tab = $event.detail.tab;"
      @keydown.escape.window="open = false"
      x-cloak
      x-show="open"
      class="fixed inset-0 z-[70] overflow-y-auto flex items-center justify-center p-3 sm:p-4 bg-black/75 backdrop-blur-md">
     <div class="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/15 rounded-3xl shadow-2xl overflow-hidden text-slate-900 dark:text-slate-100 my-auto max-h-[92vh] flex flex-col"
-         @click.away="open = false">
+         @click.away="if (Date.now() - openedAt > 150) open = false">
 
         <!-- Modal Header -->
         <div class="px-5 py-4 bg-slate-50 dark:bg-slate-950/80 border-b border-slate-200 dark:border-white/10 flex items-center justify-between gap-3 shrink-0">

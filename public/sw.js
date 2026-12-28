@@ -1,5 +1,5 @@
 // LiveCricket Progressive Web App Service Worker
-const CACHE_NAME = 'livecricket-cache-v10';
+const CACHE_NAME = 'livecricket-cache-v11';
 const OFFLINE_URL = '/offline';
 
 const PRECACHE_ASSETS = [
