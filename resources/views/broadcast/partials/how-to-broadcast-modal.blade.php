@@ -43,40 +43,40 @@
                 <div class="p-3.5 rounded-2xl bg-indigo-500/10 border border-indigo-500/25 flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">1</span>
                     <div>
-                        <div class="font-black text-slate-900 dark:text-white">Director Studio kholein (Laptop / Control Phone)</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Apne match ke Broadcast page par <strong class="text-indigo-600 dark:text-indigo-300">🎬 Director Studio</strong> button par click karein (match organizer login zaroori hai). Yahan se aap sab cameras, scoreboard, graphics aur replay control karenge.</p>
+                        <div class="font-black text-slate-900 dark:text-white">Open Director Studio (Laptop / Control Device)</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">On your match broadcast page, click <strong class="text-indigo-600 dark:text-indigo-300">🎬 Director Studio</strong> (match organizer login is required). From here you can control all cameras, scoreboards, graphics, and replays.</p>
                     </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-black text-xs flex items-center justify-center shrink-0">2</span>
                     <div>
-                        <div class="font-black text-slate-900 dark:text-white">Camera Phones jodein (<span class="text-amber-600 dark:text-amber-300">🔗 Share Cam Link</span>)</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Director header me <strong class="text-amber-600 dark:text-amber-300">🔗 Share Cam Link</strong> dabayein aur link apne cameraman ke phone par WhatsApp/share karein. <strong>Is link par cameraman ko login karne ki zaroorat nahi hoti</strong> (ek ya zyada phones alag-alag angles se jud sakte hain).</p>
+                        <div class="font-black text-slate-900 dark:text-white">Connect Camera Phones (<span class="text-amber-600 dark:text-amber-300">🔗 Share Cam Link</span>)</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">In the Director header, click <strong class="text-amber-600 dark:text-amber-300">🔗 Share Cam Link</strong> and send the URL to your camera operators via WhatsApp or message. <strong>No login is needed on the camera link</strong>, and multiple phones can join from different angles.</p>
                     </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/25 flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-emerald-600 text-white font-black text-xs flex items-center justify-center shrink-0">3</span>
                     <div>
-                        <div class="font-black text-slate-900 dark:text-white">Camera Phone par Broadcast Start karein</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Cameraman phone me link khol kar <strong class="text-emerald-600 dark:text-emerald-400">START BROADCAST</strong> dabayein aur Camera/Mic permission <strong>Allow</strong> karein. 2–3 second me video Director ki Multiview screen par live aa jayega.</p>
+                        <div class="font-black text-slate-900 dark:text-white">Start Broadcasting from Each Camera Phone</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Open the shared link on the camera phone, tap <strong class="text-emerald-600 dark:text-emerald-400">START BROADCAST</strong>, and click <strong>Allow</strong> for camera and microphone permissions. Within 2–3 seconds, the live video feed appears in Director Multiview.</p>
                     </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-slate-700 text-white font-black text-xs flex items-center justify-center shrink-0">4</span>
                     <div>
-                        <div class="font-black text-slate-900 dark:text-white">Angle Switch, Live Score, Sponsor Logo &amp; Replay</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">• <strong>Switch Camera:</strong> Multiview me kisi bhi camera card par click karke use <strong>ON AIR</strong> karein.<br>• <strong>Score &amp; Batters:</strong> Quick Ball buttons (0,1,4,6,W) ya <em>Pick from Match Squad</em> use karein.<br>• <strong>Sponsor Logo:</strong> <em>📁 Choose Image from Device</em> se apne phone/laptop ka logo seedha stream par lagayein.<br>• <strong>Replay / DRS:</strong> <em>Save Clip</em> ya <em>Play Live Replay</em> (aur 2 cameras hone par <em>Play 2 Angles Split</em>) chalayein.</p>
+                        <div class="font-black text-slate-900 dark:text-white">Switch Angles, Live Score, Sponsor Logo &amp; Replay</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">• <strong>Switch Camera:</strong> Click any camera card in Multiview to put it <strong>ON AIR</strong>.<br>• <strong>Score &amp; Batters:</strong> Use Quick Ball buttons (0, 1, 4, 6, W) or <em>Pick from Match Squad</em>.<br>• <strong>Sponsor Logo:</strong> Select an image from your device using <em>📁 Choose Image from Device</em> to display it live.<br>• <strong>Replay / DRS:</strong> Click <em>Save Clip</em> or <em>Play Live Replay</em> (or <em>Play 2 Angles Split</em> with 2+ cameras).</p>
                     </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/25 flex items-start gap-3">
                     <span class="w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0">5</span>
                     <div>
-                        <div class="font-black text-slate-900 dark:text-white">Audience ko <span class="text-emerald-600 dark:text-emerald-400">📺 Live Link</span> share karein</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Director header me <strong class="text-emerald-600 dark:text-emerald-400">📺 Live Link</strong> (<code class="px-1 py-0.5 rounded bg-black/20 text-[11px]">/live/match-...</code>) copy karke WhatsApp group / spectators ko bhejein. Viewers <strong>bina login kiye</strong> live video, scoreboard aur replays dekh sakte hain.</p>
+                        <div class="font-black text-slate-900 dark:text-white">Share <span class="text-emerald-600 dark:text-emerald-400">📺 Live Link</span> with Spectators</div>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Click <strong class="text-emerald-600 dark:text-emerald-400">📺 Live Link</strong> (<code class="px-1 py-0.5 rounded bg-black/20 text-[11px]">/live/match-...</code>) in the Director header and share it with fans. Viewers can watch the live video, scoreboard, and replays <strong>without logging in</strong>.</p>
                     </div>
                 </div>
             </div>
@@ -87,7 +87,7 @@
                     <span class="w-7 h-7 rounded-lg bg-rose-600 text-white font-black text-xs flex items-center justify-center shrink-0">A</span>
                     <div>
                         <div class="font-black text-slate-900 dark:text-white">Direct Single-Phone Live Studio</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">1. Match ke Broadcast page par <strong>📱 Phone Camera</strong> tab select karein.<br>2. Rear Camera &amp; Mic check karke <strong class="text-rose-600 dark:text-rose-400">START LIVE BROADCAST</strong> dabayein.<br>3. Viewers ko match ka Broadcast / Stream link bhejein — live video ke saath neeche TV scoreboard automatic chalega.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">1. Select the <strong>📱 Phone Camera</strong> tab on your match broadcast page.<br>2. Check your Rear Camera &amp; Mic and tap <strong class="text-rose-600 dark:text-rose-400">START LIVE BROADCAST</strong>.<br>3. Share the Broadcast / Stream link with spectators — the TV scoreboard overlay updates automatically below the video.</p>
                     </div>
                 </div>
 
@@ -95,22 +95,22 @@
                     <span class="w-7 h-7 rounded-lg bg-indigo-600 text-white font-black text-xs flex items-center justify-center shrink-0">B</span>
                     <div>
                         <div class="font-black text-slate-900 dark:text-white">YouTube / Facebook Live Embed</div>
-                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Agar aap YouTube/FB Live kar rahe hain, to <strong>🔴 YouTube / FB</strong> tab par click karke apna live stream URL paste karein. CricApp uske neeche aapka live match scoreboard sync rakhega.</p>
+                        <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">If you are streaming via YouTube or Facebook Live, select the <strong>🔴 YouTube / FB</strong> tab and paste your live stream URL. CricApp will keep your live match scoreboard synchronized below the stream.</p>
                     </div>
                 </div>
 
                 <div class="p-3.5 rounded-2xl bg-amber-500/10 border border-amber-500/25 text-xs text-slate-700 dark:text-slate-300 space-y-1">
-                    <div class="font-black text-amber-700 dark:text-amber-300">💡 Quick Checklist (Smooth Streaming ke liye):</div>
-                    <div>• Always <strong>HTTPS</strong> (<code class="text-[11px]">https://...</code>) par kholein warna browser camera access block karta hai.</div>
-                    <div>• Camera phone ko <strong>Stand / Tripod</strong> par landscape (horizontal) rakhein aur screen auto-lock off rakhein.</div>
-                    <div>• Viewers ko <strong>📺 Live Link</strong> (<code class="text-[11px]">/live/...</code>) dein, aur sirf cameramen ko <strong>🔗 Share Cam Link</strong> (<code class="text-[11px]">?cam_key=...</code>) dein.</div>
+                    <div class="font-black text-amber-700 dark:text-amber-300">💡 Quick Checklist (For Smooth Streaming):</div>
+                    <div>• Always open the studio over <strong>HTTPS</strong> (<code class="text-[11px]">https://...</code>), otherwise browsers block camera access.</div>
+                    <div>• Mount the camera phone on a <strong>Stand / Tripod</strong> in landscape mode and turn off screen auto-lock.</div>
+                    <div>• Share <strong>📺 Live Link</strong> (<code class="text-[11px]">/live/...</code>) with viewers, and send <strong>🔗 Share Cam Link</strong> (<code class="text-[11px]">?cam_key=...</code>) only to camera operators.</div>
                 </div>
             </div>
         </div>
 
         <!-- Modal Footer -->
         <div class="px-5 py-3 bg-slate-50 dark:bg-slate-950/80 border-t border-slate-200 dark:border-white/10 flex items-center justify-between gap-2 shrink-0">
-            <span class="text-[11px] text-slate-500 dark:text-slate-400">Tip: Director tab open rehne par multi-cam switch aur replay instant chalta hai.</span>
+            <span class="text-[11px] text-slate-500 dark:text-slate-400">Tip: Keep the Director tab open for instant multi-camera switching and live replays.</span>
             <button type="button" @click="open = false" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer">Got It 👍🏻</button>
         </div>
     </div>

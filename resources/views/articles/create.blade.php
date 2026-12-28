@@ -55,7 +55,7 @@
                             </span>
                         </div>
                         <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Apna topic/idea likho ya neeche kisi chip par tap karo — ye bot 100% human tone, headings, quotes aur tags ke sath article draft karke form auto-fill kar dega.
+                            Enter your topic/idea or tap a preset chip below — the bot drafts a human-style article with headings, quotes, and tags and auto-fills the form.
                         </p>
                     </div>
                 </div>
@@ -402,7 +402,7 @@
                         <span>✨</span> <span>Humanized Article Successfully Generated!</span>
                     </div>
                     <p class="text-xs text-slate-300">
-                        Title, Cover Image, Excerpt, Content (with tactical headings ###) aur Tags neeche form me populate ho chuke hain. Aap publish karne se pehle review ya edit kar sakte hain.
+                        Title, Cover Image, Excerpt, Content (with tactical ### headings), and Tags have been populated in the form below. Review or edit anything before publishing.
                     </p>
                 `;
 

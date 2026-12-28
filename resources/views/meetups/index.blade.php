@@ -14,7 +14,7 @@
                 Cricket Match Meetups
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Sunday ko cricket khelna hai aur players chahiye? Find nearby players, join weekend matches, or create a local cricket meetup.
+                Looking for players for your Sunday or weekend cricket match? Find nearby players, join weekend matches, or create a local cricket meetup.
             </p>
         </div>
 

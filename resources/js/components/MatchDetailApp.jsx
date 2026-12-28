@@ -137,7 +137,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
             localStorage.setItem('cric_admin_key', pin.trim());
             localStorage.setItem('cric_is_admin', 'true');
             setIsAdmin(true);
-            alert('Admin Mode Unlocked! Ab aap direct live match commentary broadcast kar sakte hain.');
+            alert('Admin Mode Unlocked! You can now broadcast live match commentary directly.');
             fetchPosts();
         } else if (pin) {
             alert('Incorrect Admin PIN. Please enter cricadmin2026.');

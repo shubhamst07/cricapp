@@ -145,7 +145,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-black uppercase tracking-wider text-indigo-400">2. Participating Teams (<span x-text="teamCount()"></span>)</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Ek line me ek team ya comma (,) se alag likhein (2 se 24 teams)</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Enter one team per line or separate with commas (2 to 24 teams)</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <button type="button" @click="loadIplPreset()" class="px-2.5 py-1 rounded-lg bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-400 text-[11px] font-bold transition cursor-pointer">
@@ -218,7 +218,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-sm font-black uppercase tracking-wider text-rose-400">4. Awards, Man of the Match & Custom Prizes</h3>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Best Fielder, Best Bowler, Orange Cap, Cash Prizes ya apni marzi ka koi bhi award add karein</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Add Best Fielder, Best Bowler, Orange Cap, Cash Prizes, or any custom award</p>
                 </div>
                 <button type="button" @click="addAward()" class="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 text-xs font-black transition cursor-pointer">
                     + Add Custom Prize

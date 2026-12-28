@@ -665,7 +665,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
           <p class="font-bold text-white text-base">No cameras connected yet</p>
-          <p class="text-xs text-slate-400 mt-1 max-w-md">Cameraman ke phone par <strong class="text-amber-400">Share Cam Link</strong> khol kar <strong class="text-emerald-400">START BROADCAST</strong> dabayein. (<strong class="text-slate-300">Live Link</strong> sirf viewers ke liye hai)</p>
+          <p class="text-xs text-slate-400 mt-1 max-w-md">Open <strong class="text-amber-400">Share Cam Link</strong> on a camera operator's phone and tap <strong class="text-emerald-400">START BROADCAST</strong>. (<strong class="text-slate-300">Live Link</strong> is for spectators only)</p>
           <div class="flex flex-wrap items-center justify-center gap-2 mt-4">
             <button type="button"
                     @click="const url = `${window.location.origin}/broadcast/camera/${roomId}${camKey ? '?cam_key=' + encodeURIComponent(camKey) : ''}`; if (navigator.share) { navigator.share({ title: 'Join as Camera Broadcaster', url }).catch(() => {}); } else { navigator.clipboard.writeText(url).then(() => showToast('🔗 Camera Broadcaster link copied!')); }"

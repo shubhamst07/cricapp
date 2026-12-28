@@ -1376,7 +1376,7 @@ export function initReelStudio(root) {
                 window.gtag('event', 'reel_publish', { platforms: Object.keys(results).filter((platform) => results[platform]?.ok).join(',') });
             }
             setStatus(
-                anyOk ? 'Auto-Post complete! Links niche Social results me ready hain.' : (data.message || 'Auto-Post failed — error details niche dekhein.'),
+                anyOk ? 'Auto-Post complete! Links are ready in the Social results below.' : (data.message || 'Auto-Post failed — check error details below.'),
                 anyOk ? 'success' : 'error'
             );
         } catch (err) {
@@ -1665,14 +1665,14 @@ export function initReelStudio(root) {
             if (wantsHinglish) {
                 if (allHinglishReady) {
                     updateVoiceBadge('Hinglish Script Ready (Hindi Voice)', false);
-                    setStatus('Spoken Voiceover & Captions Hinglish mein ready hain!', 'success');
+                    setStatus('Spoken Voiceover & Captions are ready in Hinglish!', 'success');
                 } else {
                     updateVoiceBadge('Translation Partial', false);
-                    setStatus('Kuch slides auto-translate nahi ho saki — aap Generate AI Voiceover ya manual edit use kar sakte hain.', 'warn');
+                    setStatus('Some slides could not be auto-translated — you can use Generate AI Voiceover or edit manually.', 'warn');
                 }
             } else {
                 updateVoiceBadge('English Script Ready', false);
-                setStatus('Spoken Voiceover & Captions English mein switch ho gaye.', 'success');
+                setStatus('Spoken Voiceover & Captions switched to English.', 'success');
             }
         } catch (_) {
             // Keep existing slides gracefully if offline
@@ -1715,7 +1715,7 @@ export function initReelStudio(root) {
         preloadSlideImages(1500);
         invalidateExportedVideo();
         renderAt(state.playhead);
-        setStatus(`Backgrounds & visual theme (${THEMES[state.theme]?.name || state.theme}) change ho gaye!`, 'success');
+        setStatus(`Backgrounds & visual theme (${THEMES[state.theme]?.name || state.theme}) updated!`, 'success');
     }
 
     async function refreshScriptAndBackgrounds() {
@@ -1731,7 +1731,7 @@ export function initReelStudio(root) {
             refreshReelBtn.disabled = true;
             refreshReelBtn.textContent = '⏳ Refreshing...';
         }
-        setStatus('Nayi script aur naye backgrounds generate ho rahe hain...', 'info');
+        setStatus('Generating a new script and background photos...', 'info');
 
         const currentVoice = voiceSelect?.value || state.voice || 'hi-IN-MadhurNeural';
         const nextVariant = state.variant + 1;
@@ -1792,10 +1792,10 @@ export function initReelStudio(root) {
                 await syncScriptsToSelectedVoice(currentVoice);
             } else {
                 updateVoiceBadge(wantsHinglish ? 'New Hinglish Script Ready' : 'New English Script Ready', false);
-                setStatus('Nayi script aur naye background photos load ho gaye! Play Preview ya Generate Voiceover dabayein.', 'success');
+                setStatus('New script and background photos loaded! Click Play Preview or Generate AI Voiceover.', 'success');
             }
         } catch (err) {
-            setStatus(err.message || 'Refresh fail hua — dobara try karein.', 'error');
+            setStatus(err.message || 'Refresh failed — please try again.', 'error');
         } finally {
             if (refreshReelBtn) {
                 refreshReelBtn.disabled = false;

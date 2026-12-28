@@ -12,7 +12,7 @@
                 Organise Match / Find Players
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Sunday ya weekend match ke liye players kam pad rahe hain? Post details and nearby cricket lovers will join your squad!
+                Short on players for a Sunday or weekend match? Post your match details and nearby cricket lovers will join your squad!
             </p>
         </div>
         <a href="{{ route('meetups.index') }}"
@@ -139,7 +139,7 @@
                         <label for="google_maps_url" class="block text-xs font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                             📍 Google Maps Location Link (Optional)
                         </label>
-                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Doosre players ko direct ground map pin milega</span>
+                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Other players will get a direct ground map pin</span>
                     </div>
                     <div class="relative">
                         <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-600 dark:text-emerald-400 font-bold text-sm">
@@ -150,7 +150,7 @@
                                class="w-full pl-11 pr-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-emerald-500/30 text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:border-emerald-400 focus:ring-1 focus:ring-emerald-400 transition" />
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                        Google Maps me ground ka link copy karke yahan paste karein, taaki match dekhne wale ya squad join karne wale players 1-tap me ground pahunch sakein.
+                        Copy the ground link from Google Maps and paste it here so spectators and squad players can reach the ground in 1 tap.
                     </p>
                 </div>
             </div>
@@ -271,7 +271,7 @@
                         </label>
                         <input type="number" id="slots_needed" name="slots_needed" value="{{ old('slots_needed', 4) }}" min="1" max="25" required
                                class="w-full px-4 py-3 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-black text-lg focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition" />
-                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">Kitne players chahiye?</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-1">How many players are needed?</p>
                     </div>
 
                     <div>

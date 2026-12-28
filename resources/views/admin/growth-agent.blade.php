@@ -14,7 +14,7 @@
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white">Match-Triggered Auto Content &amp; Promotion Hub</h1>
                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-                    Live/Upcoming matches scan karke SEO articles generate karein, official channels par broadcast karein, aur Quora/Reddit ke liye safe copy-paste packs payein.
+                    Scan live &amp; upcoming matches to generate SEO articles, broadcast across official channels, and get ready-to-share copy packs for Quora/Reddit.
                 </p>
             </div>
 
@@ -86,7 +86,7 @@
         <div class="rounded-3xl bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-white/10 p-5 space-y-3 shadow-sm">
             <h2 class="text-base font-black text-slate-900 dark:text-white">📡 Live &amp; Upcoming Target Matches ({{ count($matches) }})</h2>
             @if(empty($matches))
-                <p class="text-xs text-slate-600 dark:text-slate-400">Abhi koi live/upcoming match feed mein nahi mila.</p>
+                <p class="text-xs text-slate-600 dark:text-slate-400">No live or upcoming matches found in the feed right now.</p>
             @else
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                     @foreach($matches as $m)

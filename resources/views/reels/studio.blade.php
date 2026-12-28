@@ -112,7 +112,7 @@
                                 @endforeach
                             </select>
                             <p class="mt-1 text-[10px] text-emerald-600 dark:text-emerald-400/90 font-semibold">
-                                Voice change karne par neeche Spoken Voiceover &amp; Captions automatically Hinglish (Hindi voice) ya English (English voice) mein switch ho jaate hain.
+                                Changing the voice automatically switches the Spoken Voiceover &amp; Captions below between Hinglish (Hindi voice) and English.
                             </p>
                         </div>
                         <div>
@@ -185,12 +185,12 @@
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
                             <button type="button" id="btn-refresh-reel"
-                                    title="Nayi script angle aur naye background photos laayein"
+                                    title="Generate a fresh script angle and background photos"
                                     class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-indigo-500/20 transition cursor-pointer">
                                 🔄 Refresh Script &amp; BG
                             </button>
                             <button type="button" id="btn-shuffle-bg"
-                                    title="Sirf background photos aur visual theme change karein"
+                                    title="Shuffle only background photos and visual theme"
                                     class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer">
                                 🖼️ Change BG
                             </button>
@@ -393,7 +393,7 @@
                                 </button>
                             </div>
                             <p class="text-[10px] text-slate-500 dark:text-slate-400">
-                                Pehle se bani hui reel upload karein (max 60MB) — upar wale Caption, YT Privacy aur selected platforms par seedha post hogi.
+                                Upload a pre-edited reel (max 60MB) — it posts directly with the Caption, YouTube Privacy, and selected platforms above.
                             </p>
                         </div>
                     </div>
@@ -431,7 +431,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const file = fileInput.files && fileInput.files[0];
         if (!file) {
             resultsBox.classList.remove('hidden');
-            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Pehle koi MP4 / MOV / WebM video file select karein.</div>';
+            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Please select an MP4 / MOV / WebM video file first.</div>';
             return;
         }
 
@@ -440,7 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (document.getElementById('pub-check-youtube')?.checked) platforms.push('youtube');
         if (platforms.length === 0) {
             resultsBox.classList.remove('hidden');
-            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Instagram Reels ya YouTube Shorts mein se kam se kam ek select karein.</div>';
+            resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-200 font-bold">⚠️ Please select at least one platform: Instagram Reels or YouTube Shorts.</div>';
             return;
         }
 
@@ -460,7 +460,7 @@ document.addEventListener('DOMContentLoaded', () => {
         uploadBtn.disabled = true;
         uploadBtn.textContent = '⏳ Uploading...';
         resultsBox.classList.remove('hidden');
-        resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-200 font-bold">⏳ Video upload & publish ho rahi hai, 15–45 sec wait karein...</div>';
+        resultsBox.innerHTML = '<div class="p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-200 font-bold">⏳ Uploading &amp; publishing video, please wait 15–45 seconds...</div>';
 
         try {
             const resp = await fetch('{{ route("reels.publish") }}', {
