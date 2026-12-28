@@ -142,37 +142,20 @@ class MatchesController extends Controller
                 return $m;
             }, $matches);
 
-            $sortFn = function ($m) {
-                $name = strtolower($m['name'] ?? '');
-                $series = strtolower($m['series'] ?? $m['series_name'] ?? '');
-                $teams = implode(' ', array_map('strtolower', $m['teams'] ?? []));
-                if (str_contains($teams, 'ind') || str_contains($teams, 'india') || str_contains($name, 'india')) {
-                    return 0;
-                }
-                $topTeams = ['australia', 'england', 'new zealand', 'south africa', 'pakistan', 'sri lanka', 'west indies', 'afghanistan', 'bangladesh'];
-                foreach ($topTeams as $tt) {
-                    if (str_contains($teams, $tt)) {
-                        return 1;
-                    }
-                }
-                if (str_contains($series, 'tour of') || str_contains($series, 'icc') || str_contains($series, 'world cup')) {
-                    return 2;
-                }
-                return 3;
-            };
-
-            $live = collect($matches)->where('status', 'live')->sortBy($sortFn)->values();
+            $live = collect(CricketDataService::sortMatchesByPriority(collect($matches)->where('status', 'live')->values()->all()));
             $liveIds = $live->pluck('id')->filter()->toArray();
 
-            $scheduled = collect($matches)->where('status', 'scheduled')
-                ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
-                ->sortBy($sortFn)
-                ->values();
+            $scheduled = collect(CricketDataService::sortMatchesByPriority(
+                collect($matches)->where('status', 'scheduled')
+                    ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
+                    ->values()->all()
+            ));
 
-            $completed = collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))
-                ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
-                ->sortBy($sortFn)
-                ->values();
+            $completed = collect(CricketDataService::sortMatchesByPriority(
+                collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))
+                    ->reject(fn($m) => in_array($m['id'] ?? '', $liveIds))
+                    ->values()->all()
+            ));
 
             if ($scheduled->isEmpty()) {
                 try {

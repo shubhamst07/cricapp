@@ -47,9 +47,9 @@ return [
         'refresh_cooldown' => env('CRICKET_REFRESH_COOLDOWN', 300),
         'allow_scorecard_api' => (bool) env('CRICKET_ALLOW_SCORECARD_API', false),
         'ttl' => [
-            'current_matches' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_CACHE_TTL', 900),
-            'match_detail' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_DETAIL_TTL', 1800),
-            'scorecard' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_SCORECARD_TTL', 1800),
+            'current_matches' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_CACHE_TTL', 2700),
+            'match_detail' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_DETAIL_TTL', 2700),
+            'scorecard' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_SCORECARD_TTL', 2700),
         ],
     ],
 

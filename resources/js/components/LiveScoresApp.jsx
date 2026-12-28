@@ -524,16 +524,23 @@ export default function LiveScoresApp({
         return sectionRecent;
     }, [activeTab, sectionLive, sectionScheduled, sectionRecent, sectionArchives]);
 
-    // Unique series for the active tab with match counts
+    // Unique series for the active tab sorted with International series first, then Leagues, then Domestic
     const seriesStats = useMemo(() => {
         const map = {};
         currentList.forEach(match => {
             const s = resolveSeriesName(match);
-            map[s] = (map[s] || 0) + 1;
+            const p = getMatchPriority(match);
+            if (!map[s]) {
+                map[s] = { count: 0, minPriority: p };
+            }
+            map[s].count += 1;
+            if (p < map[s].minPriority) {
+                map[s].minPriority = p;
+            }
         });
         return Object.entries(map)
-            .map(([name, count]) => ({ name, count }))
-            .sort((a, b) => b.count - a.count);
+            .map(([name, info]) => ({ name, count: info.count, minPriority: info.minPriority }))
+            .sort((a, b) => (a.minPriority - b.minPriority) || (b.count - a.count));
     }, [currentList]);
 
     // Filter matches by search query, format, and selected series (supports player search e.g. Rohit -> India match)
@@ -611,10 +618,17 @@ export default function LiveScoresApp({
             }
 
             return true;
+        }).sort((a, b) => {
+            const pa = getMatchPriority(a);
+            const pb = getMatchPriority(b);
+            if (pa !== pb) return pa - pb;
+            const ta = Date.parse(a?.dateTimeGMT || '') || 0;
+            const tb = Date.parse(b?.dateTimeGMT || '') || 0;
+            return tb - ta;
         });
     }, [currentList, searchQuery, selectedFormat, selectedSeries, playerResults]);
 
-    // Group filtered matches by series for series-wise presentation
+    // Group filtered matches by series with International groups strictly first, Domestic last
     const matchesGroupedBySeries = useMemo(() => {
         const groups = {};
         filteredMatches.forEach(match => {
@@ -624,10 +638,15 @@ export default function LiveScoresApp({
             }
             groups[series].push(match);
         });
-        return Object.entries(groups).map(([seriesName, matches]) => ({
-            seriesName,
-            matches
-        }));
+        return Object.entries(groups)
+            .map(([seriesName, matches]) => ({
+                seriesName,
+                matches,
+                minPriority: Math.min(...matches.map(getMatchPriority)),
+                newestTs: Math.max(...matches.map(m => Date.parse(m?.dateTimeGMT || '') || 0)),
+            }))
+            .sort((a, b) => (a.minPriority - b.minPriority) || (b.newestTs - a.newestTs))
+            .map(({ seriesName, matches }) => ({ seriesName, matches }));
     }, [filteredMatches]);
 
     // All known matches across all tabs (for global series standings)
@@ -2525,6 +2544,58 @@ function getScoresForTeams(match, team1, team2, isFinished) {
         team1Score: formatInnings(t1Innings),
         team2Score: formatInnings(t2Innings),
     };
+}
+
+// Priority ranker: Senior International (0) -> Women/Associate Int'l (1-2) -> Franchise T20 Leagues (3) -> Domestic (4-5)
+export function getMatchPriority(match) {
+    if (!match) return 4;
+    if (match.is_local || String(match.id || '').startsWith('local_')) return 0;
+
+    const name = String(match.name || match.title || '').toLowerCase();
+    const series = String(match.series || match.series_name || '').toLowerCase();
+    const teams = Array.isArray(match.teams) ? match.teams.join(' | ').toLowerCase() : '';
+    const haystack = `${name} | ${series} | ${teams}`;
+
+    const amateurMarkers = ['softball', 'tape ball', 'tennis ball', 'corporate', 'club cricket', 'district', 'inter-university'];
+    if (amateurMarkers.some(k => haystack.includes(k))) return 5;
+
+    const domesticMarkers = [
+        'ranji trophy', 'vijay hazare', 'syed mushtaq ali', 'duleep trophy', 'irani cup', 'deodhar trophy',
+        'csa four-day', 'sheffield shield', 'plunket shield', 'ford trophy', 'county championship',
+        'one-day cup', 'metro bank', 'vitality blast', 'ck nayudu', 'cooch behar', 'senior women',
+    ];
+    if (domesticMarkers.some(k => haystack.includes(k))) return 4;
+
+    const leagueMarkers = [
+        'indian premier league', 'ipl', "women's premier league", 'wpl', 'big bash', 'bbl',
+        'pakistan super league', 'psl', 'sa20', 'ilt20', 'caribbean premier league', 'cpl',
+        'super smash', 'the hundred', 'major league cricket', 'mlc', 'bangladesh premier league', 'bpl',
+        'lanka premier league', 'lpl',
+    ];
+    if (leagueMarkers.some(k => new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(haystack))) {
+        return 3;
+    }
+
+    const fullMembers = [
+        'india', 'australia', 'england', 'south africa', 'new zealand', 'pakistan',
+        'sri lanka', 'west indies', 'bangladesh', 'afghanistan', 'ireland', 'zimbabwe',
+    ];
+    let matchedFullMembers = 0;
+    for (const c of fullMembers) {
+        const re = new RegExp(`\\b${c}\\b`, 'i');
+        if (re.test(name) || re.test(teams)) matchedFullMembers += 1;
+    }
+
+    const isWomenOrYouth = /\b(women|u19|u-19|under-19|emerging|a tour|india a|england lions)\b/i.test(haystack);
+    const isIntlEvent = series.includes('tour of') || name.includes('tour of')
+        || /\b(icc|world cup|champions trophy|world test championship|ashes|border-gavaskar|asia cup|tri-series|t20i|odi)\b/i.test(haystack);
+
+    if (matchedFullMembers >= 2 && !isWomenOrYouth) return 0;
+    if (matchedFullMembers >= 1 && isIntlEvent && !isWomenOrYouth) return 0;
+    if (matchedFullMembers >= 2 || (isIntlEvent && !isWomenOrYouth)) return 1;
+    if (isIntlEvent || isWomenOrYouth) return 2;
+
+    return 4;
 }
 
 // Resolve true tournament/series name from match metadata, slug, or participating teams

@@ -264,14 +264,16 @@ class CricketDataService
                     $cooldown = (int) config('services.cricket.refresh_cooldown', 300);
                     Cache::put($cooldownKey, true, max(60, $cooldown));
                     Cache::forget($cacheKey);
-                    Cache::forget($this->cacheKey('cricapi_current_matches'));
+                    foreach (['cricapi_current_matches', 'cricapi_current_matches_p0', 'cricapi_current_matches_p25', 'cricapi_current_matches_p50', 'cricapi_current_matches_p75'] as $ck) {
+                        Cache::forget($this->cacheKey($ck));
+                    }
                 }
             }
         }
 
         $cached = Cache::get($cacheKey);
         if ($cached && !empty($cached)) {
-            return $cached;
+            return self::sortMatchesByPriority($cached);
         }
 
         try {
@@ -304,12 +306,12 @@ class CricketDataService
             }
 
             if (empty($fresh)) {
-                // CricAPI provider or fallback
-                $raw = $this->get('currentMatches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('cricapi_current_matches'));
-                $fresh = $this->normalizeMatches($raw);
+                // CricAPI provider or fallback (paginate beyond offset=0 so international matches on page 2/3 are included)
+                $fresh = $this->fetchCricApiCurrentMatchesAll();
             }
 
             if (!empty($fresh)) {
+                $fresh = self::sortMatchesByPriority($fresh);
                 $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
                 Cache::put($cacheKey, $fresh, $putTtl);
                 Cache::put($staleKey, $fresh, now()->addHours(24)); // 24-hour fallback
@@ -322,10 +324,163 @@ class CricketDataService
         // Return stale cache if available
         $stale = Cache::get($staleKey);
         if ($stale && !empty($stale)) {
-            return $stale;
+            return self::sortMatchesByPriority($stale);
         }
 
         return [];
+    }
+
+    public function isLocalProvider(): bool
+    {
+        return $this->provider === 'local';
+    }
+
+    /**
+     * Fetch currentMatches across paginated CricAPI offsets (offset=0, 25, 50, up to 75)
+     * so domestic tournaments on page 1 do not hide international matches on later pages.
+     */
+    protected function fetchCricApiCurrentMatchesAll(): array
+    {
+        $page0 = $this->get('currentMatches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('cricapi_current_matches_p0'));
+        if (!is_array($page0) || isset($page0['error']) || ($page0['status'] ?? '') === 'failure') {
+            return [];
+        }
+
+        $firstRows = is_array($page0['data'] ?? null) ? $page0['data'] : [];
+        if (empty($firstRows)) {
+            return [];
+        }
+
+        $byId = [];
+        foreach ($firstRows as $row) {
+            $id = (string) ($row['id'] ?? md5(json_encode($row)));
+            $byId[$id] = $row;
+        }
+
+        $totalRows = (int) ($page0['info']['totalRows'] ?? count($firstRows));
+        if ($totalRows > 25 && count($firstRows) >= 25) {
+            $maxOffset = min($totalRows, 100);
+            for ($offset = 25; $offset < $maxOffset; $offset += 25) {
+                $page = $this->get(
+                    'currentMatches',
+                    ['offset' => $offset],
+                    $this->currentMatchesTtl,
+                    $this->cacheKey("cricapi_current_matches_p{$offset}")
+                );
+                if (!is_array($page) || isset($page['error']) || ($page['status'] ?? '') === 'failure') {
+                    break;
+                }
+                $rows = is_array($page['data'] ?? null) ? $page['data'] : [];
+                if (empty($rows)) {
+                    break;
+                }
+                foreach ($rows as $row) {
+                    $id = (string) ($row['id'] ?? md5(json_encode($row)));
+                    if (!isset($byId[$id])) {
+                        $byId[$id] = $row;
+                    }
+                }
+                if (count($rows) < 25) {
+                    break;
+                }
+            }
+        }
+
+        return $this->normalizeMatches(['data' => array_values($byId)]);
+    }
+
+    /**
+     * Rank matches so senior International matches always appear first,
+     * followed by Women's/Associate International, major T20 leagues, then Domestic (Ranji/Vijay Hazare/Softball).
+     */
+    public static function matchPriorityRank(array $m): int
+    {
+        if (!empty($m['is_local']) || str_starts_with((string) ($m['id'] ?? ''), 'local_')) {
+            return 0;
+        }
+
+        $name = strtolower((string) ($m['name'] ?? ''));
+        $series = strtolower((string) ($m['series'] ?? $m['series_name'] ?? ''));
+        $teams = strtolower(implode(' | ', array_map('strval', $m['teams'] ?? [])));
+        $haystack = "{$name} | {$series} | {$teams}";
+
+        // Domestic / Softball / Amateur leagues always go AFTER international & franchise leagues
+        $amateurMarkers = ['softball', 'tape ball', 'tennis ball', 'corporate', 'club cricket', 'district', 'inter-university'];
+        foreach ($amateurMarkers as $marker) {
+            if (str_contains($haystack, $marker)) {
+                return 5;
+            }
+        }
+
+        $domesticMarkers = [
+            'ranji trophy', 'vijay hazare', 'syed mushtaq ali', 'duleep trophy', 'irani cup', 'deodhar trophy',
+            'csa four-day', 'sheffield shield', 'plunket shield', 'ford trophy', 'county championship',
+            'one-day cup', 'metro bank', 'vitality blast', 'ck nayudu', 'cooch behar', 'senior women',
+        ];
+        foreach ($domesticMarkers as $marker) {
+            if (str_contains($haystack, $marker)) {
+                return 4;
+            }
+        }
+
+        // Major T20 franchise leagues
+        $leagueMarkers = [
+            'indian premier league', 'ipl', "women's premier league", 'wpl', 'big bash', 'bbl',
+            'pakistan super league', 'psl', 'sa20', 'ilt20', 'caribbean premier league', 'cpl',
+            'super smash', 'the hundred', 'major league cricket', 'mlc', 'bangladesh premier league', 'bpl',
+            'lanka premier league', 'lpl',
+        ];
+        foreach ($leagueMarkers as $marker) {
+            if (preg_match('/\b' . preg_quote($marker, '/') . '\b/i', $haystack)) {
+                return 3;
+            }
+        }
+
+        $fullMembers = [
+            'india', 'australia', 'england', 'south africa', 'new zealand', 'pakistan',
+            'sri lanka', 'west indies', 'bangladesh', 'afghanistan', 'ireland', 'zimbabwe',
+        ];
+        $matchedFullMembers = 0;
+        foreach ($fullMembers as $country) {
+            if (preg_match('/\b' . preg_quote($country, '/') . '\b/i', $name) || preg_match('/\b' . preg_quote($country, '/') . '\b/i', $teams)) {
+                $matchedFullMembers++;
+            }
+        }
+
+        $isWomenOrYouth = preg_match('/\b(women|u19|u-19|under-19|emerging|a tour|india a|england lions)\b/i', $haystack) === 1;
+        $isInternationalEvent = str_contains($series, 'tour of') || str_contains($name, 'tour of')
+            || preg_match('/\b(icc|world cup|champions trophy|world test championship|ashes|border-gavaskar|asia cup|tri-series|t20i|odi)\b/i', $haystack) === 1;
+
+        if ($matchedFullMembers >= 2 && !$isWomenOrYouth) {
+            return 0; // Senior Full-Member Bilateral / ICC Men's International (e.g. SA vs ENG, AUS vs NZ, IND vs SL)
+        }
+        if ($matchedFullMembers >= 1 && $isInternationalEvent && !$isWomenOrYouth) {
+            return 0;
+        }
+        if ($matchedFullMembers >= 2 || ($isInternationalEvent && !$isWomenOrYouth)) {
+            return 1; // Women's Full-Member International
+        }
+        if ($isInternationalEvent || $isWomenOrYouth) {
+            return 2; // Associate / U19 International
+        }
+
+        return 4;
+    }
+
+    public static function sortMatchesByPriority(array $matches): array
+    {
+        usort($matches, function (array $a, array $b) {
+            $pa = self::matchPriorityRank($a);
+            $pb = self::matchPriorityRank($b);
+            if ($pa !== $pb) {
+                return $pa <=> $pb;
+            }
+            $ta = strtotime((string) ($a['dateTimeGMT'] ?? '')) ?: 0;
+            $tb = strtotime((string) ($b['dateTimeGMT'] ?? '')) ?: 0;
+            return $tb <=> $ta;
+        });
+
+        return $matches;
     }
 
     public function getUpcomingMatches(): array
@@ -3107,7 +3262,9 @@ class CricketDataService
         } else {
             Cache::forget($this->cacheKey('local_current_matches'));
             Cache::forget($this->cacheKey('current_matches'));
-            Cache::forget($this->cacheKey('cricapi_current_matches'));
+            foreach (['cricapi_current_matches', 'cricapi_current_matches_p0', 'cricapi_current_matches_p25', 'cricapi_current_matches_p50', 'cricapi_current_matches_p75'] as $ck) {
+                Cache::forget($this->cacheKey($ck));
+            }
             Cache::forget($this->cacheKey('all_matches'));
         }
     }

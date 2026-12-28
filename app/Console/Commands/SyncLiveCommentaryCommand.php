@@ -82,8 +82,8 @@ class SyncLiveCommentaryCommand extends Command
         $startTime = microtime(true);
 
         try {
-            // 1. Fetch current matches from Cricbuzz / API
-            $currentMatches = $cricket->getCurrentMatches(true);
+            // 1. Fetch current matches from Cricbuzz / API (only force-bust cache in local scraper mode)
+            $currentMatches = $cricket->getCurrentMatches($cricket->isLocalProvider());
 
             foreach ($currentMatches as $match) {
                 $status = strtolower($match['status'] ?? '');
