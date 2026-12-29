@@ -126,22 +126,29 @@
     $format = preg_match('/test/i', $rawFormat) ? 'Test'
         : (preg_match('/odi|one.?day/i', $rawFormat) ? 'ODI'
             : (preg_match('/t20/i', $rawFormat) ? 'T20' : \Illuminate\Support\Str::limit($rawFormat, 10, '')));
-    $pageTitle = "{$team1Name} vs {$team2Name} Live Score – {$format} {$matchYear}";
-    if (mb_strlen($pageTitle) > 60) {
+    $statusSummary = trim((string) ($match['status_text'] ?? $match['status'] ?? ''));
+    $isEndedMatch = !empty($match['matchEnded']) || (bool) preg_match('/\b(won by|match tied|no result|abandoned|drawn|draw)\b/i', $statusSummary);
+
+    // High-CTR SEO title: always include "Scorecard" + match intent (Live Score / Full Scorecard)
+    $intentLabel = $isEndedMatch ? 'Scorecard & Result' : 'Live Score & Scorecard';
+    $pageTitle = "{$team1Name} vs {$team2Name} {$intentLabel} ({$format} {$matchYear})";
+    if (mb_strlen($pageTitle) > 64) {
         $pageTitle = str_replace([' Women', ' Men'], [' W', ' M'], $pageTitle);
     }
-    if (mb_strlen($pageTitle) > 60) {
-        $pageTitle = \Illuminate\Support\Str::limit($pageTitle, 60, '');
+    if (mb_strlen($pageTitle) > 64) {
+        $pageTitle = "{$team1Name} vs {$team2Name} Scorecard – {$format} {$matchYear}";
+    }
+    if (mb_strlen($pageTitle) > 64) {
+        $pageTitle = preg_replace('/\s+\S*$/u', '', mb_substr($pageTitle, 0, 64)) ?: mb_substr($pageTitle, 0, 64);
     }
 
-    $statusSummary = trim((string) ($match['status_text'] ?? $match['status'] ?? ''));
     $pageDesc = trim(implode(' ', array_filter([
-        $scoreSnippet !== '' ? $scoreSnippet . '.' : $teamsName . ' live score.',
+        $scoreSnippet !== '' ? $scoreSnippet . '.' : null,
         $statusSummary !== '' ? rtrim($statusSummary, '. ') . '.' : null,
-        'Live scorecard and ball-by-ball commentary.',
+        "Check full {$teamsName} {$format} {$matchYear} match scorecard: batting, bowling, fall of wickets" . (!empty($match['venue']) ? " at {$match['venue']}" : '') . ' & live commentary.',
     ])));
-    if (mb_strlen($pageDesc) > 155) {
-        $pageDesc = mb_substr($pageDesc, 0, 152);
+    if (mb_strlen($pageDesc) > 158) {
+        $pageDesc = mb_substr($pageDesc, 0, 155);
         $pageDesc = preg_replace('/\s+\S*$/u', '', $pageDesc) . '.';
     }
 @endphp

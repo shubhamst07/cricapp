@@ -160,6 +160,12 @@
                     <a href="{{ route('about') }}" class="hover:text-slate-900 dark:hover:text-white transition">About</a>
                     <span>•</span>
                     <a href="{{ route('contact') }}" class="hover:text-slate-900 dark:hover:text-white transition">Contact</a>
+                    <span>•</span>
+                    <a href="https://www.youtube.com/@cricapp-07" target="_blank" rel="noopener noreferrer" class="hover:text-red-500 transition">YouTube</a>
+                    <span>•</span>
+                    <a href="https://www.instagram.com/cricapp.in/" target="_blank" rel="noopener noreferrer" class="hover:text-pink-500 transition">Instagram</a>
+                    <span>•</span>
+                    <a href="https://www.facebook.com/profile.php?id=61596795070557" target="_blank" rel="noopener noreferrer" class="hover:text-blue-500 transition">Facebook</a>
                 </div>
             </div>
         </footer>

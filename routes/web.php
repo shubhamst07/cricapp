@@ -299,6 +299,8 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::get('/admin/articles/{article}/post', [\App\Http\Controllers\SocialPostController::class, 'show'])->name('articles.post');
     Route::post('/admin/articles/{article}/post/publish', [\App\Http\Controllers\SocialPostController::class, 'publish'])->name('articles.post.publish');
     Route::post('/admin/reels/refresh', [ReelStudioController::class, 'refreshScript'])->name('reels.refresh');
+    Route::post('/admin/reels/generate-script', [ReelStudioController::class, 'generateScript'])->name('reels.generate-script');
+    Route::post('/admin/reels/generate-slide-bgs', [ReelStudioController::class, 'generateSlideBgs'])->name('reels.generate-slide-bgs');
     Route::post('/admin/reels/tts', [ReelStudioController::class, 'generateTts'])->name('reels.tts');
     Route::post('/admin/reels/translate-script', [ReelStudioController::class, 'translateScript'])->name('reels.translate-script');
     Route::post('/admin/reels/convert-mp4', [ReelStudioController::class, 'convertMp4'])->name('reels.convert-mp4');

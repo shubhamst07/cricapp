@@ -58,11 +58,14 @@
     $ytOAuthReady = !empty($social['youtube']['oauth_ready']);
     $returnQuery = ['return_to' => url()->full()];
 @endphp
+<script src="https://js.puter.com/v2/"></script>
 <div id="reel-studio-root"
      data-project="{{ json_encode($project, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
      data-curated-images="{{ json_encode($curatedImages, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
      data-social-status="{{ json_encode($social, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) }}"
      data-refresh-url="{{ route('reels.refresh') }}"
+     data-generate-script-url="{{ route('reels.generate-script') }}"
+     data-generate-bgs-url="{{ route('reels.generate-slide-bgs') }}"
      data-tts-url="{{ route('reels.tts') }}"
      data-translate-url="{{ route('reels.translate-script') }}"
      data-convert-url="{{ route('reels.convert-mp4') }}"
@@ -184,6 +187,20 @@
                             <p class="text-xs text-slate-600 dark:text-slate-400">Edit text, images &amp; spoken lines. Generating AI Voiceover automatically tunes slide timing.</p>
                         </div>
                         <div class="flex flex-wrap items-center gap-2">
+                            <div class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/15">
+                                <label for="reel-image-engine" class="text-[10px] font-black uppercase tracking-wider text-slate-400">Image Engine:</label>
+                                <select id="reel-image-engine" class="bg-transparent text-xs font-bold text-emerald-300 focus:outline-none cursor-pointer">
+                                    <option value="manual" selected class="bg-slate-950 text-white">Manual (Free / No Credits)</option>
+                                    <option value="pollinations" class="bg-slate-950 text-white">Pollinations (Fast Free)</option>
+                                    <option value="puter_flux" class="bg-slate-950 text-white">Puter AI (FLUX Schnell)</option>
+                                    <option value="puter" class="bg-slate-950 text-white">Puter AI (OpenAI)</option>
+                                </select>
+                                <button type="button" id="btn-connect-puter"
+                                        title="Sign in to Puter for free client-side AI images"
+                                        class="hidden px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-[10px] font-bold text-emerald-300 transition cursor-pointer">
+                                    🔑 Connect
+                                </button>
+                            </div>
                             <button type="button" id="btn-refresh-reel"
                                     title="Generate a fresh script angle and background photos"
                                     class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-indigo-500 to-violet-500 hover:from-indigo-400 hover:to-violet-400 text-white text-xs font-black uppercase tracking-wider shadow-lg shadow-indigo-500/20 transition cursor-pointer">
@@ -193,6 +210,11 @@
                                     title="Shuffle only background photos and visual theme"
                                     class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/15 text-slate-800 dark:text-slate-200 text-xs font-bold transition cursor-pointer">
                                 🖼️ Change BG
+                            </button>
+                            <button type="button" id="btn-import-script"
+                                    title="Paste a multi-slide script to auto-fill all storyboard slides"
+                                    class="px-3.5 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/35 text-emerald-300 text-xs font-black uppercase tracking-wider transition cursor-pointer">
+                                📋 Import Script
                             </button>
                             <button type="button" id="btn-add-slide"
                                     class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-black uppercase tracking-wider transition cursor-pointer">
@@ -239,6 +261,11 @@
                                 <option value="2d">2D Motion Graphics</option>
                                 <option value="3d">3D Depth Scene</option>
                             </select>
+                            <label for="reel-aspect-ratio" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-2 mb-1">Video Format / Size</label>
+                            <select id="reel-aspect-ratio" class="px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-amber-300">
+                                <option value="9:16" selected>9:16 Reels / Shorts (720×1280)</option>
+                                <option value="16:9">16:9 YouTube Long (1280×720)</option>
+                            </select>
                         </div>
 
                         <div class="flex flex-col gap-1.5 text-xs font-bold text-slate-700 dark:text-slate-300">
@@ -257,10 +284,20 @@
                         </div>
                     </div>
 
-                    <!-- 9:16 Vertical Canvas -->
+                    <!-- 9:16 Vertical / 16:9 Landscape Canvas -->
                     <div class="flex justify-center">
-                        <canvas id="reel-canvas" width="720" height="1280"
-                                class="aspect-[9/16] w-full max-w-[330px] rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl bg-[#050b18]"></canvas>
+                        <div id="reel-canvas-wrapper" class="relative w-full max-w-[330px]">
+                            <canvas id="reel-canvas" width="720" height="1280"
+                                    class="aspect-[9/16] w-full rounded-2xl border border-slate-200 dark:border-white/15 shadow-2xl bg-[#050b18]"></canvas>
+                            <div id="reel-preview-bg-loader"
+                                 class="hidden pointer-events-none absolute inset-0 rounded-2xl bg-slate-950/60 backdrop-blur-[2px] flex flex-col items-center justify-center gap-2.5 p-4 text-center">
+                                <span class="w-8 h-8 rounded-full border-2 border-indigo-400 border-t-transparent animate-spin"></span>
+                                <span id="reel-preview-bg-loader-text"
+                                      class="px-3 py-1 rounded-full bg-slate-900/90 border border-indigo-400/35 text-[11px] font-bold text-indigo-200 shadow-lg">
+                                    Generating unique 9:16 BG...
+                                </span>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Scrubber -->
@@ -418,6 +455,85 @@
 
         </div>
     </div>
+
+    <!-- Import Multi-Slide Script Modal -->
+    <div id="reel-import-modal"
+         class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4"
+         role="dialog" aria-modal="true" aria-labelledby="reel-import-modal-title">
+        <div class="w-full max-w-2xl rounded-3xl bg-slate-900 border border-white/15 shadow-2xl overflow-hidden">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-white/10">
+                <div>
+                    <h3 id="reel-import-modal-title" class="text-sm font-black uppercase tracking-wider text-white">
+                        📋 Paste / Import Multi-Slide Script
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Paste your markdown or plain-text script below — all slides, voiceovers &amp; 9:16 backgrounds auto-fill offline.
+                    </p>
+                </div>
+                <button type="button" id="btn-close-import-modal"
+                        class="p-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">
+                    ✕
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4">
+                <div>
+                    <label for="import-script-textarea" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Raw Multi-Slide Script
+                    </label>
+                    <textarea id="import-script-textarea" rows="12"
+                              placeholder="### **Slide 1 (Hook)** — `Sec: 5.5`
+* **TOP BADGE:** `IPL 2027 AUCTION VERDICT`
+* **BOLD SCREEN HEADLINE:** `WORTH IT OR OVERPRICED?`
+* **SUPPORTING SUBTEXT:** `₹28 Cr Pathirana • ₹24 Cr Baker • ₹19.75 Cr Joon`
+* **HINDI VO:** गोवा में हुए IPL 2027 ऑक्शन में करोड़ों की बारिश हुई!
+* **ENGLISH VO:** Millions rained down at the IPL 2027 Goa auction!
+* **BG IMAGE PROMPT (9:16):**
+  > `Vertical 9:16 dramatic cricket auction stage lighting, no text, no logos.`"
+                              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/10 text-xs text-slate-200 font-mono leading-relaxed focus:outline-none focus:border-emerald-500/60"></textarea>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-slate-950/70 border border-white/10 p-3.5 text-xs">
+                    <div class="flex flex-wrap items-center gap-4">
+                        <label class="inline-flex items-center gap-2 font-bold text-slate-200 cursor-pointer">
+                            <input type="radio" name="import_script_mode" value="replace" checked
+                                   class="text-emerald-500 bg-slate-900 border-white/20">
+                            <span>Replace existing slides</span>
+                        </label>
+                        <label class="inline-flex items-center gap-2 font-bold text-slate-300 cursor-pointer">
+                            <input type="radio" name="import_script_mode" value="append"
+                                   class="text-emerald-500 bg-slate-900 border-white/20">
+                            <span>Append to existing slides</span>
+                        </label>
+                    </div>
+
+                    <label class="inline-flex items-center gap-2 font-semibold text-indigo-300 cursor-pointer">
+                        <input type="checkbox" id="import-auto-bg-checkbox" checked
+                               class="rounded text-indigo-500 bg-slate-900 border-white/20">
+                        <span>Auto-generate Pollinations.ai BG URL from BG IMAGE PROMPT</span>
+                    </label>
+                </div>
+
+                <div id="import-script-error"
+                     class="hidden px-3.5 py-2.5 rounded-xl bg-rose-500/15 border border-rose-500/30 text-xs font-bold text-rose-300"></div>
+            </div>
+
+            <div class="flex items-center justify-end gap-2.5 px-5 py-4 border-t border-white/10 bg-slate-950/50">
+                <button type="button" id="btn-cancel-import-script"
+                        class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-300 transition cursor-pointer">
+                    Cancel
+                </button>
+                <button type="button" id="btn-apply-import-script"
+                        class="px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 text-xs font-black uppercase tracking-wider shadow-lg shadow-emerald-500/20 transition cursor-pointer">
+                    Auto-Fill Slides
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lightweight Toast Confirmation -->
+    <div id="reel-toast"
+         class="hidden fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-black shadow-2xl border border-emerald-300/60"></div>
 </div>
 
 <script>
