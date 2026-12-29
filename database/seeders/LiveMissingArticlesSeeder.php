@@ -16,6 +16,71 @@ class LiveMissingArticlesSeeder extends Seeder
 
         $articles = [
             [
+                'title' => 'IPL 2027 Most Expensive Players: Worth It or Overpriced?',
+                'slug' => 'ipl-2027-most-expensive-players-worth-it-or-overpriced-full-verdict',
+                'category' => 'IPL 2027',
+                'excerpt' => 'Full verdict on the most expensive IPL 2027 auction buys: Pathirana (₹28 Cr MI), Sonny Baker (₹24 Cr DC), Siddharth Joon (₹19.75 Cr LSG), Yeswanth (₹15.25 Cr SRH) & Ben Stokes.',
+                'content' => '**The IPL 2027 Goa Mini-Auction shattered every price record in tournament history**—led by **Matheesha Pathirana (₹28 crore to MI)**, **Sonny Baker (₹24 crore to DC)**, **Siddharth Joon (₹19.75 crore to LSG)**, and **Bailapudi Yeswanth (₹15.25 crore to SRH)**. With franchises spending historic sums for just one season before the next cycle, the biggest debate among fans is simple: **which marquee buys are genuinely worth the money, and which ones are overpriced gambles?**
+
+Compare how these signings reshaped every franchise in our [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction), [IPL 2027 Best Batting Lineup Rankings](https://www.cricapp.in/articles/ipl-2027-best-batting-lineup-ranking-all-10-teams-powerplay-finishers), and [IPL 2027 Best Bowling Attack Rankings](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams).
+
+## IPL 2027 Most Expensive Buys: Full Value Verdict Table
+
+| Player | Team | Auction Price | Role | Verdict | Value Rating |
+| :--- | :--- | :---: | :--- | :--- | :---: |
+| **Matheesha Pathirana** | **MI** | **₹28.00 Cr** | Death-over pacer | **Worth It** *(paired with Bumrah)* | **9.0/10** |
+| **Sonny Baker** | **DC** | **₹24.00 Cr** | Express pacer | **High Risk / Overpriced** | **6.5/10** |
+| **Siddharth Joon** | **LSG** | **₹19.75 Cr** | Uncapped batter | **Bold Gamble** *(huge upside)* | **7.8/10** |
+| **Bailapudi Yeswanth** | **SRH** | **₹15.25 Cr** | Leg-spinner | **Smart Long-Term Bet** | **8.0/10** |
+| **Ben Stokes** | **KKR** | **₹14.00 Cr** | All-rounder & captain | **Massive Steal** | **9.5/10** |
+| **Dan Lawrence** | **KKR** | **₹9.00 Cr** | Middle-order batter | **Fair Value** | **8.2/10** |
+| **Uday Saharan** | **LSG** | **₹6.40 Cr** | Top/middle-order batter | **Biggest Bargain** *(196 in VHT!)* | **9.6/10** |
+| **Trent Boult** | **PBKS** | **₹5.20 Cr** | Powerplay swing pacer | **Total Steal** | **9.4/10** |
+
+## 1. Matheesha Pathirana — ₹28 Crore (Mumbai Indians): Worth It
+Paying **₹28 crore** for one player is normally risky, but **MI didn’t just buy a bowler—they bought the deadliest death-over duo in T20 cricket** by pairing Pathirana with **Jasprit Bumrah**. Solving overs 16–20 wins titles. Read the full breakdown of [Pathirana’s record ₹28 Cr MI deal](https://www.cricapp.in/articles/matheesha-pathirana-becomes-most-expensive-player-in-ipl-history-sold-to-mumbai-indians-for-rs28-crore-in-ipl-2027-auction).
+
+## 2. Sonny Baker — ₹24 Crore (Delhi Capitals): High Risk / Overpriced
+Young English speedster **Sonny Baker** brings genuine pace and bounce to **KL Rahul’s Delhi Capitals**, but **₹24 crore** leaves almost zero margin for error across 14 league games on flat Indian tracks. DC will need immediate Powerplay wickets to justify the tag—see our full recap of [Sonny Baker’s ₹24 Cr DC bid](https://www.cricapp.in/articles/ipl-2027-auction-surprise-crores-sonny-baker-rs24-cr-to-dc-bailapudi-yeswanth-rs1525-cr-to-srh-dan-lawrence-uday-saharan).
+
+## 3. Siddharth Joon — ₹19.75 Crore (LSG): Bold Gamble
+Becoming the **most expensive uncapped player in IPL history** brings immense pressure, but LSG entered Goa with the biggest purse and backed pure Indian ball-striking talent. Read our player profile on [who is Siddharth Joon](https://www.cricapp.in/articles/who-is-siddharth-joon-20-year-old-delhi-batter-becomes-most-expensive-uncapped-player-in-ipl-history-after-rs1975-crore-lsg-deal).
+
+## 4. Ben Stokes (₹14 Cr) & Trent Boult (₹5.20 Cr): Biggest Steals
+- **Ben Stokes (KKR — ₹14 Cr):** Getting a world-class all-rounder, big-game temperament, and [KKR captaincy option](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking) for half of Pathirana’s price looks like KKR’s smartest move of the auction.
+- **Trent Boult (PBKS — ₹5.20 Cr):** A proven Powerplay wicket-taker for barely ₹5 crore is easily one of the highest-ROI buys of **IPL 2027**.
+
+## 5. Uday Saharan (₹6.40 Cr — LSG): Looking Like the Bargain of the Season
+Less than two weeks after LSG bought him, **Uday Saharan** shattered the Vijay Hazare Trophy record with [196(107) and 18 sixes against Goa](https://www.cricapp.in/articles/uday-saharan-196-vs-goa-18-sixes-vijay-hazare-trophy-record-lsg-ipl-2027). If he carries even 70% of that form into IPL 2027, ₹6.40 crore will look like highway robbery.
+
+## Related IPL 2027 Rankings & Guides
+- [Which Team Is Strong in IPL 2027? Best Playing 11 Ranked](https://www.cricapp.in/articles/ipl-2027-strongest-playing-xi-all-10-teams-after-goa-mini-auction)
+- [IPL 2027 Best Batting Lineup: All 10 Teams Ranked (#1 to #10)](https://www.cricapp.in/articles/ipl-2027-best-batting-lineup-ranking-all-10-teams-powerplay-finishers)
+- [IPL 2027 Best Bowling Attack: All 10 Teams & Death Pairs](https://www.cricapp.in/articles/ipl-2027-best-bowling-attack-death-over-pair-ranking-all-10-teams)
+- [IPL 2027 Captains List: All 10 Teams Skippers Ranked](https://www.cricapp.in/articles/ipl-2027-all-10-teams-captains-list-leadership-ranking)
+- [IPL 2027 Auction Full Recap: All 10 Teams Final Squads](https://www.cricapp.in/articles/ipl-2027-auction-full-recap-all-10-teams-final-squads-most-expensive-players-top-unsold-stars)
+
+Official auction figures and squad updates are published on the [IPL Official Website](https://www.iplt20.com/). Track live scores on [CricApp Live Scores](https://www.cricapp.in/live-scores).
+
+## Frequently Asked Questions (FAQ)
+
+### Who is the most expensive player in IPL 2027?
+- **Matheesha Pathirana** is the most expensive player in IPL 2027 (and IPL history), sold to **Mumbai Indians (MI)** for **₹28 crore** at the Goa mini-auction.
+
+### Who is the most expensive uncapped player in IPL 2027?
+- **Siddharth Joon** became the most expensive uncapped player in IPL history after **Lucknow Super Giants (LSG)** bought him for **₹19.75 crore**.
+
+### Which IPL 2027 auction signing looks like the best value for money?
+- **Uday Saharan (₹6.40 Cr to LSG)**, **Trent Boult (₹5.20 Cr to PBKS)**, and **Ben Stokes (₹14 Cr to KKR)** stand out as the highest-value signings relative to their price tags.',
+                'featured_image' => 'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=1200&q=80',
+                'author_name' => 'Shubham Thakur',
+                'tags' => 'IPL 2027 Most Expensive Players, Matheesha Pathirana 28 Crore MI, Sonny Baker 24 Crore DC, Siddharth Joon 19.75 Crore LSG, Ben Stokes KKR 14 Crore, IPL 2027 Auction Worth It, Uday Saharan LSG',
+                'status' => 'published',
+                'is_featured' => true,
+                'reading_time' => 6,
+                'published_at' => Carbon::parse('2026-12-29T05:15:00+00:00'),
+            ],
+            [
                 'title' => 'Rajeev Nayyar’s 1,015-Minute Marathon: The Himachal Batter Who Broke Hanif Mohammad’s World Record',
                 'slug' => 'rajeev-nayyar-himachal-pradesh-1015-minutes-longest-innings-cricket-history-ranji-1999',
                 'category' => 'Local Stories',
