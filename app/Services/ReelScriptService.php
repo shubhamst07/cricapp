@@ -5,10 +5,12 @@ namespace App\Services;
 use App\Models\Article;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class ReelScriptService
 {
+    private bool $externalTranslateDown = false;
     /**
      * Curated high-contrast cricket photos safe for 9:16 vertical crop.
      */
@@ -178,205 +180,94 @@ class ReelScriptService
         string $voice = 'hi-IN-MadhurNeural',
         array $excludeImages = []
     ): array {
+        return $this->generateHighRetentionScript(
+            $article,
+            [],
+            $variant,
+            $voice,
+            $excludeImages,
+            allowGemini: false
+        );
+    }
+
+    /**
+     * Generate a punchy, high-retention 5-slide Reel script (Hindi & English voiceovers + pacing).
+     * Uses Gemini REST API when GEMINI_API_KEY is configured, otherwise smart template/keyword fallback.
+     */
+    public function generateHighRetentionScript(
+        ?Article $article = null,
+        array $rawInput = [],
+        int $variant = 0,
+        string $voice = 'hi-IN-MadhurNeural',
+        array $excludeImages = [],
+        bool $allowGemini = true
+    ): array {
         $variant = max(0, $variant);
-        $angle = $variant % 4;
         $wantsEnglish = Str::startsWith($voice, 'en-');
 
-        $title = $this->cleanText($article->title ?? 'Latest Cricket Update');
-        $excerpt = $this->cleanText($article->excerpt ?? '');
-        $category = strtoupper($this->cleanText($article->category ?: 'CRICKET UPDATE'));
+        $title = $this->cleanText((string) ($rawInput['title'] ?? $article?->title ?? ''));
+        $excerpt = $this->cleanText((string) ($rawInput['excerpt'] ?? $article?->excerpt ?? ''));
+        $content = (string) ($rawInput['content'] ?? $article?->content ?? '');
+        $category = strtoupper($this->cleanText((string) ($rawInput['category'] ?? $article?->category ?? 'CRICKET UPDATE')));
+
+        if ($title === '' && trim(strip_tags($content)) === '' && $excerpt === '') {
+            $blank = $this->buildDefaultBlank($variant, $voice, $excludeImages);
+            $blank['used_gemini'] = false;
+            return $blank;
+        }
+
+        if ($title === '') {
+            $title = $this->smartTrimText($excerpt !== '' ? $excerpt : $this->cleanText($content), 72, '');
+        }
+
         $curated = array_column($this->curatedImages(), 'url');
-        $coverUrl = $this->resolveSafeCoverUrl($article, $curated);
+        $coverUrl = $article ? $this->resolveSafeCoverUrl($article, $curated) : ($curated[0] ?? '');
 
-        $allSections = $this->extractSections((string) ($article->content ?? ''));
-        $sectionsHi = $this->isMostlyHindi((string) ($article->content_hi ?? ''))
-            ? $this->extractSections((string) $article->content_hi)
-            : [];
-        $rawHinglishContent = trim((string) ($article->content_hinglish ?? ''));
-        $sectionsHinglish = ($rawHinglishContent !== '' && !$this->isDevanagari($rawHinglishContent))
-            ? $this->extractSections($rawHinglishContent)
-            : [];
-        $hasAlignedHinglish = !empty($sectionsHinglish) && count($sectionsHinglish) === count($allSections);
-
-        // Select middle sections differently per angle so repeated refreshes surface fresh talking points
-        if (empty($allSections)) {
-            $fallbackText = $excerpt !== '' ? $excerpt : $title;
-            $fallbackSpeech = $this->toSpeechSentence($fallbackText, 240);
-            $allSections = [[
-                'badge' => 'THE BIG STORY',
-                'headline' => $this->smartTrimText($fallbackText, 76, ''),
-                'subtext' => 'Tap the link in bio or search CricApp.in for ball-by-ball details.',
-                'narration' => $fallbackSpeech,
-                'alt_headline' => $this->smartTrimText($title, 76, ''),
-                'alt_subtext' => 'Complete match breakdown and tactical details inside.',
-                'alt_narration' => $fallbackSpeech,
-                'sentences' => [$fallbackText],
-            ]];
-        }
-
-        $totalSecs = count($allSections);
-        if ($angle === 0 || $totalSecs <= 1) {
-            $middleIndices = range(0, min(2, $totalSecs - 1));
-        } elseif ($angle === 1) {
-            $shifted = array_map(static fn (int $i) => ($i + 1) % $totalSecs, range(0, $totalSecs - 1));
-            $middleIndices = array_slice($shifted, 0, min(3, $totalSecs));
-        } elseif ($angle === 2) {
-            $oddFirst = array_values(array_merge(
-                array_filter(range(0, $totalSecs - 1), static fn ($i) => $i % 2 === 1),
-                array_filter(range(0, $totalSecs - 1), static fn ($i) => $i % 2 === 0)
-            ));
-            $middleIndices = array_slice($oddFirst, 0, min(3, $totalSecs));
-        } else {
-            $middleIndices = array_slice(array_reverse(range(0, $totalSecs - 1)), 0, min(3, $totalSecs));
-        }
-
-        $hookSub = $excerpt !== ''
-            ? $this->smartTrimText($excerpt, 115)
-            : ($allSections[0]['headline'] ?? 'Full breakdown inside.');
-
-        $titleHi = $this->isMostlyHindi((string) ($article->title_hi ?? ''))
-            ? $this->cleanText((string) $article->title_hi)
-            : '';
-        $excerptHi = $this->isMostlyHindi((string) ($article->excerpt_hi ?? ''))
-            ? $this->cleanText((string) $article->excerpt_hi)
-            : '';
-        $titleHinglish = $this->cleanText((string) ($article->title_hinglish ?? ''));
-        $excerptHinglish = $this->cleanText((string) ($article->excerpt_hinglish ?? ''));
-
-        $slide1HinglishHint = '';
-        if ($angle === 0) {
-            $slide1Badge = $this->smartTrimText($category, 26, '');
-            $slide1Headline = $this->smartTrimText($title, 82);
-            $slide1Sub = $hookSub;
-            $titleEnd = preg_match('/[.!?।]$/u', $title) ? ' ' : '. ';
-            $slide1EnRaw = $title . ($excerpt !== '' ? $titleEnd . $excerpt : '');
-            $titleHiEnd = preg_match('/[.!?।]$/u', $titleHi) ? ' ' : '। ';
-            $slide1HiHint = $titleHi !== '' ? ($titleHi . ($excerptHi !== '' ? $titleHiEnd . $excerptHi : '')) : '';
-            if ($titleHinglish !== '' && !$this->isDevanagari($titleHinglish)) {
-                $titleHnEnd = preg_match('/[.!?।]$/u', $titleHinglish) ? ' ' : '. ';
-                $slide1HinglishHint = $titleHinglish . ($excerptHinglish !== '' ? $titleHnEnd . $excerptHinglish : '');
-            }
-        } elseif ($angle === 1) {
-            $leadSec = $allSections[$middleIndices[0]] ?? $allSections[0];
-            $slide1Badge = 'WHY THIS MATTERS';
-            $slide1Headline = $this->smartTrimText('Wait Till You Know This: ' . ($leadSec['headline'] ?? $title), 82);
-            $slide1Sub = $this->smartTrimText($hookSub, 115);
-            $slide1EnRaw = 'Ever wondered why fans talk about ' . $this->smartTrimText($title, 70, '') . '? ' . ($leadSec['subtext'] ?? $hookSub);
-            $slide1HiHint = '';
-        } elseif ($angle === 2) {
-            $slide1Badge = 'CRICKET INSIGHT';
-            $slide1Headline = $this->smartTrimText('Quick Breakdown: ' . $title, 82);
-            $slide1Sub = $this->smartTrimText(($allSections[$middleIndices[0]]['subtext'] ?? $hookSub), 115);
-            $slide1EnRaw = 'Here is the rapid 30 second cricket breakdown. ' . ($excerpt !== '' ? $excerpt : $title);
-            $slide1HiHint = '';
-        } else {
-            $lastSec = $allSections[$totalSecs - 1];
-            $slide1Badge = 'MUST WATCH 🔥';
-            $slide1Headline = $this->smartTrimText($lastSec['headline'] ?? $title, 82);
-            $slide1Sub = $this->smartTrimText('Real reason behind ' . $this->smartTrimText($title, 70, ''), 115);
-            $slide1EnRaw = 'The biggest turning point in ' . $this->smartTrimText($title, 70, '') . '. ' . ($lastSec['subtext'] ?? $hookSub);
-            $slide1HiHint = '';
-        }
-
-        $slide1Voice = $this->buildSlideNarrationPair($slide1EnRaw, $slide1HiHint, $wantsEnglish, $slide1HinglishHint);
+        $usedGemini = false;
         $slides = [];
-        $slides[] = array_merge([
-            'badge' => $slide1Badge,
-            'headline' => $slide1Headline,
-            'subtext' => $slide1Sub,
-            'image' => $coverUrl,
-            'duration' => 5.5,
-        ], $slide1Voice);
 
-        foreach ($middleIndices as $pos => $secIdx) {
-            $sec = $allSections[$secIdx];
-            $sentences = $sec['sentences'] ?? [];
-            $hinglishHint = '';
-
-            if ($angle === 0) {
-                $rawBadge = trim((string) ($sec['badge'] ?? ''));
-                $badgeLabel = ($rawBadge !== '' && mb_strlen($rawBadge, 'UTF-8') <= 24)
-                    ? $rawBadge
-                    : 'KEY POINT ' . ($pos + 1);
-                $headText = $sec['headline'];
-                $subText = $sec['subtext'];
-                $enRaw = $sec['narration'];
-                $hiHint = $sectionsHi[$secIdx]['narration'] ?? '';
-                if ($hasAlignedHinglish) {
-                    $hinglishHint = $sectionsHinglish[$secIdx]['narration'] ?? '';
+        if ($allowGemini) {
+            $apiKey = $this->resolveGeminiApiKey();
+            if ($apiKey !== '') {
+                $geminiSlides = $this->requestGeminiReelScript(
+                    $title,
+                    $excerpt,
+                    $this->cleanText($content),
+                    $category,
+                    $variant,
+                    $apiKey
+                );
+                if (!empty($geminiSlides)) {
+                    $usedGemini = true;
+                    foreach ($geminiSlides as $idx => $gSlide) {
+                        $slides[] = $this->normalizeScriptSlide(
+                            badge: (string) ($gSlide['badge'] ?? 'CRICKET UPDATE'),
+                            headline: (string) ($gSlide['headline'] ?? $title),
+                            subtext: (string) ($gSlide['subtext'] ?? ''),
+                            hindiVo: (string) ($gSlide['hindi_vo'] ?? ''),
+                            englishVo: (string) ($gSlide['english_vo'] ?? ''),
+                            sec: (float) ($gSlide['sec'] ?? ($idx === 0 || $idx === count($geminiSlides) - 1 ? 5.0 : 6.0)),
+                            wantsEnglish: $wantsEnglish,
+                            image: $coverUrl,
+                            slideRole: $idx === 0 ? 'hook' : ($idx === count($geminiSlides) - 1 ? 'outro' : 'middle')
+                        );
+                    }
                 }
-            } elseif ($angle === 1) {
-                $badgeLabel = 'DETAIL ' . ($pos + 1);
-                $detailLine = $sentences[1] ?? $sentences[0] ?? $sec['subtext'];
-                $headText = $sec['alt_headline'] ?? $sec['headline'];
-                $subText = $detailLine;
-                $enRaw = 'Point ' . ($pos + 1) . ': ' . ($sec['alt_narration'] ?? $detailLine);
-                $hiHint = '';
-            } elseif ($angle === 2) {
-                $badgeLabel = 'TAKEAWAY #' . ($pos + 1);
-                $punchLine = $sentences[0] ?? $sec['subtext'];
-                $secondLine = $sentences[1] ?? '';
-                $headText = $sec['headline'];
-                $subText = $secondLine !== '' ? $secondLine : $punchLine;
-                $enRaw = trim($punchLine . ' ' . $secondLine);
-                $hiHint = '';
-            } else {
-                $badgeLabel = $pos === 0 ? 'THE SECRET' : 'KEY PROOF ' . ($pos + 1);
-                $headText = $sec['headline'];
-                $subText = $sentences[count($sentences) - 1] ?? $sec['subtext'];
-                $enRaw = ($sentences[count($sentences) - 1] ?? $sec['narration']) . ' ' . ($sentences[0] ?? '');
-                $hiHint = '';
             }
-
-            $voiceFields = $this->buildSlideNarrationPair($enRaw, $hiHint, $wantsEnglish, $hinglishHint);
-            $slides[] = array_merge([
-                'badge' => $this->smartTrimText(strtoupper($badgeLabel), 24, ''),
-                'headline' => $this->smartTrimText($headText, 78),
-                'subtext' => $this->smartTrimText($subText, 115),
-                'image' => $coverUrl,
-                'duration' => 5.5,
-            ], $voiceFields);
         }
 
-        $closingCtas = [
-            0 => [
-                'badge' => 'FOLLOW @CRICAPP.IN',
-                'headline' => 'Full Story & Live Scores',
-                'subtext' => 'Search CricApp.in on Google for ball-by-ball commentary & squad analysis.',
-                'en' => 'Read the full story and ball by ball live updates now on CricApp dot in.',
-                'hi' => 'पूरी स्टोरी और बॉल-बाय-बॉल लाइव अपडेट्स अभी पढ़ें, CricApp dot in पर।',
-            ],
-            1 => [
-                'badge' => 'DEEP ANALYSIS',
-                'headline' => 'Read Complete Guide Now',
-                'subtext' => 'Get match reports, pitch breakdowns & fastest live scores on CricApp.in.',
-                'en' => 'Get the full tactical breakdown and live match scores on CricApp dot in.',
-                'hi' => 'पूरा टैक्टिकल विश्लेषण और लाइव मैच स्कोर अभी देखें, CricApp dot in पर।',
-            ],
-            2 => [
-                'badge' => 'CRICKET FANS',
-                'headline' => 'Catch Every Ball Live',
-                'subtext' => 'Follow live scorecards, cricket tips & breaking updates at CricApp.in.',
-                'en' => 'Catch every ball live with fast scorecards and cricket tips on CricApp dot in.',
-                'hi' => 'हर बॉल की लाइव अपडेट और तेज़ स्कोरकार्ड के लिए अभी जुड़ें, CricApp dot in पर।',
-            ],
-            3 => [
-                'badge' => 'YOUR VERDICT?',
-                'headline' => 'Agree Or Disagree?',
-                'subtext' => 'Comment your opinion below & visit CricApp.in for live match scorecards.',
-                'en' => 'Share your opinion in comments and visit CricApp dot in for live scorecards.',
-                'hi' => 'कमेंट्स में अपनी राय बताएं और लाइव स्कोरकार्ड के लिए CricApp dot in पर जाएं।',
-            ],
-        ];
-        $cta = $closingCtas[$angle];
-        $ctaVoice = $this->buildSlideNarrationPair($cta['en'], $cta['hi'], $wantsEnglish);
-        $slides[] = array_merge([
-            'badge' => $cta['badge'],
-            'headline' => $cta['headline'],
-            'subtext' => $cta['subtext'],
-            'image' => $coverUrl,
-            'duration' => 4.5,
-        ], $ctaVoice);
+        if (empty($slides)) {
+            $slides = $this->buildHighRetentionFallbackSlides(
+                $article,
+                $title,
+                $excerpt,
+                $content,
+                $category,
+                $variant,
+                $wantsEnglish,
+                $coverUrl
+            );
+        }
 
         $bgUrls = $this->pickRotatedBackgrounds(count($slides), $variant, $coverUrl, $excludeImages);
         foreach ($slides as $sIdx => &$sItem) {
@@ -387,15 +278,601 @@ class ReelScriptService
         $themes = ['stadium', 'crimson', 'pitch'];
 
         return [
-            'source_article_id' => $article->id,
+            'source_article_id' => $article?->id,
             'variant' => $variant,
+            'used_gemini' => $usedGemini,
             'title' => $title,
             'theme' => $themes[$variant % count($themes)],
             'voice' => $voice,
             'slides' => $slides,
-            'social_caption' => $this->buildSocialCaption($article, $title, $excerpt),
-            'article_url' => route('articles.show', $article->slug),
+            'social_caption' => $article
+                ? $this->buildSocialCaption($article, $title, $excerpt)
+                : "{$title}\n\n" . ($excerpt !== '' ? $this->smartTrimText($excerpt, 140) : 'Full cricket breakdown on cricapp.in.') . "\n\n#Cricket #CricApp #CricketReels #CricketNews",
+            'article_url' => $article ? route('articles.show', $article->slug) : url('/articles'),
         ];
+    }
+
+    private function resolveGeminiApiKey(): string
+    {
+        $envKey = env('GEMINI_API_KEY');
+        if (is_string($envKey) && trim($envKey) !== '') {
+            return trim($envKey);
+        }
+
+        return trim((string) config('services.gemini.api_key', ''));
+    }
+
+    /**
+     * Request a high-retention 5-slide Reel script (Hindi + English VO) from Gemini REST API.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function requestGeminiReelScript(
+        string $title,
+        string $excerpt,
+        string $cleanContent,
+        string $category,
+        int $variant,
+        string $apiKey
+    ): array {
+        $model = trim((string) config('services.gemini.model', 'gemini-2.0-flash')) ?: 'gemini-2.0-flash';
+        $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key=" . urlencode($apiKey);
+
+        $angles = [
+            0 => 'Lead with the biggest stat or shocking headline twist.',
+            1 => 'Lead with a hidden tactical insight or surprising turn fans missed.',
+            2 => 'Lead with a bold controversial claim that sparks fan debate.',
+            3 => 'Lead with rapid-fire numbers, key matchups, and real match impact.',
+        ];
+        $angleInstruction = $angles[$variant % count($angles)];
+        $contentSnippet = mb_substr($cleanContent, 0, 3600, 'UTF-8');
+
+        $prompt = "You are a viral Indian cricket short-form scriptwriter creating a 5-slide Instagram Reel / YouTube Short.\n"
+            . "Angle for this version (variant {$variant}): {$angleInstruction}\n\n"
+            . "Strict Pacing & Copy Rules:\n"
+            . "1. Output exactly 5 slides in JSON: {\"slides\": [ ... ]}.\n"
+            . "2. Voiceovers MUST sound crisp, conversational, and spoken—NEVER robotic or copied verbatim from article paragraphs.\n"
+            . "3. Slide 1 (index 0 — Hook): Must open within the first 2 seconds with a curiosity gap, bold claim, or sharp stat. STRICTLY 12 to 18 words in both hindi_vo and english_vo.\n"
+            . "4. Slides 2, 3, 4 (indices 1, 2, 3 — Middle): Short punchy lines highlighting key stats, twists, or takeaways. STRICTLY 15 to 22 words each in hindi_vo and english_vo, fitting 5 to 8 seconds.\n"
+            . "5. Slide 5 (index 4 — Outro/CTA): Ask a quick debate question for comments + naturally mention cricapp.in (14 to 22 words).\n"
+            . "6. hindi_vo MUST be natural spoken Devanagari Hindi (cricket terms like IPL, BCCI, powerplay, yorker, cricapp.in are fine). english_vo MUST be natural spoken English.\n"
+            . "7. Each slide object MUST include keys: badge (2-4 words), headline (4-8 words), subtext (8-14 words), hindi_vo, english_vo, sec (number between 4.5 and 8.0).\n\n"
+            . "Article Category: {$category}\n"
+            . "Article Title: {$title}\n"
+            . "Article Excerpt: {$excerpt}\n"
+            . "Article Content: {$contentSnippet}";
+
+        try {
+            $response = Http::connectTimeout(4)
+                ->timeout(14)
+                ->post($endpoint, [
+                    'contents' => [
+                        [
+                            'role' => 'user',
+                            'parts' => [
+                                ['text' => $prompt],
+                            ],
+                        ],
+                    ],
+                    'generationConfig' => [
+                        'temperature' => 0.85,
+                        'responseMimeType' => 'application/json',
+                    ],
+                ]);
+
+            if (!$response->ok()) {
+                return [];
+            }
+
+            $rawText = trim((string) data_get($response->json(), 'candidates.0.content.parts.0.text', ''));
+            if ($rawText === '') {
+                return [];
+            }
+
+            $rawText = preg_replace('/^```(?:json)?\s*|\s*```$/is', '', $rawText) ?? $rawText;
+            $decoded = json_decode(trim($rawText), true);
+            $slides = $decoded['slides'] ?? (isset($decoded[0]) ? $decoded : null);
+            if (!is_array($slides) || count($slides) < 3) {
+                return [];
+            }
+
+            $valid = [];
+            foreach (array_slice($slides, 0, 6) as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $hi = trim((string) ($item['hindi_vo'] ?? ''));
+                $en = trim((string) ($item['english_vo'] ?? ''));
+                if ($hi === '' || $en === '') {
+                    continue;
+                }
+                $valid[] = $item;
+            }
+
+            return count($valid) >= 3 ? $valid : [];
+        } catch (\Throwable $e) {
+            Log::warning('ReelScriptService Gemini script generation failed, using fallback: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Build a punchy 5-slide fallback script extracting key stats, names & insights from article text.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildHighRetentionFallbackSlides(
+        ?Article $article,
+        string $title,
+        string $excerpt,
+        string $content,
+        string $category,
+        int $variant,
+        bool $wantsEnglish,
+        string $coverUrl
+    ): array {
+        $angle = $variant % 4;
+        $cleanContent = $this->cleanText($content);
+        $allSections = $this->extractSections($content);
+        $stats = $this->extractKeyStats($title . ' ' . $excerpt . ' ' . $cleanContent);
+        $entities = $this->extractKeyEntities($title . ' ' . $excerpt . ' ' . $cleanContent);
+
+        $topStat = $stats[0] ?? '';
+        $focusEntity = $entities[0] ?? $this->extractTopicPhrase($title);
+        $topicPhrase = $this->extractTopicPhrase($title, 7);
+
+        // 1. Slide 1 — High-retention Hook (12–18 words)
+        $hookBadgeOptions = [
+            0 => $this->smartTrimText($category ?: 'BREAKING UPDATE', 24, ''),
+            1 => 'HIDDEN TWIST',
+            2 => 'BOLD CALL',
+            3 => 'BY THE NUMBERS',
+        ];
+        $hookBadge = $hookBadgeOptions[$angle];
+
+        $hookEnTemplates = [
+            0 => $topStat !== ''
+                ? "Wait—did you see these numbers? {$topStat} just flipped everything around {$focusEntity} right now!"
+                : "Wait—did you see what just happened with {$topicPhrase}? This twist changes the whole story!",
+            1 => "Everyone is talking about {$topicPhrase}, yet almost nobody noticed this massive twist behind the scenes!",
+            2 => "This bold move around {$topicPhrase} just shocked cricket fans—here is what actually went down!",
+            3 => $topStat !== ''
+                ? "Look closely at {$topStat}—that single number explains why {$focusEntity} suddenly holds the edge!"
+                : "Forget the noise for a second—one decisive call around {$topicPhrase} just changed everything!",
+        ];
+        $hookEn = $this->fitWordRange(
+            $hookEnTemplates[$angle],
+            12,
+            18,
+            'Watch how this single cricket moment shifts the entire contest.',
+            false
+        );
+
+        $hookHiTemplates = [
+            0 => $topStat !== ''
+                ? "रुकिए, क्या आपने {$topStat} वाला यह बड़ा आंकड़ा देखा? इसने {$focusEntity} का पूरा खेल पलट दिया!"
+                : "रुकिए, क्या आपने {$topicPhrase} का यह नया मोड़ देखा? एक फैसले ने पूरी कहानी बदल दी!",
+            1 => "हर कोई {$topicPhrase} की बात कर रहा है, लेकिन इस असली ट्विस्ट पर किसी का ध्यान नहीं गया!",
+            2 => "{$topicPhrase} से जुड़े इस बड़े फैसले ने सबको चौंका दिया—आखिर पर्दे के पीछे क्या हुआ?",
+            3 => $topStat !== ''
+                ? "ज़रा {$topStat} के इस नंबर पर गौर कीजिए—इसी एक आंकड़े ने {$focusEntity} को सबसे आगे कर दिया!"
+                : "सारी अटकलें छोड़िए—{$topicPhrase} के एक साहसी कदम ने पूरे मैच का रुख बदलकर रख दिया!",
+        ];
+        $hookHi = $this->translateOrFallbackDevanagari(
+            $hookEn,
+            $hookHiTemplates[$angle],
+            12,
+            18,
+            'अभी पूरा सच जानिए।'
+        );
+
+        $hookHeadline = $this->smartTrimText($title, 66, '');
+        $hookSubtext = $excerpt !== ''
+            ? $this->smartTrimText($excerpt, 96)
+            : $this->smartTrimText($hookEn, 96);
+
+        $slides = [];
+        $slides[] = $this->normalizeScriptSlide(
+            badge: $hookBadge,
+            headline: $hookHeadline,
+            subtext: $hookSubtext,
+            hindiVo: $hookHi,
+            englishVo: $hookEn,
+            sec: 5.0,
+            wantsEnglish: $wantsEnglish,
+            image: $coverUrl,
+            slideRole: 'hook'
+        );
+
+        // 2. Middle Slides (3 punchy points, 15–22 words each, 5–8 seconds)
+        $rankedInsights = $this->selectRankedInsights($allSections, $cleanContent, $excerpt, $title, $variant);
+        $enPrefixes = [
+            0 => ['First big takeaway:', 'Here is the real twist:', 'And look at the impact:'],
+            1 => ['Start with the key stat:', 'But look deeper here:', 'That leaves one big shift:'],
+            2 => ['Point one:', 'Here is why it matters:', 'The bottom line is clear:'],
+            3 => ['Check this detail:', 'Even bigger surprise:', 'Looking ahead next:'],
+        ][$angle];
+
+        $hiPrefixes = [
+            0 => ['पहली बड़ी बात:', 'लेकिन असली ट्विस्ट यहाँ है:', 'और इसका सीधा असर देखिए:'],
+            1 => ['सबसे अहम आंकड़ा देखिए:', 'थोड़ा गहराई से समझिए:', 'इससे एक बड़ा बदलाव आया:'],
+            2 => ['पहला बड़ा पॉइंट:', 'यहाँ पूरा खेल बदलता है:', 'नतीजा बिल्कुल साफ है:'],
+            3 => ['इस खास बात पर ध्यान दें:', 'इससे बड़ा सरप्राइज़ यह है:', 'आगे की तस्वीर बिल्कुल साफ है:'],
+        ][$angle];
+
+        $badgeLabels = [
+            0 => ['KEY STAT', 'THE TWIST', 'BIG IMPACT'],
+            1 => ['INSIDE DETAIL', 'TURNING POINT', 'WHAT NEXT'],
+            2 => ['TAKEAWAY #1', 'TAKEAWAY #2', 'TAKEAWAY #3'],
+            3 => ['FACT CHECK', 'GAME CHANGER', 'THE VERDICT'],
+        ][$angle];
+
+        for ($i = 0; $i < 3; $i++) {
+            $insight = $rankedInsights[$i] ?? [
+                'headline' => $this->smartTrimText($title, 54, ''),
+                'sentence' => $excerpt !== '' ? $excerpt : $title,
+                'stat' => $stats[$i] ?? $topStat,
+            ];
+
+            $coreSentence = $this->cleanText((string) $insight['sentence']);
+            $enRaw = $enPrefixes[$i] . ' ' . $coreSentence;
+            $englishVo = $this->fitWordRange(
+                $enRaw,
+                15,
+                22,
+                'That single tactical shift immediately puts huge pressure on the opposition in crucial overs.',
+                false
+            );
+
+            $statHint = trim((string) ($insight['stat'] ?? ''));
+            $hiFallbackBase = $hiPrefixes[$i] . ' ' . ($statHint !== ''
+                ? "{$statHint} के साथ {$focusEntity} ने मुकाबले का संतुलन पूरी तरह अपनी तरफ मोड़ लिया है।"
+                : "{$focusEntity} के इस अहम कदम ने दबाव वाले ओवरों में विपक्षी टीम की मुश्किलें काफी बढ़ा दी हैं।");
+
+            $hindiVo = $this->translateOrFallbackDevanagari(
+                $englishVo,
+                $hiFallbackBase,
+                15,
+                22,
+                'इसी वजह से पूरे मुकाबले का संतुलन बदल गया है।'
+            );
+
+            $midSec = $this->estimateSlideSeconds($englishVo, $hindiVo, 5.0, 8.0);
+            $rawHead = trim((string) $insight['headline']);
+            $headCleanLower = mb_strtolower(rtrim($rawHead, '.!?: '), 'UTF-8');
+            $sentCleanLower = mb_strtolower($coreSentence, 'UTF-8');
+            if (
+                $rawHead === '' ||
+                ($headCleanLower !== '' && (str_starts_with($sentCleanLower, $headCleanLower) || str_starts_with($headCleanLower, mb_substr($sentCleanLower, 0, 28, 'UTF-8'))))
+            ) {
+                $rawHead = $statHint !== ''
+                    ? "{$statHint} — {$focusEntity}"
+                    : "{$focusEntity}: " . ucwords(strtolower($badgeLabels[$i]));
+            }
+
+            $slides[] = $this->normalizeScriptSlide(
+                badge: $badgeLabels[$i],
+                headline: $this->smartTrimText($rawHead, 56, ''),
+                subtext: $this->smartTrimText($coreSentence, 98),
+                hindiVo: $hindiVo,
+                englishVo: $englishVo,
+                sec: $midSec,
+                wantsEnglish: $wantsEnglish,
+                image: $coverUrl,
+                slideRole: 'middle'
+            );
+        }
+
+        // 3. Final Slide — Debate question for comments + natural mention of cricapp.in
+        $outros = [
+            0 => [
+                'badge' => 'YOUR TAKE?',
+                'headline' => 'Smart Move Or Huge Risk?',
+                'subtext' => 'Drop your verdict in comments & follow live scores on cricapp.in.',
+                'en' => "Do you think this call will pay off or backfire? Drop your take in comments and catch live updates on cricapp.in.",
+                'hi' => "क्या यह फैसला सही साबित होगा या भारी पड़ेगा? कमेंट में अपनी राय लिखें और लाइव अपडेट्स के लिए cricapp.in पर जाएं।",
+            ],
+            1 => [
+                'badge' => 'JOIN THE DEBATE',
+                'headline' => 'Who Wins From Here?',
+                'subtext' => 'Share your prediction below & track ball-by-ball updates on cricapp.in.',
+                'en' => "Who actually came out on top after this twist? Tell us in the comments and follow ball-by-ball action on cricapp.in.",
+                'hi' => "इस बड़े मोड़ के बाद असली फायदा किसे मिला? कमेंट में अपनी राय बताएं और हर बॉल के अपडेट के लिए cricapp.in देखें।",
+            ],
+            2 => [
+                'badge' => 'COMMENT BELOW',
+                'headline' => 'Agree Or Disagree?',
+                'subtext' => 'Vote in the comments & read full match breakdowns at cricapp.in.',
+                'en' => "Would you back this bold cricket strategy under pressure? Comment yes or no below and read the full breakdown on cricapp.in.",
+                'hi' => "क्या आप दबाव में ऐसी रणनीति अपनाते? कमेंट में हाँ या ना बताएं और पूरा मैच विश्लेषण अभी cricapp.in पर पढ़ें।",
+            ],
+            3 => [
+                'badge' => 'FAN VERDICT',
+                'headline' => 'Game-Changer Or Overhyped?',
+                'subtext' => 'Tell us your XI pick below & follow fastest live scorecards on cricapp.in.',
+                'en' => "Is this a true game-changer or just hype? Share your pick in the comments and stay ahead with live scores on cricapp.in.",
+                'hi' => "क्या यह सच में गेम-चेंजर साबित होगा या सिर्फ चर्चा है? कमेंट में जवाब दें और तेज़ लाइव स्कोर cricapp.in पर पाएं।",
+            ],
+        ][$angle];
+
+        $slides[] = $this->normalizeScriptSlide(
+            badge: $outros['badge'],
+            headline: $outros['headline'],
+            subtext: $outros['subtext'],
+            hindiVo: $outros['hi'],
+            englishVo: $outros['en'],
+            sec: 5.5,
+            wantsEnglish: $wantsEnglish,
+            image: $coverUrl,
+            slideRole: 'outro'
+        );
+
+        return $slides;
+    }
+
+    private function normalizeScriptSlide(
+        string $badge,
+        string $headline,
+        string $subtext,
+        string $hindiVo,
+        string $englishVo,
+        float $sec,
+        bool $wantsEnglish,
+        string $image,
+        string $slideRole = 'middle'
+    ): array {
+        $cleanEn = $this->cleanSpeechLine($englishVo);
+        $cleanHi = $this->cleanSpeechLine($hindiVo);
+
+        if ($slideRole === 'hook') {
+            $cleanEn = $this->fitWordRange($cleanEn, 12, 18, '', false);
+            $cleanHi = $this->fitWordRange($cleanHi, 12, 18, '', true);
+        } elseif ($slideRole === 'middle') {
+            $cleanEn = $this->fitWordRange($cleanEn, 15, 22, '', false);
+            $cleanHi = $this->fitWordRange($cleanHi, 15, 22, '', true);
+        }
+
+        $minSec = $slideRole === 'middle' ? 5.0 : 4.5;
+        $maxSec = $slideRole === 'middle' ? 8.0 : 6.5;
+        $duration = round(max($minSec, min($maxSec, $sec > 0 ? $sec : $this->estimateSlideSeconds($cleanEn, $cleanHi, $minSec, $maxSec))), 1);
+
+        $hinglish = $this->isMostlyHindi($cleanHi) ? $this->hindiToHinglish($cleanHi, $cleanEn) : '';
+
+        return [
+            'badge' => $this->smartTrimText(strtoupper($this->cleanText($badge ?: 'CRICKET UPDATE')), 26, ''),
+            'headline' => $this->smartTrimText($this->cleanText($headline), 76),
+            'subtext' => $this->smartTrimText($this->cleanText($subtext), 115),
+            'hindi_vo' => $cleanHi,
+            'english_vo' => $cleanEn,
+            'narration' => $wantsEnglish ? $cleanEn : ($cleanHi !== '' ? $cleanHi : $cleanEn),
+            'narration_hi' => $cleanHi,
+            'narration_en' => $cleanEn,
+            'narration_hinglish' => $hinglish,
+            'sec' => $duration,
+            'duration' => $duration,
+            'image' => $image,
+        ];
+    }
+
+    private function cleanSpeechLine(string $text): string
+    {
+        $clean = $this->cleanText($text);
+        $clean = preg_replace('/[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]/u', '', $clean) ?? $clean;
+        $clean = preg_replace('/\s+/u', ' ', trim($clean)) ?? '';
+        return trim($clean);
+    }
+
+    private function fitWordRange(
+        string $text,
+        int $minWords,
+        int $maxWords,
+        string $padClause = '',
+        bool $isHindi = false
+    ): string {
+        $clean = $this->cleanSpeechLine($text);
+        $words = preg_split('/\s+/u', $clean, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        if (count($words) < $minWords && $padClause !== '') {
+            $padWords = preg_split('/\s+/u', $this->cleanSpeechLine($padClause), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            foreach ($padWords as $pw) {
+                $words[] = $pw;
+                if (count($words) >= $minWords + 1) {
+                    break;
+                }
+            }
+        }
+
+        if (count($words) > $maxWords) {
+            $words = array_slice($words, 0, $maxWords);
+            $dangling = ['and', 'or', 'the', 'a', 'an', 'of', 'to', 'in', 'on', 'at', 'for', 'with', 'but', 'from', 'by', 'as', 'that', 'is', 'are', 'was', 'were', 'ke', 'ka', 'ki', 'aur', 'ya', 'और', 'या', 'में', 'से', 'को', 'का', 'की', 'के', 'ने', 'पर', 'कि', 'यह', 'वह'];
+            while (count($words) > $minWords) {
+                $last = mb_strtolower(rtrim((string) end($words), ',.;:!?।-–—'), 'UTF-8');
+                if (!in_array($last, $dangling, true)) {
+                    break;
+                }
+                array_pop($words);
+            }
+        }
+
+        $out = trim(implode(' ', $words));
+        $out = rtrim($out, " \t\n\r\0\x0B,;:-–—");
+        if ($out !== '' && !preg_match('/[.!?।]$/u', $out)) {
+            $out .= $isHindi ? '।' : '.';
+        }
+
+        return $out;
+    }
+
+    private function estimateSlideSeconds(string $englishVo, string $hindiVo, float $minSec = 5.0, float $maxSec = 8.0): float
+    {
+        $enWords = count(preg_split('/\s+/u', trim($englishVo), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $hiWords = count(preg_split('/\s+/u', trim($hindiVo), -1, PREG_SPLIT_NO_EMPTY) ?: []);
+        $est = round(max($enWords, $hiWords) / 2.6, 1);
+        return round(max($minSec, min($maxSec, $est)), 1);
+    }
+
+    private function translateOrFallbackDevanagari(
+        string $englishVo,
+        string $nativeDevanagariFallback,
+        int $minWords,
+        int $maxWords,
+        string $padHindi = ''
+    ): string {
+        $translated = $this->translateToHindiFast($englishVo);
+        if ($this->isMostlyHindi($translated)) {
+            $translated = preg_replace('/CricApp\s*(?:dot|\.)\s*in/iu', 'cricapp.in', $translated) ?? $translated;
+            return $this->fitWordRange($translated, $minWords, $maxWords, $padHindi, true);
+        }
+
+        return $this->fitWordRange($nativeDevanagariFallback, $minWords, $maxWords, $padHindi, true);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractKeyStats(string $text): array
+    {
+        $matches = [];
+        preg_match_all(
+            '/(?:₹\s*\d+(?:[.,]\d+)?\s*(?:crore|cr|lakh)?|\b\d+(?:[.,]\d+)?(?:\s*(?:runs?|wickets?|overs?|crore|cr|lakh|kmph|%|sixes|fours|matches?|balls?|players?|slots?|entries|teams?)|\/\d+))\b/iu',
+            $text,
+            $matches
+        );
+
+        $stats = [];
+        foreach ($matches[0] ?? [] as $m) {
+            $clean = trim(preg_replace('/\s+/u', ' ', $m) ?? '');
+            if ($clean !== '' && !in_array($clean, $stats, true)) {
+                $stats[] = $clean;
+            }
+        }
+
+        return array_slice($stats, 0, 8);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function extractKeyEntities(string $text): array
+    {
+        $matches = [];
+        preg_match_all('/\b(?:IPL\s*\d{4}|BCCI|ICC|PBKS|CSK|MI|RCB|LSG|GT|KKR|SRH|RR|DC|India|Australia|England|Pakistan|Sri Lanka|[A-Z][a-z]{2,15}\s+[A-Z][a-z]{2,15})\b/u', $text, $matches);
+
+        $entities = [];
+        $skip = ['The Big', 'Full Story', 'Key Point', 'Read Complete', 'Match Preview'];
+        foreach ($matches[0] ?? [] as $m) {
+            $clean = trim($m);
+            if ($clean !== '' && !in_array($clean, $skip, true) && !in_array($clean, $entities, true)) {
+                $entities[] = $clean;
+            }
+        }
+
+        return array_slice($entities, 0, 8);
+    }
+
+    private function extractTopicPhrase(string $title, int $maxWords = 6): string
+    {
+        $clean = preg_replace('/[:|—–-].*$/u', '', $title) ?? $title;
+        $clean = trim($clean) !== '' ? trim($clean) : $title;
+        $words = preg_split('/\s+/u', $clean, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return implode(' ', array_slice($words, 0, $maxWords));
+    }
+
+    /**
+     * Pick 3 distinct high-impact content insights rotated by $variant.
+     *
+     * @return array<int, array<string, string>>
+     */
+    private function selectRankedInsights(
+        array $sections,
+        string $cleanContent,
+        string $excerpt,
+        string $title,
+        int $variant
+    ): array {
+        $candidates = [];
+
+        foreach ($sections as $sec) {
+            $head = trim((string) ($sec['headline'] ?? $title));
+            $sentences = $sec['sentences'] ?? [];
+            if (empty($sentences) && !empty($sec['subtext'])) {
+                $sentences = [$sec['subtext']];
+            }
+            foreach ($sentences as $sent) {
+                $sClean = $this->cleanText((string) $sent);
+                if (mb_strlen($sClean, 'UTF-8') < 25) {
+                    continue;
+                }
+                if (preg_match('/for fans tracking|live cricket scores\s*&\s*match updates|tap the link|search cricapp|read full story on|subscribe to cricapp/i', $sClean)) {
+                    continue;
+                }
+                $score = 1;
+                if (preg_match('/\d+|₹|%/u', $sClean)) {
+                    $score += 4;
+                }
+                if (preg_match('/\b(?:but|however|twist|surprise|only|record|dropped|trade|shock|secret|massive|crucial|pressure|decisive|flipped|shifted)\b/i', $sClean)) {
+                    $score += 3;
+                }
+                $wordCount = count(preg_split('/\s+/u', $sClean, -1, PREG_SPLIT_NO_EMPTY) ?: []);
+                if ($wordCount >= 8 && $wordCount <= 28) {
+                    $score += 2;
+                }
+                $stats = $this->extractKeyStats($sClean);
+                $candidates[] = [
+                    'score' => $score,
+                    'headline' => $head,
+                    'sentence' => $sClean,
+                    'stat' => $stats[0] ?? '',
+                ];
+            }
+        }
+
+        if (empty($candidates)) {
+            $fallbackSentences = $this->splitCleanSentences($cleanContent !== '' ? $cleanContent : ($excerpt !== '' ? $excerpt : $title));
+            foreach ($fallbackSentences as $idx => $sent) {
+                $sClean = $this->cleanText($sent);
+                if ($sClean === '') {
+                    continue;
+                }
+                $stats = $this->extractKeyStats($sClean);
+                $candidates[] = [
+                    'score' => 2,
+                    'headline' => $this->smartTrimText($title, 54, ''),
+                    'sentence' => $sClean,
+                    'stat' => $stats[0] ?? '',
+                ];
+                if (count($candidates) >= 6) {
+                    break;
+                }
+            }
+        }
+
+        if (empty($candidates)) {
+            return [];
+        }
+
+        usort($candidates, static fn (array $a, array $b) => $b['score'] <=> $a['score']);
+
+        // Deduplicate very similar sentences
+        $unique = [];
+        $seenPrefixes = [];
+        foreach ($candidates as $cand) {
+            $prefix = mb_strtolower(mb_substr($cand['sentence'], 0, 36, 'UTF-8'), 'UTF-8');
+            if (isset($seenPrefixes[$prefix])) {
+                continue;
+            }
+            $seenPrefixes[$prefix] = true;
+            $unique[] = $cand;
+        }
+
+        $total = count($unique);
+        if ($total <= 3) {
+            return $unique;
+        }
+
+        $offset = ($variant * 2) % $total;
+        $rotated = array_merge(array_slice($unique, $offset), array_slice($unique, 0, $offset));
+        return array_slice($rotated, 0, 3);
     }
 
     /**
@@ -581,28 +1058,40 @@ class ReelScriptService
         $chosenTpl = $templates[$variant % count($templates)];
         $slidesRaw = $chosenTpl['slides'];
         $slidesRaw[] = [
-            'badge' => 'LIVE ON CRICAPP.IN',
-            'headline' => 'Ball-by-Ball Scores & Reports',
-            'subtext' => 'Search CricApp.in on Google for full scorecards & match news.',
-            'hinglish' => 'Sabse tez live cricket scores aur match reports ke liye abhi judein, CricApp.in par!',
-            'hi' => 'सबसे तेज़ लाइव क्रिकेट स्कोर और मैच रिपोर्ट्स के लिए अभी जुड़ें, CricApp dot in पर।',
-            'en' => 'Follow CricApp dot in for fastest live cricket scores and daily match stories.',
-            'duration' => 4.5,
+            'badge' => 'YOUR VERDICT?',
+            'headline' => 'Smart Call Or Big Risk?',
+            'subtext' => 'Comment your take below & follow live scorecards on cricapp.in.',
+            'hinglish' => 'Kya yeh strategy kaam karegi? Comment mein apni rai batayein aur live updates ke liye cricapp.in par jayein.',
+            'hi' => 'क्या यह रणनीति मैच में काम करेगी? कमेंट में अपनी राय बताएं और लाइव अपडेट्स के लिए cricapp.in पर जाएं।',
+            'en' => 'Do you back this strategy under pressure? Drop your take in comments and follow live cricket scores on cricapp.in.',
+            'duration' => 5.5,
         ];
 
         $bgUrls = $this->pickRotatedBackgrounds(count($slidesRaw), $variant, $curated[0] ?? '', $excludeImages);
         $slides = [];
         foreach ($slidesRaw as $idx => $s) {
+            $role = $idx === 0 ? 'hook' : ($idx === count($slidesRaw) - 1 ? 'outro' : 'middle');
+            $enVo = $role === 'hook'
+                ? $this->fitWordRange($s['en'], 12, 18, '', false)
+                : ($role === 'middle' ? $this->fitWordRange($s['en'], 15, 22, '', false) : $s['en']);
+            $hiVo = $role === 'hook'
+                ? $this->fitWordRange($s['hi'], 12, 18, '', true)
+                : ($role === 'middle' ? $this->fitWordRange($s['hi'], 15, 22, '', true) : $s['hi']);
+            $sec = (float) ($s['duration'] ?? 5.5);
+
             $slides[] = [
                 'badge' => $s['badge'],
                 'headline' => $s['headline'],
                 'subtext' => $s['subtext'],
-                'narration' => $wantsEnglish ? $s['en'] : $s['hinglish'],
+                'hindi_vo' => $hiVo,
+                'english_vo' => $enVo,
+                'narration' => $wantsEnglish ? $enVo : $hiVo,
                 'narration_hinglish' => $s['hinglish'],
-                'narration_hi' => $s['hi'],
-                'narration_en' => $s['en'],
+                'narration_hi' => $hiVo,
+                'narration_en' => $enVo,
                 'image' => $bgUrls[$idx] ?? ($curated[$idx % max(1, count($curated))] ?? ''),
-                'duration' => $s['duration'],
+                'sec' => $sec,
+                'duration' => $sec,
             ];
         }
 
@@ -881,6 +1370,10 @@ class ReelScriptService
 
     private function translateChunkViaProviders(string $text): string
     {
+        if ($this->externalTranslateDown) {
+            return '';
+        }
+
         $ipv4Curl = defined('CURLOPT_IPRESOLVE') && defined('CURL_IPRESOLVE_V4')
             ? ['curl' => [CURLOPT_IPRESOLVE => CURL_IPRESOLVE_V4]]
             : [];
@@ -888,7 +1381,7 @@ class ReelScriptService
         // 0. Score-engine local Python /translate endpoint (deep-translator, fast when daemon is running)
         try {
             $engineUrl = rtrim((string) config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
-            $resp = Http::connectTimeout(1)->timeout(5)->post($engineUrl . '/translate', [
+            $resp = Http::connectTimeout(1)->timeout(4)->post($engineUrl . '/translate', [
                 'text' => $text,
                 'target' => 'hi',
             ]);
@@ -905,7 +1398,7 @@ class ReelScriptService
         // 1. Google clients5 endpoint (IPv4 forced to avoid 60s IPv6 hang)
         try {
             $resp = Http::withOptions($ipv4Curl)
-                ->connectTimeout(2)
+                ->connectTimeout(1)
                 ->timeout(3)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
@@ -934,7 +1427,7 @@ class ReelScriptService
         // 2. Google Translate GTX endpoint (IPv4 forced)
         try {
             $resp = Http::withOptions($ipv4Curl)
-                ->connectTimeout(2)
+                ->connectTimeout(1)
                 ->timeout(3)
                 ->withHeaders([
                     'User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
@@ -967,8 +1460,8 @@ class ReelScriptService
         try {
             $snippet = mb_substr($text, 0, 480);
             $resp = Http::withOptions($ipv4Curl)
-                ->connectTimeout(2)
-                ->timeout(4)
+                ->connectTimeout(1)
+                ->timeout(3)
                 ->withHeaders([
                     'User-Agent' => 'CricAppNews/2.0 (Cricket Reel Studio)',
                     'Accept' => 'application/json',
@@ -988,6 +1481,7 @@ class ReelScriptService
             // Ignore
         }
 
+        $this->externalTranslateDown = true;
         return '';
     }
 

@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Services\ReelBackgroundService;
 use App\Services\ReelScriptService;
 use App\Services\SocialPublishService;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\ExecutableFinder;
@@ -100,13 +102,110 @@ class ReelStudioController extends Controller
             : null;
 
         $project = $article
-            ? $scriptService->buildFromArticle($article, $variant, $voice, $excludeImages)
+            ? $scriptService->generateHighRetentionScript($article, [], $variant, $voice, $excludeImages, allowGemini: true)
             : $scriptService->buildDefaultBlank($variant, $voice, $excludeImages);
 
         return response()->json([
             'status' => 'success',
+            'used_gemini' => !empty($project['used_gemini']),
             'variant' => $variant,
             'project' => $project,
+        ]);
+    }
+
+    /**
+     * Generate a high-retention Reel voiceover script (Hindi & English) from article data or article_id.
+     */
+    public function generateScript(Request $request, ReelScriptService $scriptService)
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'article_id' => 'nullable|integer',
+            'title' => 'nullable|string|max:500',
+            'excerpt' => 'nullable|string|max:2000',
+            'content' => 'nullable|string|max:40000',
+            'category' => 'nullable|string|max:120',
+            'variant' => 'nullable|integer|min:0|max:200',
+            'voice' => 'nullable|string|max:64',
+            'exclude_images' => 'nullable|array|max:20',
+            'exclude_images.*' => 'nullable|string|max:2048',
+        ]);
+
+        $variant = (int) ($validated['variant'] ?? 0);
+        $voice = trim((string) ($validated['voice'] ?? 'hi-IN-MadhurNeural'));
+        $excludeImages = array_values(array_map(
+            static fn ($u) => trim((string) $u),
+            (array) ($validated['exclude_images'] ?? [])
+        ));
+
+        $article = !empty($validated['article_id'])
+            ? Article::find((int) $validated['article_id'])
+            : null;
+
+        $rawInput = [
+            'title' => $validated['title'] ?? null,
+            'excerpt' => $validated['excerpt'] ?? null,
+            'content' => $validated['content'] ?? null,
+            'category' => $validated['category'] ?? null,
+        ];
+
+        $project = $scriptService->generateHighRetentionScript(
+            $article,
+            $rawInput,
+            $variant,
+            $voice,
+            $excludeImages,
+            allowGemini: true
+        );
+
+        return response()->json([
+            'status' => 'success',
+            'used_gemini' => !empty($project['used_gemini']),
+            'variant' => $variant,
+            'project' => $project,
+            'slides' => $project['slides'] ?? [],
+        ]);
+    }
+
+    /**
+     * Generate unique, non-repeating 9:16 Pollinations background image URLs per slide.
+     * Uses Gemini REST API when GEMINI_API_KEY is configured, otherwise smart keyword fallback.
+     */
+    public function generateSlideBgs(Request $request, ReelBackgroundService $bgService)
+    {
+        $this->authorizeAdmin();
+
+        $validated = $request->validate([
+            'slides' => 'required|array|min:1|max:20',
+            'slides.*.headline' => 'nullable|string|max:500',
+            'slides.*.subtext' => 'nullable|string|max:1000',
+            'slides.*.voiceover' => 'nullable|string|max:2000',
+            'slides.*.narration' => 'nullable|string|max:2000',
+            'exclude_seeds' => 'nullable|array|max:40',
+            'exclude_seeds.*' => 'nullable|integer|min:1',
+            'exclude_moods' => 'nullable|array|max:40',
+            'exclude_moods.*' => 'nullable|string|max:160',
+            'exclude_angles' => 'nullable|array|max:40',
+            'exclude_angles.*' => 'nullable|string|max:160',
+            'aspect_ratio' => 'nullable|in:9:16,16:9',
+        ]);
+
+        $aspectRatio = (string) ($validated['aspect_ratio'] ?? '9:16');
+        $generated = $bgService->generateForSlides(
+            $validated['slides'],
+            (array) ($validated['exclude_seeds'] ?? []),
+            (array) ($validated['exclude_moods'] ?? []),
+            (array) ($validated['exclude_angles'] ?? []),
+            $aspectRatio
+        );
+
+        $usedGemini = !empty($generated) && collect($generated)->every(static fn ($item) => !empty($item['used_gemini']));
+
+        return response()->json([
+            'status' => 'success',
+            'used_gemini' => $usedGemini,
+            'slides' => $generated,
         ]);
     }
 
@@ -296,15 +395,17 @@ class ReelStudioController extends Controller
 
         $validated = $request->validate([
             'video' => 'required|file|max:61440',
-            'max_duration' => 'nullable|integer|min:5|max:120',
+            'max_duration' => 'nullable|integer|min:5|max:600',
+            'aspect_ratio' => 'nullable|in:9:16,16:9',
         ]);
 
         if (function_exists('set_time_limit')) {
-            @set_time_limit(150);
+            @set_time_limit(300);
         }
 
-        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 120);
-        $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration);
+        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 600);
+        $aspectRatio = (string) ($validated['aspect_ratio'] ?? '9:16');
+        $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration, $aspectRatio);
 
         try {
             if (!empty($mp4['error'])) {
@@ -341,15 +442,17 @@ class ReelStudioController extends Controller
             'title' => 'nullable|string|max:160',
             'caption' => 'nullable|string|max:2200',
             'privacy' => 'nullable|in:public,unlisted,private',
-            'max_duration' => 'nullable|integer|min:5|max:120',
+            'max_duration' => 'nullable|integer|min:5|max:600',
+            'aspect_ratio' => 'nullable|in:9:16,16:9',
         ]);
 
         if (function_exists('set_time_limit')) {
-            @set_time_limit(180);
+            @set_time_limit(300);
         }
 
-        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 120);
-        $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration);
+        $maxDuration = min(max((int) ($validated['max_duration'] ?? 90), 5), 600);
+        $aspectRatio = (string) ($validated['aspect_ratio'] ?? '9:16');
+        $mp4 = $this->ensureMp4Path($request->file('video'), $maxDuration, $aspectRatio);
 
         try {
             if (!empty($mp4['error'])) {
@@ -442,13 +545,14 @@ class ReelStudioController extends Controller
     /**
      * Guarantee an H.264/AAC faststart MP4 file path from uploaded browser WebM or MP4.
      */
-    protected function ensureMp4Path(UploadedFile $file, int $maxDuration = 90): array
+    protected function ensureMp4Path(UploadedFile $file, int $maxDuration = 90, string $aspectRatio = '9:16'): array
     {
         $realPath = $file->getRealPath();
         if (!$realPath || !is_file($realPath)) {
             return ['path' => '', 'cleanup' => false, 'error' => 'Uploaded video could not be read.', 'status' => 422];
         }
 
+        $targetScale = $aspectRatio === '16:9' ? '1280:720' : '720:1280';
         $origExt = strtolower((string) ($file->getClientOriginalExtension() ?: pathinfo((string) $file->getClientOriginalName(), PATHINFO_EXTENSION)));
         $finder = new ExecutableFinder();
         $ffmpegBin = $finder->find('ffmpeg', null, ['/usr/bin', '/usr/local/bin']);
@@ -470,7 +574,7 @@ class ReelStudioController extends Controller
                     '-movflags', '+faststart',
                     $outputPath,
                 ]);
-                $remux->setTimeout(30);
+                $remux->setTimeout(45);
                 $remux->run();
 
                 if ($remux->isSuccessful() && is_file($outputPath) && filesize($outputPath) > 4096) {
@@ -485,7 +589,7 @@ class ReelStudioController extends Controller
                 '-y',
                 '-i', $realPath,
                 '-t', (string) $maxDuration,
-                '-vf', 'scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2:color=#050b16,setsar=1',
+                '-vf', "scale={$targetScale}:force_original_aspect_ratio=decrease,pad={$targetScale}:(ow-iw)/2:(oh-ih)/2:color=#050b16,setsar=1",
                 '-r', '30',
                 '-c:v', 'libx264',
                 '-preset', 'ultrafast',
@@ -498,7 +602,7 @@ class ReelStudioController extends Controller
                 '-movflags', '+faststart',
                 $outputPath,
             ]);
-            $process->setTimeout(110);
+            $process->setTimeout($maxDuration > 120 ? 240 : 120);
             $process->run();
 
             if ($process->isSuccessful() && is_file($outputPath) && filesize($outputPath) > 4096) {
@@ -552,8 +656,10 @@ class ReelStudioController extends Controller
 
     /**
      * Same-origin SSRF-safe image proxy so external CDN images draw cleanly on <canvas> without tainting.
+     * For Pollinations.ai URLs, enforces free-tier cooldown / API key and seamlessly falls back to dynamic
+     * 9:16 Wikimedia + GD cricket imagery when Pollinations returns HTTP 402 FREE_LIMIT or times out.
      */
-    public function proxyImage(Request $request)
+    public function proxyImage(Request $request, ReelBackgroundService $bgService)
     {
         $this->authorizeAdmin();
 
@@ -562,6 +668,58 @@ class ReelStudioController extends Controller
         ]);
 
         $targetUrl = trim($validated['url']);
+        $host = strtolower((string) parse_url($targetUrl, PHP_URL_HOST));
+        $isPollinations = $host === 'image.pollinations.ai' || Str::endsWith($host, '.pollinations.ai');
+
+        if ($isPollinations) {
+            $pollinationsKey = trim((string) (env('POLLINATIONS_API_KEY') ?: config('services.pollinations.api_key', '')));
+            $canTryPollinations = $pollinationsKey !== '' || Cache::add('pollinations_free_cooldown', 1, 46);
+
+            if ($canTryPollinations) {
+                try {
+                    $headers = [
+                        'User-Agent' => 'CricApp-ReelStudio/1.0',
+                        'Accept' => 'image/*',
+                    ];
+                    if ($pollinationsKey !== '') {
+                        $headers['Authorization'] = 'Bearer ' . $pollinationsKey;
+                    }
+
+                    $response = Http::withOptions(['allow_redirects' => true])
+                        ->connectTimeout(3)
+                        ->timeout($pollinationsKey !== '' ? 25 : 14)
+                        ->withHeaders($headers)
+                        ->get($targetUrl);
+
+                    $contentType = strtolower((string) $response->header('Content-Type'));
+                    $mime = trim(explode(';', $contentType)[0]);
+                    $allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/gif'];
+
+                    if ($response->ok() && in_array($mime, $allowedMimes, true) && strlen($response->body()) > 2048) {
+                        return response($response->body(), 200, [
+                            'Content-Type' => $mime,
+                            'Cache-Control' => 'public, max-age=3600',
+                            'X-Content-Type-Options' => 'nosniff',
+                        ]);
+                    }
+
+                    if ($response->status() === 402 && $pollinationsKey === '') {
+                        Cache::put('pollinations_free_cooldown', 1, 46);
+                    }
+                } catch (\Throwable $e) {
+                    // Fall through to dynamic cricket fallback
+                }
+            }
+
+            $fallbackBytes = $bgService->renderDynamicCricketFallbackImage($targetUrl);
+            if ($fallbackBytes !== null) {
+                return response($fallbackBytes, 200, [
+                    'Content-Type' => 'image/jpeg',
+                    'Cache-Control' => 'public, max-age=3600',
+                    'X-Content-Type-Options' => 'nosniff',
+                ]);
+            }
+        }
 
         for ($hop = 0; $hop < 2; $hop++) {
             if (!$this->isSafeExternalUrl($targetUrl)) {
@@ -570,7 +728,8 @@ class ReelStudioController extends Controller
 
             try {
                 $response = Http::withOptions(['allow_redirects' => false])
-                    ->timeout(10)
+                    ->connectTimeout(5)
+                    ->timeout(25)
                     ->withHeaders([
                         'User-Agent' => 'CricApp-ReelStudio/1.0',
                         'Accept' => 'image/*',

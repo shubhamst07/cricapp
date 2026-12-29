@@ -5,8 +5,10 @@
  * server Edge TTS (/admin/reels/tts) + FFmpeg MP4 (/admin/reels/convert-mp4).
  */
 
-const CANVAS_W = 720;
-const CANVAS_H = 1280;
+const ASPECT_CONFIGS = {
+    '9:16': { width: 720, height: 1280, bgWidth: 1080, bgHeight: 1920, label: '9:16' },
+    '16:9': { width: 1280, height: 720, bgWidth: 1920, bgHeight: 1080, label: '16:9' },
+};
 
 const THEMES = {
     stadium: {
@@ -52,6 +54,242 @@ const THEMES = {
 
 function clamp(val, min, max) {
     return Math.min(max, Math.max(min, val));
+}
+
+function cleanImportedMarkdown(str) {
+    return String(str ?? '')
+        .replace(/\r\n?/g, '\n')
+        .split('\n')
+        .map((ln) => ln.replace(/^\s*(?:>\s*)+/, '').trim())
+        .filter(Boolean)
+        .join(' ')
+        .replace(/\*\*|__/g, '')
+        .replace(/`+/g, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+function generateUniqueSeed(usedSeeds) {
+    for (let attempt = 0; attempt < 50; attempt++) {
+        const candidate = Math.floor(100000 + Math.random() * 900000000);
+        if (!usedSeeds.has(candidate)) {
+            usedSeeds.add(candidate);
+            return candidate;
+        }
+    }
+    let fallback = Date.now() % 900000000 + 100000;
+    while (usedSeeds.has(fallback)) fallback++;
+    usedSeeds.add(fallback);
+    return fallback;
+}
+
+export function parseImportedScript(rawText, options = {}) {
+    const {
+        autoGenerateBg = true,
+        existingSeeds = [],
+        fallbackImages = [],
+        voice = 'hi-IN-MadhurNeural',
+        aspectRatio = '9:16',
+    } = options;
+    const isWide = aspectRatio === '16:9';
+    const bgDims = isWide ? 'width=1920&height=1080' : 'width=1080&height=1920';
+
+    const lines = String(rawText || '').replace(/\r\n?/g, '\n').split('\n');
+    const blocks = [];
+    let activeBlock = null;
+
+    const slideHeaderRe = /^(?:#{1,6}\s*)?(?:[*_`>\-\s]*)slide\s+(\d+)\b(.*)$/i;
+
+    for (const rawLine of lines) {
+        const trimmed = rawLine.trim();
+        const headerMatch = trimmed.match(slideHeaderRe);
+        if (headerMatch) {
+            if (activeBlock) blocks.push(activeBlock);
+            const cleanedHeader = cleanImportedMarkdown(trimmed);
+            const secMatch = cleanedHeader.match(/\bsec(?:onds?)?\s*[:=]\s*(\d+(?:\.\d+)?)/i);
+            const parsedSec = secMatch ? Number(secMatch[1]) : 7;
+            activeBlock = {
+                slideNumber: Number(headerMatch[1]),
+                sec: Number.isFinite(parsedSec) && parsedSec > 0 ? parsedSec : 7,
+                lines: [],
+            };
+            continue;
+        }
+        if (activeBlock) {
+            activeBlock.lines.push(rawLine);
+        }
+    }
+    if (activeBlock) blocks.push(activeBlock);
+
+    if (!blocks.length) {
+        return [];
+    }
+
+    const fieldAliases = {
+        'top badge': 'top_badge',
+        'badge': 'top_badge',
+        'bold screen headline': 'headline',
+        'screen headline': 'headline',
+        'headline': 'headline',
+        'supporting subtext': 'subtext',
+        'subtext': 'subtext',
+        'hindi vo': 'hindi_vo',
+        'hindi voiceover': 'hindi_vo',
+        'hindi': 'hindi_vo',
+        'english vo': 'english_vo',
+        'english voiceover': 'english_vo',
+        'english': 'english_vo',
+        'bg image prompt (9:16)': 'bg_prompt',
+        'bg image prompt': 'bg_prompt',
+        'bg prompt': 'bg_prompt',
+        'image prompt': 'bg_prompt',
+        'sec': 'sec_override',
+        'duration': 'sec_override',
+    };
+
+    const usedSeeds = new Set(existingSeeds.filter((s) => Number.isInteger(s) && s > 0));
+    const wantsEnglish = String(voice || '').startsWith('en-');
+
+    return blocks.map((block, idx) => {
+        const fields = {
+            sec: block.sec,
+            top_badge: '',
+            headline: '',
+            subtext: '',
+            hindi_vo: '',
+            english_vo: '',
+            bg_prompt: '',
+        };
+
+        let currentField = null;
+
+        for (const rawLine of block.lines) {
+            const noBullet = rawLine.replace(/^\s*(?:>\s*|[*+-]\s+)+/, '').trim();
+            if (!noBullet) {
+                continue;
+            }
+
+            const labelMatch = noBullet.match(/^[*_`]*([A-Za-z][A-Za-z0-9 ()\/\-:.]*?)\s*:\s*[*_`]*\s*(.*)$/);
+            let matchedKey = null;
+            let inlineRest = '';
+
+            if (labelMatch) {
+                const rawLabel = labelMatch[1].replace(/[*_`]/g, '').trim().toLowerCase();
+                if (fieldAliases[rawLabel]) {
+                    matchedKey = fieldAliases[rawLabel];
+                    inlineRest = labelMatch[2] || '';
+                } else {
+                    // Handle labels containing "(9:16)" where inner colon split the non-greedy capture
+                    const altMatch = noBullet.match(/^[*_`]*([A-Za-z][A-Za-z0-9 ()\/\-]*\([^)]*\))\s*:\s*[*_`]*\s*(.*)$/);
+                    if (altMatch) {
+                        const altLabel = altMatch[1].replace(/[*_`]/g, '').trim().toLowerCase();
+                        if (fieldAliases[altLabel]) {
+                            matchedKey = fieldAliases[altLabel];
+                            inlineRest = altMatch[2] || '';
+                        }
+                    }
+                }
+            }
+
+            if (matchedKey) {
+                if (matchedKey === 'sec_override') {
+                    const n = parseFloat(cleanImportedMarkdown(inlineRest));
+                    if (Number.isFinite(n) && n > 0) fields.sec = n;
+                    currentField = null;
+                } else {
+                    currentField = matchedKey;
+                    const cleanedVal = cleanImportedMarkdown(inlineRest);
+                    if (cleanedVal) {
+                        fields[currentField] = fields[currentField]
+                            ? `${fields[currentField]} ${cleanedVal}`
+                            : cleanedVal;
+                    }
+                }
+            } else if (currentField) {
+                const contVal = cleanImportedMarkdown(rawLine);
+                if (contVal) {
+                    fields[currentField] = fields[currentField]
+                        ? `${fields[currentField]} ${contVal}`
+                        : contVal;
+                }
+            }
+        }
+
+        const seed = generateUniqueSeed(usedSeeds);
+        let imageUrl = fallbackImages.length ? fallbackImages[idx % fallbackImages.length] : '';
+        if (autoGenerateBg && fields.bg_prompt) {
+            imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(fields.bg_prompt)}?${bgDims}&nologo=true&seed=${seed}`;
+        }
+
+        const activeNarration = wantsEnglish
+            ? (fields.english_vo || fields.hindi_vo)
+            : (fields.hindi_vo || fields.english_vo);
+
+        return {
+            badge: fields.top_badge || `SLIDE ${idx + 1}`,
+            top_badge: fields.top_badge || `SLIDE ${idx + 1}`,
+            headline: fields.headline,
+            subtext: fields.subtext,
+            hindi_vo: fields.hindi_vo,
+            english_vo: fields.english_vo,
+            narration_hi: fields.hindi_vo,
+            narration_en: fields.english_vo,
+            narration: activeNarration,
+            _hinglishBase: activeNarration,
+            bg_prompt: fields.bg_prompt,
+            _bgPrompt: fields.bg_prompt,
+            _bgSeed: autoGenerateBg && fields.bg_prompt ? seed : null,
+            sec: fields.sec,
+            duration: fields.sec,
+            image: imageUrl,
+        };
+    });
+}
+
+const PUTER_ANGLE_MOODS = [
+    'dramatic low-angle pitch perspective with emerald and indigo stadium lights',
+    'sweeping aerial stadium view with warm golden twilight haze',
+    'cinematic telephoto close-up of glowing red cricket ball and misty stumps',
+    'dynamic silhouette of cricket batter hitting a lofted six under night floodlights',
+    'moody ground-level turf perspective with volumetric spotlight beams',
+    'stormy cobalt night arena with crisp stadium rim lighting and bokeh flares',
+];
+
+export function buildSlideImagePrompt(slide = {}, aspectRatio = '9:16', variationSeed = 0) {
+    const isWide = aspectRatio === '16:9';
+    const strictRules = isWide
+        ? 'horizontal 16:9 widescreen cricket broadcast background, cinematic floodlights, dark clean center space for typography overlay, no text, no letters, no logos, no watermarks.'
+        : 'vertical 9:16 cricket broadcast background, cinematic floodlights, dark clean center space for typography overlay, no text, no letters, no logos, no watermarks.';
+
+    const basePrompt = String(slide._bgPrompt || slide.bg_prompt || '').trim();
+    const headline = String(slide.headline || '').trim();
+    const subtext = String(slide.subtext || '').trim();
+    const rawMood = PUTER_ANGLE_MOODS[Math.abs(Number(variationSeed) || 0) % PUTER_ANGLE_MOODS.length];
+
+    let core = basePrompt;
+    if (!core) {
+        const topic = [headline, subtext].filter(Boolean).join(' — ').slice(0, 140);
+        core = topic
+            ? `Dramatic cricket match scene inspired by ${topic}, ${rawMood}`
+            : `Dramatic international cricket stadium at night, ${rawMood}`;
+    } else if (variationSeed > 0) {
+        core = `${core.replace(/[.,;]+$/, '')}, ${rawMood}`;
+    }
+
+    const lower = core.toLowerCase();
+    if (lower.includes('no text') && lower.includes('no watermarks') && (isWide ? lower.includes('16:9') : lower.includes('9:16'))) {
+        return core;
+    }
+
+    return `${core.replace(/[.,;]+$/, '')}, ${strictRules}`;
+}
+
+export function buildPollinationsFallbackUrl(prompt, aspectRatio = '9:16', seed = null) {
+    const cfg = ASPECT_CONFIGS[aspectRatio === '16:9' ? '16:9' : '9:16'];
+    const uniqueSeed = Number.isInteger(seed) && seed > 0
+        ? seed
+        : Math.floor(100000 + Math.random() * 900000000);
+    return `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${cfg.bgWidth}&height=${cfg.bgHeight}&nologo=true&seed=${uniqueSeed}`;
 }
 
 function easeOutCubic(t) {
@@ -207,6 +445,8 @@ export function initReelStudio(root) {
 
     const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
     const refreshEndpoint = root.getAttribute('data-refresh-url') || '/admin/reels/refresh';
+    const generateScriptEndpoint = root.getAttribute('data-generate-script-url') || '/admin/reels/generate-script';
+    const generateBgsEndpoint = root.getAttribute('data-generate-bgs-url') || '/admin/reels/generate-slide-bgs';
     const ttsEndpoint = root.getAttribute('data-tts-url') || '/admin/reels/tts';
     const translateEndpoint = root.getAttribute('data-translate-url') || '/admin/reels/translate-script';
     const convertEndpoint = root.getAttribute('data-convert-url') || '/admin/reels/convert-mp4';
@@ -216,13 +456,28 @@ export function initReelStudio(root) {
 
     // DOM Elements
     const canvas = document.getElementById('reel-canvas');
+    const canvasWrapper = document.getElementById('reel-canvas-wrapper');
     const ctx = canvas.getContext('2d');
+    const previewBgLoader = document.getElementById('reel-preview-bg-loader');
+    const previewBgLoaderText = document.getElementById('reel-preview-bg-loader-text');
     const slidesListEl = document.getElementById('reel-slides-list');
     const refreshReelBtn = document.getElementById('btn-refresh-reel');
     const shuffleBgBtn = document.getElementById('btn-shuffle-bg');
+    const imageEngineSelect = document.getElementById('reel-image-engine');
+    const connectPuterBtn = document.getElementById('btn-connect-puter');
+    const importScriptBtn = document.getElementById('btn-import-script');
     const addSlideBtn = document.getElementById('btn-add-slide');
+    const importModal = document.getElementById('reel-import-modal');
+    const importTextarea = document.getElementById('import-script-textarea');
+    const importAutoBgCheckbox = document.getElementById('import-auto-bg-checkbox');
+    const importErrorBox = document.getElementById('import-script-error');
+    const closeImportModalBtn = document.getElementById('btn-close-import-modal');
+    const cancelImportModalBtn = document.getElementById('btn-cancel-import-script');
+    const applyImportModalBtn = document.getElementById('btn-apply-import-script');
+    const toastEl = document.getElementById('reel-toast');
     const themeSelect = document.getElementById('reel-theme');
     const animationSelect = document.getElementById('reel-animation-style');
+    const aspectSelect = document.getElementById('reel-aspect-ratio');
     const voiceSelect = document.getElementById('reel-voice');
     const voiceRateSelect = document.getElementById('reel-voice-rate');
     const beatSelect = document.getElementById('reel-beat-style');
@@ -263,6 +518,10 @@ export function initReelStudio(root) {
         title: initialProject.title || 'CricApp Reel',
         theme: initialProject.theme || 'stadium',
         animationStyle: initialProject.animation_style || '2d',
+        aspectRatio: initialProject.aspect_ratio === '16:9' ? '16:9' : '9:16',
+        imageEngine: ['manual', 'pollinations', 'puter_flux', 'puter'].includes(imageEngineSelect?.value)
+            ? imageEngineSelect.value
+            : 'manual',
         voice: initialProject.voice || 'hi-IN-MadhurNeural',
         rate: '+5%',
         beatStyle: 'pulse',
@@ -272,11 +531,7 @@ export function initReelStudio(root) {
         showCaptions: true,
         convertMp4: true,
         slides: Array.isArray(initialProject.slides) && initialProject.slides.length
-            ? initialProject.slides.map((s) => ({
-                ...s,
-                _hinglishBase: String(s.narration || '').trim(),
-                duration: Number(s.duration) || 5.0,
-            }))
+            ? initialProject.slides.map((s) => normalizeSlideState(s, initialProject.voice || 'hi-IN-MadhurNeural'))
             : [],
         selectedSlideIndex: 0,
         playing: false,
@@ -298,10 +553,33 @@ export function initReelStudio(root) {
 
     if (themeSelect) themeSelect.value = state.theme;
     if (animationSelect) animationSelect.value = state.animationStyle;
+    if (aspectSelect) aspectSelect.value = state.aspectRatio;
+    if (imageEngineSelect) imageEngineSelect.value = state.imageEngine;
     if (voiceSelect) voiceSelect.value = state.voice;
     if (autoVoiceToggle) autoVoiceToggle.checked = state.autoVoice;
     if (captionTextarea && initialProject.social_caption) {
         captionTextarea.value = initialProject.social_caption;
+    }
+
+    function normalizeSlideState(s, voiceId = state?.voice || 'hi-IN-MadhurNeural') {
+        const wantsEnglish = String(voiceId || '').startsWith('en-');
+        const hindiVo = String(s.hindi_vo ?? s.narration_hi ?? '').trim();
+        const englishVo = String(s.english_vo ?? s.narration_en ?? '').trim();
+        const activeNarration = wantsEnglish
+            ? (englishVo || String(s.narration || '').trim() || hindiVo)
+            : (hindiVo || String(s.narration || '').trim() || englishVo);
+        const secVal = Number(s.sec ?? s.duration) || 5.0;
+
+        return {
+            ...s,
+            hindi_vo: hindiVo,
+            english_vo: englishVo,
+            narration_hi: hindiVo,
+            narration_en: englishVo,
+            narration: activeNarration,
+            _hinglishBase: String(s.narration_hinglish || activeNarration).trim(),
+            duration: secVal,
+        };
     }
 
     function setStatus(msg, tone = 'info') {
@@ -359,12 +637,131 @@ export function initReelStudio(root) {
         return clean;
     }
 
+    function updatePreviewBgLoader(seg = null) {
+        if (!previewBgLoader) return;
+        if (state.recording) {
+            previewBgLoader.classList.add('hidden');
+            return;
+        }
+        const activeSlide = seg?.slide || state.slides[state.selectedSlideIndex];
+        if (activeSlide && (activeSlide._bgLoading || activeSlide._imgLoading)) {
+            if (previewBgLoaderText) {
+                const ratioLabel = state.aspectRatio === '16:9' ? '16:9' : '9:16';
+                const engineTag = activeSlide._bgLoadingEngine === 'puter' ? 'Puter AI ' : '';
+                previewBgLoaderText.textContent = activeSlide._bgLoading
+                    ? `Generating ${engineTag}${ratioLabel} BG...`
+                    : `Loading ${ratioLabel} background...`;
+            }
+            previewBgLoader.classList.remove('hidden');
+        } else {
+            previewBgLoader.classList.add('hidden');
+        }
+    }
+
+    function applyAspectRatio(nextRatio, rewritePollinationsUrls = true) {
+        const ratio = nextRatio === '16:9' ? '16:9' : '9:16';
+        state.aspectRatio = ratio;
+        const cfg = ASPECT_CONFIGS[ratio];
+        const isWide = ratio === '16:9';
+
+        canvas.width = cfg.width;
+        canvas.height = cfg.height;
+
+        if (canvasWrapper) {
+            canvasWrapper.classList.toggle('max-w-[330px]', !isWide);
+            canvasWrapper.classList.toggle('max-w-full', isWide);
+        }
+        canvas.classList.toggle('aspect-[9/16]', !isWide);
+        canvas.classList.toggle('aspect-[16/9]', isWide);
+
+        if (exportVideoPreview) {
+            exportVideoPreview.classList.toggle('max-w-[260px]', !isWide);
+            exportVideoPreview.classList.toggle('max-w-full', isWide);
+        }
+
+        if (rewritePollinationsUrls) {
+            let changed = false;
+            state.slides.forEach((slide, idx) => {
+                const raw = String(slide.image || '');
+                if (raw.includes('image.pollinations.ai/prompt/')) {
+                    try {
+                        const u = new URL(raw);
+                        u.searchParams.set('width', String(cfg.bgWidth));
+                        u.searchParams.set('height', String(cfg.bgHeight));
+                        slide.image = u.toString();
+                        loadCanvasImage(slide.image, idx);
+                        syncSlideBgDom(idx);
+                        changed = true;
+                    } catch (_) {
+                        // Ignore malformed custom URL
+                    }
+                }
+            });
+            if (changed) {
+                renderSlidesEditor();
+            }
+        }
+
+        invalidateExportedVideo();
+        renderAt(state.playhead);
+    }
+
+    function syncSlideBgDom(idx) {
+        const card = slidesListEl?.querySelector(`[data-slide-idx="${idx}"]`);
+        const slide = state.slides[idx];
+        if (!card || !slide) return;
+
+        const imgInput = card.querySelector('[data-field="image"]');
+        if (imgInput && document.activeElement !== imgInput) {
+            imgInput.value = slide.image || '';
+        }
+
+        const isLoading = Boolean(slide._bgLoading || slide._imgLoading);
+        const badgeEl = card.querySelector('[data-role="slide-bg-loading"]');
+        if (badgeEl) {
+            if (isLoading) {
+                badgeEl.textContent = slide._bgLoading ? '⏳ Generating BG...' : '⏳ Loading image...';
+                badgeEl.classList.remove('hidden');
+            } else {
+                badgeEl.classList.add('hidden');
+            }
+        }
+
+        const nextBtn = card.querySelector('[data-action="cycle-bg"]');
+        if (nextBtn) {
+            nextBtn.disabled = Boolean(slide._bgLoading);
+            nextBtn.textContent = slide._bgLoading ? '⏳ Generating...' : '🔄 Next BG';
+            nextBtn.classList.toggle('opacity-60', Boolean(slide._bgLoading));
+        }
+    }
+
+    function clearImageLoadingForUrl(rawUrl) {
+        let changed = false;
+        state.slides.forEach((slide, idx) => {
+            if (slide._imgLoading && String(slide.image || '').trim() === String(rawUrl || '').trim()) {
+                slide._imgLoading = false;
+                if (slide._imgTimer) {
+                    clearTimeout(slide._imgTimer);
+                    slide._imgTimer = null;
+                }
+                syncSlideBgDom(idx);
+                changed = true;
+            }
+        });
+        if (changed) {
+            updatePreviewBgLoader();
+        }
+    }
+
     function loadCanvasImage(rawUrl, slideIndex = 0) {
         const resolved = resolveImageSrc(rawUrl);
         if (!resolved) return null;
 
         const cached = state.imageCache.get(resolved);
         if (cached) {
+            if (cached.loaded || cached.error) {
+                clearImageLoadingForUrl(rawUrl);
+            }
             if (cached.error && curatedImages.length > 0) {
                 const fallbackUrl = curatedImages[slideIndex % curatedImages.length]?.url || '';
                 if (fallbackUrl && fallbackUrl !== rawUrl) {
@@ -378,19 +775,17 @@ export function initReelStudio(root) {
         entry.img.crossOrigin = 'anonymous';
         entry.img.onload = () => {
             entry.loaded = true;
+            clearImageLoadingForUrl(rawUrl);
             if (!state.playing && !state.recording) {
                 renderAt(state.playhead);
             }
         };
         entry.img.onerror = () => {
             entry.error = true;
+            clearImageLoadingForUrl(rawUrl);
             if (curatedImages.length > 0) {
                 const fallbackUrl = curatedImages[slideIndex % curatedImages.length]?.url || '';
                 if (fallbackUrl && fallbackUrl !== rawUrl) {
-                    if (state.slides[slideIndex] && state.slides[slideIndex].image === rawUrl) {
-                        state.slides[slideIndex].image = fallbackUrl;
-                        renderSlidesEditor();
-                    }
                     loadCanvasImage(fallbackUrl, slideIndex);
                     if (!state.playing && !state.recording) {
                         renderAt(state.playhead);
@@ -406,7 +801,7 @@ export function initReelStudio(root) {
     function getTimeline() {
         let cursor = 0;
         const segments = state.slides.map((slide, index) => {
-            const dur = clamp(Number(slide.duration) || 5.0, 2.0, 25.0);
+            const dur = clamp(Number(slide.duration) || 5.0, 2.0, 120.0);
             const seg = { index, slide, start: cursor, end: cursor + dur, duration: dur };
             cursor += dur;
             return seg;
@@ -445,17 +840,18 @@ export function initReelStudio(root) {
     }
 
     // Clean subtle stadium light sweep without blocking cover images or adding cartoon overlays.
-    function drawAnimatedScene(seg, localSec, theme) {
+    function drawAnimatedScene(seg, localSec, theme, canvasW, canvasH) {
         const threeD = state.animationStyle === "3d";
         ctx.save();
         ctx.globalAlpha = threeD ? 0.14 : 0.08;
+        const sweepY = Math.round(canvasH * 0.15);
         for (let i = 0; i < 3; i++) {
-            const lx = ((i * 250 + localSec * 36) % (CANVAS_W + 180)) - 90;
-            const glow = ctx.createRadialGradient(lx, 175, 4, lx, 175, 130);
+            const lx = ((i * Math.round(canvasW * 0.35) + localSec * 36) % (canvasW + 180)) - 90;
+            const glow = ctx.createRadialGradient(lx, sweepY, 4, lx, sweepY, 130);
             glow.addColorStop(0, "#ffffff");
             glow.addColorStop(1, "rgba(255,255,255,0)");
             ctx.fillStyle = glow;
-            ctx.fillRect(lx - 130, 45, 260, 270);
+            ctx.fillRect(lx - 130, Math.max(0, sweepY - 130), 260, 270);
         }
         ctx.restore();
     }
@@ -465,6 +861,11 @@ export function initReelStudio(root) {
         const seg = findSegmentAt(t, timeline);
         if (!seg) return;
 
+        const cfg = ASPECT_CONFIGS[state.aspectRatio] || ASPECT_CONFIGS['9:16'];
+        const canvasW = cfg.width;
+        const canvasH = cfg.height;
+        const isWide = state.aspectRatio === '16:9';
+
         const theme = THEMES[state.theme] || THEMES.stadium;
         const localSec = t - seg.start;
         const slideProgress = clamp(localSec / seg.duration, 0, 1);
@@ -473,7 +874,7 @@ export function initReelStudio(root) {
 
         // 1. Background Fill
         ctx.fillStyle = theme.bg;
-        ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+        ctx.fillRect(0, 0, canvasW, canvasH);
 
         // 2. Background Image with dynamic motion effects (Zoom In, Zoom Out, Pan Left/Right, Pulse, Drift)
         const img = loadCanvasImage(seg.slide.image, seg.index);
@@ -503,11 +904,11 @@ export function initReelStudio(root) {
                 panY = (slideProgress - 0.5) * 28;
             }
 
-            const scale = Math.max(CANVAS_W / img.naturalWidth, CANVAS_H / img.naturalHeight) * zoom;
+            const scale = Math.max(canvasW / img.naturalWidth, canvasH / img.naturalHeight) * zoom;
             const drawW = img.naturalWidth * scale;
             const drawH = img.naturalHeight * scale;
-            const dx = (CANVAS_W - drawW) / 2 + panX;
-            const dy = (CANVAS_H - drawH) / 2 + panY;
+            const dx = (canvasW - drawW) / 2 + panX;
+            const dy = (canvasH - drawH) / 2 + panY;
 
             ctx.save();
             ctx.globalAlpha = 0.92;
@@ -515,48 +916,52 @@ export function initReelStudio(root) {
             ctx.restore();
         } else {
             // Stylish radial stadium glow fallback
-            const rad = ctx.createRadialGradient(CANVAS_W / 2, CANVAS_H * 0.35, 40, CANVAS_W / 2, CANVAS_H * 0.45, 760);
+            const rad = ctx.createRadialGradient(canvasW / 2, canvasH * 0.35, 40, canvasW / 2, canvasH * 0.45, Math.max(canvasW, canvasH) * 0.6);
             rad.addColorStop(0, theme.badgeBg);
             rad.addColorStop(1, theme.bg);
             ctx.fillStyle = rad;
-            ctx.fillRect(0, 0, CANVAS_W, CANVAS_H);
+            ctx.fillRect(0, 0, canvasW, canvasH);
         }
 
-        drawAnimatedScene(seg, localSec, theme);
+        drawAnimatedScene(seg, localSec, theme, canvasW, canvasH);
 
         // 3. Cinematic Top + Bottom Vignette Gradients
-        const topGrad = ctx.createLinearGradient(0, 0, 0, 420);
+        const topGradH = isWide ? 210 : 420;
+        const topGrad = ctx.createLinearGradient(0, 0, 0, topGradH);
         topGrad.addColorStop(0, theme.topTint);
         topGrad.addColorStop(1, 'rgba(0,0,0,0)');
         ctx.fillStyle = topGrad;
-        ctx.fillRect(0, 0, CANVAS_W, 420);
+        ctx.fillRect(0, 0, canvasW, topGradH);
 
-        const bottomGrad = ctx.createLinearGradient(0, 420, 0, CANVAS_H);
+        const botStartY = isWide ? 180 : 420;
+        const bottomGrad = ctx.createLinearGradient(0, botStartY, 0, canvasH);
         bottomGrad.addColorStop(0, 'rgba(0,0,0,0.08)');
         bottomGrad.addColorStop(0.38, 'rgba(4, 9, 20, 0.72)');
         bottomGrad.addColorStop(0.72, theme.bottomTint);
         bottomGrad.addColorStop(1, '#020612');
         ctx.fillStyle = bottomGrad;
-        ctx.fillRect(0, 420, CANVAS_W, CANVAS_H - 420);
+        ctx.fillRect(0, botStartY, canvasW, canvasH - botStartY);
 
         // Subtle stadium grid accent lines
+        const headerLineY = isWide ? 96 : 108;
+        const marginX = isWide ? 56 : 40;
         ctx.save();
         ctx.strokeStyle = 'rgba(255,255,255,0.04)';
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.moveTo(44, 108);
-        ctx.lineTo(CANVAS_W - 44, 108);
+        ctx.moveTo(marginX, headerLineY);
+        ctx.lineTo(canvasW - marginX, headerLineY);
         ctx.stroke();
         ctx.restore();
 
         // 4. Top Story Segmented Progress Bars
         const barGap = 8;
-        const marginX = 40;
-        const barTotalW = CANVAS_W - marginX * 2 - barGap * (timeline.segments.length - 1);
+        const barY = isWide ? 24 : 36;
+        const barTotalW = canvasW - marginX * 2 - barGap * (timeline.segments.length - 1);
         const barW = barTotalW / timeline.segments.length;
         for (let i = 0; i < timeline.segments.length; i++) {
             const bx = marginX + i * (barW + barGap);
-            drawRoundedRect(ctx, bx, 36, barW, 6, 3);
+            drawRoundedRect(ctx, bx, barY, barW, 6, 3);
             ctx.fillStyle = 'rgba(255,255,255,0.22)';
             ctx.fill();
 
@@ -564,25 +969,27 @@ export function initReelStudio(root) {
             if (i < seg.index) fillRatio = 1;
             else if (i === seg.index) fillRatio = slideProgress;
             if (fillRatio > 0) {
-                drawRoundedRect(ctx, bx, 36, Math.max(6, barW * fillRatio), 6, 3);
+                drawRoundedRect(ctx, bx, barY, Math.max(6, barW * fillRatio), 6, 3);
                 ctx.fillStyle = theme.accent;
                 ctx.fill();
             }
         }
 
         // 5. Brand Pill & Slide Counter
+        const pillTopY = isWide ? 44 : 62;
         ctx.save();
-        drawRoundedRect(ctx, 40, 62, 188, 38, 19);
+        drawRoundedRect(ctx, marginX, pillTopY, 188, 38, 19);
         ctx.fillStyle = theme.brandBg;
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.font = '800 18px Inter, system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('CRICAPP.IN', 134, 82);
+        ctx.fillText('CRICAPP.IN', marginX + 94, pillTopY + 20);
 
         const counterText = `${seg.index + 1} / ${timeline.segments.length}`;
-        drawRoundedRect(ctx, CANVAS_W - 122, 62, 82, 38, 19);
+        const counterX = canvasW - marginX - 82;
+        drawRoundedRect(ctx, counterX, pillTopY, 82, 38, 19);
         ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
         ctx.fill();
         ctx.strokeStyle = 'rgba(255,255,255,0.18)';
@@ -590,7 +997,7 @@ export function initReelStudio(root) {
         ctx.stroke();
         ctx.fillStyle = '#e2e8f0';
         ctx.font = '700 17px Inter, system-ui, sans-serif';
-        ctx.fillText(counterText, CANVAS_W - 81, 82);
+        ctx.fillText(counterText, counterX + 41, pillTopY + 20);
         ctx.restore();
 
         // 6. Slide Content Card (Animated Entrance — stays crisp at t=0 too)
@@ -599,9 +1006,11 @@ export function initReelStudio(root) {
         ctx.globalAlpha = 0.25 + 0.75 * enterEase;
         ctx.translate(0, slideOffsetY);
 
-        const contentX = 44;
-        const maxTextW = CANVAS_W - 88;
-        let cursorY = isLastSlide ? 560 : 610;
+        const contentX = isWide ? 58 : 44;
+        const maxTextW = canvasW - contentX * 2;
+        let cursorY = isWide
+            ? (isLastSlide ? 195 : 235)
+            : (isLastSlide ? 560 : 610);
 
         // Category / Step Badge
         const badgeLabel = String(seg.slide.badge || 'CRICKET UPDATE').toUpperCase();
@@ -618,55 +1027,60 @@ export function initReelStudio(root) {
         ctx.textBaseline = 'middle';
         ctx.fillText(badgeLabel, contentX + 22, cursorY + 21);
 
-        cursorY += 66;
+        cursorY += isWide ? 56 : 66;
 
         // Main Headline
-        ctx.font = '900 48px Inter, system-ui, -apple-system, sans-serif';
+        ctx.font = isWide
+            ? '900 44px Inter, system-ui, -apple-system, sans-serif'
+            : '900 48px Inter, system-ui, -apple-system, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.shadowColor = 'rgba(0,0,0,0.65)';
         ctx.shadowBlur = 16;
         ctx.shadowOffsetY = 4;
-        const headLines = wrapLines(ctx, seg.slide.headline || '', maxTextW, 3);
+        const headLines = wrapLines(ctx, seg.slide.headline || '', maxTextW, isWide ? 2 : 3);
         ctx.textBaseline = 'top';
         for (const line of headLines) {
             ctx.fillText(line, contentX, cursorY);
-            cursorY += 58;
+            cursorY += isWide ? 52 : 58;
         }
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
 
         // Accent bar
-        cursorY += 8;
+        cursorY += isWide ? 6 : 8;
         drawRoundedRect(ctx, contentX, cursorY, 76, 6, 3);
         ctx.fillStyle = theme.highlight;
         ctx.fill();
-        cursorY += 24;
+        cursorY += isWide ? 18 : 24;
 
         // Subtext
-        ctx.font = '600 28px Inter, system-ui, sans-serif';
+        ctx.font = isWide
+            ? '600 25px Inter, system-ui, sans-serif'
+            : '600 28px Inter, system-ui, sans-serif';
         ctx.fillStyle = '#e2e8f0';
-        const subLines = wrapLines(ctx, seg.slide.subtext || '', maxTextW, 3);
+        const subLines = wrapLines(ctx, seg.slide.subtext || '', maxTextW, isWide ? 2 : 3);
         for (const line of subLines) {
             ctx.fillText(line, contentX, cursorY);
-            cursorY += 38;
+            cursorY += isWide ? 34 : 38;
         }
 
         // Last slide CTA pill
         if (isLastSlide) {
-            cursorY += 22;
-            drawRoundedRect(ctx, contentX, cursorY, 360, 62, 18);
+            cursorY += isWide ? 14 : 22;
+            const ctaH = isWide ? 52 : 62;
+            drawRoundedRect(ctx, contentX, cursorY, 360, ctaH, 16);
             ctx.fillStyle = theme.highlight;
             ctx.fill();
             ctx.fillStyle = '#090d16';
-            ctx.font = '900 24px Inter, system-ui, sans-serif';
+            ctx.font = isWide ? '900 22px Inter, system-ui, sans-serif' : '900 24px Inter, system-ui, sans-serif';
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
-            ctx.fillText('VISIT WWW.CRICAPP.IN', contentX + 180, cursorY + 32);
+            ctx.fillText('VISIT WWW.CRICAPP.IN', contentX + 180, cursorY + ctaH / 2 + 1);
         }
 
         ctx.restore();
 
-        // 7. Animated Karaoke Word Captions (above Instagram/Shorts safe zone)
+        // 7. Animated Karaoke Word Captions (above safe zone)
         if (state.showCaptions) {
             const cap = getCaptionStateAt(seg, localSec);
             if (cap && cap.words.length > 0) {
@@ -675,9 +1089,9 @@ export function initReelStudio(root) {
                 const wordWidths = cap.words.map((w) => ctx.measureText(w).width);
                 const spaceW = 11;
                 const totalW = wordWidths.reduce((a, b) => a + b, 0) + spaceW * (cap.words.length - 1);
-                const pillW = Math.min(CANVAS_W - 64, totalW + 46);
-                const pillX = (CANVAS_W - pillW) / 2;
-                const pillY = 1090;
+                const pillW = Math.min(canvasW - 64, totalW + 46);
+                const pillX = (canvasW - pillW) / 2;
+                const pillY = isWide ? canvasH - 114 : 1090;
 
                 drawRoundedRect(ctx, pillX, pillY, pillW, 56, 16);
                 ctx.fillStyle = 'rgba(2, 6, 18, 0.84)';
@@ -704,7 +1118,7 @@ export function initReelStudio(root) {
         ctx.font = '700 17px Inter, system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('Live Scores  •  Ball-by-Ball  •  Cricket News @ CricApp.in', CANVAS_W / 2, 1205);
+        ctx.fillText('Live Scores  •  Ball-by-Ball  •  Cricket News @ CricApp.in', canvasW / 2, isWide ? canvasH - 32 : 1205);
         ctx.restore();
 
         // Update time UI
@@ -715,6 +1129,7 @@ export function initReelStudio(root) {
             progressRange.max = String(timeline.total);
             progressRange.value = String(t);
         }
+        updatePreviewBgLoader(seg);
     }
 
     function preloadSlideImages(timeoutMs = 2500) {
@@ -1159,7 +1574,7 @@ export function initReelStudio(root) {
 
             const combinedStream = new MediaStream(tracks);
             const mimeType = pickBestRecorderMime();
-            const recorderOptions = { videoBitsPerSecond: 2500000 };
+            const recorderOptions = { videoBitsPerSecond: state.aspectRatio === '16:9' ? 3500000 : 2500000 };
             if (mimeType) recorderOptions.mimeType = mimeType;
 
             const recorder = new MediaRecorder(combinedStream, recorderOptions);
@@ -1181,7 +1596,7 @@ export function initReelStudio(root) {
                 startAt = scheduleAudioGraph(audioCtx, dest, 0, musicBuf, true);
             }
 
-            setStatus('Recording 9:16 Reel with voiceover + beat... Keep this tab open.', 'info');
+            setStatus(`Recording ${state.aspectRatio} video with voiceover + beat... Keep this tab open.`, 'info');
             const delayMs = Math.max(0, (startAt - audioCtx.currentTime) * 1000);
             const renderStart = performance.now() + delayMs;
 
@@ -1222,6 +1637,7 @@ export function initReelStudio(root) {
                 const form = new FormData();
                 form.append('video', rawBlob, `cricapp-reel.${finalExt}`);
                 form.append('max_duration', String(Math.ceil(timeline.total + 2)));
+                form.append('aspect_ratio', state.aspectRatio);
 
                 try {
                     const mp4Resp = await fetch(convertEndpoint, {
@@ -1330,6 +1746,7 @@ export function initReelStudio(root) {
             form.append('caption', caption);
             form.append('privacy', pubYtPrivacy?.value || 'public');
             form.append('max_duration', String(rendered.duration || 90));
+            form.append('aspect_ratio', state.aspectRatio);
 
             const resp = await fetch(publishEndpoint, {
                 method: 'POST',
@@ -1419,7 +1836,7 @@ export function initReelStudio(root) {
                             </select>
                             <label class="text-[11px] text-slate-400 font-bold flex items-center gap-1">
                                 Sec:
-                                <input type="number" step="0.5" min="2" max="25" data-field="duration" value="${escapeHtml(slide.duration)}" class="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-xs text-white font-bold">
+                                <input type="number" step="0.5" min="2" max="120" data-field="duration" value="${escapeHtml(slide.duration)}" class="w-14 px-2 py-1 rounded-lg bg-slate-950 border border-white/10 text-xs text-white font-bold">
                             </label>
                             ${state.slides.length > 2 ? `<button type="button" data-action="remove-slide" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 text-[11px] font-bold">Remove</button>` : ''}
                         </div>
@@ -1431,7 +1848,10 @@ export function initReelStudio(root) {
                             <input type="text" data-field="badge" value="${escapeHtml(slide.badge)}" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs font-bold text-white">
                         </div>
                         <div>
-                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Background Image URL or Upload</label>
+                            <div class="flex items-center justify-between gap-2 mb-1">
+                                <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Background Image URL or Upload</label>
+                                <span data-role="slide-bg-loading" class="${slide._bgLoading || slide._imgLoading ? '' : 'hidden '}text-[10px] font-bold text-indigo-300 animate-pulse">${slide._bgLoading ? '⏳ Generating BG...' : '⏳ Loading image...'}</span>
+                            </div>
                             <div class="flex items-center gap-1.5">
                                 <input type="text" data-field="image" value="${escapeHtml(slide.image)}" class="w-full px-2.5 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-300">
                                 <label class="shrink-0 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer border border-white/10">
@@ -1452,15 +1872,21 @@ export function initReelStudio(root) {
                         <input type="text" data-field="subtext" value="${escapeHtml(slide.subtext)}" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-200">
                     </div>
 
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Spoken Voiceover & Caption Text</label>
-                        <textarea rows="2" data-field="narration" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-200">${escapeHtml(slide.narration)}</textarea>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Hindi Voiceover (Devanagari)</label>
+                            <textarea rows="2" data-field="hindi_vo" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-200">${escapeHtml(slide.hindi_vo ?? slide.narration_hi ?? '')}</textarea>
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">English Voiceover</label>
+                            <textarea rows="2" data-field="english_vo" class="w-full px-3 py-1.5 rounded-xl bg-slate-950 border border-white/10 text-xs text-slate-200">${escapeHtml(slide.english_vo ?? slide.narration_en ?? '')}</textarea>
+                        </div>
                     </div>
 
                     <div class="flex flex-wrap items-center gap-1.5 pt-1">
                         <span class="text-[10px] font-bold text-slate-500 uppercase mr-1">Quick Pics:</span>
                         ${curatedOptions}
-                        <button type="button" data-action="cycle-bg" class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 text-[10px] font-bold text-indigo-300 border border-indigo-500/30 transition cursor-pointer">🔄 Next BG</button>
+                        <button type="button" data-action="cycle-bg" ${slide._bgLoading ? 'disabled' : ''} class="px-2 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 text-[10px] font-bold text-indigo-300 border border-indigo-500/30 transition cursor-pointer ${slide._bgLoading ? 'opacity-60' : ''}">${slide._bgLoading ? '⏳ Generating...' : '🔄 Next BG'}</button>
                     </div>
                 </div>`;
             })
@@ -1476,7 +1902,42 @@ export function initReelStudio(root) {
         if (!field || !state.slides[idx]) return;
 
         state.selectedSlideIndex = idx;
-        state.slides[idx][field] = field === 'duration' ? Number(e.target.value) || 5.0 : e.target.value;
+        const val = field === 'duration' ? (Number(e.target.value) || 5.0) : e.target.value;
+        state.slides[idx][field] = val;
+
+        const currentVoice = voiceSelect?.value || state.voice || 'hi-IN-MadhurNeural';
+        const isHindiVoice = String(currentVoice).startsWith('hi-');
+        if (field === 'hindi_vo') {
+            state.slides[idx].narration_hi = val;
+            if (isHindiVoice) {
+                state.slides[idx].narration = val;
+            }
+        } else if (field === 'english_vo') {
+            state.slides[idx].narration_en = val;
+            if (!isHindiVoice) {
+                state.slides[idx].narration = val;
+            }
+        } else if (field === 'narration') {
+            if (isHindiVoice) {
+                state.slides[idx].hindi_vo = val;
+                state.slides[idx].narration_hi = val;
+            } else {
+                state.slides[idx].english_vo = val;
+                state.slides[idx].narration_en = val;
+            }
+        }
+
+        if (field === 'image') {
+            state.slides[idx]._bgReqId = (state.slides[idx]._bgReqId || 0) + 1;
+            state.slides[idx]._bgLoading = false;
+            state.slides[idx]._imgLoading = false;
+            if (state.slides[idx]._imgTimer) {
+                clearTimeout(state.slides[idx]._imgTimer);
+                state.slides[idx]._imgTimer = null;
+            }
+            syncSlideBgDom(idx);
+            updatePreviewBgLoader();
+        }
         invalidateExportedVideo();
 
         const timeline = getTimeline();
@@ -1497,6 +1958,13 @@ export function initReelStudio(root) {
 
         const blobUrl = URL.createObjectURL(file);
         state.objectUrls.push(blobUrl);
+        state.slides[idx]._bgReqId = (state.slides[idx]._bgReqId || 0) + 1;
+        state.slides[idx]._bgLoading = false;
+        state.slides[idx]._imgLoading = false;
+        if (state.slides[idx]._imgTimer) {
+            clearTimeout(state.slides[idx]._imgTimer);
+            state.slides[idx]._imgTimer = null;
+        }
         state.slides[idx].image = blobUrl;
         state.selectedSlideIndex = idx;
         renderSlidesEditor();
@@ -1525,15 +1993,16 @@ export function initReelStudio(root) {
             state.selectedSlideIndex = Math.max(0, Math.min(state.selectedSlideIndex, state.slides.length - 1));
             renderSlidesEditor();
             renderAt(0);
-        } else if (action === 'pick-curated' || action === 'cycle-bg') {
-            let url = actionEl.getAttribute('data-url') || '';
-            if (action === 'cycle-bg' && curatedImages.length > 0) {
-                const currentUrl = String(state.slides[idx].image || '').trim();
-                const currentIdx = curatedImages.findIndex((c) => c.url === currentUrl);
-                const nextIdx = currentIdx >= 0 ? (currentIdx + 1) % curatedImages.length : idx % curatedImages.length;
-                url = curatedImages[nextIdx]?.url || '';
-            }
+        } else if (action === 'pick-curated') {
+            const url = actionEl.getAttribute('data-url') || '';
             if (url) {
+                state.slides[idx]._bgReqId = (state.slides[idx]._bgReqId || 0) + 1;
+                state.slides[idx]._bgLoading = false;
+                state.slides[idx]._imgLoading = false;
+                if (state.slides[idx]._imgTimer) {
+                    clearTimeout(state.slides[idx]._imgTimer);
+                    state.slides[idx]._imgTimer = null;
+                }
                 state.slides[idx].image = url;
             }
             state.selectedSlideIndex = idx;
@@ -1541,6 +2010,13 @@ export function initReelStudio(root) {
             const timeline = getTimeline();
             state.playhead = (timeline.segments[idx]?.start || 0) + 0.4;
             renderAt(state.playhead);
+        } else if (action === 'cycle-bg') {
+            state.selectedSlideIndex = idx;
+            const timeline = getTimeline();
+            state.playhead = (timeline.segments[idx]?.start || 0) + 0.4;
+            renderSlidesEditor();
+            renderAt(state.playhead);
+            generateSlideBackgrounds([idx]);
         }
     });
 
@@ -1718,7 +2194,386 @@ export function initReelStudio(root) {
         setStatus(`Backgrounds & visual theme (${THEMES[state.theme]?.name || state.theme}) updated!`, 'success');
     }
 
-    async function refreshScriptAndBackgrounds() {
+    function isPuterEngine() {
+        return state.imageEngine === 'puter' || state.imageEngine === 'puter_flux';
+    }
+
+    function refreshPuterAuthButton() {
+        if (!connectPuterBtn) return;
+        const showPuter = isPuterEngine();
+        connectPuterBtn.classList.toggle('hidden', !showPuter);
+        if (!showPuter) return;
+
+        const signedIn = Boolean(window.puter?.auth?.isSignedIn?.());
+        if (signedIn) {
+            connectPuterBtn.textContent = '✅ Connected';
+            connectPuterBtn.className = 'px-2 py-0.5 rounded-lg bg-emerald-500/20 border border-emerald-500/40 text-[10px] font-bold text-emerald-300 transition cursor-pointer';
+        } else {
+            connectPuterBtn.textContent = '🔑 Connect';
+            connectPuterBtn.className = 'px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-[10px] font-bold text-amber-300 transition cursor-pointer';
+        }
+    }
+
+    async function ensurePuterSignedIn() {
+        if (!window.puter || !window.puter.ai || typeof window.puter.ai.txt2img !== 'function') {
+            throw new Error('Puter.js is not loaded.');
+        }
+        if (window.puter.auth && typeof window.puter.auth.isSignedIn === 'function' && !window.puter.auth.isSignedIn()) {
+            setStatus('Complete Puter sign-in in the popup (or close popup to use Pollinations fallback)...', 'info');
+            if (typeof window.puter.auth.signIn === 'function') {
+                await Promise.race([
+                    window.puter.auth.signIn(),
+                    new Promise((_, reject) => setTimeout(() => reject(new Error('Puter sign-in timed out')), 25000)),
+                ]);
+            }
+            refreshPuterAuthButton();
+            if (!window.puter.auth.isSignedIn()) {
+                throw new Error('Puter sign-in was not completed.');
+            }
+        }
+    }
+
+    async function generateBgViaPuter(slide, slideIdx, variationStep = 0) {
+        await ensurePuterSignedIn();
+
+        const prompt = buildSlideImagePrompt(slide, state.aspectRatio, variationStep > 0 ? (slideIdx + variationStep) : 0);
+        const runTxt2Img = (opts) => {
+            const timeoutPromise = new Promise((_, reject) =>
+                setTimeout(() => reject(new Error('Puter AI generation timed out.')), 25000)
+            );
+            return Promise.race([
+                opts ? window.puter.ai.txt2img(prompt, opts) : window.puter.ai.txt2img(prompt),
+                timeoutPromise,
+            ]);
+        };
+
+        let result;
+        const chosenModel = state.imageEngine === 'puter_flux' ? 'black-forest-labs/flux-schnell' : 'gpt-image-1';
+        try {
+            result = await runTxt2Img({ model: chosenModel });
+        } catch (firstErr) {
+            const msg = String(firstErr?.message || firstErr?.error?.message || firstErr?.code || '');
+            if (/cancel|abort|auth|login|quota|limit|denied|timeout/i.test(msg)) {
+                throw new Error(msg || 'Puter AI cancelled or quota reached.');
+            }
+            // Retry with Puter default model if gpt-image-1 is unavailable
+            try {
+                result = await runTxt2Img(null);
+            } catch (secondErr) {
+                const msg2 = String(secondErr?.message || secondErr?.error?.message || secondErr?.code || msg || 'Puter AI failed');
+                throw new Error(msg2);
+            }
+        }
+
+        let rawSrc = '';
+        if (typeof result === 'string') {
+            rawSrc = result;
+        } else if (result && typeof result.src === 'string') {
+            rawSrc = result.src;
+        } else if (result && typeof result.url === 'string') {
+            rawSrc = result.url;
+        }
+
+        if (!rawSrc) {
+            throw new Error('Puter AI returned an empty image.');
+        }
+
+        let finalSrc = rawSrc;
+        // Convert remote URL from an already-loaded HTMLImageElement into data URL when CORS permits
+        if (
+            !rawSrc.startsWith('data:') &&
+            !rawSrc.startsWith('blob:') &&
+            result instanceof HTMLImageElement &&
+            result.complete &&
+            result.naturalWidth > 0
+        ) {
+            try {
+                const offscreen = document.createElement('canvas');
+                offscreen.width = result.naturalWidth;
+                offscreen.height = result.naturalHeight;
+                offscreen.getContext('2d').drawImage(result, 0, 0);
+                finalSrc = offscreen.toDataURL('image/png');
+            } catch (_) {
+                // Keep rawSrc; resolveImageSrc() will proxy external URL cleanly
+            }
+        }
+
+        // Prime cache immediately when we already have a decoded local data/blob image
+        if (
+            result instanceof HTMLImageElement &&
+            result.complete &&
+            result.naturalWidth > 0 &&
+            (finalSrc.startsWith('data:') || finalSrc.startsWith('blob:'))
+        ) {
+            const cachedImg = finalSrc === rawSrc ? result : new Image();
+            if (finalSrc !== rawSrc) {
+                cachedImg.src = finalSrc;
+            }
+            state.imageCache.set(finalSrc, { img: cachedImg, loaded: true, error: false });
+        }
+
+        return { imageUrl: finalSrc, prompt };
+    }
+
+    async function generateSlideBackgrounds(slideIndices = null, options = {}) {
+        if (state.recording || !state.slides.length) return false;
+
+        const targetIndices = Array.isArray(slideIndices) && slideIndices.length
+            ? slideIndices.filter((i) => Number.isInteger(i) && Boolean(state.slides[i]))
+            : state.slides.map((_, i) => i);
+
+        if (!targetIndices.length) return false;
+
+        if (state.imageEngine === 'manual' && !options.forcePollinations) {
+            const pool = [...new Set([
+                ...curatedImages.map((c) => c.url),
+                ...(Array.isArray(initialProject.slides) ? initialProject.slides.map((s) => s.image) : []),
+            ].filter(Boolean))];
+            if (pool.length) {
+                state.bgShuffleStep += 1;
+                targetIndices.forEach((slideIdx, pos) => {
+                    const slide = state.slides[slideIdx];
+                    if (!slide) return;
+                    const cur = String(slide.image || '').trim();
+                    const curIdx = pool.indexOf(cur);
+                    const nextUrl = curIdx >= 0
+                        ? pool[(curIdx + 1) % pool.length]
+                        : pool[(slideIdx + state.bgShuffleStep + pos) % pool.length];
+                    slide.image = nextUrl;
+                    loadCanvasImage(nextUrl, slideIdx);
+                    syncSlideBgDom(slideIdx);
+                });
+                invalidateExportedVideo();
+                renderAt(state.playhead);
+                setStatus(
+                    targetIndices.length === 1
+                        ? `Switched Slide ${targetIndices[0] + 1} to next stock background (Manual mode — 0 credits used).`
+                        : `Updated ${targetIndices.length} slide backgrounds (Manual mode — 0 credits used).`,
+                    'info'
+                );
+            }
+            return true;
+        }
+
+        const usePuter = isPuterEngine() && !options.forcePollinations;
+
+        const reqTokens = new Map();
+        targetIndices.forEach((idx) => {
+            const slide = state.slides[idx];
+            const nextToken = (slide._bgReqId || 0) + 1;
+            slide._bgReqId = nextToken;
+            slide._bgLoading = true;
+            slide._bgLoadingEngine = usePuter ? 'puter' : 'pollinations';
+            slide._imgLoading = false;
+            if (slide._imgTimer) {
+                clearTimeout(slide._imgTimer);
+                slide._imgTimer = null;
+            }
+            reqTokens.set(idx, nextToken);
+            syncSlideBgDom(idx);
+        });
+        updatePreviewBgLoader();
+
+        if (usePuter) {
+            let puterSuccessCount = 0;
+            let fallbackFromPos = -1;
+            let lastPuterErr = '';
+
+            for (let pos = 0; pos < targetIndices.length; pos++) {
+                const slideIdx = targetIndices[pos];
+                const slide = state.slides[slideIdx];
+                if (!slide || slide._bgReqId !== reqTokens.get(slideIdx)) {
+                    continue;
+                }
+
+                try {
+                    const useVariation = options.preservePrompt ? 0 : ++state.bgShuffleStep;
+                    const { imageUrl, prompt } = await generateBgViaPuter(slide, slideIdx, useVariation);
+                    if (slide._bgReqId !== reqTokens.get(slideIdx)) {
+                        continue;
+                    }
+
+                    slide._bgLoading = false;
+                    slide._bgLoadingEngine = null;
+                    slide.image = imageUrl;
+                    slide._bgPrompt = prompt;
+                    slide._usedPuter = true;
+
+                    const resolved = resolveImageSrc(imageUrl);
+                    const cached = resolved ? state.imageCache.get(resolved) : null;
+                    if (!cached || (!cached.loaded && !cached.error)) {
+                        slide._imgLoading = true;
+                        slide._imgTimer = setTimeout(() => {
+                            if (slide._imgLoading) {
+                                slide._imgLoading = false;
+                                syncSlideBgDom(slideIdx);
+                                updatePreviewBgLoader();
+                            }
+                        }, 16000);
+                    }
+                    loadCanvasImage(imageUrl, slideIdx);
+                    syncSlideBgDom(slideIdx);
+                    renderAt(state.playhead);
+                    puterSuccessCount++;
+                } catch (err) {
+                    lastPuterErr = err?.message || 'Puter AI unavailable';
+                    fallbackFromPos = pos;
+                    break;
+                }
+            }
+
+            if (fallbackFromPos === -1) {
+                if (puterSuccessCount > 0) {
+                    invalidateExportedVideo();
+                    renderAt(state.playhead);
+                    setStatus(
+                        targetIndices.length === 1
+                            ? `Puter AI (OpenAI) generated ${state.aspectRatio} background for Slide ${targetIndices[0] + 1}!`
+                            : `Puter AI (OpenAI) generated ${puterSuccessCount} ${state.aspectRatio} backgrounds!`,
+                        'success'
+                    );
+                }
+                updatePreviewBgLoader();
+                return true;
+            }
+
+            // Graceful fallback to Pollinations.ai URL for single-slide or remaining slides
+            const remainingIndices = targetIndices.slice(fallbackFromPos);
+            if (remainingIndices.length === 1) {
+                const slideIdx = remainingIndices[0];
+                const slide = state.slides[slideIdx];
+                if (slide && slide._bgReqId === reqTokens.get(slideIdx)) {
+                    const usedSeeds = new Set(state.slides.map((s) => s._bgSeed).filter((n) => Number.isInteger(n) && n > 0));
+                    const seed = generateUniqueSeed(usedSeeds);
+                    const prompt = buildSlideImagePrompt(slide, state.aspectRatio, slideIdx + state.bgShuffleStep + 1);
+                    const fallbackUrl = buildPollinationsFallbackUrl(prompt, state.aspectRatio, seed);
+
+                    slide._bgLoading = false;
+                    slide._bgLoadingEngine = null;
+                    slide.image = fallbackUrl;
+                    slide._bgPrompt = prompt;
+                    slide._bgSeed = seed;
+                    slide._usedPuter = false;
+                    slide._imgLoading = true;
+                    slide._imgTimer = setTimeout(() => {
+                        if (slide._imgLoading) {
+                            slide._imgLoading = false;
+                            syncSlideBgDom(slideIdx);
+                            updatePreviewBgLoader();
+                        }
+                    }, 16000);
+                    loadCanvasImage(fallbackUrl, slideIdx);
+                    syncSlideBgDom(slideIdx);
+                    invalidateExportedVideo();
+                    renderAt(state.playhead);
+                    setStatus(`Puter AI skipped (${lastPuterErr}) — fell back to Pollinations.ai for Slide ${slideIdx + 1}.`, 'warn');
+                }
+                updatePreviewBgLoader();
+                return true;
+            }
+
+            // Batch fallback for remaining slides via backend Pollinations endpoint
+            return generateSlideBackgrounds(remainingIndices, { forcePollinations: true });
+        }
+
+        const excludeSeeds = state.slides.map((s) => s._bgSeed).filter((n) => Number.isInteger(n) && n > 0);
+        const excludeMoods = state.slides.map((s) => s._bgMood).filter(Boolean);
+        const excludeAngles = state.slides.map((s) => s._bgAngle).filter(Boolean);
+
+        const payloadSlides = targetIndices.map((idx) => {
+            const s = state.slides[idx];
+            return {
+                headline: String(s.headline || '').trim(),
+                subtext: String(s.subtext || '').trim(),
+                voiceover: String(s.narration || s.narration_en || '').trim(),
+            };
+        });
+
+        try {
+            const resp = await fetch(generateBgsEndpoint, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify({
+                    slides: payloadSlides,
+                    exclude_seeds: excludeSeeds,
+                    exclude_moods: excludeMoods,
+                    exclude_angles: excludeAngles,
+                    aspect_ratio: state.aspectRatio,
+                }),
+            });
+
+            const data = await resp.json().catch(() => ({}));
+            if (!resp.ok || !Array.isArray(data.slides)) {
+                throw new Error(data.message || 'Could not generate slide backgrounds.');
+            }
+
+            let updatedCount = 0;
+            targetIndices.forEach((slideIdx, pos) => {
+                const slide = state.slides[slideIdx];
+                const gen = data.slides[pos];
+                if (!slide || slide._bgReqId !== reqTokens.get(slideIdx)) {
+                    return;
+                }
+
+                slide._bgLoading = false;
+                if (gen && gen.image_url) {
+                    slide.image = gen.image_url;
+                    slide._bgPrompt = gen.prompt || '';
+                    slide._bgSeed = Number(gen.seed) || null;
+                    slide._bgMood = gen.mood || '';
+                    slide._bgAngle = gen.angle || '';
+                    slide._usedGemini = Boolean(gen.used_gemini);
+
+                    const resolved = resolveImageSrc(gen.image_url);
+                    const cached = resolved ? state.imageCache.get(resolved) : null;
+                    if (!cached || (!cached.loaded && !cached.error)) {
+                        slide._imgLoading = true;
+                        slide._imgTimer = setTimeout(() => {
+                            if (slide._imgLoading) {
+                                slide._imgLoading = false;
+                                syncSlideBgDom(slideIdx);
+                                updatePreviewBgLoader();
+                            }
+                        }, 16000);
+                    }
+                    loadCanvasImage(gen.image_url, slideIdx);
+                    updatedCount++;
+                }
+                syncSlideBgDom(slideIdx);
+            });
+
+            if (updatedCount > 0) {
+                invalidateExportedVideo();
+                renderAt(state.playhead);
+                const modeLabel = data.used_gemini ? 'Gemini AI' : 'Smart Keyword AI';
+                if (targetIndices.length === 1) {
+                    setStatus(`Fresh unique ${state.aspectRatio} background ready for Slide ${targetIndices[0] + 1} (${modeLabel}).`, 'success');
+                } else {
+                    setStatus(`Generated ${updatedCount} unique ${state.aspectRatio} slide backgrounds (${modeLabel}).`, 'success');
+                }
+            }
+            updatePreviewBgLoader();
+            return true;
+        } catch (err) {
+            targetIndices.forEach((slideIdx) => {
+                const slide = state.slides[slideIdx];
+                if (slide && slide._bgReqId === reqTokens.get(slideIdx)) {
+                    slide._bgLoading = false;
+                    slide._bgLoadingEngine = null;
+                    syncSlideBgDom(slideIdx);
+                }
+            });
+            updatePreviewBgLoader();
+            setStatus(err.message || `Could not generate new ${state.aspectRatio} slide backgrounds.`, 'warn');
+            return false;
+        }
+    }
+
+    async function loadGeneratedScriptAndBackgrounds(targetVariant, isRefresh = false) {
         if (state.recording) return;
         if (state.playing) {
             state.playing = false;
@@ -1727,17 +2582,21 @@ export function initReelStudio(root) {
         }
 
         const origLabel = refreshReelBtn ? refreshReelBtn.textContent : '🔄 Refresh Script & BG';
-        if (refreshReelBtn) {
+        if (isRefresh && refreshReelBtn) {
             refreshReelBtn.disabled = true;
             refreshReelBtn.textContent = '⏳ Refreshing...';
         }
-        setStatus('Generating a new script and background photos...', 'info');
+        setStatus(
+            isRefresh
+                ? 'Generating a new punchy script and background photos...'
+                : 'Loading high-retention script and background photos for article...',
+            'info'
+        );
 
         const currentVoice = voiceSelect?.value || state.voice || 'hi-IN-MadhurNeural';
-        const nextVariant = state.variant + 1;
 
         try {
-            const resp = await fetch(refreshEndpoint, {
+            const resp = await fetch(generateScriptEndpoint || refreshEndpoint, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -1746,19 +2605,23 @@ export function initReelStudio(root) {
                 },
                 body: JSON.stringify({
                     article_id: state.articleId,
-                    variant: nextVariant,
+                    variant: targetVariant,
                     voice: currentVoice,
                     exclude_images: state.slides.map((s) => s.image || ''),
                 }),
             });
 
             const data = await resp.json().catch(() => ({}));
-            if (!resp.ok || !data.project || !Array.isArray(data.project.slides) || !data.project.slides.length) {
-                throw new Error(data.message || 'Could not refresh Reel script.');
+            const nextProj = data.project || {};
+            const nextSlides = Array.isArray(data.slides) && data.slides.length
+                ? data.slides
+                : (Array.isArray(nextProj.slides) ? nextProj.slides : []);
+
+            if (!resp.ok || !nextSlides.length) {
+                throw new Error(data.message || 'Could not generate Reel script.');
             }
 
-            const nextProj = data.project;
-            state.variant = Number(nextProj.variant ?? nextVariant);
+            state.variant = Number(data.variant ?? nextProj.variant ?? targetVariant);
             state.title = nextProj.title || state.title;
             state.theme = nextProj.theme || state.theme;
             if (themeSelect) themeSelect.value = state.theme;
@@ -1767,11 +2630,7 @@ export function initReelStudio(root) {
                 captionTextarea.value = nextProj.social_caption;
             }
 
-            state.slides = nextProj.slides.map((s) => ({
-                ...s,
-                _hinglishBase: String(s.narration || '').trim(),
-                duration: Number(s.duration) || 5.0,
-            }));
+            state.slides = nextSlides.map((s) => normalizeSlideState(s, currentVoice));
 
             // Drop old voiceover buffers so preview/export matches the new script cleanly
             state.slideVoiceBuffers = [];
@@ -1779,29 +2638,35 @@ export function initReelStudio(root) {
             if (state.autoVoice) {
                 state.voiceMode = 'ai';
             }
-            state.selectedSlideIndex = 0;
-            state.playhead = 0.4;
+            if (isRefresh) {
+                state.selectedSlideIndex = 0;
+                state.playhead = 0.4;
+            }
 
             renderSlidesEditor();
-            preloadSlideImages(1500);
             invalidateExportedVideo();
-            renderAt(0.4);
+            renderAt(state.playhead);
 
-            const wantsHinglish = String(currentVoice).startsWith('hi-');
-            if (wantsHinglish && state.slides.some((s) => !s.narration_hi)) {
-                await syncScriptsToSelectedVoice(currentVoice);
-            } else {
-                updateVoiceBadge(wantsHinglish ? 'New Hinglish Script Ready' : 'New English Script Ready', false);
-                setStatus('New script and background photos loaded! Click Play Preview or Generate AI Voiceover.', 'success');
-            }
+            const wantsHindi = String(currentVoice).startsWith('hi-');
+            const scriptMode = data.used_gemini ? 'Gemini AI' : 'Smart Script AI';
+            updateVoiceBadge(
+                wantsHindi ? `Hindi Script Ready (${scriptMode})` : `English Script Ready (${scriptMode})`,
+                false
+            );
+
+            await generateSlideBackgrounds(null, { forcePollinations: !isRefresh });
         } catch (err) {
             setStatus(err.message || 'Refresh failed — please try again.', 'error');
         } finally {
-            if (refreshReelBtn) {
+            if (isRefresh && refreshReelBtn) {
                 refreshReelBtn.disabled = false;
                 refreshReelBtn.textContent = origLabel;
             }
         }
+    }
+
+    async function refreshScriptAndBackgrounds() {
+        return loadGeneratedScriptAndBackgrounds(state.variant + 1, true);
     }
 
     refreshReelBtn?.addEventListener('click', refreshScriptAndBackgrounds);
@@ -1817,6 +2682,8 @@ export function initReelStudio(root) {
             badge: `SLIDE ${state.slides.length + 1}`,
             headline: 'Add Key Cricket Moment Headline',
             subtext: 'Short match insight or batting/bowling stat line.',
+            hindi_vo: hiLine,
+            english_vo: enLine,
             narration: isHindi ? hiLine : enLine,
             narration_hinglish: hinglishLine,
             narration_hi: hiLine,
@@ -1838,6 +2705,22 @@ export function initReelStudio(root) {
         state.voiceMode = 'ai';
         state.slideVoiceBuffers = [];
         invalidateExportedVideo();
+
+        const wantsHindi = String(nextVoice).startsWith('hi-');
+        const allHavePair = state.slides.every((s) =>
+            wantsHindi ? Boolean(s.hindi_vo || s.narration_hi) : Boolean(s.english_vo || s.narration_en)
+        );
+        if (allHavePair) {
+            state.slides.forEach((s) => {
+                s.narration = wantsHindi
+                    ? (s.hindi_vo || s.narration_hi || s.narration)
+                    : (s.english_vo || s.narration_en || s.narration);
+            });
+            renderSlidesEditor();
+            renderAt(state.playhead);
+            updateVoiceBadge(wantsHindi ? 'Hindi Script Ready' : 'English Script Ready', false);
+            return;
+        }
         await syncScriptsToSelectedVoice(nextVoice);
     });
 
@@ -1851,6 +2734,46 @@ export function initReelStudio(root) {
         state.animationStyle = animationSelect.value === '3d' ? '3d' : '2d';
         invalidateExportedVideo();
         renderAt(state.playhead);
+    });
+
+    aspectSelect?.addEventListener('change', () => {
+        applyAspectRatio(aspectSelect.value, true);
+        setStatus(
+            state.aspectRatio === '16:9'
+                ? 'Switched to 16:9 YouTube Landscape (1280×720)!'
+                : 'Switched to 9:16 Vertical Reels / Shorts (720×1280)!',
+            'success'
+        );
+    });
+
+    imageEngineSelect?.addEventListener('change', () => {
+        const val = imageEngineSelect.value;
+        state.imageEngine = ['manual', 'pollinations', 'puter_flux', 'puter'].includes(val) ? val : 'manual';
+        refreshPuterAuthButton();
+        const labels = {
+            manual: 'Image Engine set to Manual (Free stock / Quick Pics / Upload — 0 credits).',
+            pollinations: 'Image Engine set to Pollinations (Fast Free).',
+            puter_flux: 'Image Engine set to Puter AI (FLUX Schnell — Credit Saver).',
+            puter: 'Image Engine set to Puter AI (OpenAI gpt-image-1).',
+        };
+        setStatus(labels[state.imageEngine], 'info');
+    });
+
+    connectPuterBtn?.addEventListener('click', async () => {
+        if (!window.puter?.auth?.signIn) {
+            setStatus('Puter.js is unavailable right now — switch Image Engine to Pollinations (Fast Free).', 'warn');
+            return;
+        }
+        try {
+            await window.puter.auth.signIn();
+            refreshPuterAuthButton();
+            if (window.puter.auth.isSignedIn()) {
+                setStatus('Puter connected! Now Next BG & Import Script will generate via Puter AI.', 'success');
+            }
+        } catch (err) {
+            refreshPuterAuthButton();
+            setStatus(`Puter sign-in cancelled (${err?.message || 'closed'}). Pollinations fallback remains ready.`, 'warn');
+        }
     });
 
     beatSelect?.addEventListener('change', () => {
@@ -1948,6 +2871,140 @@ export function initReelStudio(root) {
         window.location.href = `${studioBaseUrl}?article_id=${encodeURIComponent(artId)}`;
     });
 
+    let toastTimer = null;
+    function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            toastEl.classList.add('hidden');
+        }, 4000);
+    }
+
+    function openImportModal() {
+        if (!importModal) return;
+        if (importErrorBox) {
+            importErrorBox.textContent = '';
+            importErrorBox.classList.add('hidden');
+        }
+        importModal.classList.remove('hidden');
+        setTimeout(() => importTextarea?.focus(), 30);
+    }
+
+    function closeImportModal() {
+        importModal?.classList.add('hidden');
+    }
+
+    function applyImportedScript() {
+        const raw = String(importTextarea?.value || '').trim();
+        if (!raw) {
+            if (importErrorBox) {
+                importErrorBox.textContent = 'Please paste a script containing at least one Slide block (e.g. "Slide 1").';
+                importErrorBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        const mode = document.querySelector('input[name="import_script_mode"]:checked')?.value === 'append'
+            ? 'append'
+            : 'replace';
+        const autoGenerateBg = importAutoBgCheckbox ? importAutoBgCheckbox.checked : true;
+        const currentVoice = voiceSelect?.value || state.voice || 'hi-IN-MadhurNeural';
+        const existingSeeds = state.slides.map((s) => s._bgSeed).filter((n) => Number.isInteger(n) && n > 0);
+        const fallbackPool = curatedImages.map((c) => c.url).filter(Boolean);
+
+        const parsedSlides = parseImportedScript(raw, {
+            autoGenerateBg,
+            existingSeeds: mode === 'append' ? existingSeeds : [],
+            fallbackImages: fallbackPool,
+            voice: currentVoice,
+            aspectRatio: state.aspectRatio,
+        });
+
+        if (!parsedSlides.length) {
+            if (importErrorBox) {
+                importErrorBox.textContent = 'No slide blocks detected. Start each slide with a heading like "Slide 1" or "### Slide 1 (Hook) — Sec: 5.5".';
+                importErrorBox.classList.remove('hidden');
+            }
+            return;
+        }
+
+        if (state.playing) {
+            state.playing = false;
+            stopAudioPlayback();
+            if (previewBtn) previewBtn.textContent = '▶ Play Preview';
+        }
+
+        const startIndex = mode === 'append' ? state.slides.length : 0;
+        const normalized = parsedSlides.map((s) => normalizeSlideState(s, currentVoice));
+
+        if (mode === 'append') {
+            state.slides = [...state.slides, ...normalized];
+        } else {
+            state.slides = normalized;
+            state.slideVoiceBuffers = [];
+            state.masterVoiceBuffer = null;
+        }
+
+        state.selectedSlideIndex = startIndex;
+        invalidateExportedVideo();
+        renderSlidesEditor();
+
+        const timeline = getTimeline();
+        state.playhead = (timeline.segments[startIndex]?.start || 0) + 0.4;
+
+        // Track loading state & preload Pollinations / fallback BG URLs
+        normalized.forEach((_, offset) => {
+            const slideIdx = startIndex + offset;
+            const slide = state.slides[slideIdx];
+            if (!slide || !slide.image) return;
+            const resolved = resolveImageSrc(slide.image);
+            const cached = resolved ? state.imageCache.get(resolved) : null;
+            if (!cached || (!cached.loaded && !cached.error)) {
+                slide._imgLoading = true;
+                slide._imgTimer = setTimeout(() => {
+                    if (slide._imgLoading) {
+                        slide._imgLoading = false;
+                        syncSlideBgDom(slideIdx);
+                        updatePreviewBgLoader();
+                    }
+                }, 16000);
+            }
+            syncSlideBgDom(slideIdx);
+            loadCanvasImage(slide.image, slideIdx);
+        });
+
+        renderAt(state.playhead);
+        updatePreviewBgLoader();
+        closeImportModal();
+
+        const wantsHindi = String(currentVoice).startsWith('hi-');
+        updateVoiceBadge(wantsHindi ? 'Imported Hindi Script Ready' : 'Imported English Script Ready', false);
+
+        const countLabel = `Imported ${normalized.length} slide${normalized.length === 1 ? '' : 's'} successfully!`;
+        setStatus(countLabel, 'success');
+        showToast(`✅ ${countLabel}`);
+
+        if (autoGenerateBg && isPuterEngine()) {
+            const importedIndices = normalized.map((_, offset) => startIndex + offset);
+            generateSlideBackgrounds(importedIndices, { preservePrompt: true });
+        }
+    }
+
+    importScriptBtn?.addEventListener('click', openImportModal);
+    closeImportModalBtn?.addEventListener('click', closeImportModal);
+    cancelImportModalBtn?.addEventListener('click', closeImportModal);
+    applyImportModalBtn?.addEventListener('click', applyImportedScript);
+    importModal?.addEventListener('click', (e) => {
+        if (e.target === importModal) closeImportModal();
+    });
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && importModal && !importModal.classList.contains('hidden')) {
+            closeImportModal();
+        }
+    });
+
     copyCaptionBtn?.addEventListener('click', async () => {
         if (!captionTextarea) return;
         try {
@@ -1962,10 +3019,17 @@ export function initReelStudio(root) {
     });
 
     // Initial render
+    refreshPuterAuthButton();
     renderSlidesEditor();
     renderAt(0.4);
 
-    if (String(state.voice || '').startsWith('hi-') && state.slides.some((s) => !s.narration_hi)) {
+    if (state.articleId && state.slides.length > 0) {
+        loadGeneratedScriptAndBackgrounds(state.variant, false);
+    } else if (state.slides.length > 0) {
+        generateSlideBackgrounds(null, { forcePollinations: true });
+    }
+
+    if (!state.articleId && String(state.voice || '').startsWith('hi-') && state.slides.some((s) => !s.narration_hi)) {
         syncScriptsToSelectedVoice(state.voice);
     }
 }

@@ -112,6 +112,15 @@ return [
         'cron_secret' => env('GROWTH_CRON_SECRET'),
     ],
 
+    'gemini' => [
+        'api_key' => env('GEMINI_API_KEY'),
+        'model' => env('GEMINI_MODEL', 'gemini-2.0-flash'),
+    ],
+
+    'pollinations' => [
+        'api_key' => env('POLLINATIONS_API_KEY'),
+    ],
+
     'signaling' => [
         'url' => env('VITE_SIGNALING_SERVER_URL', 'http://localhost:3001'),
         'turn_urls' => env('VITE_TURN_URLS', ''),
