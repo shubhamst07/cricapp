@@ -240,11 +240,25 @@ class CricketDataService
                 return ['error' => 'CricAPI cooldown active'];
             }
 
+            // Global burst protection: max 8 CricAPI requests per minute so crawlers/users never trigger 15-min IP ban
+            $burstKey = $this->cacheKey('cricapi_min_bucket_' . gmdate('YmdHi'));
+            $burstCount = (int) Cache::get($burstKey, 0);
+            if ($burstCount >= 8) {
+                return ['error' => 'CricAPI local burst guard active'];
+            }
+            if (!Cache::has($burstKey)) {
+                Cache::add($burstKey, 0, 90);
+            }
+            Cache::increment($burstKey);
+
             try {
                 $this->recordApiHit('cricapi', $endpoint);
                 $response = Http::timeout(15)
                     ->connectTimeout(5)
-                    ->withHeaders(['Accept' => 'application/json'])
+                    ->withHeaders([
+                        'Accept' => 'application/json',
+                        'User-Agent' => 'CricApp/1.0 (+https://www.cricapp.in)',
+                    ])
                     ->get("{$this->baseUrl}/{$endpoint}", array_merge($params, ['apikey' => $this->apiKey]));
 
                 if ($response->successful()) {
@@ -253,11 +267,7 @@ class CricketDataService
                         $reason = (string) ($json['reason'] ?? 'CricAPI request failed');
                         $reasonLower = strtolower($reason);
                         if (str_contains($reasonLower, 'blocked') || str_contains($reasonLower, 'exceeded') || str_contains($reasonLower, 'limit')) {
-                            $until = time() + 300;
-                            Cache::put('cricapi_blocked_until', $until, 300);
-                            try {
-                                Cache::store('database')->put('cricapi_blocked_until', $until, 300);
-                            } catch (\Throwable $e) {}
+                            $this->markCricApiBlocked($reason);
                         }
                         return ['error' => $reason];
                     }
@@ -265,11 +275,7 @@ class CricketDataService
                 }
 
                 if ($response->status() === 429) {
-                    $until = time() + 300;
-                    Cache::put('cricapi_blocked_until', $until, 300);
-                    try {
-                        Cache::store('database')->put('cricapi_blocked_until', $until, 300);
-                    } catch (\Throwable $e) {}
+                    $this->markCricApiBlocked('HTTP 429 rate limit exceeded');
                     return ['error' => 'API rate limit exceeded. Please try again later.'];
                 }
 
@@ -280,6 +286,23 @@ class CricketDataService
         }
 
         return ['error' => 'Live Cricket Service unavailable'];
+    }
+
+    protected function markCricApiBlocked(string $reason): void
+    {
+        $ttl = 300;
+        if (preg_match('/blocked\s+for\s+(\d+)\s*min/i', $reason, $m)) {
+            $ttl = max(300, (((int) $m[1]) + 1) * 60); // e.g. "Blocked for 15 minutes" -> 960s (16 min)
+        } elseif (str_contains(strtolower($reason), 'blocked')) {
+            $ttl = 960;
+        }
+        $until = time() + $ttl;
+        Cache::put('cricapi_blocked_until', $until, $ttl);
+        try {
+            Cache::store('database')->put('cricapi_blocked_until', $until, $ttl);
+        } catch (\Throwable $e) {
+            // ignore DB write failure
+        }
     }
 
     public function getCurrentMatches(bool $forceRefresh = false): array
@@ -559,10 +582,21 @@ class CricketDataService
         }
 
         try {
-            $raw = $this->get('matches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('all_matches'));
+            $shared = Cache::store('database')->get('cricket_db_shared_upcoming_v1');
+            if (is_array($shared)) {
+                return $shared;
+            }
+        } catch (\Throwable $e) {}
+
+        try {
+            $raw = $this->get('matches', ['offset' => 0], max(1800, $this->currentMatchesTtl), $this->cacheKey('all_matches'));
             if (!empty($raw) && !isset($raw['error'])) {
                 $matches = $this->normalizeMatches($raw);
-                return collect($matches)->where('status', 'scheduled')->values()->toArray();
+                $scheduled = collect($matches)->where('status', 'scheduled')->values()->toArray();
+                try {
+                    Cache::store('database')->put('cricket_db_shared_upcoming_v1', $scheduled, max(1800, $this->currentMatchesTtl));
+                } catch (\Throwable $e) {}
+                return $scheduled;
             }
         } catch (\Throwable $e) {
             // ignore
@@ -613,27 +647,21 @@ class CricketDataService
                 }
             }
 
-            // 3. Try CricAPI if series_id is available
+            // 3. Try CricAPI if series_id is available (routed through circuit-breaker & burst guard)
             if ($seriesId && !empty($this->apiKey)) {
                 try {
-                    $cricRes = Http::timeout(6)->get("{$this->baseUrl}/series_points", [
-                        'apikey' => $this->apiKey,
-                        'id' => $seriesId,
-                    ]);
-                    if ($cricRes->successful()) {
-                        $json = $cricRes->json();
-                        if (!empty($json['data'])) {
-                            return [
-                                'status' => 'success',
-                                'title' => $seriesName ?? 'Tournament Standings',
-                                'groups' => [
-                                    [
-                                        'groupName' => 'Standings',
-                                        'teams' => $json['data']
-                                    ]
+                    $json = $this->get('series_points', ['id' => $seriesId], 1800, $this->cacheKey("series_points_{$seriesId}"));
+                    if (is_array($json) && !isset($json['error']) && !empty($json['data'])) {
+                        return [
+                            'status' => 'success',
+                            'title' => $seriesName ?? 'Tournament Standings',
+                            'groups' => [
+                                [
+                                    'groupName' => 'Standings',
+                                    'teams' => $json['data']
                                 ]
-                            ];
-                        }
+                            ]
+                        ];
                     }
                 } catch (\Throwable $e) {}
             }

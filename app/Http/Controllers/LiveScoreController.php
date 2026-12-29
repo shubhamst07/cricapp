@@ -300,10 +300,10 @@ class LiveScoreController extends Controller
         $scheduled = collect(CricketDataService::sortMatchesByPriority(collect($matches)->where('status', 'scheduled')->values()->all()));
         $completed = collect(CricketDataService::sortMatchesByPriority(collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))->values()->all()));
 
-        // If no scheduled matches found in currentMatches, try cached upcoming matches once per 2 min
+        // If no scheduled matches found in currentMatches, try cached upcoming matches once per 30 min
         if ($scheduled->isEmpty()) {
             try {
-                $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 120, function () use ($cricket) {
+                $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 1800, function () use ($cricket) {
                     return $cricket->getUpcomingMatches();
                 });
                 if (!empty($upcomingFromAll)) {

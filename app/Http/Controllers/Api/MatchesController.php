@@ -159,7 +159,9 @@ class MatchesController extends Controller
 
             if ($scheduled->isEmpty()) {
                 try {
-                    $upcomingFromAll = $cricket->getUpcomingMatches();
+                    $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 1800, function () use ($cricket) {
+                        return $cricket->getUpcomingMatches();
+                    });
                     if (!empty($upcomingFromAll)) {
                         $scheduled = collect($upcomingFromAll)->values();
                     }
