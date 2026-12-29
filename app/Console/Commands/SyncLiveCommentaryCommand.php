@@ -160,9 +160,9 @@ class SyncLiveCommentaryCommand extends Command
             $title = $meta['title'];
             $sig = $meta['sig'];
             try {
-                // If it's an external international match, only auto-poll detailed scorecard/commentary in local scraper mode
+                // If it's an external international match, only auto-poll detailed scorecard/commentary for numeric Cricbuzz IDs in local mode
                 if (!str_starts_with($matchId, 'local_')) {
-                    if (!$cricket->isLocalProvider()) {
+                    if (!$cricket->isLocalProvider() || !is_numeric($matchId)) {
                         continue;
                     }
                     $sigKey = "sync_live_sig_{$matchId}";
