@@ -52,6 +52,7 @@ class ReelScriptService
         $coverUrl = trim((string) $article->cover_image_url);
         $deadStockUrls = [
             'photo-1531415074868-036b1c57e3ce',
+            'photo-1562077772-3b12ab86a810',
         ];
         foreach ($deadStockUrls as $dead) {
             if ($coverUrl !== '' && str_contains($coverUrl, $dead)) {

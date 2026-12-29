@@ -271,7 +271,7 @@
                                 <a href="{{ route('articles.show', $art->slug) }}" class="relative w-full aspect-video overflow-hidden bg-slate-950 block">
                                     <img src="{{ $art->cover_image_url }}"
                                          alt="{{ $art->title }}"
-                                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1531415074868-036b1c57e3ce?auto=format&fit=crop&w=1200&q=80';"
+                                         onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80';"
                                          class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition duration-500"
                                          loading="lazy" />
                                     <div class="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-transparent"></div>

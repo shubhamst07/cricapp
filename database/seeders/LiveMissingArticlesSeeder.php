@@ -2281,7 +2281,7 @@ The surface at **Dubai International Cricket Stadium, Dubai** generally favors s
 **Q3: Where can I watch live score updates for Dubai Capitals vs Gulf Giants?**
 
 Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/live-scores/175413) or browse [CricApp Cricket Articles](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'Dubai Capitals vs Gulf Giants, ILT20 026, T20, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -2678,7 +2678,7 @@ At **ACA-VDCA Cricket Stadium, Visakhapatnam**, early moisture and overhead cond
 **Q3: Where can I watch live score updates for India vs Sri Lanka?**
 
 Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/live-scores/151613) or browse [CricApp Cricket Articles](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'India vs Sri Lanka, India v Sri Lanka, ODI, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -3217,7 +3217,7 @@ The surface at **Mulpani Cricket Ground, Kathmandu** generally favors stroke-mak
 **Q3: Where can I watch live score updates for Kuwait vs Namibia?**
 
 Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/live-scores/178291) or browse [CricApp Cricket Articles](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'Kuwait vs Namibia, ICC Cricket World Cup Qualifier Play-off 2026, ODI, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -3670,7 +3670,7 @@ This fixture is a **T20** match hosted at **Gelephu International Cricket Ground
 **Q3: Where can I follow Nepal A vs Maldives live ball-by-ball?**
 
 Follow real-time scores and over-by-over updates on [CricApp Live Match Center](/live-scores/185702) and read our latest [Cricket News & Analysis](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'Nepal A vs Maldives, Gelephu Men\'s T20I Series, 2026, T20, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -4294,7 +4294,7 @@ At **Diamond Oval, Kimberley**, early moisture and overhead conditions can assis
 **Q3: Where can I watch live score updates for South Africa vs Bangladesh?**
 
 Follow live scores, toss updates, and full scorecards on [CricApp Live Scores](/live-scores/148006) or browse [CricApp Cricket Articles](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'South Africa vs Bangladesh, SA v BAN 2026, T20, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -4619,7 +4619,7 @@ This fixture is a **ODI** match hosted at **Mulpani Cricket Ground, Kathmandu**.
 **Q3: Where can I follow Uganda vs Jersey live ball-by-ball?**
 
 Follow real-time scores and over-by-over updates on [CricApp Live Match Center](/live-scores/178283) and read our latest [Cricket News & Analysis](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'Uganda vs Jersey, ICC Cricket World Cup Qualifier Play-off 2026, ODI, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -4931,7 +4931,7 @@ This fixture is a **TEST** match hosted at **Senwes Park, Potchefstroom**.
 **Q3: Where can I follow Western Province vs North West - Eastvaal Renault Dragons live ball-by-ball?**
 
 Follow real-time scores and over-by-over updates on [CricApp Live Match Center](/live-scores/171857) and read our latest [Cricket News & Analysis](/articles).',
-                'featured_image' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+                'featured_image' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
                 'author_name' => 'CricApp Desk',
                 'tags' => 'Western Province vs North West - Eastvaal Renault Dragons, CSA Four-Day Series Division One 2026-27, TEST, Live Cricket Score, Pitch Report, CricApp',
                 'status' => 'published',
@@ -5142,6 +5142,11 @@ Cricket fans across India can catch every delivery of the historic Chennai opene
             if (in_array($data['slug'], array_merge([
                 'why-is-bbl-2026-27-opening-match-happening-in-india-chennai-venue-timings-squads-live-streaming-details',
             ], $seoRefreshSlugs), true)) {
+                $existing = Article::where('slug', $data['slug'])->first();
+                if ($existing && !empty($existing->featured_image) && !str_contains($existing->featured_image, 'images.unsplash.com')) {
+                    // Never overwrite a custom uploaded/ImageKit cover image already saved in DB
+                    $data['featured_image'] = $existing->featured_image;
+                }
                 Article::updateOrCreate(
                     ['slug' => $data['slug']],
                     $data

@@ -146,19 +146,19 @@ class ArticleController extends Controller
 
         // Skip view increments for automated crawlers / bots to avoid unnecessary DB writes
         $userAgent = (string) request()->userAgent();
-        $isCrawler = $userAgent !== '' && preg_match('/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless/i', $userAgent);
+        $isCrawler = $userAgent !== '' && preg_match('/bot|crawl|spider|slurp|facebookexternalhit|whatsapp|lighthouse|headless|curl|python-requests/i', $userAgent);
         if (!$isCrawler) {
             try {
-                // Buffer view increments in cache and flush every 5 human visits to reduce Neon DB writes
-                $pendingKey = "article_pending_views_{$article->id}";
-                $pending = (int) Cache::get($pendingKey, 0) + 1;
-                if ($pending >= 5) {
-                    Cache::forget($pendingKey);
-                    Article::where('id', $article->id)->increment('views_count', $pending);
+                // Persist every real human visit directly to PostgreSQL (with 60s per-visitor dedup)
+                $visitorKey = 'art_viewed_' . $article->id . '_' . md5((string) request()->ip());
+                if (Cache::add($visitorKey, 1, 60)) {
+                    Article::where('id', $article->id)->increment('views_count');
+                    $article->views_count = (int) $article->views_count + 1;
                     Cache::forget("article_detail_{$slug}");
                     Cache::forget("article_detail_v2_{$slug}");
-                } else {
-                    Cache::put($pendingKey, $pending, 86400);
+                    for ($p = 1; $p <= 3; $p++) {
+                        Cache::forget("articles_index_v3_page_{$p}");
+                    }
                 }
             } catch (\Throwable $e) {
                 // ignore
