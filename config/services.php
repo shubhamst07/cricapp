@@ -44,7 +44,7 @@ return [
         'local_url' => env('CRICKET_LOCAL_URL', 'http://127.0.0.1:6020'),
         'api_key' => env('CRICKET_API_KEY', '1508e78a-cc6d-46ee-93c0-e80c0d86a60b'),
         'stats_secret' => env('STATS_SECRET'),
-        'refresh_cooldown' => env('CRICKET_REFRESH_COOLDOWN', 300),
+        'refresh_cooldown' => env('CRICKET_REFRESH_COOLDOWN', 900),
         'allow_scorecard_api' => (bool) env('CRICKET_ALLOW_SCORECARD_API', true),
         'ttl' => [
             'current_matches' => env('CRICKET_PROVIDER', 'local') === 'local' ? 10 : (int) env('CRICKET_CACHE_TTL', 2700),

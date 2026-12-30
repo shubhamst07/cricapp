@@ -16,18 +16,47 @@ class CricketDataService
     protected int $matchDetailTtl;
     protected int $scorecardTtl;
 
+    // Minimum safe TTLs enforced specifically whenever CricAPI is called (even during local->CricAPI fallback)
+    protected int $cricApiMatchesTtl;
+    protected int $cricApiDetailTtl;
+    protected int $cricApiScorecardTtl;
+
     public function __construct()
     {
         $this->provider = (string) config('services.cricket.provider', 'local');
         $this->localUrl = rtrim((string) config('services.cricket.local_url', 'http://127.0.0.1:6020'), '/');
         $this->apiKey = (string) config('services.cricket.api_key');
 
-        // If local provider: short TTL (5-10s) because there is no API limit!
-        // If CricAPI provider: long TTL to preserve 100 hits/day limit.
+        // If local provider: short TTL (5-10s) for local scraper; CricAPI fallback ALWAYS uses >=15 min TTL
         $isLocal = ($this->provider === 'local');
         $this->currentMatchesTtl = (int) config('services.cricket.ttl.current_matches', $isLocal ? 10 : 900);
         $this->matchDetailTtl = (int) config('services.cricket.ttl.match_detail', $isLocal ? 10 : 1800);
         $this->scorecardTtl = (int) config('services.cricket.ttl.scorecard', $isLocal ? 10 : 1800);
+
+        $this->cricApiMatchesTtl = max(900, (int) config('services.cricket.ttl.current_matches', 900));
+        $this->cricApiDetailTtl = max(1800, (int) config('services.cricket.ttl.match_detail', 1800));
+        $this->cricApiScorecardTtl = max(900, (int) config('services.cricket.ttl.scorecard', 900));
+    }
+
+    public static function isCrawlerRequest(): bool
+    {
+        try {
+            if (function_exists('app') && app()->runningInConsole()) {
+                return false;
+            }
+            $ua = strtolower((string) (request()?->userAgent() ?? ''));
+            if ($ua === '') {
+                return false;
+            }
+            foreach (['googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider', 'yandex', 'ahrefsbot', 'semrushbot', 'mj12bot', 'dotbot', 'facebookexternalhit', 'twitterbot', 'linkedinbot', 'whatsapp', 'applebot', 'gptbot', 'claudebot', 'bytespider', 'petalbot'] as $bot) {
+                if (str_contains($ua, $bot)) {
+                    return true;
+                }
+            }
+        } catch (\Throwable $e) {
+            return false;
+        }
+        return false;
     }
 
     public function cacheKey(string $key): string
@@ -213,7 +242,8 @@ class CricketDataService
             try {
                 $url = "{$this->localUrl}/" . ltrim($endpoint, '/');
                 $this->recordApiHit('local', $endpoint);
-                $response = Http::timeout(20)
+                $response = Http::timeout(4)
+                    ->connectTimeout(1)
                     ->withHeaders(['Accept' => 'application/json'])
                     ->get($url, $params);
 
@@ -225,24 +255,80 @@ class CricketDataService
             }
         }
 
-        // 2. CricAPI fallback if API key is set
+        // 2. CricAPI fallback if API key is set (with shared circuit-breaker so burst blocks can expire)
         if (!empty($this->apiKey)) {
+            $blockedUntil = (int) (Cache::get('cricapi_blocked_until') ?: 0);
+            if (!$blockedUntil) {
+                try {
+                    $blockedUntil = (int) (Cache::store('database')->get('cricapi_blocked_until') ?: 0);
+                } catch (\Throwable $e) {
+                    $blockedUntil = 0;
+                }
+            }
+            if ($blockedUntil > time()) {
+                return ['error' => 'CricAPI cooldown active'];
+            }
+
+            // Never spend CricAPI quota on search/social bots (serve cached DB snapshots instead)
+            if (self::isCrawlerRequest()) {
+                return ['error' => 'CricAPI skipped for crawler'];
+            }
+
+            // Global daily quota protection (Free plan = 100 hits/day; reserve last hits & hard stop at 95)
+            $dailyKey = 'cricapi_daily_hits_' . gmdate('Ymd');
+            $dailyHits = (int) Cache::get($dailyKey, 0);
+            try {
+                $dbDailyHits = (int) Cache::store('database')->get($dailyKey, 0);
+                $dailyHits = max($dailyHits, $dbDailyHits);
+            } catch (\Throwable $e) {}
+
+            $softCap = ($endpoint === 'currentMatches') ? 95 : 85;
+            if ($dailyHits >= $softCap) {
+                return ['error' => 'Daily CricAPI safety cap reached'];
+            }
+
+            // Global burst protection: max 8 CricAPI requests per minute so crawlers/users never trigger 15-min IP ban
+            $burstKey = $this->cacheKey('cricapi_min_bucket_' . gmdate('YmdHi'));
+            $burstCount = (int) Cache::get($burstKey, 0);
+            if ($burstCount >= 8) {
+                return ['error' => 'CricAPI local burst guard active'];
+            }
+            if (!Cache::has($burstKey)) {
+                Cache::add($burstKey, 0, 90);
+            }
+            Cache::increment($burstKey);
+
+            // Track daily usage in both file & shared PostgreSQL DB cache BEFORE hitting CricAPI
+            Cache::put($dailyKey, $dailyHits + 1, 86400);
+            try {
+                Cache::store('database')->put($dailyKey, $dailyHits + 1, 86400);
+            } catch (\Throwable $e) {}
+
             try {
                 $this->recordApiHit('cricapi', $endpoint);
                 $response = Http::timeout(15)
                     ->connectTimeout(5)
-                    ->withHeaders(['Accept' => 'application/json'])
+                    ->withHeaders([
+                        'Accept' => 'application/json',
+                        'User-Agent' => 'CricApp/1.0 (+https://www.cricapp.in)',
+                    ])
                     ->get("{$this->baseUrl}/{$endpoint}", array_merge($params, ['apikey' => $this->apiKey]));
 
                 if ($response->successful()) {
                     $json = $response->json();
                     if (is_array($json) && (($json['status'] ?? '') === 'failure')) {
-                        return ['error' => (string) ($json['reason'] ?? 'CricAPI request failed')];
+                        $reason = (string) ($json['reason'] ?? 'CricAPI request failed');
+                        $reasonLower = strtolower($reason);
+                        if (str_contains($reasonLower, 'blocked') || str_contains($reasonLower, 'exceeded') || str_contains($reasonLower, 'limit')) {
+                            $this->markCricApiBlocked($reason);
+                        }
+                        return ['error' => $reason];
                     }
                     return $json;
                 }
 
                 if ($response->status() === 429) {
+                    $this->markCricApiBlocked('HTTP 429 rate limit exceeded');
                     return ['error' => 'API rate limit exceeded. Please try again later.'];
                 }
 
@@ -255,24 +341,41 @@ class CricketDataService
         return ['error' => 'Live Cricket Service unavailable'];
     }
 
+    protected function markCricApiBlocked(string $reason): void
+    {
+        $ttl = 300;
+        if (preg_match('/blocked\s+for\s+(\d+)\s*min/i', $reason, $m)) {
+            $ttl = max(300, (((int) $m[1]) + 1) * 60); // e.g. "Blocked for 15 minutes" -> 960s (16 min)
+        } elseif (str_contains(strtolower($reason), 'blocked')) {
+            $ttl = 960;
+        }
+        $until = time() + $ttl;
+        Cache::put('cricapi_blocked_until', $until, $ttl);
+        try {
+            Cache::store('database')->put('cricapi_blocked_until', $until, $ttl);
+        } catch (\Throwable $e) {
+            // ignore DB write failure
+        }
+    }
+
     public function getCurrentMatches(bool $forceRefresh = false): array
     {
         $cacheKey = $this->cacheKey('local_current_matches');
         $staleKey = $cacheKey . '_stale';
         if ($forceRefresh) {
-            if ($this->provider === 'local') {
+            // Enforce strict 15-minute cooldown whenever CricAPI is the active/fallback source
+            $cooldownKey = $this->cacheKey('cricapi_manual_refresh_cooldown');
+            if ($this->provider === 'local' && !Cache::has($this->cacheKey('cricbuzz_unavailable_recent'))) {
                 Cache::forget($cacheKey);
-                Cache::forget($staleKey);
-            } else {
-                $cooldownKey = $this->cacheKey('manual_refresh_cooldown');
-                if (!Cache::has($cooldownKey)) {
-                    $cooldown = (int) config('services.cricket.refresh_cooldown', 300);
-                    Cache::put($cooldownKey, true, max(60, $cooldown));
-                    Cache::forget($cacheKey);
-                    foreach (['cricapi_current_matches', 'cricapi_current_matches_p0', 'cricapi_current_matches_p25', 'cricapi_current_matches_p50', 'cricapi_current_matches_p75'] as $ck) {
-                        Cache::forget($this->cacheKey($ck));
-                    }
+            } elseif (!Cache::has($cooldownKey)) {
+                Cache::put($cooldownKey, true, max(900, (int) config('services.cricket.refresh_cooldown', 900)));
+                Cache::forget($cacheKey);
+                foreach (['cricapi_current_matches', 'cricapi_current_matches_p0', 'cricapi_current_matches_p25', 'cricapi_current_matches_p50', 'cricapi_current_matches_p75'] as $ck) {
+                    Cache::forget($this->cacheKey($ck));
                 }
+                try {
+                    Cache::store('database')->forget('cricket_db_shared_current_matches_v1');
+                } catch (\Throwable $e) {}
             }
         }
 
@@ -294,7 +397,8 @@ class CricketDataService
 
         try {
             $fresh = null;
-            if ($this->provider === 'local') {
+            $usedCricApi = false;
+            if ($this->provider === 'local' && !Cache::has($this->cacheKey('cricbuzz_unavailable_recent'))) {
                 try {
                     $this->recordApiHit('local', 'matches');
                     $response = Http::timeout(3)->connectTimeout(1)->get("{$this->localUrl}/matches");
@@ -319,16 +423,22 @@ class CricketDataService
                         // ignore
                     }
                 }
+
+                if (empty($fresh)) {
+                    // Avoid wasting 8s per request on Cricbuzz while blocked on cloud IP
+                    Cache::put($this->cacheKey('cricbuzz_unavailable_recent'), true, 300);
+                }
             }
 
             if (empty($fresh)) {
-                // CricAPI provider or fallback (paginate beyond offset=0 so international matches on page 2/3 are included)
+                // CricAPI provider or fallback: strictly 15-min+ shared DB cache
+                $usedCricApi = true;
                 $fresh = $this->fetchCricApiCurrentMatchesAll();
             }
 
             if (!empty($fresh)) {
                 $fresh = self::sortMatchesByPriority($fresh);
-                $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
+                $putTtl = $usedCricApi ? $this->cricApiMatchesTtl : 30;
                 Cache::put($cacheKey, $fresh, $putTtl);
                 Cache::put($staleKey, $fresh, now()->addHours(24)); // 24-hour fallback
                 \App\Models\CricketSnapshot::saveSnapshot('matches:current', 'matches', null, $fresh, $this->provider, false);
@@ -378,11 +488,32 @@ class CricketDataService
 
     /**
      * Fetch currentMatches across paginated CricAPI offsets (offset=0, 25, 50, up to 75)
-     * so domestic tournaments on page 1 do not hide international matches on later pages.
+     * with shared DB caching so staging/prod don't double-hit CricAPI or trigger burst blocks.
      */
     protected function fetchCricApiCurrentMatchesAll(): array
     {
-        $page0 = $this->get('currentMatches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('cricapi_current_matches_p0'));
+        try {
+            $shared = Cache::store('database')->get('cricket_db_shared_current_matches_v1');
+            if (is_array($shared) && !empty($shared)) {
+                return $shared;
+            }
+        } catch (\Throwable $e) {
+            // ignore DB read failure
+        }
+
+        // Stampede lock: if another worker/request is currently refreshing CricAPI, return DB backup immediately
+        $lockAcquired = false;
+        try {
+            $lockAcquired = Cache::store('database')->add('cricapi_fetch_lock_v2', 1, 30);
+            if (!$lockAcquired) {
+                $backup = Cache::store('database')->get('cricket_db_matches_backup_v1');
+                if (is_array($backup) && !empty($backup)) {
+                    return $backup;
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        $page0 = $this->get('currentMatches', ['offset' => 0], $this->cricApiMatchesTtl, $this->cacheKey('cricapi_current_matches_p0'));
         if (!is_array($page0) || isset($page0['error']) || ($page0['status'] ?? '') === 'failure') {
             return [];
         }
@@ -400,12 +531,13 @@ class CricketDataService
 
         $totalRows = (int) ($page0['info']['totalRows'] ?? count($firstRows));
         if ($totalRows > 25 && count($firstRows) >= 25) {
-            $maxOffset = min($totalRows, 100);
+            $maxOffset = min($totalRows, 75); // cap to at most 3 pages (0, 25, 50)
             for ($offset = 25; $offset < $maxOffset; $offset += 25) {
+                usleep(350000); // 350ms pacing to avoid CricAPI per-second burst block
                 $page = $this->get(
                     'currentMatches',
                     ['offset' => $offset],
-                    $this->currentMatchesTtl,
+                    $this->cricApiMatchesTtl,
                     $this->cacheKey("cricapi_current_matches_p{$offset}")
                 );
                 if (!is_array($page) || isset($page['error']) || ($page['status'] ?? '') === 'failure') {
@@ -427,7 +559,23 @@ class CricketDataService
             }
         }
 
-        return $this->normalizeMatches(['data' => array_values($byId)]);
+        $normalized = $this->normalizeMatches(['data' => array_values($byId)]);
+        if (!empty($normalized)) {
+            // 15 min when 1 page (totalRows <= 25), 30 min when multi-page (> 25) to stay under 100 hits/day
+            $sharedTtl = ($totalRows > 25) ? max(1800, $this->cricApiMatchesTtl) : $this->cricApiMatchesTtl;
+            try {
+                Cache::store('database')->put('cricket_db_shared_current_matches_v1', $normalized, $sharedTtl);
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+        if ($lockAcquired) {
+            try {
+                Cache::store('database')->forget('cricapi_fetch_lock_v2');
+            } catch (\Throwable $e) {}
+        }
+
+        return $normalized;
     }
 
     /**
@@ -533,10 +681,21 @@ class CricketDataService
         }
 
         try {
-            $raw = $this->get('matches', ['offset' => 0], $this->currentMatchesTtl, $this->cacheKey('all_matches'));
+            $shared = Cache::store('database')->get('cricket_db_shared_upcoming_v1');
+            if (is_array($shared)) {
+                return $shared;
+            }
+        } catch (\Throwable $e) {}
+
+        try {
+            $raw = $this->get('matches', ['offset' => 0], max(1800, $this->cricApiMatchesTtl), $this->cacheKey('all_matches'));
             if (!empty($raw) && !isset($raw['error'])) {
                 $matches = $this->normalizeMatches($raw);
-                return collect($matches)->where('status', 'scheduled')->values()->toArray();
+                $scheduled = collect($matches)->where('status', 'scheduled')->values()->toArray();
+                try {
+                    Cache::store('database')->put('cricket_db_shared_upcoming_v1', $scheduled, max(1800, $this->cricApiMatchesTtl));
+                } catch (\Throwable $e) {}
+                return $scheduled;
             }
         } catch (\Throwable $e) {
             // ignore
@@ -587,27 +746,21 @@ class CricketDataService
                 }
             }
 
-            // 3. Try CricAPI if series_id is available
+            // 3. Try CricAPI if series_id is available (routed through circuit-breaker & burst guard)
             if ($seriesId && !empty($this->apiKey)) {
                 try {
-                    $cricRes = Http::timeout(6)->get("{$this->baseUrl}/series_points", [
-                        'apikey' => $this->apiKey,
-                        'id' => $seriesId,
-                    ]);
-                    if ($cricRes->successful()) {
-                        $json = $cricRes->json();
-                        if (!empty($json['data'])) {
-                            return [
-                                'status' => 'success',
-                                'title' => $seriesName ?? 'Tournament Standings',
-                                'groups' => [
-                                    [
-                                        'groupName' => 'Standings',
-                                        'teams' => $json['data']
-                                    ]
+                    $json = $this->get('series_points', ['id' => $seriesId], 1800, $this->cacheKey("series_points_{$seriesId}"));
+                    if (is_array($json) && !isset($json['error']) && !empty($json['data'])) {
+                        return [
+                            'status' => 'success',
+                            'title' => $seriesName ?? 'Tournament Standings',
+                            'groups' => [
+                                [
+                                    'groupName' => 'Standings',
+                                    'teams' => $json['data']
                                 ]
-                            ];
-                        }
+                            ]
+                        ];
                     }
                 } catch (\Throwable $e) {}
             }
@@ -986,11 +1139,33 @@ class CricketDataService
             }
         }
 
-        $raw = $this->get('match_info', ['id' => $matchId], $this->matchDetailTtl, $detailCacheKey);
+        // Check cached/shared match list first before spending a match_info hit
+        if (!$forceRefresh) {
+            $cachedListMatch = $this->findMatchById($this->getCachedMatches(), $matchId);
+            if (!empty($cachedListMatch)) {
+                return $cachedListMatch;
+            }
+
+            try {
+                $dbDetail = Cache::store('database')->get("cricket_db_match_info_v1_{$matchId}");
+                if (is_array($dbDetail) && !empty($dbDetail['id'])) {
+                    return $dbDetail;
+                }
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+
+        $raw = $this->get('match_info', ['id' => $matchId], $this->cricApiDetailTtl, $detailCacheKey);
         $res = is_array($raw) ? $this->normalizeMatchDetail($raw) : [];
         if (!empty($res)) {
-            Cache::put($normDetailCacheKey, $res, max(60, $this->matchDetailTtl));
+            Cache::put($normDetailCacheKey, $res, max(60, $this->cricApiDetailTtl));
             \App\Models\CricketSnapshot::saveSnapshot("match:{$matchId}", 'match_detail', $matchId, $res, $this->provider, false);
+            try {
+                Cache::store('database')->put("cricket_db_match_info_v1_{$matchId}", $res, 3600);
+            } catch (\Throwable $e) {
+                // ignore
+            }
             return $res;
         }
 
@@ -1072,13 +1247,13 @@ class CricketDataService
         return false;
     }
 
-    protected function persistScorecardSnapshot(string $matchId, array $scorecard, ?string $sourceSignature = null): void
+    protected function persistScorecardSnapshot(string $matchId, array $scorecard, ?string $sourceSignature = null, int $freshTtl = 0): void
     {
         if (!self::scorecardHasPlayerData($scorecard)) {
             return;
         }
 
-        $ttl = max(60, (int) $this->scorecardTtl);
+        $ttl = $freshTtl > 0 ? $freshTtl : max(60, (int) $this->scorecardTtl);
         Cache::put($this->cacheKey("scorecard_norm_v2_{$matchId}"), $scorecard, $ttl);
 
         \App\Models\CricketSnapshot::saveSnapshot(
@@ -1092,6 +1267,7 @@ class CricketDataService
         );
 
         try {
+            Cache::store('database')->put("cricket_db_scorecard_fresh_v2_{$matchId}", $scorecard, $ttl);
             Cache::store('database')->put("cricket_db_scorecard_v2_{$matchId}", $scorecard, now()->addDays(7));
         } catch (\Throwable $e) {
             // ignore DB cache backup failure
@@ -1156,30 +1332,47 @@ class CricketDataService
             }
         }
 
+        // Shared DB fresh scorecard cache (saves hits across Render prod & staging + survives redeploys)
+        if (!$forceRefresh) {
+            try {
+                $dbFreshSc = Cache::store('database')->get("cricket_db_scorecard_fresh_v2_{$matchId}");
+                if (is_array($dbFreshSc) && self::scorecardHasPlayerData($dbFreshSc)) {
+                    Cache::put($normCacheKey, $dbFreshSc, max(60, $this->scorecardTtl));
+                    return $dbFreshSc;
+                }
+            } catch (\Throwable $e) {
+                // ignore
+            }
+        }
+
         // CricAPI match_scorecard (works in cricapi mode AND as resilient fallback when local Cricbuzz scraper lacks UUID/match data)
         $scorecardApiEnabled = filter_var(config('services.cricket.allow_scorecard_api', true), FILTER_VALIDATE_BOOLEAN)
             && !filter_var(config('services.cricket.disable_scorecard_api', false), FILTER_VALIDATE_BOOLEAN);
 
         $emptyPlayerNormalized = null;
         if (!empty($this->apiKey) && $scorecardApiEnabled) {
-            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $rawCacheKey);
+            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->cricApiScorecardTtl, $rawCacheKey);
             if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
+                $isCompletedMatch = (bool) ($raw['data']['matchEnded'] ?? false)
+                    || str_contains(strtolower((string) ($raw['data']['status'] ?? '')), 'won by');
+                $scFreshTtl = $isCompletedMatch ? 86400 : max(900, $this->cricApiScorecardTtl);
+
                 $directPayload = ['status' => 'success', 'data' => $raw['data']];
                 if (self::scorecardHasPlayerData($directPayload) && !empty($raw['data']['innings'])) {
-                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature);
+                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature, $scFreshTtl);
                     return $directPayload;
                 }
                 if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
                     $normalized = $this->normalizeCricApiScorecard($raw['data']);
                     if (self::scorecardHasPlayerData($normalized)) {
-                        $this->persistScorecardSnapshot($matchId, $normalized, $sourceSignature);
+                        $this->persistScorecardSnapshot($matchId, $normalized, $sourceSignature, $scFreshTtl);
                         return $normalized;
                     }
                     if (!empty($normalized['data']['innings'])) {
                         $emptyPlayerNormalized = $normalized;
                     }
                 } elseif (self::scorecardHasPlayerData($directPayload)) {
-                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature);
+                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature, $scFreshTtl);
                     return $directPayload;
                 }
             }
@@ -3508,7 +3701,7 @@ class CricketDataService
             }
         }
 
-        $response = $this->get('currentMatches', ['offset' => 0], 0, $this->cacheKey('api_health_check'));
+        $response = $this->get('currentMatches', ['offset' => 0], 600, $this->cacheKey('api_health_check'));
 
         if (isset($response['error'])) {
             return ['valid' => false, 'message' => $response['error']];
@@ -3572,13 +3765,14 @@ class CricketDataService
 
     public function clearMatchCache(?string $matchId = null): void
     {
-        if ($this->provider !== 'local') {
-            $cooldownKey = $this->cacheKey('manual_refresh_cooldown');
+        $cooldownKey = $this->cacheKey('cricapi_manual_refresh_cooldown');
+        $isUsingCricApi = $this->provider !== 'local' || Cache::has($this->cacheKey('cricbuzz_unavailable_recent'));
+        if ($isUsingCricApi) {
             if (Cache::has($cooldownKey)) {
                 return;
             }
-            $cooldown = (int) config('services.cricket.refresh_cooldown', 300);
-            Cache::put($cooldownKey, true, max(60, $cooldown));
+            $cooldown = max(900, (int) config('services.cricket.refresh_cooldown', 900));
+            Cache::put($cooldownKey, true, $cooldown);
         }
 
         if ($matchId) {
@@ -3586,6 +3780,9 @@ class CricketDataService
             Cache::forget($this->cacheKey("scorecard_{$matchId}"));
             Cache::forget($this->cacheKey("scorecard_norm_v2_{$matchId}"));
             Cache::forget($this->cacheKey("cricapi_raw_scorecard_v2_{$matchId}"));
+            try {
+                Cache::store('database')->forget("cricket_db_scorecard_fresh_v2_{$matchId}");
+            } catch (\Throwable $e) {}
         } else {
             Cache::forget($this->cacheKey('local_current_matches'));
             Cache::forget($this->cacheKey('current_matches'));
@@ -3593,6 +3790,9 @@ class CricketDataService
                 Cache::forget($this->cacheKey($ck));
             }
             Cache::forget($this->cacheKey('all_matches'));
+            try {
+                Cache::store('database')->forget('cricket_db_shared_current_matches_v1');
+            } catch (\Throwable $e) {}
         }
     }
 

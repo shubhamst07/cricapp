@@ -15,7 +15,7 @@ class ArticleGeneratorService
         'bowling' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
         'ground' => 'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=1200&q=80',
         'sunset' => 'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=1200&q=80',
-        'grass' => 'https://images.unsplash.com/photo-1562077772-3b12ab86a810?auto=format&fit=crop&w=1200&q=80',
+        'grass' => 'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=1200&q=80',
         'trophy' => 'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=1200&q=80',
     ];
 

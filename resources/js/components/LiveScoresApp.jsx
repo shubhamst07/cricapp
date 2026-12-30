@@ -62,11 +62,7 @@ export default function LiveScoresApp({
         const tabParam = urlParams.get('tab');
         if (['live', 'upcoming', 'recent', 'archives'].includes(tabParam)) return tabParam;
         if (initialTab && ['live', 'upcoming', 'recent', 'archives'].includes(initialTab)) return initialTab;
-        try {
-            const saved = localStorage.getItem('last_cricket_tab');
-            if (['live', 'upcoming', 'recent', 'archives'].includes(saved)) return saved;
-        } catch (e) {}
-        return (initialLive.length > 0 ? 'live' : (initialCompleted.length > 0 ? 'recent' : 'upcoming'));
+        return 'live';
     });
 
     // Helper: is match from local platform
@@ -224,13 +220,10 @@ export default function LiveScoresApp({
         window.history.pushState({}, '', url);
     };
 
-    // Sync tab to URL and localStorage
+    // Sync tab to URL (always defaults back to 'live' on fresh visit)
     const handleTabChange = (tab) => {
         setActiveTab(tab);
         handleSeriesSelect('all');
-        try {
-            localStorage.setItem('last_cricket_tab', tab);
-        } catch (e) {}
         const url = new URL(window.location);
         url.searchParams.set('tab', tab);
         window.history.pushState({}, '', url);

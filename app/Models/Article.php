@@ -14,8 +14,15 @@ class Article extends Model
 
     protected static function booted(): void
     {
-        static::saved(fn () => Cache::forget('published_article_slugs_list'));
-        static::deleted(fn () => Cache::forget('published_article_slugs_list'));
+        $clearArticleCaches = function () {
+            Cache::forget('published_article_slugs_list');
+            Cache::forget('home_top_articles_v2');
+            Cache::forget('home_articles_count_v1');
+            Cache::forget('articles_index_v3_page_1');
+            Cache::forget('articles_index_v3_page_2');
+        };
+        static::saved($clearArticleCaches);
+        static::deleted($clearArticleCaches);
     }
 
     protected $fillable = [
@@ -75,31 +82,37 @@ class Article extends Model
     {
         if (!empty($this->featured_image)) {
             $img = trim($this->featured_image);
-            if (Str::startsWith($img, ['http://', 'https://', '//'])) {
+            // Auto-heal known dead Unsplash URLs stored in DB
+            if (str_contains($img, '036b1c57e3ce') || str_contains($img, '3b12ab86a810')) {
+                $img = '';
+            }
+            if ($img !== '' && Str::startsWith($img, ['http://', 'https://', '//'])) {
                 return $img;
             }
-            if (Str::startsWith($img, '/')) {
+            if ($img !== '' && Str::startsWith($img, '/')) {
                 return $img;
             }
-            if (Str::startsWith($img, 'uploads/')) {
+            if ($img !== '' && Str::startsWith($img, 'uploads/')) {
                 return '/' . $img;
             }
-            if (Str::startsWith($img, 'storage/')) {
+            if ($img !== '' && Str::startsWith($img, 'storage/')) {
                 return '/' . $img;
             }
-            return asset('storage/' . $img);
+            if ($img !== '') {
+                return asset('storage/' . $img);
+            }
         }
 
         // Beautiful curated cricket background fallbacks based on category
         $fallbacks = [
             'Match Report' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80',
-            'Tournament News' => 'https://images.unsplash.com/photo-1531415074868-036b1c57e3ce?auto=format&fit=crop&w=1200&q=80',
+            'Tournament News' => 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80',
             'Cricket Tips' => 'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e972?auto=format&fit=crop&w=1200&q=80',
             'Local Stories' => 'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=1200&q=80',
             'Opinion & Analysis' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=1200&q=80',
         ];
 
-        return $fallbacks[$this->category] ?? 'https://images.unsplash.com/photo-1531415074868-036b1c57e3ce?auto=format&fit=crop&w=1200&q=80';
+        return $fallbacks[$this->category] ?? 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80';
     }
 
     /**

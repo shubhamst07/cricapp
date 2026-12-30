@@ -258,11 +258,14 @@ class SyncLiveCommentaryCommand extends Command
                         // Update scorecard cache & DB
                         $cricket->getMatchScorecard($matchId, true, $sig);
 
-                        // Fetch commentary (this triggers accumulateAndReturnAllOvers and backfillMissingOversFromHighlights)
-                        $comm = $cricket->getMatchCommentary($matchId);
+                        // Fetch commentary only for numeric Cricbuzz IDs in local mode
+                        $deliveriesCount = 0;
+                        if (is_numeric($matchId)) {
+                            $comm = $cricket->getMatchCommentary($matchId);
+                            $deliveriesCount = is_array($comm['data'] ?? null) ? count($comm['data']) : 0;
+                        }
                         Cache::put($sigKey, $sig, 120);
 
-                        $deliveriesCount = is_array($comm['data'] ?? null) ? count($comm['data']) : 0;
                         if ($this->output) {
                             $this->info(" -> Synced [{$matchId}] {$title} | Deliveries recorded: {$deliveriesCount}");
                         }

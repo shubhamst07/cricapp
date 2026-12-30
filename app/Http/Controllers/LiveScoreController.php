@@ -89,7 +89,7 @@ class LiveScoreController extends Controller
 
             $tab = $request->get('tab');
             if (!in_array($tab, ['live', 'upcoming', 'recent', 'archives'])) {
-                $tab = $live->count() > 0 ? 'live' : ($completed->count() > 0 ? 'recent' : 'upcoming');
+                $tab = 'live';
             }
 
             // Top published articles for homepage editorial showcase (prefer original + backfill up to 7)
@@ -176,7 +176,7 @@ class LiveScoreController extends Controller
                 'completed' => collect([]),
                 'matches' => [],
                 'cacheTtl' => ['current_matches' => 30],
-                'tab' => 'upcoming',
+                'tab' => 'live',
                 'section' => $section,
                 'articles' => collect([]),
                 'totalArticlesCount' => 0,
@@ -300,10 +300,10 @@ class LiveScoreController extends Controller
         $scheduled = collect(CricketDataService::sortMatchesByPriority(collect($matches)->where('status', 'scheduled')->values()->all()));
         $completed = collect(CricketDataService::sortMatchesByPriority(collect($matches)->filter(fn($m) => in_array($m['status'] ?? '', ['completed', 'abandoned']))->values()->all()));
 
-        // If no scheduled matches found in currentMatches, try cached upcoming matches once per 2 min
+        // If no scheduled matches found in currentMatches, try cached upcoming matches once per 30 min
         if ($scheduled->isEmpty()) {
             try {
-                $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 120, function () use ($cricket) {
+                $upcomingFromAll = \Illuminate\Support\Facades\Cache::remember('upcoming_matches_fallback', 1800, function () use ($cricket) {
                     return $cricket->getUpcomingMatches();
                 });
                 if (!empty($upcomingFromAll)) {
