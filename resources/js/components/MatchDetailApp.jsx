@@ -1832,11 +1832,21 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                             </div>
 
                             {/* Active Inning Detailed Tables or Summary Card */}
-                            {activeInning && (
+                            {activeInning && (() => {
+                                const inningBatting = Array.isArray(activeInning.batting) && activeInning.batting.length > 0
+                                    ? activeInning.batting
+                                    : (Array.isArray(activeInning.batsmen) ? activeInning.batsmen : []);
+                                const inningBowling = Array.isArray(activeInning.bowling) && activeInning.bowling.length > 0
+                                    ? activeInning.bowling
+                                    : (Array.isArray(activeInning.bowlers) ? activeInning.bowlers : []);
+                                const hasInningPlayers = inningBatting.length > 0 || inningBowling.length > 0;
+
+                                return (
                                 <div className="space-y-4 sm:space-y-6 mt-3 sm:mt-4">
-                                    {activeInning.batting && activeInning.batting.length > 0 ? (
+                                    {hasInningPlayers ? (
                                         <>
                                             {/* Batting Table */}
+                                            {inningBatting.length > 0 && (
                                             <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
                                                 <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5 flex flex-wrap justify-between items-center gap-2">
                                                     <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
@@ -1859,7 +1869,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                             </tr>
                                                         </thead>
                                                         <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
-                                                            {activeInning.batting.map((player, idx) => (
+                                                            {inningBatting.map((player, idx) => (
                                                                 <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition">
                                                                     <td className="px-3 sm:px-6 py-2 sm:py-3.5">
                                                                         <button
@@ -1936,6 +1946,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     </div>
                                                 )}
                                             </div>
+                                            )}
 
                                             {/* Fall of Wickets */}
                                             {activeInning.fall_of_wickets && activeInning.fall_of_wickets.length > 0 && (
@@ -1953,6 +1964,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                             )}
 
                                             {/* Bowling Table */}
+                                            {inningBowling.length > 0 && (
                                             <div className="bg-white dark:bg-[#111827] rounded-2xl shadow-sm border border-slate-200 dark:border-white/10 overflow-hidden">
                                                 <div className="px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/5">
                                                     <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">Bowling</h2>
@@ -1970,7 +1982,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                             </tr>
                                                         </thead>
                                                         <tbody className="divide-y divide-slate-100 dark:divide-white/5 bg-white dark:bg-[#111827]">
-                                                            {activeInning.bowling.map((bowler, idx) => (
+                                                            {inningBowling.map((bowler, idx) => (
                                                                 <tr key={idx} className="hover:bg-slate-50 dark:hover:bg-white/5 transition">
                                                                     <td className="px-3 sm:px-6 py-2 sm:py-3.5">
                                                                         <button
@@ -1993,6 +2005,7 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                                     </table>
                                                 </div>
                                             </div>
+                                            )}
                                         </>
                                     ) : (
                                         /* Inning Summary Card when player rows are pending/syncing */
@@ -2053,7 +2066,8 @@ export default function MatchDetailApp({ initialMatch, initialScorecard, initial
                                         </div>
                                     )}
                                 </div>
-                            )}
+                                );
+                            })()}
                         </div>
                     ) : (
                         /* Fallback if full innings array is not available yet (e.g. beginning of match) */

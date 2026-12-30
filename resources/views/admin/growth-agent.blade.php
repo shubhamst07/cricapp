@@ -19,6 +19,9 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route('admin.database-backup') }}" download class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-bold shadow-xs transition">
+                    🗄️ Download DB Backup (.sql)
+                </a>
                 <a href="{{ route('reels.index') }}" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700 border border-slate-200 dark:border-white/10 text-xs font-bold text-slate-800 dark:text-slate-200 shadow-xs transition">
                     🎬 Reel Studio
                 </a>

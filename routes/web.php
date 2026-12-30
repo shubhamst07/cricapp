@@ -323,6 +323,9 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/growth-agent/match-mode', [GrowthAgentController::class, 'setMatchMode'])->name('growth.match.mode');
     Route::post('/admin/growth-agent/match-run', [GrowthAgentController::class, 'runMatchAction'])->name('growth.match.run');
     Route::post('/admin/growth-agent/broadcast/{article}', [GrowthAgentController::class, 'broadcastArticle'])->name('growth.broadcast');
+
+    // Admin One-Click SQL Database Backup
+    Route::get('/admin/database-backup', [\App\Http\Controllers\Admin\DatabaseBackupController::class, 'download'])->name('admin.database-backup');
 });
 
 Route::match(['get', 'post'], '/api/growth-cron', function (\Illuminate\Http\Request $request, \App\Services\GrowthAgentService $agent) {

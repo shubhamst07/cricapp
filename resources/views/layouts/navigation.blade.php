@@ -181,6 +181,9 @@
                                 <x-dropdown-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
                                     <span class="text-sky-600 dark:text-sky-400 font-bold">{{ __('📩 Contact Inquiries (Admin)') }}</span>
                                 </x-dropdown-link>
+                                <x-dropdown-link :href="route('admin.database-backup')" download>
+                                    <span class="text-violet-600 dark:text-violet-400 font-bold">{{ __('🗄️ Download DB Backup (.sql)') }}</span>
+                                </x-dropdown-link>
                             @endif
                             <x-dropdown-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">
                                 {{ __('My Profile') }}
@@ -339,6 +342,9 @@
                             </x-responsive-nav-link>
                             <x-responsive-nav-link :href="route('inquiries.index')" :active="request()->routeIs('inquiries.*')">
                                 <span class="text-sky-600 dark:text-sky-400 font-bold">{{ __('📩 Contact Inquiries (Admin)') }}</span>
+                            </x-responsive-nav-link>
+                            <x-responsive-nav-link :href="route('admin.database-backup')" download>
+                                <span class="text-violet-600 dark:text-violet-400 font-bold">{{ __('🗄️ Download DB Backup (.sql)') }}</span>
                             </x-responsive-nav-link>
                         @endif
                         <x-responsive-nav-link :href="route('profile.show')" :active="request()->routeIs('profile.show')">

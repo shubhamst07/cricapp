@@ -293,6 +293,8 @@ class MatchesController extends Controller
                             'overs' => (string)$sc->overs,
                             'runs' => (int)$sc->runs,
                             'wickets' => (int)$sc->wickets,
+                            'batting' => $teamBatters,
+                            'bowling' => $teamBowlers,
                             'batsmen' => $teamBatters,
                             'bowlers' => $teamBowlers,
                         ];

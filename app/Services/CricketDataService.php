@@ -281,6 +281,17 @@ class CricketDataService
             return self::sortMatchesByPriority($cached);
         }
 
+        if (!$forceRefresh) {
+            $dbSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
+            if ($dbSnap && $dbSnap->isFresh($this->currentMatchesTtl) && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
+                $sorted = self::sortMatchesByPriority($dbSnap->payload);
+                $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
+                Cache::put($cacheKey, $sorted, $putTtl);
+                Cache::put($staleKey, $sorted, now()->addHours(24));
+                return $sorted;
+            }
+        }
+
         try {
             $fresh = null;
             if ($this->provider === 'local') {
@@ -320,6 +331,7 @@ class CricketDataService
                 $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
                 Cache::put($cacheKey, $fresh, $putTtl);
                 Cache::put($staleKey, $fresh, now()->addHours(24)); // 24-hour fallback
+                \App\Models\CricketSnapshot::saveSnapshot('matches:current', 'matches', null, $fresh, $this->provider, false);
                 try {
                     Cache::store('database')->put('cricket_db_matches_backup_v1', $fresh, now()->addDays(2));
                 } catch (\Throwable $e) {
@@ -337,7 +349,15 @@ class CricketDataService
             return self::sortMatchesByPriority($stale);
         }
 
-        // Return persistent DB snapshot if container filesystem cache was wiped (e.g. fresh deploy)
+        // Return persistent DB snapshot if container filesystem cache was wiped or API failed
+        $dbSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
+        if ($dbSnap && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
+            $sorted = self::sortMatchesByPriority($dbSnap->payload);
+            Cache::put($staleKey, $sorted, now()->addHours(12));
+            return $sorted;
+        }
+
+        // Return legacy DB cache backup if snapshot table has no row yet
         try {
             $dbBackup = Cache::store('database')->get('cricket_db_matches_backup_v1');
             if (is_array($dbBackup) && !empty($dbBackup)) {
@@ -919,10 +939,32 @@ class CricketDataService
         return [];
     }
 
-    public function getMatchDetails(string $matchId): array
+    public function getMatchDetails(string $matchId, bool $forceRefresh = false): array
     {
+        $detailCacheKey = $this->cacheKey("match_{$matchId}");
+        $normDetailCacheKey = $this->cacheKey("match_norm_{$matchId}");
+
+        if ($forceRefresh) {
+            Cache::forget($detailCacheKey);
+            Cache::forget($normDetailCacheKey);
+        } else {
+            $cachedNorm = Cache::get($normDetailCacheKey);
+            if (is_array($cachedNorm) && !empty($cachedNorm)) {
+                return $cachedNorm;
+            }
+
+            $dbSnap = \App\Models\CricketSnapshot::getSnapshot("match:{$matchId}");
+            if ($dbSnap && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
+                $isCompleted = in_array($dbSnap->payload['status'] ?? '', ['completed', 'abandoned'], true);
+                if ($isCompleted || $dbSnap->isFresh($this->matchDetailTtl)) {
+                    Cache::put($normDetailCacheKey, $dbSnap->payload, max(60, $this->matchDetailTtl));
+                    return $dbSnap->payload;
+                }
+            }
+        }
+
         if ($this->provider === 'local') {
-            $raw = Cache::remember($this->cacheKey("match_{$matchId}"), $this->matchDetailTtl, function () use ($matchId) {
+            $raw = Cache::remember($detailCacheKey, $this->matchDetailTtl, function () use ($matchId) {
                 try {
                     $response = Http::timeout(15)->get("{$this->localUrl}/match/{$matchId}");
                     if ($response->successful()) {
@@ -935,13 +977,20 @@ class CricketDataService
             });
 
             if ($raw && isset($raw['data'])) {
-                return $this->normalizeMatchDetail($raw);
+                $res = $this->normalizeMatchDetail($raw);
+                if (!empty($res)) {
+                    Cache::put($normDetailCacheKey, $res, max(60, $this->matchDetailTtl));
+                    \App\Models\CricketSnapshot::saveSnapshot("match:{$matchId}", 'match_detail', $matchId, $res, $this->provider, false);
+                    return $res;
+                }
             }
         }
 
-        $raw = $this->get('match_info', ['id' => $matchId], $this->matchDetailTtl, $this->cacheKey("match_{$matchId}"));
-        $res = $this->normalizeMatchDetail($raw);
+        $raw = $this->get('match_info', ['id' => $matchId], $this->matchDetailTtl, $detailCacheKey);
+        $res = is_array($raw) ? $this->normalizeMatchDetail($raw) : [];
         if (!empty($res)) {
+            Cache::put($normDetailCacheKey, $res, max(60, $this->matchDetailTtl));
+            \App\Models\CricketSnapshot::saveSnapshot("match:{$matchId}", 'match_detail', $matchId, $res, $this->provider, false);
             return $res;
         }
 
@@ -949,8 +998,17 @@ class CricketDataService
             // Resilient fallback: Direct Cricbuzz scraper for match info (local mode only)
             $scraped = $this->scrapeCricbuzzMatchDirectly($matchId);
             if (!empty($scraped)) {
+                Cache::put($normDetailCacheKey, $scraped, max(60, $this->matchDetailTtl));
+                \App\Models\CricketSnapshot::saveSnapshot("match:{$matchId}", 'match_detail', $matchId, $scraped, $this->provider, false);
                 return $scraped;
             }
+        }
+
+        // Persistent DB fallback when external API fails or quota is exceeded
+        $dbSnap = \App\Models\CricketSnapshot::getSnapshot("match:{$matchId}");
+        if ($dbSnap && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
+            Cache::put($normDetailCacheKey, $dbSnap->payload, min(300, max(60, $this->matchDetailTtl)));
+            return $dbSnap->payload;
         }
 
         // Fallback: If match has saved overs, synthesize match info from saved data
@@ -974,12 +1032,94 @@ class CricketDataService
         return [];
     }
 
-    public function getMatchScorecard(string $matchId): array
+    public static function scorecardHasPlayerData(?array $scorecard): bool
+    {
+        if (!is_array($scorecard) || empty($scorecard)) {
+            return false;
+        }
+
+        $data = isset($scorecard['data']) && is_array($scorecard['data']) ? $scorecard['data'] : $scorecard;
+
+        if (!empty($data['batting']) || !empty($data['batsmen']) || !empty($data['bowling']) || !empty($data['bowlers'])) {
+            return true;
+        }
+
+        $innings = $data['innings'] ?? [];
+        if (is_array($innings)) {
+            foreach ($innings as $inn) {
+                if (!is_array($inn)) {
+                    continue;
+                }
+                if (!empty($inn['batting']) || !empty($inn['batsmen']) || !empty($inn['bowling']) || !empty($inn['bowlers'])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    protected function isMatchCompletedInDb(string $matchId): bool
+    {
+        $detailSnap = \App\Models\CricketSnapshot::getSnapshot("match:{$matchId}");
+        if ($detailSnap && is_array($detailSnap->payload)) {
+            $st = $detailSnap->payload['status'] ?? '';
+            if (in_array($st, ['completed', 'abandoned'], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function persistScorecardSnapshot(string $matchId, array $scorecard, ?string $sourceSignature = null): void
+    {
+        if (!self::scorecardHasPlayerData($scorecard)) {
+            return;
+        }
+
+        $ttl = max(60, (int) $this->scorecardTtl);
+        Cache::put($this->cacheKey("scorecard_norm_v2_{$matchId}"), $scorecard, $ttl);
+
+        \App\Models\CricketSnapshot::saveSnapshot(
+            "scorecard:{$matchId}",
+            'scorecard',
+            $matchId,
+            $scorecard,
+            $this->provider,
+            true,
+            $sourceSignature
+        );
+
+        try {
+            Cache::store('database')->put("cricket_db_scorecard_v2_{$matchId}", $scorecard, now()->addDays(7));
+        } catch (\Throwable $e) {
+            // ignore DB cache backup failure
+        }
+    }
+
+    public function getMatchScorecard(string $matchId, bool $forceRefresh = false, ?string $sourceSignature = null): array
     {
         $normCacheKey = $this->cacheKey("scorecard_norm_v2_{$matchId}");
-        $cachedNorm = Cache::get($normCacheKey);
-        if (is_array($cachedNorm) && ($cachedNorm['status'] ?? '') === 'success' && (!empty($cachedNorm['data']['batting']) || !empty($cachedNorm['data']['innings'][0]['batting']))) {
-            return $cachedNorm;
+        $rawCacheKey = $this->cacheKey("cricapi_raw_scorecard_v2_{$matchId}");
+
+        if ($forceRefresh) {
+            Cache::forget($normCacheKey);
+            Cache::forget($rawCacheKey);
+        } else {
+            $cachedNorm = Cache::get($normCacheKey);
+            if (is_array($cachedNorm) && ($cachedNorm['status'] ?? '') === 'success' && self::scorecardHasPlayerData($cachedNorm)) {
+                return $cachedNorm;
+            }
+
+            $dbSnap = \App\Models\CricketSnapshot::getSnapshot("scorecard:{$matchId}");
+            if ($dbSnap && $dbSnap->has_player_data && is_array($dbSnap->payload) && self::scorecardHasPlayerData($dbSnap->payload)) {
+                if ($dbSnap->isFresh($this->scorecardTtl) || $this->isMatchCompletedInDb($matchId)) {
+                    $ttl = max(60, (int) $this->scorecardTtl);
+                    Cache::put($normCacheKey, $dbSnap->payload, $ttl);
+                    return $dbSnap->payload;
+                }
+            }
         }
 
         if ($this->provider === 'local') {
@@ -996,8 +1136,8 @@ class CricketDataService
                     $response = Http::timeout(10)->get("{$this->localUrl}/scorecard/{$targetId}");
                     if ($response->successful()) {
                         $json = $response->json();
-                        if (!empty($json) && ($json['status'] ?? '') === 'success' && (!empty($json['data']['innings'][0]['batting']) || !empty($json['data']['batting']))) {
-                            Cache::put($normCacheKey, $json, $this->scorecardTtl);
+                        if (!empty($json) && ($json['status'] ?? '') === 'success' && self::scorecardHasPlayerData($json)) {
+                            $this->persistScorecardSnapshot($matchId, $json, $sourceSignature);
                             return $json;
                         }
                     }
@@ -1006,47 +1146,64 @@ class CricketDataService
                 }
 
                 $direct = $this->scrapeCricbuzzScorecardDirectly($targetId);
-                if (!empty($direct) && (!empty($direct['innings'][0]['batting']) || !empty($direct['batting']))) {
+                if (!empty($direct)) {
                     $res = ['status' => 'success', 'data' => $direct];
-                    Cache::put($normCacheKey, $res, $this->scorecardTtl);
-                    return $res;
-                }
-            }
-        }
-
-        // CricAPI match_scorecard (works in cricapi mode AND as resilient fallback when local Cricbuzz scraper lacks UUID/match data)
-        if (!empty($this->apiKey) && !filter_var(config('services.cricket.disable_scorecard_api', false), FILTER_VALIDATE_BOOLEAN)) {
-            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $this->cacheKey("cricapi_raw_scorecard_v2_{$matchId}"));
-            if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
-                if (!empty($raw['data']['innings'][0]['batting']) || !empty($raw['data']['batting'])) {
-                    $res = ['status' => 'success', 'data' => $raw['data']];
-                    Cache::put($normCacheKey, $res, $this->scorecardTtl);
-                    return $res;
-                }
-                if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
-                    $normalized = $this->normalizeCricApiScorecard($raw['data']);
-                    if (!empty($normalized['data']['innings'])) {
-                        Cache::put($normCacheKey, $normalized, $this->scorecardTtl);
-                        try {
-                            Cache::store('database')->put("cricket_db_scorecard_v2_{$matchId}", $normalized, now()->addHours(12));
-                        } catch (\Throwable $e) {
-                            // ignore DB cache backup failure
-                        }
-                        return $normalized;
+                    if (self::scorecardHasPlayerData($res)) {
+                        $this->persistScorecardSnapshot($matchId, $res, $sourceSignature);
+                        return $res;
                     }
                 }
             }
         }
 
+        // CricAPI match_scorecard (works in cricapi mode AND as resilient fallback when local Cricbuzz scraper lacks UUID/match data)
+        $scorecardApiEnabled = filter_var(config('services.cricket.allow_scorecard_api', true), FILTER_VALIDATE_BOOLEAN)
+            && !filter_var(config('services.cricket.disable_scorecard_api', false), FILTER_VALIDATE_BOOLEAN);
+
+        $emptyPlayerNormalized = null;
+        if (!empty($this->apiKey) && $scorecardApiEnabled) {
+            $raw = $this->get('match_scorecard', ['id' => $matchId], $this->scorecardTtl, $rawCacheKey);
+            if (is_array($raw) && !isset($raw['error']) && isset($raw['data']) && is_array($raw['data'])) {
+                $directPayload = ['status' => 'success', 'data' => $raw['data']];
+                if (self::scorecardHasPlayerData($directPayload) && !empty($raw['data']['innings'])) {
+                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature);
+                    return $directPayload;
+                }
+                if (!empty($raw['data']['scorecard']) && is_array($raw['data']['scorecard'])) {
+                    $normalized = $this->normalizeCricApiScorecard($raw['data']);
+                    if (self::scorecardHasPlayerData($normalized)) {
+                        $this->persistScorecardSnapshot($matchId, $normalized, $sourceSignature);
+                        return $normalized;
+                    }
+                    if (!empty($normalized['data']['innings'])) {
+                        $emptyPlayerNormalized = $normalized;
+                    }
+                } elseif (self::scorecardHasPlayerData($directPayload)) {
+                    $this->persistScorecardSnapshot($matchId, $directPayload, $sourceSignature);
+                    return $directPayload;
+                }
+            }
+        }
+
         // Fallback to persistent DB scorecard backup before falling back to empty summary
+        $dbSnap = \App\Models\CricketSnapshot::getSnapshot("scorecard:{$matchId}");
+        if ($dbSnap && is_array($dbSnap->payload) && self::scorecardHasPlayerData($dbSnap->payload)) {
+            Cache::put($normCacheKey, $dbSnap->payload, min(300, max(60, $this->scorecardTtl)));
+            return $dbSnap->payload;
+        }
+
         try {
             $dbSc = Cache::store('database')->get("cricket_db_scorecard_v2_{$matchId}");
-            if (is_array($dbSc) && (!empty($dbSc['data']['batting']) || !empty($dbSc['data']['innings'][0]['batting']))) {
-                Cache::put($normCacheKey, $dbSc, min(300, $this->scorecardTtl));
+            if (is_array($dbSc) && self::scorecardHasPlayerData($dbSc)) {
+                $this->persistScorecardSnapshot($matchId, $dbSc, $sourceSignature);
                 return $dbSc;
             }
         } catch (\Throwable $e) {
             // ignore
+        }
+
+        if ($emptyPlayerNormalized !== null) {
+            return $emptyPlayerNormalized;
         }
 
         $synth = $this->synthesizeScorecardFromMatch($matchId);
@@ -1144,47 +1301,49 @@ class CricketDataService
                 continue;
             }
 
-            $rawTeam = (string) ($inn['inning'] ?? ('Innings ' . ($idx + 1)));
+            $rawTeam = (string) ($inn['inning'] ?? $inn['team'] ?? ('Innings ' . ($idx + 1)));
             $cleanTeam = self::extractBattingTeamFromInning($rawTeam, !empty($rawInnings) ? $rawInnings : $scoreList);
             $scoreEntry = $data['score'][$idx] ?? null;
-            $runs = (int) ($scoreEntry['r'] ?? 0);
-            $wickets = (int) ($scoreEntry['w'] ?? 0);
-            $overs = (string) ($scoreEntry['o'] ?? '0');
+            $totals = is_array($inn['totals'] ?? null) ? $inn['totals'] : [];
 
             $batting = [];
-            foreach (($inn['batting'] ?? []) as $b) {
+            foreach (($inn['batting'] ?? $inn['batsmen'] ?? []) as $b) {
                 if (!is_array($b)) {
                     continue;
                 }
                 $batsman = $b['batsman'] ?? [];
                 $batting[] = [
-                    'id' => (string) ($batsman['id'] ?? ''),
+                    'id' => (string) ($batsman['id'] ?? $b['id'] ?? ''),
                     'name' => (string) ($batsman['name'] ?? ($b['name'] ?? 'Batter')),
-                    'out' => (string) ($b['dismissal-text'] ?? ''),
-                    'runs' => (int) ($b['r'] ?? 0),
-                    'balls' => (int) ($b['b'] ?? 0),
-                    'fours' => (int) ($b['4s'] ?? 0),
-                    'sixes' => (int) ($b['6s'] ?? 0),
-                    'strikeRate' => (string) ($b['sr'] ?? 0),
+                    'out' => (string) ($b['dismissal-text'] ?? $b['out'] ?? $b['dismissal'] ?? ''),
+                    'runs' => (int) ($b['r'] ?? $b['runs'] ?? 0),
+                    'balls' => (int) ($b['b'] ?? $b['balls'] ?? 0),
+                    'fours' => (int) ($b['4s'] ?? $b['fours'] ?? 0),
+                    'sixes' => (int) ($b['6s'] ?? $b['sixes'] ?? 0),
+                    'strikeRate' => (string) ($b['sr'] ?? $b['strikeRate'] ?? 0),
                 ];
             }
 
             $bowling = [];
-            foreach (($inn['bowling'] ?? []) as $bw) {
+            foreach (($inn['bowling'] ?? $inn['bowlers'] ?? []) as $bw) {
                 if (!is_array($bw)) {
                     continue;
                 }
                 $bowler = $bw['bowler'] ?? [];
                 $bowling[] = [
-                    'id' => (string) ($bowler['id'] ?? ''),
+                    'id' => (string) ($bowler['id'] ?? $bw['id'] ?? ''),
                     'name' => (string) ($bowler['name'] ?? ($bw['name'] ?? 'Bowler')),
-                    'overs' => (string) ($bw['o'] ?? 0),
-                    'maidens' => (int) ($bw['m'] ?? 0),
-                    'runs' => (int) ($bw['r'] ?? 0),
-                    'wickets' => (int) ($bw['w'] ?? 0),
-                    'economy' => (string) ($bw['eco'] ?? 0),
+                    'overs' => (string) ($bw['o'] ?? $bw['overs'] ?? 0),
+                    'maidens' => (int) ($bw['m'] ?? $bw['maidens'] ?? 0),
+                    'runs' => (int) ($bw['r'] ?? $bw['runs'] ?? 0),
+                    'wickets' => (int) ($bw['w'] ?? $bw['wickets'] ?? 0),
+                    'economy' => (string) ($bw['eco'] ?? $bw['economy'] ?? 0),
                 ];
             }
+
+            $runs = (int) ($scoreEntry['r'] ?? $totals['R'] ?? $totals['r'] ?? 0);
+            $wickets = (int) ($scoreEntry['w'] ?? $totals['W'] ?? $totals['w'] ?? 0);
+            $overs = (string) ($scoreEntry['o'] ?? $totals['O'] ?? $totals['o'] ?? '0');
 
             $innings[] = [
                 'team' => $cleanTeam ?: $rawTeam,
@@ -1199,18 +1358,25 @@ class CricketDataService
                 'batting' => $batting,
                 'bowling' => $bowling,
                 'extras' => is_array($inn['extras'] ?? null) ? $inn['extras'] : null,
-                'totals' => is_array($inn['totals'] ?? null) ? $inn['totals'] : null,
+                'totals' => !empty($totals) ? $totals : null,
+                'fall_of_wickets' => is_array($inn['fall_of_wickets'] ?? $inn['fow'] ?? null) ? ($inn['fall_of_wickets'] ?? $inn['fow']) : [],
             ];
         }
 
-        $firstInning = $innings[0] ?? ['batting' => [], 'bowling' => []];
+        $firstPopulatedInning = ['batting' => [], 'bowling' => []];
+        foreach ($innings as $innItem) {
+            if (!empty($innItem['batting']) || !empty($innItem['bowling'])) {
+                $firstPopulatedInning = $innItem;
+                break;
+            }
+        }
 
         return [
             'status' => 'success',
             'data' => [
                 'innings' => $innings,
-                'batting' => $firstInning['batting'],
-                'bowling' => $firstInning['bowling'],
+                'batting' => $firstPopulatedInning['batting'],
+                'bowling' => $firstPopulatedInning['bowling'],
             ],
         ];
     }
@@ -3359,6 +3525,10 @@ class CricketDataService
         if (is_array($cached) && !empty($cached)) {
             return $cached;
         }
+        $dbSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
+        if ($dbSnap && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
+            return $dbSnap->payload;
+        }
         try {
             $dbBackup = Cache::store('database')->get('cricket_db_matches_backup_v1');
             return is_array($dbBackup) ? $dbBackup : [];
@@ -3369,10 +3539,28 @@ class CricketDataService
 
     public function getCachedScorecard(string $matchId): ?array
     {
-        $cached = Cache::get($this->cacheKey("scorecard_norm_v2_{$matchId}"));
-        if (is_array($cached) && (!empty($cached['data']['batting']) || !empty($cached['data']['innings'][0]['batting']))) {
+        $normCacheKey = $this->cacheKey("scorecard_norm_v2_{$matchId}");
+        $cached = Cache::get($normCacheKey);
+        if (is_array($cached) && self::scorecardHasPlayerData($cached)) {
             return $cached;
         }
+
+        $dbSnap = \App\Models\CricketSnapshot::getSnapshot("scorecard:{$matchId}");
+        if ($dbSnap && $dbSnap->has_player_data && is_array($dbSnap->payload) && self::scorecardHasPlayerData($dbSnap->payload)) {
+            Cache::put($normCacheKey, $dbSnap->payload, max(60, (int) $this->scorecardTtl));
+            return $dbSnap->payload;
+        }
+
+        try {
+            $dbSc = Cache::store('database')->get("cricket_db_scorecard_v2_{$matchId}");
+            if (is_array($dbSc) && self::scorecardHasPlayerData($dbSc)) {
+                $this->persistScorecardSnapshot($matchId, $dbSc);
+                return $dbSc;
+            }
+        } catch (\Throwable $e) {
+            // ignore
+        }
+
         return null;
     }
 

@@ -79,11 +79,20 @@ class SyncLiveCommentaryCommand extends Command
     {
         $synced = 0;
         $liveMatchIds = [];
+        $completedBackfillIds = [];
         $startTime = microtime(true);
 
         try {
-            // 1. Fetch current matches from Cricbuzz / API (only force-bust cache in local scraper mode)
-            $currentMatches = $cricket->getCurrentMatches($cricket->isLocalProvider());
+            // 1. Fetch current matches from Cricbuzz / API (refresh DB snapshot if stale beyond ~12m in CricAPI mode)
+            $ttlConfig = $cricket->getCacheTtl();
+            $currentMatchesTtl = (int) ($ttlConfig['current_matches'] ?? 900);
+            $matchesSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
+            $shouldRefreshCurrent = $cricket->isLocalProvider()
+                || !$matchesSnap
+                || !$matchesSnap->isFresh(max(300, $currentMatchesTtl - 120));
+
+            $currentMatches = $cricket->getCurrentMatches($shouldRefreshCurrent);
+            $currentMatches = CricketDataService::sortMatchesByPriority($currentMatches);
 
             foreach ($currentMatches as $match) {
                 $status = strtolower($match['status'] ?? '');
@@ -92,6 +101,21 @@ class SyncLiveCommentaryCommand extends Command
 
                 if (!$matchId) {
                     continue;
+                }
+
+                // Persist normalized match summary in DB if no dedicated match_detail snapshot exists yet
+                if (!str_starts_with($matchId, 'local_')) {
+                    $existingDetail = \App\Models\CricketSnapshot::getSnapshot("match:{$matchId}");
+                    if (!$existingDetail || !$existingDetail->isFresh(max(300, $currentMatchesTtl - 120))) {
+                        \App\Models\CricketSnapshot::saveSnapshot(
+                            "match:{$matchId}",
+                            'match_detail',
+                            $matchId,
+                            $match,
+                            $cricket->isLocalProvider() ? 'local' : 'cricapi',
+                            false
+                        );
+                    }
                 }
 
                 // Detect if match is live or currently in progress
@@ -127,13 +151,27 @@ class SyncLiveCommentaryCommand extends Command
                     (!empty($match['score']) && !$isCompleted)
                 );
 
+                $scoreParts = collect($match['score'] ?? [])->map(fn ($s) => ($s['r'] ?? '') . '/' . ($s['w'] ?? '') . '@' . ($s['o'] ?? ''))->implode('|');
+                $sig = md5(($match['status'] ?? '') . '|' . ($match['status_text'] ?? '') . '|' . $scoreParts);
+
                 if ($isLive) {
-                    $scoreParts = collect($match['score'] ?? [])->map(fn ($s) => ($s['r'] ?? '') . '/' . ($s['w'] ?? '') . '@' . ($s['o'] ?? ''))->implode('|');
-                    $sig = md5(($match['status'] ?? '') . '|' . ($match['status_text'] ?? '') . '|' . $scoreParts);
                     $liveMatchIds[$matchId] = [
                         'title' => $match['name'] ?? "Match #{$matchId}",
                         'sig' => $sig,
+                        'priority' => CricketDataService::matchPriorityRank($match),
+                        'has_score' => !empty($match['score']),
                     ];
+                } elseif ($isCompleted && !empty($match['score']) && CricketDataService::matchPriorityRank($match) <= 3) {
+                    // Backfill final scorecard for recently finished international/league matches if DB lacks player data
+                    $scSnap = \App\Models\CricketSnapshot::getSnapshot("scorecard:{$matchId}");
+                    if (!$scSnap || !$scSnap->has_player_data) {
+                        $completedBackfillIds[$matchId] = [
+                            'title' => $match['name'] ?? "Match #{$matchId}",
+                            'sig' => $sig,
+                            'priority' => CricketDataService::matchPriorityRank($match),
+                            'has_score' => true,
+                        ];
+                    }
                 }
             }
         } catch (\Throwable $e) {
@@ -148,6 +186,8 @@ class SyncLiveCommentaryCommand extends Command
                     $liveMatchIds["local_{$lm->id}"] = [
                         'title' => "{$lm->team1_name} vs {$lm->team2_name}",
                         'sig' => 'local',
+                        'priority' => 0,
+                        'has_score' => true,
                     ];
                 }
             }
@@ -155,37 +195,87 @@ class SyncLiveCommentaryCommand extends Command
             // DB offline fallback
         }
 
-        // 3. Process each live match: skip unchanged external matches synced within 120s to save DB compute
-        foreach ($liveMatchIds as $matchId => $meta) {
+        // Merge prioritized external completed backfills (capped) after live matches
+        $syncTargets = $liveMatchIds;
+        foreach (array_slice($completedBackfillIds, 0, 2, true) as $mId => $meta) {
+            if (!isset($syncTargets[$mId])) {
+                $syncTargets[$mId] = $meta;
+            }
+        }
+
+        // 3. Process each match and persist scorecards (+ local commentary) to DB
+        $isLocalMode = $cricket->isLocalProvider();
+        $scorecardTtl = (int) (($cricket->getCacheTtl()['scorecard'] ?? 900));
+        $maxExternalScorecards = (int) env('CRICKET_SYNC_MAX_MATCHES', 6);
+        $externalSyncedCount = 0;
+
+        foreach ($syncTargets as $matchId => $meta) {
             $title = $meta['title'];
             $sig = $meta['sig'];
             try {
-                // If it's an external international match, only auto-poll detailed scorecard/commentary in local scraper mode
                 if (!str_starts_with($matchId, 'local_')) {
-                    if (!$cricket->isLocalProvider()) {
-                        continue;
+                    if (!$isLocalMode) {
+                        if ($externalSyncedCount >= $maxExternalScorecards) {
+                            continue;
+                        }
+
+                        $scSnap = \App\Models\CricketSnapshot::getSnapshot("scorecard:{$matchId}");
+                        $hasDbPlayers = $scSnap && $scSnap->has_player_data && CricketDataService::scorecardHasPlayerData($scSnap->payload);
+                        $isUnchangedAndFresh = $hasDbPlayers && (
+                            $scSnap->source_signature === $sig ||
+                            $scSnap->isFresh(max(300, $scorecardTtl - 120))
+                        );
+
+                        if ($isUnchangedAndFresh) {
+                            continue;
+                        }
+
+                        // Skip matches with no score started yet unless priority international match
+                        if (empty($meta['has_score']) && ($meta['priority'] ?? 5) > 2) {
+                            continue;
+                        }
+
+                        $sc = $cricket->getMatchScorecard($matchId, true, $sig);
+                        $externalSyncedCount++;
+
+                        if (CricketDataService::scorecardHasPlayerData($sc)) {
+                            Cache::put("sync_live_sig_{$matchId}", $sig, 900);
+                            $innCount = is_array($sc['data']['innings'] ?? null) ? count($sc['data']['innings']) : 0;
+                            if ($this->output) {
+                                $this->info(" -> Synced scorecard [{$matchId}] {$title} | Innings saved to DB: {$innCount}");
+                            }
+                        } else {
+                            if ($this->output) {
+                                $this->line(" -> Pending player figures [{$matchId}] {$title}");
+                            }
+                        }
+                    } else {
+                        $sigKey = "sync_live_sig_{$matchId}";
+                        if (Cache::get($sigKey) === $sig) {
+                            continue;
+                        }
+
+                        // Update scorecard cache & DB
+                        $cricket->getMatchScorecard($matchId, true, $sig);
+
+                        // Fetch commentary (this triggers accumulateAndReturnAllOvers and backfillMissingOversFromHighlights)
+                        $comm = $cricket->getMatchCommentary($matchId);
+                        Cache::put($sigKey, $sig, 120);
+
+                        $deliveriesCount = is_array($comm['data'] ?? null) ? count($comm['data']) : 0;
+                        if ($this->output) {
+                            $this->info(" -> Synced [{$matchId}] {$title} | Deliveries recorded: {$deliveriesCount}");
+                        }
                     }
-                    $sigKey = "sync_live_sig_{$matchId}";
-                    if (Cache::get($sigKey) === $sig) {
-                        continue;
-                    }
-
-                    // Update scorecard cache & DB
-                    $cricket->getMatchScorecard($matchId);
-
-                    // Fetch commentary (this triggers accumulateAndReturnAllOvers and backfillMissingOversFromHighlights)
-                    $comm = $cricket->getMatchCommentary($matchId);
-                    Cache::put($sigKey, $sig, 120);
-
-                    $deliveriesCount = is_array($comm['data'] ?? null) ? count($comm['data']) : 0;
-                    $this->info(" -> Synced [{$matchId}] {$title} | Deliveries recorded: {$deliveriesCount}");
                 }
 
                 $synced++;
 
                 // If running within an HTTP web cron request, respect time budget
                 if ($timeLimit > 0 && (microtime(true) - $startTime) >= $timeLimit) {
-                    $this->line("Time budget ({$timeLimit}s) reached. Yielding until next cron cycle.");
+                    if ($this->output) {
+                        $this->line("Time budget ({$timeLimit}s) reached. Yielding until next cron cycle.");
+                    }
                     break;
                 }
             } catch (\Throwable $e) {
