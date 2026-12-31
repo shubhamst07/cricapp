@@ -1,6 +1,8 @@
 @php
     $decodeSeo = static fn (string $val): string => html_entity_decode(trim($val), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $guestTitle = $decodeSeo($__env->yieldContent('title', 'Sign In | CricApp.in'));
+    $rawGuestTitle = trim((string) preg_replace('/\s*[-–|]\s*Laravel\s*$/i', '', $decodeSeo($__env->yieldContent('title', 'Sign In | CricApp'))));
+    $guestTitle = $rawGuestTitle !== '' ? $rawGuestTitle : 'CricApp – Live Cricket Scores & News';
+    $guestCanonical = strtok($decodeSeo($__env->yieldContent('canonical', url()->current())), '?#') ?: url()->current();
     $guestDesc = $decodeSeo($__env->yieldContent('meta_description', 'Sign in or create your CricApp.in account to manage live cricket matches, player stats, turf ground bookings, and verified umpires.'));
     $guestRobots = $decodeSeo($__env->yieldContent('robots', 'noindex, follow'));
     $googleSiteVerification = config('services.google.site_verification');
@@ -15,7 +17,7 @@
         <title>{{ $guestTitle }}</title>
         <meta name="description" content="{{ $guestDesc }}">
         <meta name="robots" content="{{ $guestRobots }}">
-        <link rel="canonical" href="{{ url()->current() }}">
+        <link rel="canonical" href="{{ $guestCanonical }}">
         @if($googleSiteVerification)
             <meta name="google-site-verification" content="{{ $googleSiteVerification }}">
         @endif

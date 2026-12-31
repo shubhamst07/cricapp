@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Need Players? Post Cricket Match Meetup | LiveCricket')
+@section('title', 'Need Players? Post Cricket Match Meetup | CricApp')
 
 @section('header')
     <div class="flex items-center justify-between">

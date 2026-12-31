@@ -9,7 +9,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-    <title>@yield('title', 'CricApp Live Broadcast')</title>
+    <title>{{ trim((string) preg_replace('/\s*[-–|]\s*Laravel\s*$/i', '', $__env->yieldContent('title', 'CricApp – Live Cricket Broadcast'))) ?: 'CricApp – Live Cricket Broadcast' }}</title>
+    <link rel="canonical" href="{{ strtok(trim($__env->yieldContent('canonical', url()->current())), '?#') ?: url()->current() }}">
 
     <!-- Non-blocking Fonts -->
     <link rel="preconnect" href="https://fonts.bunny.net" crossorigin>

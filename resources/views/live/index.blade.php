@@ -4,7 +4,7 @@
     ? 'CricApp.in - Cricket News, Tactical Stories, Live Match Broadcasts & Local Arena'
     : 'CricApp.in - Live Cricket Scores, Ball-by-Ball & Local Match Center')
 @section('meta_description', 'Read cricket news, match analysis, and coaching stories on CricApp.in. Organize local matches & tournaments and stream multi-camera live broadcasts with ball-by-ball scorecards.')
-@section('canonical', ($section ?? 'international') === 'local' ? url('/live-scores?section=local') : url('/'))
+@section('canonical', ($isHomeEditorial ?? true) ? url('/') : route('live-scores.index'))
 
 @section('content')
 @php

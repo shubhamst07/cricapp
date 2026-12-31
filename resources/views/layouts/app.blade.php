@@ -1,8 +1,16 @@
 @php
     $decodeSeo = static fn (string $val): string => html_entity_decode(trim($val), ENT_QUOTES | ENT_HTML5, 'UTF-8');
-    $seoTitle = $decodeSeo($__env->yieldContent('title', 'CricApp.in - Live Cricket Scores, News & Match Center'));
+    $cleanTitle = static function (string $title): string {
+        $stripped = trim((string) preg_replace('/\s*[-–|]\s*Laravel\s*$/i', '', $title));
+        return $stripped !== '' ? $stripped : 'CricApp – Live Cricket Scores & News';
+    };
+    $cleanCanonical = static function (string $url): string {
+        $clean = strtok(trim($url), '?#');
+        return $clean !== false && $clean !== '' ? $clean : url()->current();
+    };
+    $seoTitle = $cleanTitle($decodeSeo($__env->yieldContent('title', 'CricApp – Live Cricket Scores & News')));
     $seoDesc = $decodeSeo($__env->yieldContent('meta_description', 'Watch live international and local cricket scores, ball-by-ball commentary, detailed scorecards, cricket news stories, turf ground bookings, and verified umpires on CricApp.in.'));
-    $seoCanonical = $decodeSeo($__env->yieldContent('canonical', url()->current()));
+    $seoCanonical = $cleanCanonical($decodeSeo($__env->yieldContent('canonical', url()->current())));
     $seoRobots = $decodeSeo($__env->yieldContent('robots', 'index, follow, max-image-preview:large'));
     $seoOgType = $decodeSeo($__env->yieldContent('og_type', 'website'));
     $seoImage = $decodeSeo($__env->yieldContent('og_image', url('/icons/icon-512x512.png')));
