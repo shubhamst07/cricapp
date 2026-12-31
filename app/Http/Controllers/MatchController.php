@@ -2332,7 +2332,7 @@ class MatchController extends Controller
                     $commentCols[] = 'is_pinned';
                 }
 
-                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v1', 180, function () use ($commentCols, $hasPinCols) {
+                $cachedPosts = \Illuminate\Support\Facades\Cache::remember('feed_latest_posts_v2', 180, function () use ($commentCols, $hasPinCols) {
                     return MatchPost::select([
                             'id',
                             'match_id',
@@ -2471,6 +2471,7 @@ class MatchController extends Controller
                                 'likes_count' => rand(15, 85),
                             ]);
                             \Illuminate\Support\Facades\Cache::forget('feed_latest_posts_v1');
+                            \Illuminate\Support\Facades\Cache::forget('feed_latest_posts_v2');
                         }
                     }
                 }

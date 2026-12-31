@@ -38,6 +38,7 @@ class MatchPostController extends Controller
     {
         Cache::forget("match_posts_feed_{$matchId}");
         Cache::forget('feed_latest_posts_v1');
+        Cache::forget('feed_latest_posts_v2');
         Cache::forget('dashboard_view_data_guest');
         Cache::forget('dashboard_view_data_guest_stale');
         if ($uid = Auth::id()) {
@@ -691,7 +692,7 @@ class MatchPostController extends Controller
         try {
             $usedImageUrls = MatchPost::whereNotNull('media_url')
                 ->latest('id')
-                ->take(15)
+                ->take(25)
                 ->pluck('media_url')
                 ->filter()
                 ->values()
@@ -944,9 +945,10 @@ class MatchPostController extends Controller
             }
         }
 
-        // Fallback if all curated photos already appeared in recent feed posts: unique Pollinations cricket scene
+        // Fallback if all curated photos already appeared in recent feed posts: compact unique Pollinations cricket scene
         $seed = random_int(100000, 999999);
-        $prompt = trim($promptHint) . ', dramatic broadcast photography, vibrant cricket stadium, no text, no letters, no watermark';
+        $shortHint = \Illuminate\Support\Str::limit(trim(preg_replace('/[^a-zA-Z0-9\s]/', ' ', $promptHint)), 55, '');
+        $prompt = trim($shortHint . ' cricket stadium broadcast photo no text');
         $generated = 'https://image.pollinations.ai/prompt/' . rawurlencode($prompt) . "?width=900&height=600&nologo=true&seed={$seed}";
         $usedUrls[] = $generated;
         return $generated;
@@ -956,14 +958,25 @@ class MatchPostController extends Controller
     {
         return [
             'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/8/82/Cricket_6.jpg',
             'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/9/92/LightsMohali.png',
             'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=900&q=80',
-            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/6/62/Cricket-ball-red-madeinaustralia.jpg',
             'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Wankhede_ICC_WCF.jpg/1280px-Wankhede_ICC_WCF.jpg',
             'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e97e?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/b/bb/Cricket_stumps_without_bails.jpg/1280px-Cricket_stumps_without_bails.jpg',
+            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/c/cb/Narendra_Modi_Stadium_view_from_the_gallery.jpg/1280px-Narendra_Modi_Stadium_view_from_the_gallery.jpg',
             'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/5/52/Chinnaswamy_Stadium.jpg/1280px-Chinnaswamy_Stadium.jpg',
             'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=900&q=80',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Lords-Cricket-Ground-Pavilion-06-08-2017.jpg/1280px-Lords-Cricket-Ground-Pavilion-06-08-2017.jpg',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/9/98/The_Gabba_Panorama.jpg/1280px-The_Gabba_Panorama.jpg',
+            'https://upload.wikimedia.org/wikipedia/commons/4/49/Multan_Cricket_Stadium_in_2020.jpg',
+            'https://upload.wikimedia.org/wikipedia/commons/thumb/6/69/Muralitharan_bowling_to_Adam_Gilchrist.jpg/1280px-Muralitharan_bowling_to_Adam_Gilchrist.jpg',
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=900&q=80',
         ];
     }
 }

@@ -81,4 +81,42 @@ class MatchPostUniqueImageTest extends TestCase
         $this->assertNotSame($p1Fresh, $p2Fresh);
         $this->assertSame($dupUrl, $userFresh);
     }
+
+    public function test_repair_migration_fixes_over_twenty_duplicate_posts_and_clears_broken_ig_links(): void
+    {
+        $dupUrl = 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80';
+        $createdIds = [];
+
+        for ($i = 1; $i <= 24; $i++) {
+            $isReel = ($i % 2 === 0);
+            $post = MatchPost::create([
+                'match_id' => 'm-bulk',
+                'user_id' => null,
+                'user_name' => $isReel ? 'Viral Cricket Reels 🎬' : 'Cricket Memes Hub 😂',
+                'content' => $isReel ? "WHAT A GRAB! Highlight #{$i}" : "Chai-samosa post #{$i}",
+                'post_type' => $isReel ? 'instagram' : 'meme',
+                'media_url' => $dupUrl,
+                'insta_url' => $isReel ? 'https://www.instagram.com/reel/C8q1Xy-p-oM/' : null,
+            ]);
+            $createdIds[] = $post->id;
+        }
+
+        $migration = require database_path('migrations/2026_12_31_000003_repair_feed_images_and_remove_dead_ig_reels.php');
+        $migration->up();
+
+        $rows = DB::table('match_posts')->whereIn('id', $createdIds)->get();
+        $urls = $rows->pluck('media_url')->all();
+
+        $this->assertCount(24, array_unique($urls), 'All 24 posts must have distinct media_url values.');
+        foreach ($rows as $row) {
+            $this->assertNotNull($row->user_id, 'Every seeded post must be linked to a real creator.');
+            $this->assertNull($row->insta_url, 'All broken placeholder Instagram links must be cleared.');
+            $this->assertLessThanOrEqual(250, strlen((string) $row->media_url), 'Every media URL stays compact.');
+        }
+
+        // Feed page renders cleanly with zero Watch on IG broken reel cards
+        $feedResp = $this->get('/feed');
+        $feedResp->assertOk();
+        $feedResp->assertDontSee('Watch on IG');
+    }
 }

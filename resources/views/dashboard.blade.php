@@ -687,24 +687,39 @@
                             <div x-show="!editingPost" class="px-4 py-3 text-xs sm:text-sm text-slate-800 dark:text-slate-200 leading-relaxed font-normal whitespace-pre-line">{!! preg_replace('#(https?://[^\s<]+)#i', '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-amber-500 hover:underline font-semibold break-all">$1</a>', e($post->content)) !!}</div>
                         @endif
 
-                        <!-- 3. Post Media: Big Photo / Meme / Video OR Instagram Reel Video Player -->
-                        @if($post->media_url && empty($post->insta_url))
+                        <!-- 3. Post Media: Big Photo / Meme / Video OR Embedded Short/Video Player -->
+                        @php
+                            $brokenIgMarkers = ['C8q1Xy-p-oM', 'C72xP8gIaK4', 'C6yN12kL8pq', 'C8rP5kLgT8a', 'C79mKl0P9xQ', 'C5sW8eFv0vY'];
+                            $rawReelUrl = (string) ($post->insta_url ?? '');
+                            $isDeadPlaceholderReel = false;
+                            foreach ($brokenIgMarkers as $marker) {
+                                if ($rawReelUrl !== '' && str_contains($rawReelUrl, $marker)) {
+                                    $isDeadPlaceholderReel = true;
+                                    break;
+                                }
+                            }
+                            $effectiveInstaUrl = $isDeadPlaceholderReel ? null : ($post->insta_url ?: null);
+                            $fallbackPool = \App\Http\Controllers\Api\MatchPostController::curatedCricketImagePool();
+                            $fallbackImage = $fallbackPool[((int) $post->id) % count($fallbackPool)];
+                            $resolvedPostMedia = $post->media_url ?: ($effectiveInstaUrl ? $fallbackImage : null);
+                        @endphp
+                        @if($resolvedPostMedia && empty($effectiveInstaUrl))
                             @php
-                                $isVideoMedia = $post->post_type === 'video' || preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $post->media_url);
+                                $isVideoMedia = $post->post_type === 'video' || preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $resolvedPostMedia);
                             @endphp
                             <div
                                 class="bg-black/90 relative overflow-hidden flex items-center justify-center"
                                 @dblclick="likePost({{ $post->id }})"
                             >
                                 @if($isVideoMedia)
-                                    <video src="{{ $post->media_url }}" controls playsinline class="w-full max-h-[500px] bg-black"></video>
+                                    <video src="{{ $resolvedPostMedia }}" controls playsinline class="w-full max-h-[500px] bg-black"></video>
                                 @else
                                     <img
-                                        src="{{ $post->media_url }}"
+                                        src="{{ $resolvedPostMedia }}"
                                         alt="Cricket Post Media"
                                         class="w-full max-h-[500px] object-cover"
                                         loading="lazy"
-                                        onerror="this.style.display='none'"
+                                        onerror="this.onerror=null; this.src='{{ $fallbackImage }}';"
                                     />
                                 @endif
                                 @if($post->post_type === 'meme')
@@ -727,10 +742,10 @@
                                     </a>
                                 @endif
                             </div>
-                        @elseif(!empty($post->insta_url))
+                        @elseif(!empty($effectiveInstaUrl))
                             @php
                                 $embedVideoUrl = null;
-                                $rawInsta = (string) $post->insta_url;
+                                $rawInsta = (string) $effectiveInstaUrl;
                                 if (preg_match('/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/', $rawInsta, $ytm)) {
                                     $embedVideoUrl = 'https://www.youtube.com/embed/' . $ytm[1] . '?autoplay=1&playsinline=1&rel=0';
                                 }
@@ -750,7 +765,7 @@
                                         <div @click="playingInline = true"
                                              class="block rounded-2xl overflow-hidden aspect-[9/10] sm:aspect-video bg-black/90 relative group/reel shadow-xl cursor-pointer">
                                             <img
-                                                src="{{ $post->media_url ?: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80' }}"
+                                                src="{{ $resolvedPostMedia ?: $fallbackImage }}"
                                                 alt="Cricket Reel Cover"
                                                 class="w-full h-full object-cover opacity-85 group-hover/reel:scale-105 transition duration-300"
                                             />
@@ -760,7 +775,7 @@
                                                         <span class="w-2 h-2 rounded-full bg-rose-500 animate-ping"></span>
                                                         Watch Reel Here 🎬
                                                     </span>
-                                                    <a href="{{ $post->insta_url }}" target="_blank" rel="noopener noreferrer" @click.stop
+                                                    <a href="{{ $effectiveInstaUrl }}" target="_blank" rel="noopener noreferrer" @click.stop
                                                        class="px-2.5 py-1 bg-white/20 backdrop-blur-md rounded-xl text-xs font-bold text-white hover:bg-rose-600 transition">
                                                         External ↗
                                                     </a>
@@ -785,13 +800,13 @@
                                     </template>
                                 @else
                                     <a
-                                        href="{{ $post->insta_url }}"
+                                        href="{{ $effectiveInstaUrl }}"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         class="block rounded-2xl overflow-hidden aspect-[9/10] sm:aspect-video bg-black/90 relative group/reel shadow-xl"
                                     >
                                         <img
-                                            src="{{ $post->media_url ?: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80' }}"
+                                            src="{{ $resolvedPostMedia ?: $fallbackImage }}"
                                             alt="Instagram Reel Cover"
                                             class="w-full h-full object-cover opacity-85 group-hover/reel:scale-105 transition duration-300"
                                         />
