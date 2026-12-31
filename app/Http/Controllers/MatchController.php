@@ -2353,7 +2353,7 @@ class MatchController extends Controller
                             'created_at',
                         ])
                         ->withCount('comments')
-                        ->with(['comments' => function ($q) use ($commentCols, $hasPinCols) {
+                        ->with(['user:id,name,username,avatar', 'comments' => function ($q) use ($commentCols, $hasPinCols) {
                             $q->select($commentCols);
                             if ($hasPinCols) {
                                 $q->orderByDesc('is_pinned');
@@ -2376,7 +2376,7 @@ class MatchController extends Controller
 
                 if ($focusPostId > 0 && !$postsCollection->contains('id', $focusPostId)) {
                     $focused = MatchPost::withCount('comments')
-                        ->with(['comments' => function ($q) use ($commentCols, $hasPinCols) {
+                        ->with(['user:id,name,username,avatar', 'comments' => function ($q) use ($commentCols, $hasPinCols) {
                             $q->select($commentCols);
                             if ($hasPinCols) {
                                 $q->orderByDesc('is_pinned');
@@ -2457,10 +2457,11 @@ class MatchController extends Controller
                         $newsContext = $news['context'] ?? 'CRICKET NEWS';
 
                         if (!empty($newsTitle) && !str_contains($recentContents, substr($newsTitle, 0, 25))) {
+                            $editorialCreator = \App\Services\CommunityCreatorService::resolveOrCreateForName('Cricbuzz Editorial', 'Cricket News');
                             MatchPost::create([
                                 'match_id' => '147942',
-                                'user_id' => null,
-                                'user_name' => 'Cricbuzz Editorial',
+                                'user_id' => $editorialCreator->id,
+                                'user_name' => $editorialCreator->name,
                                 'avatar_color' => 'emerald',
                                 'content' => "📰 **" . $newsTitle . "**\n\n" . $newsStory,
                                 'post_type' => 'news',

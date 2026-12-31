@@ -349,7 +349,7 @@ class LiveScoreController extends Controller
             $details = $cricket->getMatchDetails($matchId);
             $match = $details;
             if (empty($match)) {
-                abort(404, 'Match not found.');
+                return redirect()->route('live-scores.index', [], 301);
             }
         }
 

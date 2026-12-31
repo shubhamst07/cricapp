@@ -4,11 +4,14 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\MatchPost;
+use App\Services\CommunityCreatorService;
 use App\Services\CricketDataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Symfony\Component\HttpFoundation\Response;
 
 class MatchPostController extends Controller
 {
@@ -131,7 +134,8 @@ class MatchPostController extends Controller
         } catch (\Throwable $e) {}
 
         $posts = Cache::remember("match_posts_feed_{$matchId}", 120, function () use ($matchId, $cricket) {
-            $items = MatchPost::where('match_id', $matchId)
+            $items = MatchPost::with('user:id,name,username')
+                ->where('match_id', $matchId)
                 ->latest()
                 ->take(60)
                 ->get();
@@ -139,7 +143,8 @@ class MatchPostController extends Controller
             // If no posts exist yet, auto-seed customized posts for THIS specific match
             if ($items->isEmpty()) {
                 $this->seedStarterPosts($matchId, $cricket);
-                $items = MatchPost::where('match_id', $matchId)
+                $items = MatchPost::with('user:id,name,username')
+                    ->where('match_id', $matchId)
                     ->latest()
                     ->take(60)
                     ->get();
@@ -636,83 +641,71 @@ class MatchPostController extends Controller
         $bowler1 = $bowlers[0] ?? "{$team2} Pacer";
         $bowler2 = $bowlers[1] ?? ($bowlers[0] ?? "{$team2} Bowler");
 
-        // Team-Specific Database: Profiles, Handles, Slangs, and Unique Instagram Reels
+        // Team-Specific Database: Profiles, Handles, Slangs (no broken placeholder IG URLs)
         $teamMeta = [
             'South Africa' => [
                 'handle' => '@proteasmencsa',
                 'slang' => 'Proteas Fire 🔥',
-                'reels' => [
-                    'https://www.instagram.com/reel/C8q1Xy-p-oM/',
-                    'https://www.instagram.com/reel/C72xP8gIaK4/',
-                ],
                 'fanclub' => 'Proteas South Fanclub 🇿🇦',
-                'image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
             ],
             'Australia' => [
                 'handle' => '@cricketaustralia',
                 'slang' => 'Baggy Green Era 🇦🇺',
-                'reels' => [
-                    'https://www.instagram.com/reel/C6yN12kL8pq/',
-                    'https://www.instagram.com/reel/C8q1Xy-p-oM/',
-                ],
                 'fanclub' => 'Aussie Cricket Corner 🦘',
-                'image' => 'https://images.unsplash.com/photo-1531415074868-036b107e7752?w=800&auto=format&fit=crop&q=80',
             ],
             'India' => [
                 'handle' => '@indiancricketteam',
                 'slang' => 'Bleed Blue 🇮🇳',
-                'reels' => [
-                    'https://www.instagram.com/reel/C8rP5kLgT8a/',
-                    'https://www.instagram.com/reel/C79mKl0P9xQ/',
-                ],
                 'fanclub' => 'Bharat Army Official 🇮🇳',
-                'image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
             ],
             'New Zealand' => [
                 'handle' => '@blackcapsnz',
                 'slang' => 'BlackCaps Power 🇳🇿',
-                'reels' => [
-                    'https://www.instagram.com/reel/C5sW8eFv0vY/',
-                    'https://www.instagram.com/reel/C8q1Xy-p-oM/',
-                ],
                 'fanclub' => 'Kiwi Cricket Brigade 🥝',
-                'image' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?w=800&auto=format&fit=crop&q=80',
             ],
             'Pakistan' => [
                 'handle' => '@therealpcb',
                 'slang' => 'Jazba Junoon 🇵🇰',
-                'reels' => [
-                    'https://www.instagram.com/reel/C8q1Xy-p-oM/',
-                ],
                 'fanclub' => 'Pak Cricket Fans Club 🇵🇰',
-                'image' => 'https://images.unsplash.com/photo-1531415074868-036b107e7752?w=800&auto=format&fit=crop&q=80',
             ],
             'Sri Lanka' => [
                 'handle' => '@officialslc',
                 'slang' => 'Lions Pride 🇱🇰',
-                'reels' => [
-                    'https://www.instagram.com/reel/C8q1Xy-p-oM/',
-                ],
                 'fanclub' => 'Sri Lanka Papare Band 🇱🇰',
-                'image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
             ],
         ];
 
         $t1Meta = $teamMeta[$team1] ?? [
             'handle' => '@icc',
             'slang' => "Cheering for {$team1} 🏏",
-            'reels' => ['https://www.instagram.com/reel/C8q1Xy-p-oM/'],
             'fanclub' => "{$team1} Fans United",
-            'image' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
         ];
 
         $t2Meta = $teamMeta[$team2] ?? [
             'handle' => '@icc',
             'slang' => "{$team2} Army 🏏",
-            'reels' => ['https://www.instagram.com/reel/C8q1Xy-p-oM/'],
             'fanclub' => "{$team2} Fan Club",
-            'image' => 'https://images.unsplash.com/photo-1531415074868-036b107e7752?w=800&auto=format&fit=crop&q=80',
         ];
+
+        $usedImageUrls = [];
+        try {
+            $usedImageUrls = MatchPost::whereNotNull('media_url')
+                ->latest('id')
+                ->take(15)
+                ->pluck('media_url')
+                ->filter()
+                ->values()
+                ->all();
+        } catch (\Throwable $e) {
+            $usedImageUrls = [];
+        }
+
+        $nextUniqueImage = fn (string $slotKey, string $promptHint): string => $this->pickUniqueStarterImage(
+            $matchId,
+            $slotKey,
+            $promptHint,
+            $usedImageUrls
+        );
 
         $seeds = [];
 
@@ -736,10 +729,10 @@ class MatchPostController extends Controller
                 'match_id' => $matchId,
                 'user_name' => "{$t1Meta['handle']} Moments 🎬",
                 'avatar_color' => 'rose',
-                'content' => "REEL OF THE DAY: {$batter1} driving through the covers with unbelievable balance! Pure poetry in motion. 🎥 Sound on for the sweet middle sound! 🔊 #CricketReels #CoverDrive",
-                'post_type' => 'instagram',
-                'insta_url' => $t1Meta['reels'][0],
-                'media_url' => $t1Meta['image'],
+                'content' => "MOMENT OF THE DAY: {$batter1} driving through the covers with unbelievable balance! Pure poetry in motion. 🔥🏏 #CricketHighlights #CoverDrive",
+                'post_type' => 'highlight',
+                'insta_url' => null,
+                'media_url' => $nextUniqueImage('test_reel', "Test cricket batter playing classic cover drive on sunlit pitch during {$team1} vs {$team2}"),
                 'team_tag' => $team1,
                 'likes_count' => rand(150, 420),
                 'created_at' => now()->subMinutes(17),
@@ -749,9 +742,9 @@ class MatchPostController extends Controller
                 'match_id' => $matchId,
                 'user_name' => 'Red Ball Memes Hub 😂',
                 'avatar_color' => 'amber',
-                'content' => "{$team2} bowlers checking the pitch after bowling 30 tight overs in scorching heat: 'Is this a pitch or a highway?' 🥵 Starc and Cummins waiting for the second new ball already! 😂",
+                'content' => "{$team2} bowlers checking the pitch after bowling 30 tight overs in scorching heat: 'Is this a pitch or a highway?' 🥵 Waiting for the second new ball already! 😂",
                 'post_type' => 'meme',
-                'media_url' => 'https://images.unsplash.com/photo-1531415074868-036b107e7752?w=800&auto=format&fit=crop&q=80',
+                'media_url' => $nextUniqueImage('test_meme', "Shining red leather cricket ball resting on cracked green pitch before second new ball"),
                 'insta_url' => null,
                 'team_tag' => $team2,
                 'likes_count' => rand(90, 210),
@@ -764,7 +757,7 @@ class MatchPostController extends Controller
                 'avatar_color' => 'emerald',
                 'content' => "Tactical breakdown: {$team2}'s plan to bowl short into the ribs hasn't worked so far because {$batter1} and {$batter2} are swaying out smoothly. If {$team1} bats through to Tea, 380+ is on the cards. Critical session ahead!",
                 'post_type' => 'highlight',
-                'media_url' => 'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?w=800&auto=format&fit=crop&q=80',
+                'media_url' => $nextUniqueImage('test_tactics', "Cricket fast bowler steaming in toward wooden stumps at golden hour"),
                 'insta_url' => null,
                 'team_tag' => 'Tactics',
                 'likes_count' => rand(40, 95),
@@ -777,10 +770,10 @@ class MatchPostController extends Controller
                 'match_id' => $matchId,
                 'user_name' => "{$t1Meta['handle']} Official Reels 🎬",
                 'avatar_color' => 'rose',
-                'content' => "HIGH VOLTAGE T20 ACTION! ⚡ That 95-meter rocket six by {$batter1} clean out of the stadium! Watch the viral Instagram replay now! 🚀 #T20Blast #SixHit #{$team1}",
-                'post_type' => 'instagram',
-                'insta_url' => $t1Meta['reels'][0],
-                'media_url' => $t1Meta['image'],
+                'content' => "HIGH VOLTAGE T20 ACTION! ⚡ That 95-meter rocket six by {$batter1} clean out of the stadium! Pure fireworks! 🚀 #T20Blast #SixHit #{$team1}",
+                'post_type' => 'highlight',
+                'insta_url' => null,
+                'media_url' => $nextUniqueImage('t20_reel', "T20 batter launching a huge six under bright night floodlights"),
                 'team_tag' => $team1,
                 'likes_count' => rand(220, 580),
                 'created_at' => now()->subMinutes(20),
@@ -792,7 +785,7 @@ class MatchPostController extends Controller
                 'avatar_color' => 'amber',
                 'content' => "Bowlers when they hear 'Death Overs start ho gaye': 'Main toh khud bhag jaata hoon' 💀 {$batter1} batting with a 170+ strike rate is illegal in T20s!",
                 'post_type' => 'meme',
-                'media_url' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
+                'media_url' => $nextUniqueImage('t20_meme', "Dramatic night cricket stadium crowd cheering during death overs"),
                 'insta_url' => null,
                 'team_tag' => $team2,
                 'likes_count' => rand(110, 310),
@@ -818,7 +811,7 @@ class MatchPostController extends Controller
                 'avatar_color' => 'cyan',
                 'content' => "FAST & FURIOUS: Run rate hovering at 9.4 RPO! Short boundaries and lightning-fast outfield making life hell for spinners. Expecting a thrilling 200+ finish!",
                 'post_type' => 'highlight',
-                'media_url' => 'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?w=800&auto=format&fit=crop&q=80',
+                'media_url' => $nextUniqueImage('t20_analytics', "Wide angle green cricket outfield under dusk lights ready for powerplay"),
                 'insta_url' => null,
                 'team_tag' => 'MatchStats',
                 'likes_count' => rand(45, 115),
@@ -844,10 +837,10 @@ class MatchPostController extends Controller
                 'match_id' => $matchId,
                 'user_name' => "Viral Cricket Reels 🎬",
                 'avatar_color' => 'rose',
-                'content' => "WHAT A GRAB! Dive, roll and catch inches off the turf! Outstanding fielding effort that turned this match on its head! 🔥 #CricketReels #Flyer",
-                'post_type' => 'instagram',
-                'insta_url' => $t1Meta['reels'][0],
-                'media_url' => $t1Meta['image'],
+                'content' => "WHAT A GRAB! Dive, roll and catch inches off the turf! Outstanding fielding effort that turned this match on its head! 🔥 #CricketHighlights #Flyer",
+                'post_type' => 'highlight',
+                'insta_url' => null,
+                'media_url' => $nextUniqueImage('odi_reel', "Athletic cricketer diving across green outfield turf to take a spectacular catch"),
                 'team_tag' => $team2,
                 'likes_count' => rand(130, 360),
                 'created_at' => now()->subMinutes(15),
@@ -859,7 +852,7 @@ class MatchPostController extends Controller
                 'avatar_color' => 'amber',
                 'content' => "Watching {$team1} vs {$team2} on a Sunday afternoon with chai-samosa hits completely different! Cricket fans living their best life today. ☕️🏏",
                 'post_type' => 'meme',
-                'media_url' => 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?w=800&auto=format&fit=crop&q=80',
+                'media_url' => $nextUniqueImage('odi_meme', "Vibrant cricket stadium stand packed with fans watching afternoon match"),
                 'insta_url' => null,
                 'team_tag' => $team1,
                 'likes_count' => rand(80, 220),
@@ -868,7 +861,109 @@ class MatchPostController extends Controller
         }
 
         foreach ($seeds as $seed) {
+            try {
+                $creator = CommunityCreatorService::resolveOrCreateForName(
+                    (string) ($seed['user_name'] ?? 'CKT Fans United'),
+                    $seed['team_tag'] ?? $team1
+                );
+                $seed['user_id'] = $creator->id;
+                $seed['user_name'] = $creator->name;
+            } catch (\Throwable $e) {
+                // Keep seeding resilient if DB schema isn't migrated in isolated unit checks
+            }
             MatchPost::create($seed);
         }
+    }
+
+    /**
+     * Download a meme / photo attachment directly to the user's device cleanly (bypassing cross-origin download restrictions).
+     */
+    public function downloadMedia(MatchPost $post): Response
+    {
+        $mediaUrl = trim((string) $post->media_url);
+        if ($mediaUrl === '') {
+            abort(404, 'No downloadable media found for this post.');
+        }
+
+        if (str_starts_with($mediaUrl, '/uploads/') || str_starts_with($mediaUrl, '/storage/')) {
+            $localPath = public_path(ltrim($mediaUrl, '/'));
+            if (is_file($localPath)) {
+                $ext = pathinfo($localPath, PATHINFO_EXTENSION) ?: 'jpg';
+                return response()->download($localPath, "cricapp-meme-{$post->id}.{$ext}");
+            }
+        }
+
+        $parsed = parse_url($mediaUrl);
+        if ($parsed === false || !in_array(strtolower((string) ($parsed['scheme'] ?? '')), ['http', 'https'], true)) {
+            abort(404, 'Invalid media URL.');
+        }
+
+        try {
+            $resp = Http::timeout(15)->get($mediaUrl);
+            if ($resp->successful()) {
+                $contentType = (string) ($resp->header('Content-Type') ?: 'image/jpeg');
+                $mimeBase = strtolower(trim(strtok($contentType, ';') ?: 'image/jpeg'));
+                $ext = match ($mimeBase) {
+                    'image/png' => 'png',
+                    'image/webp' => 'webp',
+                    'image/gif' => 'gif',
+                    'video/mp4' => 'mp4',
+                    default => 'jpg',
+                };
+
+                return response($resp->body(), 200, [
+                    'Content-Type' => $mimeBase,
+                    'Content-Disposition' => 'attachment; filename="cricapp-meme-' . $post->id . '.' . $ext . '"',
+                    'Cache-Control' => 'public, max-age=86400',
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Fall through to redirect
+        }
+
+        return redirect()->away($mediaUrl);
+    }
+
+    /**
+     * Select a unique, non-repeating cricket image URL for seeded match posts.
+     */
+    protected function pickUniqueStarterImage(string $matchId, string $slotKey, string $promptHint, array &$usedUrls): string
+    {
+        $pool = self::curatedCricketImagePool();
+        $count = count($pool);
+        $startIndex = abs((int) crc32($matchId . '|' . $slotKey)) % $count;
+
+        $normalizedUsed = array_map(static fn (string $u): string => strtok($u, '?') ?: $u, $usedUrls);
+
+        for ($offset = 0; $offset < $count; $offset++) {
+            $candidate = $pool[($startIndex + $offset) % $count];
+            $base = strtok($candidate, '?') ?: $candidate;
+            if (!in_array($base, $normalizedUsed, true)) {
+                $usedUrls[] = $candidate;
+                return $candidate;
+            }
+        }
+
+        // Fallback if all curated photos already appeared in recent feed posts: unique Pollinations cricket scene
+        $seed = random_int(100000, 999999);
+        $prompt = trim($promptHint) . ', dramatic broadcast photography, vibrant cricket stadium, no text, no letters, no watermark';
+        $generated = 'https://image.pollinations.ai/prompt/' . rawurlencode($prompt) . "?width=900&height=600&nologo=true&seed={$seed}";
+        $usedUrls[] = $generated;
+        return $generated;
+    }
+
+    public static function curatedCricketImagePool(): array
+    {
+        return [
+            'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1587280501635-68a0e82cd5ff?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1512719994953-eabf50895df7?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1508098682722-e99c43a406b2?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1593766827228-8737b4534aa6?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1624526267942-ab0ff8a3e97e?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1461896836934-ffe607ba8211?auto=format&fit=crop&w=900&q=80',
+            'https://images.unsplash.com/photo-1517649763962-0c623266ddc0?auto=format&fit=crop&w=900&q=80',
+        ];
     }
 }

@@ -3,7 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\MatchPost;
 use App\Models\User;
+use App\Services\CommunityCreatorService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,13 +29,31 @@ class ProfileController extends Controller
             $user = $viewer;
         } else {
             if (is_numeric($id)) {
-                $user = User::where('id', (int) $id)->firstOrFail();
+                $user = User::where('id', (int) $id)->first();
             } else {
-                $decoded = trim(urldecode((string) $id));
+                $decoded = html_entity_decode(trim(urldecode((string) $id)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
                 $cleanUsername = ltrim($decoded, '@');
+                $slugCandidate = CommunityCreatorService::toUsernameSlug($decoded);
+
                 $user = User::whereRaw('LOWER(username) = ?', [strtolower($cleanUsername)])
                     ->orWhereRaw('LOWER(name) = ?', [strtolower($decoded)])
-                    ->firstOrFail();
+                    ->orWhereRaw('LOWER(username) = ?', [$slugCandidate])
+                    ->first();
+
+                // Legacy community creator posts without user_id: auto-resolve into a real profile so Search Console & clicks never 404
+                if (!$user && $decoded !== '') {
+                    $legacyPost = MatchPost::whereRaw('LOWER(user_name) = ?', [strtolower($decoded)])->first();
+                    if ($legacyPost) {
+                        $user = CommunityCreatorService::resolveOrCreateForName($legacyPost->user_name, $legacyPost->team_tag);
+                        MatchPost::whereNull('user_id')
+                            ->whereRaw('LOWER(user_name) = ?', [strtolower($legacyPost->user_name)])
+                            ->update(['user_id' => $user->id]);
+                    }
+                }
+            }
+
+            if (!$user) {
+                return redirect()->route('feed', [], 301);
             }
         }
 

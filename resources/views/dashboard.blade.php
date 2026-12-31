@@ -551,11 +551,15 @@
                             ($post->user_id === null && strcasecmp((string) auth()->user()->name, (string) $post->user_name) === 0) ||
                             (bool) (auth()->user()->is_admin ?? false)
                         );
-                        $postProfileUrl = $post->user_id
-                            ? route('profile.user', $post->user_id)
-                            : (($post->user_name && $post->user_name !== 'Cricbuzz Editorial' && $post->user_name !== 'Cricket Fan')
-                                ? route('profile.user', rawurlencode($post->user_name))
-                                : null);
+                        $profileSlugOrId = null;
+                        if ($post->relationLoaded('user') && $post->user) {
+                            $profileSlugOrId = $post->user->username ?: $post->user->id;
+                        } elseif ($post->user_id) {
+                            $profileSlugOrId = $post->user_id;
+                        } elseif (!empty($post->user_name) && $post->user_name !== 'Cricket Fan') {
+                            $profileSlugOrId = \App\Services\CommunityCreatorService::toUsernameSlug($post->user_name);
+                        }
+                        $postProfileUrl = $profileSlugOrId ? route('profile.user', $profileSlugOrId) : null;
                     @endphp
 
                     <article
@@ -620,6 +624,13 @@
                                             class="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">
                                         🔗 Copy Feed Link
                                     </button>
+                                    @if(!empty($post->media_url) && !preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $post->media_url))
+                                    <a href="{{ route('feed.posts.download-media', $post->id) }}"
+                                       download
+                                       class="block px-3.5 py-2 text-emerald-600 dark:text-emerald-400 hover:bg-slate-100 dark:hover:bg-white/5">
+                                        ⬇️ Save Image
+                                    </a>
+                                    @endif
                                     @if($postProfileUrl)
                                     <a href="{{ $postProfileUrl }}"
                                        class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
@@ -700,6 +711,20 @@
                                     <div class="absolute top-3 left-3 px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-lg text-[10px] font-bold text-amber-300 border border-amber-300/30">
                                         😂 Match Meme
                                     </div>
+                                @elseif($post->post_type === 'instagram' || $post->post_type === 'highlight')
+                                    <div class="absolute top-3 left-3 px-2.5 py-1 bg-black/75 backdrop-blur-md rounded-lg text-[10px] font-bold text-rose-300 border border-rose-400/30">
+                                        🎬 Match Moment
+                                    </div>
+                                @endif
+                                @if(!$isVideoMedia)
+                                    <a href="{{ route('feed.posts.download-media', $post->id) }}"
+                                       download
+                                       @click.stop
+                                       title="Download & Save Image"
+                                       class="absolute top-3 right-3 px-2.5 py-1 bg-black/75 hover:bg-emerald-600 backdrop-blur-md rounded-lg text-[11px] font-bold text-white border border-white/20 transition flex items-center gap-1 shadow-lg">
+                                        <span>⬇️</span>
+                                        <span>Save</span>
+                                    </a>
                                 @endif
                             </div>
                         @elseif(!empty($post->insta_url))
@@ -708,8 +733,6 @@
                                 $rawInsta = (string) $post->insta_url;
                                 if (preg_match('/(?:youtube\.com\/(?:shorts\/|watch\?v=|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{6,})/', $rawInsta, $ytm)) {
                                     $embedVideoUrl = 'https://www.youtube.com/embed/' . $ytm[1] . '?autoplay=1&playsinline=1&rel=0';
-                                } elseif (preg_match('/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/', $rawInsta, $igm)) {
-                                    $embedVideoUrl = 'https://www.instagram.com/reel/' . $igm[1] . '/embed';
                                 }
                             @endphp
                             <!-- Inline Reel / Short Player Card -->
@@ -849,6 +872,20 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                                         </svg>
                                     </button>
+
+                                    @if(!empty($post->media_url) && !preg_match('/\.(mp4|mov|webm)(\?|$)/i', (string) $post->media_url))
+                                    <a
+                                        href="{{ route('feed.posts.download-media', $post->id) }}"
+                                        download
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-500/15 dark:bg-white/5 dark:hover:bg-emerald-500/20 text-slate-600 hover:text-emerald-600 dark:text-slate-300 dark:hover:text-emerald-400 text-[11px] font-bold transition"
+                                        title="Save image to device"
+                                    >
+                                        <svg class="w-4 h-4 fill-none stroke-current" stroke-width="2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                        </svg>
+                                        <span>Save</span>
+                                    </a>
+                                    @endif
                                 </div>
 
                                 <!-- BOOKMARK BUTTON -->

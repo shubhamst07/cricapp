@@ -61,6 +61,7 @@ Route::view('/offline', 'offline')->name('offline');
 
 // Cricket Feed & Fan Buzz (Renamed from /dashboard to /feed)
 Route::get('/feed', [MatchController::class, 'dashboard'])->name('feed');
+Route::get('/feed/posts/{post}/download-media', [\App\Http\Controllers\Api\MatchPostController::class, 'downloadMedia'])->name('feed.posts.download-media');
 Route::post('/feed/matches/{matchId}/posts', [\App\Http\Controllers\Api\MatchPostController::class, 'store'])->name('feed.posts.store');
 Route::post('/feed/posts/{id}/comments', [\App\Http\Controllers\Api\MatchPostController::class, 'addComment'])->name('feed.posts.add-comment');
 Route::post('/feed/comments/{commentId}/like', [\App\Http\Controllers\Api\MatchPostController::class, 'likeComment'])->name('feed.comments.like');
