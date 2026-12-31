@@ -3498,6 +3498,21 @@ class CricketDataService
             }
 
             $mappedStatus = $this->mapStatus($statusText, $matchStarted, $matchEnded);
+            $dateTimeGmt = (string) ($match['dateTimeGMT'] ?? '');
+            $candidate = [
+                'matchType' => $matchType,
+                'name' => (string) ($match['name'] ?? ''),
+                'series' => (string) ($match['series'] ?? $match['series_name'] ?? ''),
+                'dateTimeGMT' => $dateTimeGmt,
+                'status' => $mappedStatus,
+                'status_text' => $statusText,
+            ];
+
+            if ($mappedStatus === 'live' && self::isStaleExternalMatch($candidate)) {
+                $mappedStatus = str_contains($stLower, 'rain') || str_contains($stLower, 'delay') ? 'abandoned' : 'completed';
+                $matchEnded = true;
+            }
+
             $matchDesc = (string) ($match['match_desc'] ?? $match['matchDesc'] ?? '');
             $seriesId = (string) ($match['series_id'] ?? $match['seriesId'] ?? '');
 
@@ -3514,10 +3529,10 @@ class CricketDataService
                 'matchType' => $matchType,
                 'teams' => $match['teams'] ?? [],
                 'score' => $score,
-                'dateTimeGMT' => (string) ($match['dateTimeGMT'] ?? ''),
+                'dateTimeGMT' => $dateTimeGmt,
                 'hasJadouT20League' => (int) ($match['hasJadouT20League'] ?? 0),
                 'matchStarted' => $matchStarted || ($mappedStatus === 'live' || $mappedStatus === 'completed'),
-                'matchEnded' => $matchEnded || ($mappedStatus === 'completed'),
+                'matchEnded' => $matchEnded || in_array($mappedStatus, ['completed', 'abandoned'], true),
             ];
         }
 
@@ -3569,6 +3584,16 @@ class CricketDataService
         }
 
         $mappedStatus = $this->mapStatus($statusText, $matchStarted, $matchEnded);
+        $dateTimeGmt = (string) ($data['dateTimeGMT'] ?? '');
+        if ($mappedStatus === 'live' && self::isStaleExternalMatch([
+            'matchType' => $matchType,
+            'name' => (string) ($data['name'] ?? $data['title'] ?? ''),
+            'series' => is_array($data['series'] ?? null) ? '' : (string) ($data['series'] ?? ($data['series_name'] ?? '')),
+            'dateTimeGMT' => $dateTimeGmt,
+        ])) {
+            $mappedStatus = (str_contains($stLower, 'rain') || str_contains($stLower, 'delay')) ? 'abandoned' : 'completed';
+            $matchEnded = true;
+        }
 
         $rawSeries = $data['series'] ?? ($data['series_name'] ?? '');
         if (is_array($rawSeries)) {
@@ -3670,6 +3695,50 @@ class CricketDataService
 
         // 5. Otherwise it is Scheduled / Upcoming
         return 'scheduled';
+    }
+
+    /**
+     * Detect upstream CricAPI ghost/stalled matches whose start timestamp is far too old to still be live
+     * (e.g. a rain-reduced ODI/T20 from 10+ days ago stuck with matchEnded=false).
+     */
+    public static function isStaleExternalMatch(array $match): bool
+    {
+        if (!empty($match['is_local']) || str_starts_with((string) ($match['id'] ?? ''), 'local_')) {
+            return false;
+        }
+
+        $rawDate = trim((string) ($match['dateTimeGMT'] ?? ''));
+        if ($rawDate === '') {
+            return false;
+        }
+
+        $ts = strtotime(str_ends_with($rawDate, 'Z') ? $rawDate : ($rawDate . ' UTC'));
+        if ($ts === false) {
+            $ts = strtotime($rawDate);
+        }
+        if ($ts === false) {
+            return false;
+        }
+
+        $ageHours = (time() - $ts) / 3600;
+        $haystack = strtolower(
+            (string) ($match['matchType'] ?? '') . ' ' .
+            (string) ($match['name'] ?? '') . ' ' .
+            (string) ($match['series'] ?? '')
+        );
+
+        $isMultiDay = str_contains($haystack, 'test')
+            || str_contains($haystack, 'first class')
+            || str_contains($haystack, 'four-day')
+            || str_contains($haystack, '4-day')
+            || str_contains($haystack, '3-day')
+            || str_contains($haystack, 'ranji')
+            || str_contains($haystack, 'sheffield')
+            || str_contains($haystack, 'plunket')
+            || str_contains($haystack, 'county');
+
+        $maxHours = $isMultiDay ? 144 : 48; // 6 days for Tests/First-Class, 48h for ODIs/T20s (includes reserve days)
+        return $ageHours > $maxHours;
     }
 
     public function findMatchById(array $matches, string $matchId): ?array

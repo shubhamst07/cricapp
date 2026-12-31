@@ -77,4 +77,45 @@ class CricketDataServiceTest extends TestCase
         $this->assertEquals(10, $normalized[1]['wickets']);
         $this->assertEquals('48.4', $normalized[1]['overs']);
     }
+
+    public function test_stale_rain_stuck_cricapi_odi_match_is_not_classified_as_live(): void
+    {
+        $staleMatch = [
+            'id' => 'stale-slw-ausw-1',
+            'name' => 'Sri Lanka Women vs Australia Women, 1st ODI',
+            'matchType' => 'odi',
+            'series' => 'Australia Women tour of Sri Lanka',
+            'dateTimeGMT' => gmdate('Y-m-d\TH:i:s', strtotime('-16 days')),
+            'status' => 'live',
+            'status_text' => 'Match reduced to 45 overs due to rain - Australia Women opt to bowl',
+        ];
+
+        $this->assertTrue(CricketDataService::isStaleExternalMatch($staleMatch));
+
+        $activeTodayMatch = [
+            'id' => 'live-idnw-phlw-5',
+            'name' => 'Indonesia Women vs Philippines Women, 5th T20I',
+            'matchType' => 't20',
+            'series' => 'Philippines Women tour of Indonesia',
+            'dateTimeGMT' => gmdate('Y-m-d\TH:i:s', strtotime('-2 hours')),
+            'status' => 'live',
+            'status_text' => 'Indonesia Women need 19 runs in 78 balls',
+        ];
+
+        $this->assertFalse(CricketDataService::isStaleExternalMatch($activeTodayMatch));
+
+        $activeTestDay4 = [
+            'id' => 'live-test-day4',
+            'name' => 'Australia vs New Zealand, 2nd Test',
+            'matchType' => 'test',
+            'dateTimeGMT' => gmdate('Y-m-d\TH:i:s', strtotime('-90 hours')),
+            'status' => 'live',
+        ];
+
+        $this->assertFalse(CricketDataService::isStaleExternalMatch($activeTestDay4));
+
+        $staleTest = $activeTestDay4;
+        $staleTest['dateTimeGMT'] = gmdate('Y-m-d\TH:i:s', strtotime('-8 days'));
+        $this->assertTrue(CricketDataService::isStaleExternalMatch($staleTest));
+    }
 }

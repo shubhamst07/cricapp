@@ -257,8 +257,15 @@ class LiveScoreController extends Controller
                 && !$isCompletedText;
             $isInProgress = str_contains($statusLower, 'in progress') || str_contains($statusLower, 'rain') || str_contains($statusLower, 'delay') || $isChasing || $isToss || $isTestOngoing || $isInningsBreak;
 
-            // An Innings Break or ongoing live session takes 100% priority over any premature matchEnded flag!
+            // An Innings Break or ongoing live session takes 100% priority over any premature matchEnded flag,
+            // unless the upstream match timestamp is already days/weeks stale (e.g. ghost CricAPI rain match).
             if ($isInProgress && !$isCompletedText) {
+                if (CricketDataService::isStaleExternalMatch($m)) {
+                    $m['status'] = (str_contains($statusLower, 'rain') || str_contains($statusLower, 'delay')) ? 'abandoned' : 'completed';
+                    $m['matchEnded'] = true;
+                    $m['matchStarted'] = true;
+                    return $m;
+                }
                 $m['status'] = 'live';
                 $m['matchEnded'] = false;
                 $m['matchStarted'] = true;
