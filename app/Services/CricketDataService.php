@@ -381,13 +381,13 @@ class CricketDataService
 
         $cached = Cache::get($cacheKey);
         if ($cached && !empty($cached)) {
-            return self::sortMatchesByPriority($cached);
+            return self::sortMatchesByPriority(self::sanitizeStaleExternalMatches($cached));
         }
 
         if (!$forceRefresh) {
             $dbSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
             if ($dbSnap && $dbSnap->isFresh($this->currentMatchesTtl) && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
-                $sorted = self::sortMatchesByPriority($dbSnap->payload);
+                $sorted = self::sortMatchesByPriority(self::sanitizeStaleExternalMatches($dbSnap->payload));
                 $putTtl = $this->provider === 'local' ? 30 : $this->currentMatchesTtl;
                 Cache::put($cacheKey, $sorted, $putTtl);
                 Cache::put($staleKey, $sorted, now()->addHours(24));
@@ -456,13 +456,13 @@ class CricketDataService
         // Return stale cache if available
         $stale = Cache::get($staleKey);
         if ($stale && !empty($stale)) {
-            return self::sortMatchesByPriority($stale);
+            return self::sortMatchesByPriority(self::sanitizeStaleExternalMatches($stale));
         }
 
         // Return persistent DB snapshot if container filesystem cache was wiped or API failed
         $dbSnap = \App\Models\CricketSnapshot::getSnapshot('matches:current');
         if ($dbSnap && is_array($dbSnap->payload) && !empty($dbSnap->payload)) {
-            $sorted = self::sortMatchesByPriority($dbSnap->payload);
+            $sorted = self::sortMatchesByPriority(self::sanitizeStaleExternalMatches($dbSnap->payload));
             Cache::put($staleKey, $sorted, now()->addHours(12));
             return $sorted;
         }
@@ -471,8 +471,9 @@ class CricketDataService
         try {
             $dbBackup = Cache::store('database')->get('cricket_db_matches_backup_v1');
             if (is_array($dbBackup) && !empty($dbBackup)) {
-                Cache::put($staleKey, $dbBackup, now()->addHours(12));
-                return self::sortMatchesByPriority($dbBackup);
+                $sorted = self::sortMatchesByPriority(self::sanitizeStaleExternalMatches($dbBackup));
+                Cache::put($staleKey, $sorted, now()->addHours(12));
+                return $sorted;
             }
         } catch (\Throwable $e) {
             // ignore
@@ -3739,6 +3740,24 @@ class CricketDataService
 
         $maxHours = $isMultiDay ? 144 : 48; // 6 days for Tests/First-Class, 48h for ODIs/T20s (includes reserve days)
         return $ageHours > $maxHours;
+    }
+
+    /**
+     * Sanitize already-cached match arrays so stale external matches never remain marked live.
+     */
+    public static function sanitizeStaleExternalMatches(array $matches): array
+    {
+        return array_map(static function ($m) {
+            if (!is_array($m)) {
+                return $m;
+            }
+            if (($m['status'] ?? '') === 'live' && self::isStaleExternalMatch($m)) {
+                $stLower = strtolower((string) ($m['status_text'] ?? ''));
+                $m['status'] = (str_contains($stLower, 'rain') || str_contains($stLower, 'delay')) ? 'abandoned' : 'completed';
+                $m['matchEnded'] = true;
+            }
+            return $m;
+        }, $matches);
     }
 
     public function findMatchById(array $matches, string $matchId): ?array

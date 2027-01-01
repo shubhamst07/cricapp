@@ -80,12 +80,30 @@ export default function LiveScoresApp({
         return diffHours <= 72;
     };
 
+    const isStaleExternalMatch = (m) => {
+        if (!m || isLocalMatch(m)) return false;
+        const rawDate = m.dateTimeGMT;
+        if (!rawDate) return false;
+        const normDate = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(String(rawDate).trim()) ? String(rawDate).trim() : `${String(rawDate).trim()}Z`;
+        const ts = new Date(normDate).getTime();
+        if (isNaN(ts)) return false;
+        const ageHours = (Date.now() - ts) / (3600 * 1000);
+        const hay = `${m.matchType || ''} ${m.name || ''} ${m.series || ''}`.toLowerCase();
+        const isMultiDay = /test|first class|four-day|4-day|3-day|ranji|sheffield|plunket|county/.test(hay);
+        return ageHours > (isMultiDay ? 144 : 48);
+    };
+
     const isMatchEnded = (m) => {
         if (!m) return false;
         const st = (m.status_text || '').toLowerCase();
         // Local platform matches: status is set by umpire / admin or auto-dismissal
         if (isLocalMatch(m)) {
             return m.status === 'completed' || m.status === 'abandoned' || Boolean(m.is_dismissed) || st.includes('dismiss');
+        }
+
+        // Stale ghost matches from CricAPI (older than 48h ODI/T20 or 6d Test) never belong in Live Matches
+        if (isStaleExternalMatch(m)) {
+            return true;
         }
 
         // 1. Any match with explicit completed text (won by, beat, tied, drawn, etc.) is ALWAYS ENDED!
