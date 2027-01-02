@@ -209,7 +209,7 @@ class SocialPublishService
             'client_id' => $clientId,
             'redirect_uri' => $redirectUri,
             'response_type' => 'code',
-            'scope' => 'https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
+            'scope' => 'https://www.googleapis.com/auth/youtube https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly',
             'access_type' => 'offline',
             'prompt' => 'consent',
             'include_granted_scopes' => 'true',
@@ -561,6 +561,158 @@ class SocialPublishService
             'id' => $videoId,
             'privacy' => $actualPrivacy,
             'url' => "https://www.youtube.com/shorts/{$videoId}",
+        ];
+    }
+
+    /**
+     * Create a YouTube Live broadcast & stream via YouTube Live Streaming API for RTMP ingestion.
+     */
+    public function createYouTubeLiveBroadcast(string $title, string $description = '', string $privacy = 'public'): array
+    {
+        $conn = SocialConnection::activeFor('youtube');
+        if (!$conn) {
+            throw new \RuntimeException('YouTube channel is not connected yet. Connect YouTube in Admin first, or paste a YouTube Stream Key manually.');
+        }
+
+        $accessToken = $this->getFreshYouTubeToken($conn);
+        $cleanTitle = Str::limit(trim($title) ?: 'CricApp Live Cricket Broadcast', 95, '');
+        $privacyStatus = in_array($privacy, ['public', 'unlisted', 'private'], true) ? $privacy : 'public';
+
+        // 1. Create LiveBroadcast resource
+        $bcResp = Http::withOptions($this->ipv4Options())
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->withToken($accessToken)
+            ->post('https://www.googleapis.com/youtube/v3/liveBroadcasts?part=snippet,status,contentDetails', [
+                'snippet' => [
+                    'title' => $cleanTitle,
+                    'description' => Str::limit(trim($description) ?: 'Live cricket broadcast powered by CricApp.in', 4500, ''),
+                    'scheduledStartTime' => now()->toIso8601String(),
+                ],
+                'status' => [
+                    'privacyStatus' => $privacyStatus,
+                    'selfDeclaredMadeForKids' => false,
+                ],
+                'contentDetails' => [
+                    'enableAutoStart' => true,
+                    'enableAutoStop' => true,
+                    'latencyPreference' => 'low',
+                ],
+            ]);
+
+        $bcData = $bcResp->json() ?? [];
+        if (!$bcResp->successful() || empty($bcData['id'])) {
+            $err = $bcData['error']['message'] ?? $bcResp->body();
+            throw new \RuntimeException('YouTube Live broadcast creation failed: ' . $err . ' (Reconnect YouTube if scope needs upgrade, or paste Stream Key manually.)');
+        }
+        $broadcastId = (string) $bcData['id'];
+
+        // 2. Create LiveStream ingestion resource
+        $stResp = Http::withOptions($this->ipv4Options())
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->withToken($accessToken)
+            ->post('https://www.googleapis.com/youtube/v3/liveStreams?part=snippet,cdn,contentDetails', [
+                'snippet' => [
+                    'title' => $cleanTitle . ' Stream',
+                ],
+                'cdn' => [
+                    'frameRate' => '30fps',
+                    'ingestionType' => 'rtmp',
+                    'resolution' => '720p',
+                ],
+                'contentDetails' => [
+                    'isReusable' => false,
+                ],
+            ]);
+
+        $stData = $stResp->json() ?? [];
+        if (!$stResp->successful() || empty($stData['id'])) {
+            $err = $stData['error']['message'] ?? $stResp->body();
+            throw new \RuntimeException('YouTube Live stream creation failed: ' . $err);
+        }
+
+        $streamId = (string) $stData['id'];
+        $ingestion = $stData['cdn']['ingestionInfo'] ?? [];
+        $ingestionAddr = rtrim((string) ($ingestion['ingestionAddress'] ?? 'rtmp://a.rtmp.youtube.com/live2'), '/');
+        $streamName = (string) ($ingestion['streamName'] ?? '');
+
+        if ($streamName === '') {
+            throw new \RuntimeException('YouTube did not return an RTMP stream key.');
+        }
+
+        // 3. Bind stream to broadcast
+        $bindResp = Http::withOptions($this->ipv4Options())
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->withToken($accessToken)
+            ->post("https://www.googleapis.com/youtube/v3/liveBroadcasts/bind?id={$broadcastId}&part=id,contentDetails&streamId={$streamId}");
+
+        if (!$bindResp->successful()) {
+            $err = $bindResp->json('error.message') ?? $bindResp->body();
+            throw new \RuntimeException('YouTube Live bind failed: ' . $err);
+        }
+
+        return [
+            'platform' => 'youtube',
+            'broadcast_id' => $broadcastId,
+            'stream_id' => $streamId,
+            'rtmp_url' => $ingestionAddr,
+            'stream_key' => $streamName,
+            'full_rtmp_url' => "{$ingestionAddr}/{$streamName}",
+            'watch_url' => "https://www.youtube.com/watch?v={$broadcastId}",
+        ];
+    }
+
+    /**
+     * Create a Facebook Page Live Video via Meta Graph API for RTMPS ingestion.
+     */
+    public function createFacebookLiveVideo(string $title, string $description = ''): array
+    {
+        $conn = SocialConnection::activeFor('instagram');
+        $pageId = trim((string) ($conn?->page_id ?: config('services.meta.facebook_page_id')));
+        $pageToken = trim((string) ($conn?->meta['page_access_token'] ?? ''));
+
+        if ($pageId === '' || $pageToken === '') {
+            throw new \RuntimeException('Facebook Page is not connected yet. Connect Meta/Facebook Page first, or paste a Facebook Live Stream Key manually.');
+        }
+
+        $version = (string) config('services.meta.graph_version', 'v22.0');
+        $resp = Http::withOptions($this->ipv4Options())
+            ->connectTimeout(5)
+            ->timeout(20)
+            ->asForm()
+            ->post("https://graph.facebook.com/{$version}/{$pageId}/live_videos", [
+                'status' => 'LIVE_NOW',
+                'title' => Str::limit(trim($title) ?: 'CricApp Live Cricket Broadcast', 250, ''),
+                'description' => Str::limit(trim($description) ?: 'Live cricket match broadcast powered by CricApp.in', 4500, ''),
+                'access_token' => $pageToken,
+            ]);
+
+        $data = $resp->json() ?? [];
+        if (!$resp->successful() || empty($data['id'])) {
+            $err = $data['error']['message'] ?? $resp->body();
+            throw new \RuntimeException('Facebook Live creation failed: ' . $err . ' (You can paste your Facebook Live Stream Key manually.)');
+        }
+
+        $secureUrl = (string) ($data['secure_stream_url'] ?? $data['stream_url'] ?? '');
+        $permalink = (string) ($data['permalink_url'] ?? '');
+        if ($permalink !== '' && str_starts_with($permalink, '/')) {
+            $permalink = 'https://www.facebook.com' . $permalink;
+        }
+
+        $streamKey = '';
+        if ($secureUrl !== '' && preg_match('#/rtmp/(.+)$#', $secureUrl, $m)) {
+            $streamKey = $m[1];
+        }
+
+        return [
+            'platform' => 'facebook',
+            'live_video_id' => (string) $data['id'],
+            'rtmp_url' => 'rtmps://live-api-s.facebook.com:443/rtmp',
+            'stream_key' => $streamKey,
+            'full_rtmp_url' => $secureUrl,
+            'watch_url' => $permalink ?: "https://www.facebook.com/{$pageId}/videos/{$data['id']}/",
         ];
     }
 }

@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\CricketMatch;
+use App\Services\RtmpBroadcastService;
+use App\Services\SocialPublishService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
@@ -211,6 +213,11 @@ class BroadcastRoomController extends Controller
                 }
             }
             $base['thisOver'] = $thisOver;
+            $commentaryItems = array_values(array_slice(array_filter(
+                is_array($state['commentary'] ?? null) ? $state['commentary'] : [],
+                'is_array'
+            ), 0, 30));
+            $base['commentary'] = $commentaryItems;
             $base['recentBalls'] = array_values(array_slice(array_map(function ($c) {
                 return [
                     'ball' => (string) ($c['ball'] ?? ''),
@@ -218,8 +225,35 @@ class BroadcastRoomController extends Controller
                     'badge_type' => (string) ($c['badge_type'] ?? 'run'),
                     'striker' => (string) ($c['striker'] ?? ''),
                     'bowler' => (string) ($c['bowler'] ?? ''),
+                    'shot' => (string) ($c['shot'] ?? ''),
+                    'shot_zone' => (string) ($c['shot_zone'] ?? ''),
+                    'text' => (string) ($c['text'] ?? ''),
                 ];
-            }, array_filter(is_array($state['commentary'] ?? null) ? $state['commentary'] : [], 'is_array')), 0, 24));
+            }, $commentaryItems), 0, 24));
+            $wagonItems = is_array($state['wagon_wheel'] ?? null) ? $state['wagon_wheel'] : [];
+            if (empty($wagonItems) && !empty($state['commentary']) && is_array($state['commentary'])) {
+                foreach ($state['commentary'] as $c) {
+                    if (!is_array($c) || empty($c['shot_zone'])) {
+                        continue;
+                    }
+                    $wagonItems[] = [
+                        'id' => (string) ($c['id'] ?? ''),
+                        'ball' => (string) ($c['ball'] ?? ''),
+                        'inning' => (int) ($c['inning'] ?? $activeInn),
+                        'striker_id' => $c['striker_id'] ?? null,
+                        'striker' => (string) ($c['striker'] ?? ''),
+                        'runs' => (int) ($c['bat_runs'] ?? $c['runs'] ?? 0),
+                        'badge' => (string) ($c['badge'] ?? '0'),
+                        'badge_type' => (string) ($c['badge_type'] ?? 'run'),
+                        'shot_zone' => (string) ($c['shot_zone'] ?? ''),
+                        'shot' => (string) ($c['shot'] ?? ''),
+                        'shot_angle' => $c['shot_angle'] ?? null,
+                        'shot_distance' => $c['shot_distance'] ?? null,
+                        'batting_hand' => (string) ($c['batting_hand'] ?? 'RHB'),
+                    ];
+                }
+            }
+            $base['wagonWheel'] = array_values(array_slice($wagonItems, 0, 250));
             $base['squad'] = $matchModel->players->map($formatPlayer)->filter()->values()->all();
             $base['totalOvers'] = (int) ($matchModel->total_overs ?? 20);
             $base['target'] = $activeInn === 2 ? ($t1Runs + 1) : 0;
@@ -227,6 +261,7 @@ class BroadcastRoomController extends Controller
             $base['matchStatus'] = (string) ($matchModel->status ?? 'live');
             $base['matchResult'] = (string) ($matchModel->match_result ?? '');
             $base['venue'] = (string) ($matchModel->venue ?? 'Stadium');
+            $base['needsNewBowler'] = !empty($state['needs_new_bowler']);
             return $base;
         } catch (\Throwable $e) {
             return null;
@@ -244,6 +279,7 @@ class BroadcastRoomController extends Controller
             'bowler' => null,
             'thisOver' => [],
             'commentary' => [],
+            'wagonWheel' => [],
             'squad' => [],
             'totalOvers' => 20,
             'target' => 0,
@@ -273,6 +309,8 @@ class BroadcastRoomController extends Controller
                 'eventBanner' => ['type' => '', 'text' => '', 'visible' => false, 'expiresAt' => 0],
                 'sponsorLogo' => ['url' => '', 'visible' => false],
                 'overlayPanel' => '',
+                'externalStream' => ['url' => '', 'embedUrl' => '', 'platform' => '', 'active' => false],
+                'rtmpLive' => ['active' => false, 'platforms' => [], 'youtubeWatchUrl' => '', 'facebookWatchUrl' => ''],
                 'replayMode' => false,
                 'replayDualMode' => false,
                 'replayCameraId' => null,
@@ -905,12 +943,165 @@ class BroadcastRoomController extends Controller
                     $room['graphics']['eventBanner'] = $banner;
                     unset($incoming['eventBanner']);
                 }
+                if (isset($incoming['externalStream']) && is_array($incoming['externalStream'])) {
+                    $ext = $incoming['externalStream'];
+                    $rawUrl = trim((string) ($ext['url'] ?? ''));
+                    $parsed = self::parseExternalStreamEmbed($rawUrl);
+                    $room['graphics']['externalStream'] = [
+                        'url' => $rawUrl,
+                        'embedUrl' => $parsed['embedUrl'],
+                        'platform' => $parsed['platform'],
+                        'active' => !empty($ext['active']) && $parsed['embedUrl'] !== '',
+                    ];
+                    // Also persist watch URL on linked DB match if organizer cleared/set it
+                    if (preg_match('/^match[-_](\d+)$/i', $roomId, $m)) {
+                        try {
+                            CricketMatch::where('id', (int) $m[1])->update([
+                                'stream_url' => $rawUrl !== '' ? $rawUrl : null,
+                            ]);
+                            CricketMatch::forgetLocalCenterCache((int) $m[1]);
+                        } catch (\Throwable $e) {}
+                    }
+                    unset($incoming['externalStream']);
+                }
                 $room['graphics'] = array_merge($room['graphics'], $incoming);
                 $this->saveRoom($roomId, $room);
             }
 
             return response()->json(['success' => true, 'graphics' => $room['graphics']]);
         });
+    }
+
+    public static function parseExternalStreamEmbed(?string $url): array
+    {
+        $clean = trim((string) $url);
+        if ($clean === '') {
+            return ['embedUrl' => '', 'platform' => ''];
+        }
+        if (preg_match('/(?:youtube\.com\/(?:watch\?.*v=|live\/|embed\/|shorts\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/i', $clean, $m)) {
+            return [
+                'embedUrl' => "https://www.youtube-nocookie.com/embed/{$m[1]}?autoplay=1&mute=1&playsinline=1&rel=0&fs=0&modestbranding=1",
+                'platform' => 'youtube',
+            ];
+        }
+        if (str_contains(strtolower($clean), 'facebook.com') || str_contains(strtolower($clean), 'fb.watch')) {
+            return [
+                'embedUrl' => 'https://www.facebook.com/plugins/video.php?href=' . urlencode($clean) . '&show_text=false&autoplay=true',
+                'platform' => 'facebook',
+            ];
+        }
+        if (preg_match('/twitch\.tv\/([a-zA-Z0-9_]+)/i', $clean, $m)) {
+            $host = request()->getHost() ?: 'localhost';
+            return [
+                'embedUrl' => "https://player.twitch.tv/?channel={$m[1]}&parent={$host}",
+                'platform' => 'twitch',
+            ];
+        }
+        return ['embedUrl' => '', 'platform' => ''];
+    }
+
+    public function rtmpAutoCreate(string $roomId, Request $request, SocialPublishService $social): JsonResponse
+    {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
+
+        $platform = strtolower(trim((string) $request->input('platform', 'youtube')));
+        $title = trim((string) $request->input('title', 'CricApp Live Cricket Match'));
+        $description = trim((string) $request->input('description', 'Watch live cricket scores & commentary on CricApp.in'));
+        $privacy = trim((string) $request->input('privacy', 'public'));
+
+        try {
+            $result = match ($platform) {
+                'youtube' => $social->createYouTubeLiveBroadcast($title, $description, $privacy),
+                'facebook' => $social->createFacebookLiveVideo($title, $description),
+                default => throw new \InvalidArgumentException('Unsupported platform: ' . $platform),
+            };
+            return response()->json(['success' => true, 'data' => $result]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function rtmpStart(string $roomId, Request $request, RtmpBroadcastService $rtmp): JsonResponse
+    {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
+
+        try {
+            $status = $rtmp->startSession($roomId, $request->all());
+            $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId, $status) {
+                $room = $this->getRoom($roomId);
+                $room['graphics']['rtmpLive'] = [
+                    'active' => true,
+                    'platforms' => $status['platforms'] ?? [],
+                    'youtubeWatchUrl' => $status['youtubeWatchUrl'] ?? '',
+                    'facebookWatchUrl' => $status['facebookWatchUrl'] ?? '',
+                ];
+                $this->saveRoom($roomId, $room);
+            });
+            return response()->json(['success' => true, 'status' => $status]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function rtmpChunk(string $roomId, Request $request, RtmpBroadcastService $rtmp): JsonResponse
+    {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
+
+        $sessionId = trim((string) ($request->header('X-Rtmp-Session') ?: $request->input('sessionId', '')));
+        $seq = (int) ($request->header('X-Rtmp-Seq') ?: $request->input('seq', 0));
+        $binary = $request->hasFile('chunk')
+            ? (string) file_get_contents($request->file('chunk')->getRealPath())
+            : (string) $request->getContent();
+
+        try {
+            $status = $rtmp->appendChunk($roomId, $sessionId, $seq, $binary);
+            return response()->json(['success' => true, 'status' => $status]);
+        } catch (\Throwable $e) {
+            return response()->json(['success' => false, 'error' => $e->getMessage()], 422);
+        }
+    }
+
+    public function rtmpStop(string $roomId, Request $request, RtmpBroadcastService $rtmp): JsonResponse
+    {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
+
+        $sessionId = trim((string) $request->input('sessionId', ''));
+        $status = $rtmp->stopSession($roomId, $sessionId !== '' ? $sessionId : null);
+
+        $this->withLock('lock_room_' . $this->safeRoomId($roomId), function () use ($roomId) {
+            $room = $this->getRoom($roomId);
+            $room['graphics']['rtmpLive'] = [
+                'active' => false,
+                'platforms' => [],
+                'youtubeWatchUrl' => '',
+                'facebookWatchUrl' => '',
+            ];
+            $this->saveRoom($roomId, $room);
+        });
+
+        return response()->json(['success' => true, 'status' => $status]);
+    }
+
+    public function rtmpStatus(string $roomId, Request $request, RtmpBroadcastService $rtmp): JsonResponse
+    {
+        if (!self::isValidDirectorToken($roomId, $this->extractToken($request))) {
+            return response()->json(['success' => false, 'error' => 'Unauthorized: Director only.'], 403);
+        }
+
+        $sessionId = trim((string) $request->query('sessionId', ''));
+        return response()->json([
+            'success' => true,
+            'capabilities' => $rtmp->checkCapabilities(),
+            'status' => $rtmp->getStatus($roomId, $sessionId !== '' ? $sessionId : null),
+        ]);
     }
 
     public function relaySignal(string $roomId, Request $request): JsonResponse

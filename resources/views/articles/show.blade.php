@@ -374,6 +374,13 @@
                            class="px-3 py-1.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 border border-pink-500/30 text-pink-600 dark:text-pink-300 text-xs font-bold transition flex items-center gap-1.5">
                             <span>📸 Make Post</span>
                         </a>
+                        <form action="{{ route('articles.generate-feed-posts', $article) }}" method="POST" class="inline">
+                            @csrf
+                            <button type="submit"
+                                    class="px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                                <span>🔥 Generate 5 Feed Posts</span>
+                            </button>
+                        </form>
                         <a href="{{ route('articles.edit', $article) }}" 
                            class="px-3 py-1.5 rounded-xl bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 text-blue-600 dark:text-blue-300 text-xs font-bold transition flex items-center gap-1.5">
                             <span>✏️ Edit</span>

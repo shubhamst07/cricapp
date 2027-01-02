@@ -66,6 +66,7 @@
 @section('content')
 <!-- Direct Self-Hosted WebRTC Live Broadcast (Zero Agora) -->
 <script src="{{ asset('js/voice-to-score.js') }}"></script>
+<script src="{{ asset('js/live-restream-compositor.js') }}"></script>
 
 <div class="py-4 sm:py-6 bg-slate-50 dark:bg-slate-950 min-h-screen text-slate-900 dark:text-slate-100 font-sans select-none transition-colors" x-data="{
     // Broadcast Source ('camera', 'youtube', or 'replay')
@@ -183,17 +184,132 @@
     selectedShot: '',
     wagonModalOpen: false,
     wagonSecondsLeft: 5,
+    wagonBattingHand: 'RHB',
     wagonPendingAction: null,
     wagonPendingPayload: null,
     wagonPendingLabel: '',
     wagonTimerId: null,
-    tapRunWithWagon(runs) {
+    wagonWheelList: @js($state['wagon_wheel'] ?? []),
+    showWagonWheelDrawer: false,
+    getWagonWheelData() {
+        return this.wagonWheelList || [];
+    },
+    // YouTube / Facebook Live RTMP Restreamer States
+    rtmpRoomId: 'match-{{ $match->id }}',
+    rtmpDirectorToken: @js($directorToken ?? ''),
+    rtmpYoutubeKey: '',
+    rtmpFacebookKey: '',
+    rtmpYoutubeWatchUrl: '',
+    rtmpFacebookWatchUrl: '',
+    rtmpStatus: { status: 'idle', platforms: [], chunksSent: 0, error: '' },
+    rtmpRestreamer: null,
+    rtmpStarting: false,
+    rtmpAutoCreating: false,
+    async autoCreateRtmpBroadcast(platform) {
+        if (!this.isBroadcaster || !this.rtmpDirectorToken || this.rtmpAutoCreating) return;
+        this.rtmpAutoCreating = true;
+        try {
+            const res = await fetch(`/api/broadcast-rooms/${encodeURIComponent(this.rtmpRoomId)}/rtmp/auto-create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Broadcast-Token': this.rtmpDirectorToken },
+                body: JSON.stringify({
+                    platform,
+                    title: `${this.team1Name} vs ${this.team2Name} — LIVE Cricket`,
+                    description: `Watch live score & ball-by-ball updates on CricApp.in`
+                })
+            });
+            const data = await res.json();
+            if (!res.ok || !data.success) {
+                this.showToast('⚠️ ' + (data.error || 'Could not auto-create broadcast'));
+                return;
+            }
+            const d = data.data || {};
+            if (platform === 'youtube') {
+                this.rtmpYoutubeKey = d.full_rtmp_url || d.stream_key || '';
+                this.rtmpYoutubeWatchUrl = d.watch_url || '';
+                this.showToast('✅ YouTube Live created! Click Start Live Restream.');
+            } else {
+                this.rtmpFacebookKey = d.full_rtmp_url || d.stream_key || '';
+                this.rtmpFacebookWatchUrl = d.watch_url || '';
+                this.showToast('✅ Facebook Live created! Click Start Live Restream.');
+            }
+        } catch (e) {
+            this.showToast('Network error creating broadcast');
+        } finally {
+            this.rtmpAutoCreating = false;
+        }
+    },
+    async startRtmpRestream() {
+        if (!this.isBroadcaster || !this.rtmpDirectorToken || this.rtmpStarting) return;
+        if (!this.rtmpYoutubeKey.trim() && !this.rtmpFacebookKey.trim()) {
+            this.showToast('⚠️ Enter YouTube or Facebook Stream Key first!');
+            return;
+        }
+        if (!this.streamActive) {
+            this.showToast('⚠️ Start Phone Camera Broadcast first so video can stream!');
+            return;
+        }
+        this.rtmpStarting = true;
+        try {
+            if (!this.rtmpRestreamer && window.CricLiveRestreamer) {
+                this.rtmpRestreamer = new window.CricLiveRestreamer({
+                    roomId: this.rtmpRoomId,
+                    authToken: this.rtmpDirectorToken,
+                    getVideoElement: () => document.getElementById('broadcastVideo'),
+                    getAudioStreams: () => (window.localMediaStream ? [window.localMediaStream] : []),
+                    getOverlayState: () => ({
+                        scoreboard: {
+                            team1: { name: this.team1Name, runs: this.activeInning == 1 ? this.scoreRuns : 0, wickets: this.activeInning == 1 ? this.scoreWickets : 0, overs: this.activeInning == 1 ? this.scoreOvers : '0.0' },
+                            team2: { name: this.team2Name, runs: this.activeInning == 2 ? this.scoreRuns : 0, wickets: this.activeInning == 2 ? this.scoreWickets : 0, overs: this.activeInning == 2 ? this.scoreOvers : '0.0' },
+                            activeInning: this.activeInning,
+                            striker: this.striker,
+                            nonStriker: this.nonStriker,
+                            bowler: this.bowler,
+                            thisOver: this.thisOver,
+                            wagonWheel: this.wagonWheelList,
+                        },
+                        graphics: {
+                            eventBanner: { visible: !!this.eventBannerText, text: this.eventBannerText },
+                            overlayPanel: this.showWagonWheelDrawer ? 'wagon_wheel' : '',
+                        }
+                    }),
+                    onStatus: (st) => {
+                        this.rtmpStatus = st;
+                        if (st.status === 'error' && st.error) {
+                            this.showToast('⚠️ RTMP Error: ' + st.error);
+                        }
+                    }
+                });
+            }
+            await this.rtmpRestreamer.start({
+                youtube_stream_key: this.rtmpYoutubeKey.trim(),
+                facebook_stream_key: this.rtmpFacebookKey.trim(),
+                youtube_watch_url: this.rtmpYoutubeWatchUrl.trim(),
+                facebook_watch_url: this.rtmpFacebookWatchUrl.trim(),
+            });
+            this.showToast('📡 Streaming Live to YouTube / Facebook!');
+        } catch (err) {
+            this.showToast('⚠️ ' + (err?.message || 'RTMP start failed'));
+        } finally {
+            this.rtmpStarting = false;
+        }
+    },
+    async stopRtmpRestream() {
+        if (this.rtmpRestreamer) {
+            await this.rtmpRestreamer.stop();
+        }
+        this.rtmpStatus = { status: 'stopped', platforms: [], chunksSent: 0, error: '' };
+        this.showToast('⏹️ YouTube / Facebook Live stopped');
+    },
+    tapRunWithWagon(runs, extraAction = 'run', extraPayload = {}) {
         if (this.wagonModalOpen && this.wagonPendingAction) {
             this.skipWagonWheel();
         }
-        this.wagonPendingAction = 'run';
-        this.wagonPendingPayload = { runs: runs };
-        this.wagonPendingLabel = runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs'));
+        this.wagonPendingAction = extraAction;
+        this.wagonPendingPayload = Object.assign({ runs: runs }, extraPayload);
+        this.wagonPendingLabel = extraAction === 'wicket'
+            ? 'Wicket Caught — Where was it caught?'
+            : (runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs')));
         this.wagonSecondsLeft = 5;
         this.wagonModalOpen = true;
         if (this.wagonTimerId) clearInterval(this.wagonTimerId);
@@ -205,10 +321,13 @@
             }
         }, 1000);
     },
-    pickWagonZone(zoneKey) {
+    pickWagonZone(zoneKey, ev = null) {
         if (!this.wagonPendingAction) return;
         const action = this.wagonPendingAction;
-        const payload = Object.assign({}, this.wagonPendingPayload || {}, { shot: zoneKey });
+        const coords = window.CricWagonWheel
+            ? window.CricWagonWheel.extractClickCoords(ev, zoneKey, this.wagonBattingHand)
+            : { shot: zoneKey, batting_hand: this.wagonBattingHand };
+        const payload = Object.assign({}, this.wagonPendingPayload || {}, coords);
         this.clearWagonState();
         this.recordBall(action, payload);
     },
@@ -929,6 +1048,7 @@
         }
         if (data.state && data.state.this_over) this.thisOver = data.state.this_over;
         if (data.state && data.state.commentary) this.commentaryList = data.state.commentary;
+        if (data.state && data.state.wagon_wheel) this.wagonWheelList = data.state.wagon_wheel;
         if (data.commentary) this.commentaryList = data.commentary;
         if (data.match) {
             this.matchStatus = data.match.status;
@@ -1013,6 +1133,7 @@
                     this.bowler = data.bowler ?? null;
                     this.thisOver = data.this_over || [];
                     if (data.commentary) this.commentaryList = data.commentary;
+                    if (data.wagon_wheel) this.wagonWheelList = data.wagon_wheel;
                     this.matchStatus = data.match_status;
                     this.matchResult = data.match_result;
                     if (data.videos) this.matchVideos = data.videos;
@@ -1137,17 +1258,22 @@
                 <button type="button" @click="editStreamModal = false" class="text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white font-bold text-sm">✕</button>
             </div>
 
-            <!-- Tabs: Phone Camera vs External Stream -->
-            <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 dark:bg-black/40 rounded-2xl border border-slate-200 dark:border-white/10 text-xs font-bold">
+            <!-- Tabs: Phone Camera vs Go Live TO YT/FB vs Embed Stream -->
+            <div class="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 dark:bg-black/40 rounded-2xl border border-slate-200 dark:border-white/10 text-[11px] font-bold">
                 <button type="button" @click="activeStreamTab = 'camera'"
                         :class="activeStreamTab === 'camera' ? 'bg-red-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                        class="py-2 rounded-xl transition flex items-center justify-center gap-1.5">
-                    <span>📱 In-App Phone Camera</span>
+                        class="py-2 rounded-xl transition flex items-center justify-center gap-1">
+                    <span>📱 Camera</span>
+                </button>
+                <button type="button" @click="activeStreamTab = 'rtmp'"
+                        :class="activeStreamTab === 'rtmp' ? 'bg-indigo-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
+                        class="py-2 rounded-xl transition flex items-center justify-center gap-1">
+                    <span>📡 Go Live YT/FB</span>
                 </button>
                 <button type="button" @click="activeStreamTab = 'youtube'"
                         :class="activeStreamTab === 'youtube' ? 'bg-red-600 text-white shadow-md' : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'"
-                        class="py-2 rounded-xl transition flex items-center justify-center gap-1.5">
-                    <span>🔴 YouTube / FB Live</span>
+                        class="py-2 rounded-xl transition flex items-center justify-center gap-1">
+                    <span>🔗 Embed URL</span>
                 </button>
             </div>
 
@@ -1187,7 +1313,46 @@
                 </div>
             </div>
 
-            <!-- Tab 2: External Stream (YouTube / Facebook / Twitch) -->
+            <!-- Tab 2: Go Live TO YouTube Live & Facebook Live (RTMP) -->
+            <div x-show="activeStreamTab === 'rtmp'" class="space-y-3 text-xs">
+                <div class="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-800 dark:text-indigo-200 text-[11px] leading-relaxed">
+                    Stream your live camera + TV scoreboard overlay directly to <b>YouTube Live</b> and/or <b>Facebook Live</b> simultaneously via RTMP!
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-slate-700 dark:text-slate-300">YouTube Stream Key or RTMP URL</label>
+                        <button type="button" @click="autoCreateRtmpBroadcast('youtube')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-[10px] font-black cursor-pointer">✨ Auto-Create</button>
+                    </div>
+                    <input type="password" x-model="rtmpYoutubeKey" placeholder="Paste YouTube Stream Key (e.g. xxxx-xxxx-xxxx-xxxx)"
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <label class="font-bold text-slate-700 dark:text-slate-300">Facebook Stream Key or RTMPS URL</label>
+                        <button type="button" @click="autoCreateRtmpBroadcast('facebook')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-[10px] font-black cursor-pointer">✨ Auto-Create</button>
+                    </div>
+                    <input type="password" x-model="rtmpFacebookKey" placeholder="Paste Facebook Live Stream Key (FB-...)"
+                           class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-300 dark:border-white/10 rounded-xl px-3 py-2 text-xs text-slate-900 dark:text-white">
+                </div>
+                <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-100 dark:bg-white/5 text-[11px]">
+                    <span>Relay Status: <strong class="uppercase" x-text="rtmpStatus.status || 'idle'"></strong></span>
+                    <span class="font-mono text-slate-500" x-show="rtmpStatus.chunksSent > 0" x-text="rtmpStatus.chunksSent + ' chunks sent'"></span>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-1">
+                    <template x-if="rtmpStatus.status !== 'live' && rtmpStatus.status !== 'starting'">
+                        <button type="button" @click="startRtmpRestream()" :disabled="rtmpStarting" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer">
+                            <span x-text="rtmpStarting ? 'Starting RTMP...' : '📡 Go Live on YouTube / Facebook'"></span>
+                        </button>
+                    </template>
+                    <template x-if="rtmpStatus.status === 'live' || rtmpStatus.status === 'starting'">
+                        <button type="button" @click="stopRtmpRestream()" class="w-full py-2.5 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-xs shadow-lg cursor-pointer">
+                            ⏹️ Stop YouTube / Facebook Live
+                        </button>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Tab 3: External Stream (YouTube / Facebook / Twitch) -->
             <div x-show="activeStreamTab === 'youtube'" class="space-y-3 text-xs">
                 <p class="text-slate-600 dark:text-slate-300 leading-relaxed">
                     If you are already streaming on YouTube Live or Facebook Live, paste the video URL below to embed it with the real-time TV scorecard overlay.
@@ -2124,6 +2289,12 @@
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto shrink-0">
+                <button type="button" @click="showWagonWheelDrawer = !showWagonWheelDrawer" 
+                        :class="showWagonWheelDrawer ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-600/20 dark:hover:bg-emerald-600/30 border-emerald-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300'"
+                        class="flex-1 sm:flex-initial px-3 py-2 rounded-xl border font-bold transition flex items-center justify-center gap-1.5 text-xs cursor-pointer">
+                    <span>🎯 Wagon-Wheel</span>
+                    <span class="px-1.5 py-0.2 rounded-full bg-black/15 dark:bg-black/40 text-[10px] font-mono" x-text="(wagonWheelList || []).length"></span>
+                </button>
                 <button type="button" @click="showCommentaryDrawer = !showCommentaryDrawer" 
                         class="flex-1 sm:flex-initial px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-600/20 dark:hover:bg-purple-600/30 border border-purple-200 dark:border-purple-500/40 text-purple-700 dark:text-purple-300 hover:text-purple-900 dark:hover:text-white font-bold transition flex items-center justify-center gap-1.5 text-xs">
                     <span>🎙️ Commentary</span>
@@ -2258,6 +2429,11 @@
                     </p>
                 </div>
             </template>
+        </div>
+
+        <!-- Live Wagon-Wheel Analytics Drawer in Broadcast -->
+        <div x-cloak x-show="showWagonWheelDrawer" x-transition>
+            @include('matches.partials.wagon-wheel-chart')
         </div>
 
         <!-- Live Commentary Expandable Slide-Down Card in Broadcast -->

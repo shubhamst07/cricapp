@@ -280,13 +280,22 @@
                 </div>
             </div>
 
-            <!-- Featured Checkbox -->
-            <div class="pt-2">
+            <!-- Featured & Auto Feed Posts Checkboxes -->
+            <div class="pt-2 space-y-2.5">
                 <label class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/5 cursor-pointer hover:border-amber-500/30 transition">
                     <input type="checkbox" name="is_featured" value="1" {{ old('is_featured') ? 'checked' : '' }}
                            class="w-4 h-4 rounded text-amber-500 focus:ring-amber-400 bg-white dark:bg-slate-800 border-slate-300 dark:border-white/20" />
                     <span class="text-xs font-bold text-slate-700 dark:text-slate-200">
                         ⭐ Pin this as a Featured Story (Displays prominently on top of magazine)
+                    </span>
+                </label>
+
+                <label class="flex items-center gap-3 p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-500/20 cursor-pointer hover:border-emerald-500/40 transition">
+                    <input type="hidden" name="auto_generate_feed_posts" value="0" />
+                    <input type="checkbox" name="auto_generate_feed_posts" value="1" {{ old('auto_generate_feed_posts', '1') ? 'checked' : '' }}
+                           class="w-4 h-4 rounded text-emerald-500 focus:ring-emerald-400 bg-white dark:bg-slate-800 border-slate-300 dark:border-white/20" />
+                    <span class="text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                        🔥 Auto-generate 5 Feed Posts &amp; Memes on <code class="font-mono">/feed</code> when published (Meme, Tactics, Stats, Fan Debate &amp; Story Card)
                     </span>
                 </label>
             </div>

@@ -259,11 +259,16 @@
     showCustomCommentaryInput: false,
     wagonModalOpen: false,
     wagonSecondsLeft: 5,
+    wagonBattingHand: 'RHB',
     wagonPendingAction: null,
     wagonPendingPayload: null,
     wagonPendingLabel: '',
     wagonTimerId: null,
-    tapRunWithWagon(runs) {
+    wagonWheelList: {{ json_encode($state['wagon_wheel'] ?? []) }},
+    getWagonWheelData() {
+        return this.wagonWheelList || [];
+    },
+    tapRunWithWagon(runs, extraAction = 'run', extraPayload = {}) {
         if (!this.liveBowler || !this.liveBowler.id) {
             this.showToast('⚠️ Please select a Bowler first!');
             this.bowlerModalOpen = true;
@@ -280,15 +285,17 @@
             return;
         }
         if (this.selectedShot) {
-            this.recordBallAction('run', { runs: runs });
+            this.recordBallAction(extraAction, Object.assign({ runs: runs }, extraPayload));
             return;
         }
         if (this.wagonModalOpen && this.wagonPendingAction) {
             this.skipWagonWheel();
         }
-        this.wagonPendingAction = 'run';
-        this.wagonPendingPayload = { runs: runs };
-        this.wagonPendingLabel = runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs'));
+        this.wagonPendingAction = extraAction;
+        this.wagonPendingPayload = Object.assign({ runs: runs }, extraPayload);
+        this.wagonPendingLabel = extraAction === 'wicket'
+            ? 'Wicket Caught — Where was it caught?'
+            : (runs === 4 ? '4 Runs (FOUR 🏏)' : (runs === 6 ? '6 Runs (SIX 💥)' : (runs === 1 ? '1 Run' : runs + ' Runs')));
         this.wagonSecondsLeft = 5;
         this.wagonModalOpen = true;
         if (this.wagonTimerId) clearInterval(this.wagonTimerId);
@@ -300,10 +307,13 @@
             }
         }, 1000);
     },
-    pickWagonZone(zoneKey) {
+    pickWagonZone(zoneKey, ev = null) {
         if (!this.wagonPendingAction) return;
         const action = this.wagonPendingAction;
-        const payload = Object.assign({}, this.wagonPendingPayload || {}, { shot: zoneKey });
+        const coords = window.CricWagonWheel
+            ? window.CricWagonWheel.extractClickCoords(ev, zoneKey, this.wagonBattingHand)
+            : { shot: zoneKey, batting_hand: this.wagonBattingHand };
+        const payload = Object.assign({}, this.wagonPendingPayload || {}, coords);
         this.clearWagonState();
         this.recordBallAction(action, payload);
     },
@@ -464,6 +474,7 @@
                 if (data.bowler) this.liveBowler = data.bowler;
                 if (data.state && data.state.this_over) this.thisOverBalls = data.state.this_over;
                 if (data.state && data.state.commentary) this.commentaryList = data.state.commentary;
+                if (data.state && data.state.wagon_wheel) this.wagonWheelList = data.state.wagon_wheel;
                 this.selectedShot = '';
                 this.customCommentaryText = '';
                 this.showCustomCommentaryInput = false;
@@ -1580,8 +1591,14 @@
             <button type="button" @click="activeMainTab = 'commentary'"
                     :class="activeMainTab === 'commentary' ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-black shadow-lg shadow-red-600/30' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'"
                     class="flex-1 py-3 px-3 sm:px-5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2">
-                <span>🎙️ Ball-by-Ball Commentary</span>
+                <span>🎙️ Commentary</span>
                 <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-black/40 text-slate-800 dark:text-white font-mono font-bold" x-text="commentaryList.length"></span>
+            </button>
+            <button type="button" @click="activeMainTab = 'wagon_wheel'"
+                    :class="activeMainTab === 'wagon_wheel' ? 'bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-black shadow-lg shadow-emerald-600/30' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'"
+                    class="flex-1 py-3 px-3 sm:px-5 rounded-xl text-xs sm:text-sm transition flex items-center justify-center gap-2">
+                <span>🎯 Wagon-Wheel</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-black/40 text-slate-800 dark:text-white font-mono font-bold" x-text="(wagonWheelList || []).length"></span>
             </button>
             <button type="button" @click="activeMainTab = 'squads'"
                     :class="activeMainTab === 'squads' ? 'bg-gradient-to-r from-red-600 to-rose-600 text-white font-black shadow-lg shadow-red-600/30' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white font-bold'"
@@ -2122,6 +2139,13 @@
                 </div>
             </div>
         </div> <!-- End of Tab 2: Commentary -->
+
+        <!-- ============================================================== -->
+        <!-- TAB 2B: INTERACTIVE WAGON-WHEEL ANALYTICS -->
+        <!-- ============================================================== -->
+        <div x-show="activeMainTab === 'wagon_wheel'" x-cloak class="space-y-6">
+            @include('matches.partials.wagon-wheel-chart')
+        </div>
 
         <!-- ============================================================== -->
         <!-- TAB 3: SQUADS & PLAYING XI -->

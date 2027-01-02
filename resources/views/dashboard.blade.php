@@ -615,10 +615,17 @@
                                 </button>
                                 <div x-show="menuOpen" x-transition
                                      class="absolute right-0 mt-1 w-44 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-xl py-1 z-30 text-xs font-bold">
+                                    @if(str_starts_with((string) $post->match_id, 'article_'))
+                                    <a href="{{ route('articles.index') }}"
+                                       class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
+                                        📰 Cricket Articles
+                                    </a>
+                                    @else
                                     <a href="{{ $post->match_id === 'general' ? route('live-scores.index') : route('live-scores.show', $post->match_id) }}"
                                        class="block px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5">
                                         🏏 Live Match Center
                                     </a>
+                                    @endif
                                     <button type="button"
                                             @click="navigator.clipboard.writeText('{{ route('feed') }}'); menuOpen = false;"
                                             class="w-full text-left px-3.5 py-2 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5 cursor-pointer">

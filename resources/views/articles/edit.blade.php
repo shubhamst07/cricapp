@@ -181,16 +181,27 @@
             </div>
 
             <!-- Submit Button -->
-            <div class="pt-4 border-t border-slate-200 dark:border-white/10 flex items-center justify-end gap-3">
-                <a href="{{ route('articles.show', $article->slug) }}" 
-                   class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs transition">
-                    Cancel
-                </a>
-                <button type="submit" 
-                        class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition transform active:scale-95">
-                    Save Changes ✅
+            <div class="pt-4 border-t border-slate-200 dark:border-white/10 flex flex-wrap items-center justify-between gap-3">
+                <button type="button"
+                        onclick="if(confirm('Generate 5 fresh feed posts & memes on /feed from this article?')) document.getElementById('generate_feed_posts_form').submit();"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs transition cursor-pointer">
+                    🔥 Generate 5 Feed Posts &amp; Memes
                 </button>
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('articles.show', $article->slug) }}" 
+                       class="px-5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 hover:bg-slate-200 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 font-bold text-xs transition">
+                        Cancel
+                    </a>
+                    <button type="submit" 
+                            class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg shadow-amber-500/25 transition transform active:scale-95">
+                        Save Changes ✅
+                    </button>
+                </div>
             </div>
+        </form>
+
+        <form id="generate_feed_posts_form" action="{{ route('articles.generate-feed-posts', $article) }}" method="POST" class="hidden">
+            @csrf
         </form>
 
     </div>

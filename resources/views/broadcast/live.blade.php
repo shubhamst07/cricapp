@@ -24,7 +24,7 @@
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
-      <!-- Live/Replay Badge -->
+      <!-- Live/Replay Badge & External YT/FB Badges -->
       <div class="flex items-center gap-1.5 shrink-0">
         <span class="px-2.5 py-1 rounded-full text-xs font-black tracking-wider flex items-center gap-1.5"
               :class="graphics.replayMode ? 'bg-amber-500 text-slate-950' : 'bg-red-600 text-white'">
@@ -32,6 +32,8 @@
           <span x-text="graphics.replayMode ? 'REPLAY' : 'LIVE'"></span>
         </span>
         <span x-show="graphics.replayMode" class="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono text-white" x-text="(graphics.replaySpeed || 0.5) + 'x'"></span>
+        <a x-show="graphics.rtmpLive && graphics.rtmpLive.youtubeWatchUrl" :href="graphics.rtmpLive?.youtubeWatchUrl" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-full bg-red-600/90 hover:bg-red-500 text-[10px] font-black text-white">YT Live</a>
+        <a x-show="graphics.rtmpLive && graphics.rtmpLive.facebookWatchUrl" :href="graphics.rtmpLive?.facebookWatchUrl" target="_blank" rel="noopener" class="px-2 py-0.5 rounded-full bg-blue-600/90 hover:bg-blue-500 text-[10px] font-black text-white">FB Live</a>
       </div>
 
       <!-- Viewer Count -->
@@ -56,7 +58,16 @@
   <main class="fixed inset-0 z-10 flex flex-col pt-safe-top">
     <!-- Video Container - Aspect ratio preserved -->
     <div class="flex-1 relative w-full min-h-0 flex items-center justify-center bg-black">
-      <video x-ref="liveVideo" 
+      <!-- External YouTube / Facebook Live Embed (when Director switches /live to YT/FB) -->
+      <template x-if="graphics.externalStream && graphics.externalStream.active && graphics.externalStream.embedUrl">
+        <iframe :src="graphics.externalStream.embedUrl"
+                class="absolute inset-0 w-full h-full border-0 z-10"
+                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+                allowfullscreen></iframe>
+      </template>
+
+      <video x-ref="liveVideo"
+             x-show="!(graphics.externalStream && graphics.externalStream.active && graphics.externalStream.embedUrl)"
              class="w-full h-full object-contain" 
              playsinline 
              autoplay
@@ -81,7 +92,7 @@
       <audio x-ref="commentaryAudio" autoplay playsinline :muted="isMuted" class="hidden"></audio>
 
       <!-- Loading Spinner -->
-      <div x-show="isLoading" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
+      <div x-show="isLoading && !(graphics.externalStream && graphics.externalStream.active && graphics.externalStream.embedUrl)" class="fixed inset-0 flex items-center justify-center bg-black/90 z-30">
         <div class="flex flex-col items-center gap-4 px-4 text-center">
           <div class="w-12 h-12 border-4 border-white/20 border-t-white rounded-full animate-spin"></div>
           <p class="text-slate-200 font-semibold" x-text="loadingText"></p>
@@ -121,7 +132,7 @@
           <div class="flex items-center justify-between gap-2 pb-2 mb-3 border-b border-white/15">
             <div>
               <p class="text-[10px] font-black uppercase tracking-wider text-amber-400"
-                 x-text="graphics.overlayPanel === 'full_scorecard' ? '📊 FULL SCORECARD' : (graphics.overlayPanel === 'squad' ? '📋 PLAYING SQUADS' : (graphics.overlayPanel === 'remaining_batters' ? '🏃 REMAINING BATTERS' : (graphics.overlayPanel === 'bowlers' ? '🎳 BOWLERS & BALLS' : '🏏 MATCH SUMMARY')))"></p>
+                 x-text="graphics.overlayPanel === 'full_scorecard' ? '📊 FULL SCORECARD' : (graphics.overlayPanel === 'squad' ? '📋 PLAYING SQUADS' : (graphics.overlayPanel === 'remaining_batters' ? '🏃 REMAINING BATTERS' : (graphics.overlayPanel === 'bowlers' ? '🎳 BOWLERS & BALLS' : (graphics.overlayPanel === 'wagon_wheel' ? '🎯 WAGON-WHEEL ANALYTICS' : '🏏 MATCH SUMMARY'))))"></p>
               <h3 class="font-black text-sm sm:text-base text-white" x-text="scoreboard.team1.name + ' vs ' + scoreboard.team2.name"></h3>
             </div>
             <div class="text-right font-mono">
@@ -314,6 +325,37 @@
                     x-text="'TARGET ' + scoreboard.target + ' • ' + formatChaseText() + ' • RRR ' + calculateNeededRRR()"></span>
             </div>
           </div>
+
+          <!-- 6. WAGON WHEEL OVERLAY -->
+          <div x-show="graphics.overlayPanel === 'wagon_wheel'" class="flex flex-col sm:flex-row items-center justify-center gap-4 py-2">
+            <svg viewBox="0 0 320 320" class="w-48 h-48 sm:w-56 sm:h-56 shrink-0">
+              <circle cx="160" cy="160" r="154" fill="#064e3b" stroke="#10b981" stroke-width="2.5" />
+              <circle cx="160" cy="160" r="144" fill="#047857" />
+              <circle cx="160" cy="160" r="74" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1.2" stroke-dasharray="4 4" />
+              <rect x="150" y="130" width="20" height="60" rx="4" fill="#fde68a" />
+              <template x-for="(ws, wi) in (scoreboard.wagonWheel || []).slice(0, 80)" :key="'lv-ww-' + (ws.id || wi)">
+                <g>
+                  <line x1="160" y1="142" :x2="wagonPoint(ws).x" :y2="wagonPoint(ws).y" :stroke="wagonColor(ws)" :stroke-width="Number(ws.runs || 0) >= 4 ? 3 : 2" stroke-linecap="round" />
+                  <circle :cx="wagonPoint(ws).x" :cy="wagonPoint(ws).y" r="3.5" :fill="wagonColor(ws)" />
+                </g>
+              </template>
+            </svg>
+            <div class="text-xs space-y-2 max-w-xs">
+              <p class="font-black text-emerald-400">Shot Distribution (<span x-text="(scoreboard.wagonWheel || []).length"></span> shots)</p>
+              <div class="flex flex-wrap gap-2 text-[10px] font-bold">
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">1 Run</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">2-3 Runs</span>
+                <span class="px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">4 Four</span>
+                <span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">6 Six</span>
+              </div>
+              <template x-for="wz in wagonZonesSummary().slice(0, 5)" :key="'lwz-' + wz.label">
+                <div class="flex items-center justify-between gap-4 border-b border-white/10 pb-1">
+                  <span class="font-bold text-white" x-text="wz.label"></span>
+                  <span class="font-mono text-amber-300" x-text="wz.runs + 'r (' + wz.balls + 'b)'"></span>
+                </div>
+              </template>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -469,6 +511,7 @@ function publicLiveViewer() {
       bowler: null,
       thisOver: [],
       recentBalls: [],
+      wagonWheel: [],
       squad: [],
       totalOvers: 20,
       target: 0,
@@ -481,6 +524,8 @@ function publicLiveViewer() {
       eventBanner: { type: '', text: '', visible: false },
       sponsorLogo: { url: '', visible: false },
       overlayPanel: '',
+      externalStream: { url: '', embedUrl: '', platform: '', active: false },
+      rtmpLive: { active: false, platforms: [], youtubeWatchUrl: '', facebookWatchUrl: '' },
       replayMode: false,
       replayDualMode: false,
       replaySpeed: 1.0,
@@ -1005,6 +1050,36 @@ function publicLiveViewer() {
       return ((Number(runs || 0)) / dec).toFixed(2);
     },
 
+    wagonPoint(s) {
+      const angleDeg = Number(s?.shot_angle ?? 180);
+      const dist = Math.max(0.22, Math.min(0.96, Number(s?.shot_distance ?? 0.6)));
+      const rad = ((angleDeg - 90) * Math.PI) / 180;
+      return {
+        x: Math.round((160 + Math.cos(rad) * 144 * dist) * 10) / 10,
+        y: Math.round((160 + Math.sin(rad) * 144 * dist) * 10) / 10
+      };
+    },
+
+    wagonColor(s) {
+      if (s?.badge_type === 'wicket' || s?.badge === 'W') return '#f43f5e';
+      const r = Number(s?.runs || 0);
+      if (r >= 6) return '#a855f7';
+      if (r === 4) return '#f59e0b';
+      if (r >= 2) return '#10b981';
+      return '#38bdf8';
+    },
+
+    wagonZonesSummary() {
+      const map = {};
+      (this.scoreboard?.wagonWheel || []).forEach(s => {
+        const lbl = s?.shot || s?.shot_zone || 'Straight';
+        if (!map[lbl]) map[lbl] = { label: lbl, runs: 0, balls: 0 };
+        map[lbl].runs += Number(s?.runs || 0);
+        map[lbl].balls += 1;
+      });
+      return Object.values(map).sort((a, b) => b.runs - a.runs);
+    },
+
     onPlay() { this.isLoading = false; },
     onPause() {},
     onWaiting() { this.isLoading = true; this.loadingText = 'Buffering...'; },
@@ -1089,3 +1164,4 @@ video { touch-action: none; }
 ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #475569; }
 </style>
+@endsection

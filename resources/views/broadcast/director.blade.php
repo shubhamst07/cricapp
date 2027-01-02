@@ -4,6 +4,7 @@
 
 @section('content')
 <!-- OB-Van Style Director Control Room -->
+<script src="{{ asset('js/live-restream-compositor.js') }}"></script>
 <div x-data="directorControlRoom()" data-room-id="{{ $roomId ?? '' }}" data-auth-token="{{ $authToken ?? '' }}" data-cam-key="{{ $camKey ?? '' }}" class="min-h-screen bg-slate-950 text-white font-mono overflow-x-hidden">
   <!-- Top Bar - Compact, responsive -->
   <header class="fixed top-0 left-0 right-0 z-40 bg-slate-950/95 backdrop-blur border-b border-white/10 px-3 py-2 flex items-center justify-between flex-wrap gap-2 pt-safe-top">
@@ -258,15 +259,15 @@
             </div>
             <div class="grid grid-cols-5 gap-1.5">
               <button type="button" @click="scoreBall({ runs: 0, legal: true, label: '0' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">0</button>
-              <button type="button" @click="scoreBall({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">1</button>
-              <button type="button" @click="scoreBall({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">2</button>
-              <button type="button" @click="scoreBall({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">3</button>
-              <button type="button" @click="scoreBall({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black">4</button>
-              <button type="button" @click="scoreBall({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black">6</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">1</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">2</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black">3</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black">4</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black">6</button>
               <button type="button" @click="scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' })" class="py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-black">W</button>
               <button type="button" @click="scoreBall({ runs: 1, legal: false, wide: true, label: 'Wd' })" class="py-1.5 rounded-lg bg-orange-700 hover:bg-orange-600 text-xs font-black">Wd</button>
               <button type="button" @click="scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' })" class="py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-black">NB</button>
-              <button type="button" @click="scoreBall({ runs: 4, legal: false, noBall: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black">NB+4</button>
+              <button type="button" @click="scoreBallWithWagon({ runs: 5, batRuns: 4, legal: false, noBall: true, isFour: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black">NB+4</button>
             </div>
             <div x-show="scoreboard.thisOver && scoreboard.thisOver.length > 0" class="flex items-center gap-1 flex-wrap pt-1">
               <span class="text-[10px] text-slate-400 mr-1">Over:</span>
@@ -319,7 +320,8 @@
               <button @click="toggleOverlayPanel('remaining_batters')" :class="graphics.overlayPanel === 'remaining_batters' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🏃 Rem. Bat</button>
               <button @click="toggleOverlayPanel('bowlers')" :class="graphics.overlayPanel === 'bowlers' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🎳 Bowlers</button>
               <button @click="toggleOverlayPanel('match_info')" :class="graphics.overlayPanel === 'match_info' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🏏 Match Info</button>
-              <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold">✖ Clear</button>
+              <button @click="toggleOverlayPanel('wagon_wheel')" :class="graphics.overlayPanel === 'wagon_wheel' ? 'bg-emerald-600 ring-2 ring-emerald-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold">🎯 Wagon</button>
+              <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold col-span-3">✖ Clear Overlay</button>
             </div>
           </div>
         </div>
@@ -641,14 +643,15 @@
           <div class="flex items-center gap-1.5">
             <span class="text-[11px] font-black text-amber-400 uppercase mr-1">Quick Ball:</span>
             <button type="button" @click="scoreBall({ runs: 0, legal: true, label: '0' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">0</button>
-            <button type="button" @click="scoreBall({ runs: 1, legal: true, label: '1' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">1</button>
-            <button type="button" @click="scoreBall({ runs: 2, legal: true, label: '2' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">2</button>
-            <button type="button" @click="scoreBall({ runs: 3, legal: true, label: '3' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">3</button>
-            <button type="button" @click="scoreBall({ runs: 4, legal: true, label: '4', isFour: true })" class="w-8 h-8 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black cursor-pointer">4</button>
-            <button type="button" @click="scoreBall({ runs: 6, legal: true, label: '6', isSix: true })" class="w-8 h-8 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black cursor-pointer">6</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 1, legal: true, label: '1' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">1</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 2, legal: true, label: '2' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">2</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 3, legal: true, label: '3' })" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">3</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 4, legal: true, label: '4', isFour: true })" class="w-8 h-8 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black cursor-pointer">4</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 6, legal: true, label: '6', isSix: true })" class="w-8 h-8 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black cursor-pointer">6</button>
             <button type="button" @click="scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' })" class="w-8 h-8 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-black cursor-pointer">W</button>
             <button type="button" @click="scoreBall({ runs: 1, legal: false, wide: true, label: 'Wd' })" class="px-2 h-8 rounded-lg bg-orange-700 hover:bg-orange-600 text-xs font-black cursor-pointer">Wd</button>
             <button type="button" @click="scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' })" class="px-2 h-8 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-black cursor-pointer">NB</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 5, batRuns: 4, legal: false, noBall: true, isFour: true, label: 'NB+4' })" class="px-2 h-8 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black cursor-pointer">NB+4</button>
             <button type="button" @click="undoLastBall()" :disabled="scoreHistory.length === 0" class="px-2 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-xs text-amber-300 font-bold cursor-pointer">↩ Undo</button>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
@@ -858,15 +861,15 @@
           </div>
           <div class="grid grid-cols-5 gap-1.5">
             <button type="button" @click="scoreBall({ runs: 0, legal: true, label: '0' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">0</button>
-            <button type="button" @click="scoreBall({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">1</button>
-            <button type="button" @click="scoreBall({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">2</button>
-            <button type="button" @click="scoreBall({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">3</button>
-            <button type="button" @click="scoreBall({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black cursor-pointer">4</button>
-            <button type="button" @click="scoreBall({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black cursor-pointer">6</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 1, legal: true, label: '1' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">1</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 2, legal: true, label: '2' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">2</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 3, legal: true, label: '3' })" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-black cursor-pointer">3</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 4, legal: true, label: '4', isFour: true })" class="py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-xs font-black cursor-pointer">4</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 6, legal: true, label: '6', isSix: true })" class="py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-black cursor-pointer">6</button>
             <button type="button" @click="scoreBall({ runs: 0, legal: true, wicket: true, label: 'W' })" class="py-1.5 rounded-lg bg-rose-700 hover:bg-rose-600 text-xs font-black cursor-pointer">W</button>
             <button type="button" @click="scoreBall({ runs: 1, legal: false, wide: true, label: 'Wd' })" class="py-1.5 rounded-lg bg-orange-700 hover:bg-orange-600 text-xs font-black cursor-pointer">Wd</button>
             <button type="button" @click="scoreBall({ runs: 1, legal: false, noBall: true, label: 'NB' })" class="py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-xs font-black cursor-pointer">NB</button>
-            <button type="button" @click="scoreBall({ runs: 4, legal: false, noBall: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black cursor-pointer">NB+4</button>
+            <button type="button" @click="scoreBallWithWagon({ runs: 5, batRuns: 4, legal: false, noBall: true, isFour: true, label: 'NB+4' })" class="py-1.5 rounded-lg bg-purple-700 hover:bg-purple-600 text-[10px] font-black cursor-pointer">NB+4</button>
           </div>
           <div x-show="scoreboard.thisOver && scoreboard.thisOver.length > 0" class="flex items-center gap-1 flex-wrap pt-1">
             <span class="text-[10px] text-slate-400 mr-1">Over:</span>
@@ -934,8 +937,97 @@
             <button @click="toggleOverlayPanel('remaining_batters')" :class="graphics.overlayPanel === 'remaining_batters' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🏃 Rem. Bat</button>
             <button @click="toggleOverlayPanel('bowlers')" :class="graphics.overlayPanel === 'bowlers' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🎳 Bowlers</button>
             <button @click="toggleOverlayPanel('match_info')" :class="graphics.overlayPanel === 'match_info' ? 'bg-purple-600 ring-2 ring-purple-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🏏 Match Info</button>
-            <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold cursor-pointer">✖ Clear</button>
+            <button @click="toggleOverlayPanel('wagon_wheel')" :class="graphics.overlayPanel === 'wagon_wheel' ? 'bg-emerald-600 ring-2 ring-emerald-300' : 'bg-slate-800 hover:bg-slate-700'" class="px-2 py-2 rounded-lg text-[11px] font-bold cursor-pointer">🎯 Wagon</button>
+            <button @click="toggleOverlayPanel('')" class="px-2 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-bold col-span-3 cursor-pointer">✖ Clear Overlay</button>
           </div>
+        </div>
+      </div>
+
+      <!-- YouTube / Facebook Live Broadcast Control Panel -->
+      <div class="rounded-2xl bg-slate-900/75 border border-red-500/25 p-3 lg:p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="font-bold text-base flex items-center gap-2 text-white">
+            <span>📡</span>
+            <span>YouTube / Facebook Live</span>
+          </h3>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-black uppercase"
+                :class="rtmpStatus.status === 'live' ? 'bg-red-600 text-white animate-pulse' : (rtmpStatus.status === 'starting' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400')"
+                x-text="rtmpStatus.status || 'idle'"></span>
+        </div>
+
+        <!-- Tab 1: Restream Program Feed TO YouTube / Facebook (RTMP) -->
+        <div class="rounded-xl bg-slate-950/80 border border-white/10 p-2.5 space-y-2 text-xs">
+          <div class="text-[10px] font-black uppercase tracking-wider text-amber-300">Go Live TO YouTube &amp; Facebook (with TV Scoreboard)</div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] text-slate-300 font-bold">YouTube Stream Key / RTMP</span>
+              <button type="button" @click="autoCreateRtmpBroadcast('youtube')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-[10px] font-black text-white cursor-pointer">✨ Auto-Create</button>
+            </div>
+            <input type="password" x-model="rtmpYoutubeKey" placeholder="YouTube Stream Key (xxxx-xxxx-xxxx-xxxx)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] text-slate-300 font-bold">Facebook Stream Key / RTMPS</span>
+              <button type="button" @click="autoCreateRtmpBroadcast('facebook')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-[10px] font-black text-white cursor-pointer">✨ Auto-Create</button>
+            </div>
+            <input type="password" x-model="rtmpFacebookKey" placeholder="Facebook Stream Key (FB-...)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+          </div>
+
+          <div class="flex items-center gap-2 pt-1">
+            <template x-if="rtmpStatus.status !== 'live' && rtmpStatus.status !== 'starting'">
+              <button type="button" @click="startRtmpRestream()" :disabled="rtmpStarting" class="w-full py-2 rounded-xl bg-gradient-to-r from-red-600 to-indigo-600 hover:from-red-500 hover:to-indigo-500 text-white font-black text-xs cursor-pointer">
+                <span x-text="rtmpStarting ? 'Starting RTMP...' : '📡 Start YouTube / FB Live'"></span>
+              </button>
+            </template>
+            <template x-if="rtmpStatus.status === 'live' || rtmpStatus.status === 'starting'">
+              <button type="button" @click="stopRtmpRestream()" class="w-full py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-black text-xs cursor-pointer">
+                ⏹️ Stop YT/FB Restream (<span x-text="rtmpStatus.chunksSent || 0"></span>s)
+              </button>
+            </template>
+          </div>
+          <p x-show="rtmpStatus.error" class="text-[10px] text-rose-400 break-words" x-text="rtmpStatus.error"></p>
+        </div>
+
+        <!-- Tab 2: Embed Watch URL on Public /live Viewer -->
+        <div class="rounded-xl bg-slate-950/80 border border-white/10 p-2.5 space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-black uppercase tracking-wider text-emerald-300">Embed YT/FB Stream on /live</span>
+            <label class="flex items-center gap-1 text-[11px] cursor-pointer">
+              <input type="checkbox" x-model="externalStream.active" @change="updateExternalStream()" class="rounded text-emerald-500">
+              <span>Show on /live</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input type="url" x-model="externalStream.url" placeholder="https://youtube.com/watch?v=... or facebook.com/.../videos/..." class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+            <button type="button" @click="externalStream.active = true; updateExternalStream()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs shrink-0 cursor-pointer">Load</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Ball-by-Ball Commentary Feed (For Commentator) -->
+      <div class="rounded-2xl bg-slate-900/75 border border-white/10 p-3 lg:p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="font-bold text-sm flex items-center gap-1.5 text-amber-300">
+            <span>🎙️</span>
+            <span>Live Commentary &amp; Zones</span>
+          </h3>
+          <span class="text-[10px] font-mono text-slate-400" x-text="(scoreboard.commentary || []).length + ' balls'"></span>
+        </div>
+        <div class="max-h-56 overflow-y-auto space-y-1.5 pr-1">
+          <template x-if="!scoreboard.commentary || scoreboard.commentary.length === 0">
+            <p class="text-[11px] text-slate-400 italic py-2 text-center">Score balls above to generate live zone commentary &amp; Wagon-Wheel rays.</p>
+          </template>
+          <template x-for="(c, ci) in (scoreboard.commentary || []).slice(0, 15)" :key="'dc-' + (c.id || ci)">
+            <div class="p-2 rounded-xl bg-slate-950/90 border border-white/10 text-[11px] space-y-0.5">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="font-black text-emerald-300" x-text="(c.ball || '') + ' • ' + (c.heading || '')"></span>
+                <span x-show="c.shot" class="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 text-[9px] font-bold" x-text="c.shot"></span>
+              </div>
+              <p class="text-slate-300 leading-snug" x-text="c.text"></p>
+            </div>
+          </template>
         </div>
       </div>
 
@@ -1094,6 +1186,7 @@
     </div>
   </template>
 </div>
+@include('matches.partials.wagon-wheel-modal')
 @include('broadcast.partials.how-to-broadcast-modal', ['defaultTab' => 'multi'])
 
 <script>
@@ -1126,6 +1219,8 @@ function directorControlRoom() {
       nonStriker: { player_name: '', runs_scored: 0, balls_faced: 0, fours: 0, sixes: 0 },
       bowler: { player_name: '', overs_bowled: '0.0', maidens: 0, runs_conceded: 0, wickets_taken: 0 },
       thisOver: [],
+      commentary: [],
+      wagonWheel: [],
       squad: [],
       totalOvers: 20,
       target: 0,
@@ -1134,6 +1229,21 @@ function directorControlRoom() {
     },
     autoScoreFromEvents: true,
     scoreHistory: [],
+    wagonModalOpen: false,
+    wagonSecondsLeft: 5,
+    wagonBattingHand: 'RHB',
+    wagonPendingBallOpts: null,
+    wagonPendingLabel: '',
+    wagonTimerId: null,
+    rtmpYoutubeKey: '',
+    rtmpFacebookKey: '',
+    rtmpYoutubeWatchUrl: '',
+    rtmpFacebookWatchUrl: '',
+    rtmpStatus: { status: 'idle', platforms: [], chunksSent: 0, error: '' },
+    rtmpRestreamer: null,
+    rtmpStarting: false,
+    rtmpAutoCreating: false,
+    externalStream: { url: '', active: false },
 
     // Graphics
     graphics: {
@@ -1530,6 +1640,8 @@ function directorControlRoom() {
         nonStriker: { ...emptyBat, ...(d.nonStriker && typeof d.nonStriker === 'object' ? d.nonStriker : {}) },
         bowler: { ...emptyBowl, ...(d.bowler && typeof d.bowler === 'object' ? d.bowler : {}) },
         thisOver: Array.isArray(d.thisOver) ? d.thisOver : (this.scoreboard.thisOver || []),
+        commentary: Array.isArray(d.commentary) ? d.commentary : (this.scoreboard.commentary || []),
+        wagonWheel: Array.isArray(d.wagonWheel) ? d.wagonWheel : (this.scoreboard.wagonWheel || []),
         squad: Array.isArray(d.squad) ? d.squad : (this.scoreboard.squad || [])
       };
     },
@@ -1600,9 +1712,153 @@ function directorControlRoom() {
       this.showToast('↩ Last ball undone');
     },
 
-    scoreBall({ runs = 0, legal = true, wicket = false, wide = false, noBall = false, isFour = false, isSix = false, label = '0' } = {}) {
+    scoreBallWithWagon(ballOpts) {
+      if (this.wagonModalOpen && this.wagonPendingBallOpts) {
+        this.skipWagonWheel();
+      }
+      this.wagonPendingBallOpts = { ...ballOpts };
+      const r = Number(ballOpts.batRuns ?? ballOpts.runs ?? 0);
+      this.wagonPendingLabel = ballOpts.noBall ? `No Ball + ${r} Runs` : (r === 4 ? '4 Runs (FOUR 🏏)' : (r === 6 ? '6 Runs (SIX 💥)' : `${r} Run(s)`));
+      this.wagonSecondsLeft = 5;
+      this.wagonModalOpen = true;
+      if (this.wagonTimerId) clearInterval(this.wagonTimerId);
+      this.wagonTimerId = setInterval(() => {
+        if (this.wagonSecondsLeft <= 1) this.skipWagonWheel();
+        else this.wagonSecondsLeft--;
+      }, 1000);
+    },
+
+    pickWagonZone(zoneKey, ev = null) {
+      if (!this.wagonPendingBallOpts) return;
+      const opts = { ...this.wagonPendingBallOpts };
+      const coords = window.CricWagonWheel
+        ? window.CricWagonWheel.extractClickCoords(ev, zoneKey, this.wagonBattingHand)
+        : { shot: zoneKey, batting_hand: this.wagonBattingHand };
+      this.clearWagonState();
+      this.scoreBall(Object.assign(opts, coords));
+    },
+
+    skipWagonWheel() {
+      if (!this.wagonPendingBallOpts) { this.clearWagonState(); return; }
+      const opts = { ...this.wagonPendingBallOpts };
+      this.clearWagonState();
+      this.scoreBall(opts);
+    },
+
+    clearWagonState() {
+      if (this.wagonTimerId) { clearInterval(this.wagonTimerId); this.wagonTimerId = null; }
+      this.wagonModalOpen = false;
+      this.wagonPendingBallOpts = null;
+      this.wagonSecondsLeft = 5;
+    },
+
+    buildLocalZoneCommentary({ runs = 0, batRuns = 0, wicket = false, wide = false, noBall = false, label = '0', shot = '', shot_angle = null, shot_distance = null, batting_hand = 'RHB' }, ballNum, scoreStr) {
+      const zoneLabels = {
+        scoop: 'Scoop / Behind', fine_leg: 'Fine Leg', deep_square: 'Square Leg',
+        midwicket: 'Mid-Wicket', long_on: 'Long-On', straight: 'Straight',
+        long_off: 'Long-Off', cover: 'Covers', point: 'Point', third_man: 'Third Man'
+      };
+      const zonePhrases = {
+        scoop: 'over the wicketkeeper', fine_leg: 'down to fine leg', deep_square: 'towards deep square leg',
+        midwicket: 'through deep mid-wicket', long_on: 'towards long-on', straight: 'straight down the ground',
+        long_off: 'down towards long-off', cover: 'through extra cover', point: 'past backward point', third_man: 'down towards third man'
+      };
+      const batter = this.scoreboard.striker?.player_name || 'Batter';
+      const bowler = this.scoreboard.bowler?.player_name || 'Bowler';
+      const zLabel = zoneLabels[shot] || '';
+      const zPhrase = zonePhrases[shot] || '';
+      const effRuns = noBall ? batRuns : runs;
+      const bType = wicket ? 'wicket' : (effRuns === 6 ? 'six' : (effRuns === 4 ? 'four' : (wide || noBall ? 'extra' : (effRuns === 0 ? 'dot' : 'run'))));
+      let heading = `${bowler} to ${batter}`;
+      let text = '';
+      if (wicket) {
+        heading += ', OUT!';
+        text = zPhrase ? `In the air ${zPhrase}... TAKEN! ${batter} is out off ${bowler}!` : `OUT! Big breakthrough for ${bowler} as ${batter} departs!`;
+      } else if (noBall) {
+        heading += effRuns >= 6 ? ', NO BALL & SIX!' : (effRuns === 4 ? ', NO BALL & FOUR!' : ', NO BALL');
+        text = effRuns > 0 ? `Overstepped by ${bowler}! ${batter} cashes in ${zPhrase} for ${effRuns} run(s). Free Hit next!` : `No Ball called against ${bowler}, Free Hit coming up!`;
+      } else if (wide) {
+        heading += ', WIDE';
+        text = `Wide down the leg side from ${bowler}, extra run.`;
+      } else if (effRuns === 6) {
+        heading += ', SIX!';
+        text = zPhrase ? `MAXIMUM! ${batter} launches ${bowler} ${zPhrase} into the stands for SIX!` : `SIX! Massive hit by ${batter} off ${bowler}!`;
+      } else if (effRuns === 4) {
+        heading += ', FOUR!';
+        text = zPhrase ? `FOUR! Glorious shot by ${batter} ${zPhrase} off ${bowler} to the fence!` : `FOUR! Crisp boundary by ${batter} off ${bowler}!`;
+      } else if (effRuns > 0) {
+        heading += `, ${effRuns} run(s)`;
+        text = zPhrase ? `${batter} works ${bowler} ${zPhrase} for ${effRuns} run(s).` : `${batter} takes ${effRuns} run(s) off ${bowler}.`;
+      } else {
+        heading += ', no run';
+        text = zPhrase ? `Played ${zPhrase} by ${batter}, straight to the fielder — no run.` : `Solid defense by ${batter} off ${bowler}, no run.`;
+      }
+      return {
+        id: 'dir_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        ball: ballNum,
+        inning: Number(this.scoreboard.activeInning || 1),
+        badge: String(label),
+        badge_type: bType,
+        striker: batter,
+        bowler: bowler,
+        runs: effRuns,
+        shot: zLabel || null,
+        shot_zone: shot || null,
+        shot_angle: shot_angle,
+        shot_distance: shot_distance,
+        batting_hand: batting_hand || 'RHB',
+        heading,
+        text,
+        team_score: scoreStr,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+      };
+    },
+
+    async syncBallToMatchDb(opts) {
+      const m = String(this.roomId || '').match(/^match[-_](\d+)$/i);
+      if (!m || !this.scoreboard.striker?.id || !this.scoreboard.bowler?.id) return false;
+      const matchId = m[1];
+      let action = 'run';
+      const payload = {
+        runs: Number(opts.runs) || 0,
+        shot: opts.shot || undefined,
+        shot_angle: opts.shot_angle ?? undefined,
+        shot_distance: opts.shot_distance ?? undefined,
+        batting_hand: opts.batting_hand || this.wagonBattingHand || 'RHB',
+      };
+      if (opts.wicket) { action = 'wicket'; payload.how_out = 'bowled'; }
+      else if (opts.wide) { action = 'wide'; }
+      else if (opts.noBall) { action = 'no_ball'; payload.bat_runs = Number(opts.batRuns || 0); }
+
+      try {
+        const res = await fetch(`/matches/${matchId}/ball-by-ball`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify(Object.assign({ action }, payload))
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (data.status === 'success') {
+          await this.syncScoreboardDb();
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    },
+
+    async scoreBall({ runs = 0, batRuns = 0, legal = true, wicket = false, wide = false, noBall = false, isFour = false, isSix = false, label = '0', shot = '', shot_angle = null, shot_distance = null, batting_hand = 'RHB' } = {}) {
       this.scoreHistory.push(JSON.stringify(this.scoreboard));
       if (this.scoreHistory.length > 30) this.scoreHistory.shift();
+
+      const syncedDb = await this.syncBallToMatchDb({ runs, batRuns, legal, wicket, wide, noBall, shot, shot_angle, shot_distance, batting_hand });
+      if (syncedDb) {
+        return;
+      }
 
       const inn = Number(this.scoreboard.activeInning || 1);
       const teamKey = inn === 2 ? 'team2' : 'team1';
@@ -1686,12 +1942,110 @@ function directorControlRoom() {
         syncPlayer(this.scoreboard.bowler);
       }
       const bType = wicket ? 'wicket' : (wide || noBall ? 'extra' : (addRuns === 6 ? 'six' : (addRuns === 4 ? 'four' : 'run')));
+      const commEntry = this.buildLocalZoneCommentary(
+        { runs: addRuns, batRuns: noBall ? Math.max(0, batRuns || (addRuns - 1)) : addRuns, wicket, wide, noBall, label, shot, shot_angle, shot_distance, batting_hand },
+        String(team.overs || '0.0'),
+        `${team.runs}/${team.wickets}`
+      );
+      this.scoreboard.commentary = [commEntry, ...(Array.isArray(this.scoreboard.commentary) ? this.scoreboard.commentary : [])].slice(0, 30);
+      if (shot) {
+        this.scoreboard.wagonWheel = [commEntry, ...(Array.isArray(this.scoreboard.wagonWheel) ? this.scoreboard.wagonWheel : [])].slice(0, 250);
+      }
       this.scoreboard.recentBalls = [
-        { ball: String(team.overs || '0.0'), badge: String(label), badge_type: bType, striker: this.scoreboard.striker?.player_name || '', bowler: this.scoreboard.bowler?.player_name || '' },
+        { ball: String(team.overs || '0.0'), badge: String(label), badge_type: bType, striker: this.scoreboard.striker?.player_name || '', bowler: this.scoreboard.bowler?.player_name || '', shot: commEntry.shot || '', text: commEntry.text },
         ...(Array.isArray(this.scoreboard.recentBalls) ? this.scoreboard.recentBalls : [])
       ].slice(0, 24);
 
       this.updateScoreboard();
+    },
+
+    async autoCreateRtmpBroadcast(platform) {
+      if (!this.webrtcClient || this.rtmpAutoCreating) return;
+      this.rtmpAutoCreating = true;
+      try {
+        const title = `${this.scoreboard.team1?.name || 'Team A'} vs ${this.scoreboard.team2?.name || 'Team B'} — LIVE Cricket`;
+        const res = await fetch(`${this.webrtcClient.apiBase}/${encodeURIComponent(this.roomId)}/rtmp/auto-create`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-Broadcast-Token': this.$el.dataset.authToken || '' },
+          body: JSON.stringify({ platform, title, description: 'Live multi-camera cricket broadcast on CricApp.in' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          this.showToast('⚠️ ' + (data.error || 'Could not auto-create broadcast'));
+          return;
+        }
+        const d = data.data || {};
+        if (platform === 'youtube') {
+          this.rtmpYoutubeKey = d.full_rtmp_url || d.stream_key || '';
+          this.rtmpYoutubeWatchUrl = d.watch_url || '';
+          if (d.watch_url && !this.externalStream.url) this.externalStream.url = d.watch_url;
+          this.showToast('✅ YouTube Live created! Ready to stream.');
+        } else {
+          this.rtmpFacebookKey = d.full_rtmp_url || d.stream_key || '';
+          this.rtmpFacebookWatchUrl = d.watch_url || '';
+          if (d.watch_url && !this.externalStream.url) this.externalStream.url = d.watch_url;
+          this.showToast('✅ Facebook Live created! Ready to stream.');
+        }
+      } catch (e) {
+        this.showToast('Network error creating broadcast');
+      } finally {
+        this.rtmpAutoCreating = false;
+      }
+    },
+
+    async startRtmpRestream() {
+      if (this.rtmpStarting) return;
+      if (!this.rtmpYoutubeKey.trim() && !this.rtmpFacebookKey.trim()) {
+        this.showToast('⚠️ Enter YouTube or Facebook Stream Key first!');
+        return;
+      }
+      this.rtmpStarting = true;
+      try {
+        if (!this.rtmpRestreamer && window.CricLiveRestreamer) {
+          this.rtmpRestreamer = new window.CricLiveRestreamer({
+            roomId: this.roomId,
+            authToken: this.$el.dataset.authToken || '',
+            getVideoElement: () => (this.graphics.replayMode ? this.$refs.replayCanvas : this.$refs.programVideo),
+            getAudioStreams: () => {
+              const list = [];
+              const camStream = this.activeCameraId ? this.remoteStreams[this.activeCameraId] : null;
+              if (camStream) list.push(camStream);
+              if (this.commentaryMicOn && this.commentaryOutStream) list.push(this.commentaryOutStream);
+              return list;
+            },
+            getOverlayState: () => ({ scoreboard: this.scoreboard, graphics: this.graphics }),
+            onStatus: (st) => { this.rtmpStatus = st; }
+          });
+        }
+        await this.rtmpRestreamer.start({
+          youtube_stream_key: this.rtmpYoutubeKey.trim(),
+          facebook_stream_key: this.rtmpFacebookKey.trim(),
+          youtube_watch_url: this.rtmpYoutubeWatchUrl.trim(),
+          facebook_watch_url: this.rtmpFacebookWatchUrl.trim()
+        });
+        this.showToast('📡 Broadcasting Live to YouTube / Facebook!');
+      } catch (err) {
+        this.showToast('⚠️ ' + (err?.message || 'RTMP failed'));
+      } finally {
+        this.rtmpStarting = false;
+      }
+    },
+
+    async stopRtmpRestream() {
+      if (this.rtmpRestreamer) await this.rtmpRestreamer.stop();
+      this.rtmpStatus = { status: 'stopped', platforms: [], chunksSent: 0, error: '' };
+      this.showToast('⏹️ YouTube / Facebook restream stopped');
+    },
+
+    updateExternalStream() {
+      if (!this.webrtcClient) return;
+      this.webrtcClient.updateGraphics({
+        externalStream: {
+          url: (this.externalStream.url || '').trim(),
+          active: !!this.externalStream.active
+        }
+      });
+      this.showToast(this.externalStream.active ? '📺 External YT/FB Live active for /live viewers' : 'Switched /live viewers back to WebRTC');
     },
 
     toggleOverlayPanel(panelName) {
@@ -2548,3 +2902,4 @@ html, body { overflow-x: hidden; width: 100%; max-width: 100vw; }
 ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: #475569; }
 </style>
+@endsection

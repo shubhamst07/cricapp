@@ -292,6 +292,7 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::post('/admin/articles/generate', [ArticleController::class, 'generateArticle'])->name('articles.generate');
     Route::get('/admin/articles/{article}/edit', [ArticleController::class, 'edit'])->name('articles.edit');
     Route::put('/admin/articles/{article}', [ArticleController::class, 'update'])->name('articles.update');
+    Route::post('/admin/articles/{article}/generate-feed-posts', [ArticleController::class, 'generateFeedPosts'])->name('articles.generate-feed-posts');
     Route::delete('/admin/articles/{article}', [ArticleController::class, 'destroy'])->name('articles.destroy');
 
     Route::get('/admin/reels', [ReelStudioController::class, 'index'])->name('reels.index');

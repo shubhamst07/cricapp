@@ -563,3 +563,4 @@ video {
   .pb-safe-bottom { padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
 }
 </style>
+@endsection

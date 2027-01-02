@@ -46,4 +46,9 @@ Route::prefix('broadcast-rooms/{roomId}')->group(function () {
     Route::post('/scoreboard', [BroadcastRoomController::class, 'updateScoreboard']);
     Route::post('/graphics', [BroadcastRoomController::class, 'updateGraphics']);
     Route::post('/signal', [BroadcastRoomController::class, 'relaySignal']);
+    Route::post('/rtmp/auto-create', [BroadcastRoomController::class, 'rtmpAutoCreate']);
+    Route::post('/rtmp/start', [BroadcastRoomController::class, 'rtmpStart']);
+    Route::post('/rtmp/chunk', [BroadcastRoomController::class, 'rtmpChunk']);
+    Route::post('/rtmp/stop', [BroadcastRoomController::class, 'rtmpStop']);
+    Route::get('/rtmp/status', [BroadcastRoomController::class, 'rtmpStatus']);
 });

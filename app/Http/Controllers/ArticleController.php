@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Services\ArticleFeedGeneratorService;
 use App\Services\ArticleGeneratorService;
 use App\Services\ImageKitService;
 use App\Services\IndexNowService;
@@ -327,7 +328,7 @@ class ArticleController extends Controller
     /**
      * Store a newly created article (Admin only).
      */
-    public function store(Request $request, ImageKitService $imageKit, IndexNowService $indexNow): RedirectResponse
+    public function store(Request $request, ImageKitService $imageKit, IndexNowService $indexNow, ArticleFeedGeneratorService $feedGenerator): RedirectResponse
     {
         $this->authorizeAdmin();
         $this->ensureDatabaseReady();
@@ -370,7 +371,7 @@ class ArticleController extends Controller
             'excerpt' => $validated['excerpt'] ?: Str::limit(strip_tags($validated['content']), 160),
             'content' => $validated['content'],
             'featured_image' => $featuredImage,
-            'author_name' => $validated['author_name'] ?: (Auth::user()->name ?? 'LiveCricket Staff'),
+            'author_name' => ($validated['author_name'] ?? null) ?: (Auth::user()->name ?? 'LiveCricket Staff'),
             'tags' => $validated['tags'] ?? null,
             'status' => $validated['status'],
             'views_count' => 0,
@@ -380,16 +381,29 @@ class ArticleController extends Controller
         ]);
 
         $this->clearArticleCache($article->slug, $article->id);
+        $generatedCount = 0;
         if ($article->status === 'published') {
             $indexNow->pingUrls([
                 route('articles.show', $article->slug),
                 route('articles.index'),
                 url('/'),
             ]);
+            if ($request->boolean('auto_generate_feed_posts', true)) {
+                try {
+                    $generatedCount = count($feedGenerator->generateForArticle($article));
+                } catch (\Throwable $e) {
+                    Log::warning('Auto feed post generation failed: ' . $e->getMessage());
+                }
+            }
+        }
+
+        $msg = '🏏 Article published successfully! It is now live for all cricket fans.';
+        if ($generatedCount > 0) {
+            $msg .= " ({$generatedCount} feed posts & memes auto-created on /feed!)";
         }
 
         return redirect()->route('articles.show', $article->slug)
-            ->with('success', '🏏 Article published successfully! It is now live for all cricket fans.');
+            ->with('success', $msg);
     }
 
     /**
@@ -417,7 +431,7 @@ class ArticleController extends Controller
     /**
      * Update the specified article (Admin only).
      */
-    public function update(Request $request, Article $article, ImageKitService $imageKit, IndexNowService $indexNow): RedirectResponse
+    public function update(Request $request, Article $article, ImageKitService $imageKit, IndexNowService $indexNow, ArticleFeedGeneratorService $feedGenerator): RedirectResponse
     {
         $this->authorizeAdmin();
 
@@ -463,6 +477,7 @@ class ArticleController extends Controller
         // Invalidate old translations if title or content changed
         $translationsChanged = ($article->title !== $validated['title'] || $article->content !== $validated['content']);
 
+        $wasDraft = $article->status !== 'published';
         $article->update([
             'title' => $validated['title'],
             'slug' => $newSlug,
@@ -478,7 +493,7 @@ class ArticleController extends Controller
             'content_hi' => $translationsChanged ? null : $article->content_hi,
             'content_hinglish' => $translationsChanged ? null : $article->content_hinglish,
             'featured_image' => $featuredImage,
-            'author_name' => $validated['author_name'] ?: ($article->author_name ?: Auth::user()->name),
+            'author_name' => ($validated['author_name'] ?? null) ?: ($article->author_name ?: Auth::user()->name),
             'tags' => $validated['tags'] ?? null,
             'status' => $validated['status'],
             'reading_time' => $readingTime,
@@ -492,10 +507,35 @@ class ArticleController extends Controller
                 route('articles.show', $article->slug),
                 route('articles.index'),
             ]);
+            if ($wasDraft && $request->boolean('auto_generate_feed_posts', true)) {
+                try {
+                    $feedGenerator->generateForArticle($article);
+                } catch (\Throwable $e) {
+                    Log::warning('Auto feed post generation on publish failed: ' . $e->getMessage());
+                }
+            }
         }
 
         return redirect()->route('articles.show', $article->slug)
             ->with('success', '✅ Article updated successfully.');
+    }
+
+    /**
+     * Generate or refresh 5 varied feed posts & memes from an article (Admin only).
+     */
+    public function generateFeedPosts(Request $request, Article $article, ArticleFeedGeneratorService $feedGenerator): RedirectResponse
+    {
+        $this->authorizeAdmin();
+
+        if ($article->status !== 'published') {
+            return redirect()->route('articles.show', $article->slug)
+                ->with('error', 'Publish the article first before generating feed posts.');
+        }
+
+        $posts = $feedGenerator->generateForArticle($article, forceRegenerate: true);
+
+        return redirect()->route('articles.show', $article->slug)
+            ->with('success', '🔥 Generated ' . count($posts) . ' feed posts & memes for /feed!');
     }
 
     /**

@@ -509,13 +509,16 @@ class MatchController extends Controller
         }
 
         $webrtcIceServers = $this->webrtcIceServers();
+        $directorToken = $isOwner
+            ? \App\Http\Controllers\Api\BroadcastRoomController::directorToken('match-' . $match->id)
+            : '';
 
         $videos = $match->videos;
         return response()
             ->view('matches.broadcast', compact(
                 'match', 'state', 'striker', 'nonStriker', 'bowler',
                 'score1', 'score2', 'currentScoreObj', 'activeInningNum',
-                'isOwner', 'isTrueOwner', 'isPublicPreview', 'webrtcIceServers', 'isCameraLive', 'videos',
+                'isOwner', 'isTrueOwner', 'isPublicPreview', 'webrtcIceServers', 'directorToken', 'isCameraLive', 'videos',
                 'battingSquad', 'bowlingSquad', 'activeBattingTeam', 'activeBowlingTeam', 'availableNextBatsmen'
             ))
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, private');
@@ -601,6 +604,7 @@ class MatchController extends Controller
                     'bowler' => $bowler,
                     'this_over' => $state['this_over'] ?? [],
                     'commentary' => array_slice($state['commentary'] ?? [], 0, 30),
+                    'wagon_wheel' => array_slice($state['wagon_wheel'] ?? [], 0, 250),
                     'stream_url' => $matchModel->stream_url,
                     'embed_stream_url' => $matchModel->embed_stream_url,
                     'is_direct_video' => (bool) $matchModel->is_direct_video,
@@ -1178,6 +1182,7 @@ class MatchController extends Controller
                     'bowler_id' => $state['bowler_id'] ?? null,
                     'this_over' => $state['this_over'] ?? [],
                     'commentary' => $state['commentary'] ?? [],
+                    'wagon_wheel' => $state['wagon_wheel'] ?? [],
                 ],
                 'score' => [
                     'runs' => $score->runs,
@@ -1281,6 +1286,9 @@ class MatchController extends Controller
                 $state['this_over'] = $last['state']['this_over'];
                 if (isset($last['state']['commentary'])) {
                     $state['commentary'] = $last['state']['commentary'];
+                }
+                if (isset($last['state']['wagon_wheel'])) {
+                    $state['wagon_wheel'] = $last['state']['wagon_wheel'];
                 }
                 $state['history'] = $history;
                 $state['needs_new_bowler'] = false;
@@ -1406,6 +1414,7 @@ class MatchController extends Controller
         $isLegalDelivery = false;
         $overBallText = '0';
         $runsScored = 0;
+        $batRunsOnExtra = 0;
         $isWicket = false;
         $overCompleted = false;
 
@@ -1442,12 +1451,28 @@ class MatchController extends Controller
                 $state['non_striker_id'] = $tmp;
                 $this->ensureActiveMatchStateValid($state, $match);
             }
-        } 
+        }
         // Wide or No Ball (Extras)
         elseif ($action === 'wide' || $action === 'no_ball') {
             $extraRuns = (int) $request->input('runs', 1);
-            $overBallText = ($action === 'wide') ? ($extraRuns > 1 ? "{$extraRuns}WD" : 'WD') : ($extraRuns > 1 ? "{$extraRuns}NB" : 'NB');
+            $batRunsOnExtra = ($action === 'no_ball')
+                ? max(0, (int) $request->input('bat_runs', $request->boolean('off_bat', false) ? max(0, $extraRuns - 1) : 0))
+                : 0;
+            if ($action === 'no_ball' && $batRunsOnExtra > 0 && $extraRuns <= 1) {
+                $extraRuns = 1 + $batRunsOnExtra;
+            }
+            $overBallText = ($action === 'wide')
+                ? ($extraRuns > 1 ? "{$extraRuns}WD" : 'WD')
+                : ($batRunsOnExtra > 0 ? "NB+{$batRunsOnExtra}" : ($extraRuns > 1 ? "{$extraRuns}NB" : 'NB'));
             $isLegalDelivery = false;
+
+            if ($action === 'no_ball' && $batRunsOnExtra > 0 && $striker) {
+                $striker->runs_scored += $batRunsOnExtra;
+                if ($batRunsOnExtra === 4) $striker->fours += 1;
+                if ($batRunsOnExtra === 6) $striker->sixes += 1;
+                $striker->save();
+                $striker->user?->recalculateCricketStats();
+            }
 
             if ($bowler) {
                 $bowler->runs_conceded += $extraRuns;
@@ -1457,6 +1482,13 @@ class MatchController extends Controller
 
             $score->runs += $extraRuns;
             $score->save();
+
+            if ($action === 'no_ball' && in_array($batRunsOnExtra, [1, 3, 5], true)) {
+                $tmp = $state['striker_id'];
+                $state['striker_id'] = $state['non_striker_id'];
+                $state['non_striker_id'] = $tmp;
+                $this->ensureActiveMatchStateValid($state, $match);
+            }
         } 
         // Byes / Leg Byes
         elseif ($action === 'bye' || $action === 'leg_bye') {
@@ -1530,11 +1562,16 @@ class MatchController extends Controller
         $thisOver[] = $overBallText;
         $state['this_over'] = $thisOver;
 
-        // Generate Dynamic CricHeroes/Cricbuzz Ball-by-Ball Commentary
+        // Generate Dynamic CricHeroes/Cricbuzz Ball-by-Ball Commentary & Wagon-Wheel Point
         $shot = $request->input('shot');
+        $battingHand = strtoupper(trim((string) $request->input('batting_hand', 'RHB'))) === 'LHB' ? 'LHB' : 'RHB';
+        $shotZone = \App\Support\CricketWagonWheel::normalizeZone($shot);
         $customText = $request->input('commentary');
         $deliveryBallNumber = $this->formatDeliveryBallNumber((string) $score->overs, $isLegalDelivery);
         $runsForCommentary = ($action === 'run') ? $runsScored : (($action === 'wide' || $action === 'no_ball') ? ($extraRuns ?? 1) : (($action === 'bye' || $action === 'leg_bye') ? ($runs ?? 1) : 0));
+        $wagonRuns = ($action === 'run') ? $runsScored : (($action === 'no_ball') ? $batRunsOnExtra : (($action === 'bye' || $action === 'leg_bye') ? ($runs ?? 0) : 0));
+        $shotAngle = \App\Support\CricketWagonWheel::sanitizeAngle($request->input('shot_angle'), $shotZone, $battingHand);
+        $shotDistance = \App\Support\CricketWagonWheel::sanitizeDistance($request->input('shot_distance'), $wagonRuns, $action);
 
         $commentaryItem = $this->generateBallCommentary(
             action: $action,
@@ -1546,7 +1583,12 @@ class MatchController extends Controller
             customText: $customText,
             deliveryBall: $deliveryBallNumber,
             badge: $overBallText,
-            teamScore: "{$score->runs}/{$score->wickets}"
+            teamScore: "{$score->runs}/{$score->wickets}",
+            battingHand: $battingHand,
+            batRuns: $batRunsOnExtra,
+            inning: (int) $battingTeamNumber,
+            shotAngle: $shotAngle,
+            shotDistance: $shotDistance
         );
 
         $commentaryList = $state['commentary'] ?? [];
@@ -1555,6 +1597,31 @@ class MatchController extends Controller
             $commentaryList = array_slice($commentaryList, 0, 150);
         }
         $state['commentary'] = $commentaryList;
+
+        if ($shotZone !== null) {
+            $wagonList = $state['wagon_wheel'] ?? [];
+            array_unshift($wagonList, [
+                'id' => $commentaryItem['id'],
+                'ball' => $deliveryBallNumber,
+                'inning' => (int) $battingTeamNumber,
+                'striker_id' => $striker?->id,
+                'striker' => $striker?->player_name ?? 'Batter',
+                'bowler_id' => $bowler?->id,
+                'bowler' => $bowler?->player_name ?? 'Bowler',
+                'runs' => $wagonRuns,
+                'badge' => $overBallText,
+                'badge_type' => $commentaryItem['badge_type'],
+                'shot_zone' => $shotZone,
+                'shot' => $commentaryItem['shot'],
+                'shot_angle' => $shotAngle,
+                'shot_distance' => $shotDistance,
+                'batting_hand' => $battingHand,
+            ]);
+            if (count($wagonList) > 300) {
+                $wagonList = array_slice($wagonList, 0, 300);
+            }
+            $state['wagon_wheel'] = $wagonList;
+        }
 
         // Check if over completed (legal ball % 6 == 0)
         if ($isLegalDelivery) {
@@ -1819,15 +1886,29 @@ class MatchController extends Controller
         ?string $customText,
         string $deliveryBall,
         string $badge,
-        string $teamScore
+        string $teamScore,
+        string $battingHand = 'RHB',
+        int $batRuns = 0,
+        int $inning = 1,
+        ?float $shotAngle = null,
+        ?float $shotDistance = null
     ): array {
         $strikerName = $striker ? $striker->player_name : 'Batter';
         $bowlerName = $bowler ? $bowler->player_name : 'Bowler';
-        $shot = strtolower(trim((string) $shot));
+        $shotRaw = strtolower(trim((string) $shot));
+        $zoneMeta = \App\Support\CricketWagonWheel::zoneMeta($shotRaw, $battingHand);
+        $shotZone = $zoneMeta['key'] ?? null;
+        $shotLabel = $zoneMeta['label'] ?? ($shotRaw !== '' ? ucwords(str_replace('_', ' ', $shotRaw)) : null);
+        $zonePhrase = $zoneMeta['phrase'] ?? '';
 
+        $effectiveRuns = ($action === 'no_ball' && $batRuns > 0) ? $batRuns : $runs;
         $badgeType = 'dot';
         if ($action === 'wicket') {
             $badgeType = 'wicket';
+        } elseif ($action === 'no_ball' && $batRuns === 4) {
+            $badgeType = 'four';
+        } elseif ($action === 'no_ball' && $batRuns === 6) {
+            $badgeType = 'six';
         } elseif ($action === 'wide' || $action === 'no_ball') {
             $badgeType = 'extra';
         } elseif ($action === 'bye' || $action === 'leg_bye') {
@@ -1840,6 +1921,27 @@ class MatchController extends Controller
             $badgeType = 'run';
         }
 
+        $baseItem = [
+            'id' => (string) \Illuminate\Support\Str::uuid(),
+            'ball' => $deliveryBall,
+            'inning' => $inning,
+            'badge' => $badge,
+            'badge_type' => $badgeType,
+            'bowler_id' => $bowler?->id,
+            'bowler' => $bowlerName,
+            'striker_id' => $striker?->id,
+            'striker' => $strikerName,
+            'runs' => $runs,
+            'bat_runs' => $action === 'run' ? $runs : $batRuns,
+            'shot' => $shotLabel,
+            'shot_zone' => $shotZone,
+            'shot_angle' => $shotAngle,
+            'shot_distance' => $shotDistance,
+            'batting_hand' => $battingHand === 'LHB' ? 'LHB' : 'RHB',
+            'team_score' => $teamScore,
+            'time' => now()->format('h:i A'),
+        ];
+
         // Custom commentary entered by scorer takes top priority
         if (!empty($customText)) {
             $desc = trim($customText);
@@ -1847,58 +1949,38 @@ class MatchController extends Controller
             if ($badgeType === 'four') $heading .= ', FOUR!';
             elseif ($badgeType === 'six') $heading .= ', SIX!';
             elseif ($badgeType === 'wicket') $heading .= ', OUT!';
-            return [
-                'id' => (string) \Illuminate\Support\Str::uuid(),
-                'ball' => $deliveryBall,
-                'badge' => $badge,
-                'badge_type' => $badgeType,
-                'bowler' => $bowlerName,
-                'striker' => $strikerName,
+            return array_merge($baseItem, [
                 'heading' => $heading,
                 'text' => $desc,
-                'shot' => $shot ?: null,
-                'team_score' => $teamScore,
-                'time' => now()->format('h:i A'),
-            ];
+            ]);
         }
 
-        $zoneLabels = [
-            'cover' => 'Cover / Off-Side',
-            'point' => 'Point / Square Cut',
-            'cut' => 'Point / Square Cut',
-            'third_man' => 'Third Man',
-            'edge' => 'Third Man / Edge',
-            'scoop' => 'Scoop / Behind',
-            'straight' => 'Straight',
-            'long_off' => 'Long-Off',
-            'long_on' => 'Long-On',
-            'midwicket' => 'Mid-Wicket',
-            'pull' => 'Mid-Wicket / Pull',
-            'deep_square' => 'Square Leg',
-            'fine_leg' => 'Fine Leg',
-            'sweep' => 'Fine Leg / Sweep',
+        $boundaryFourByZone = [
+            'cover' => "Glorious cover drive! {$strikerName} leans into it and creams {$bowlerName} through extra cover to the fence!",
+            'long_off' => "Crisp lofted drive past mid-off! {$strikerName} sends it racing across the turf to the long-off boundary for four!",
+            'scoop' => "Cheeky scoop over the keeper! {$strikerName} uses {$bowlerName}'s pace brilliantly and races it away for four!",
+            'point' => "Square cut! Short and wide outside off, {$strikerName} pounces and slashes {$bowlerName} past backward point for four!",
+            'third_man' => "Steered safely past slip! {$strikerName} opens the face of the bat and guides it down to third man for four!",
+            'long_on' => "Punched crisply past mid-on! {$strikerName} times it cleanly down the ground to the long-on fence!",
+            'deep_square' => "Pulled away with disdain! {$strikerName} rocks back and hammers {$bowlerName} to deep square leg for four!",
+            'straight' => "Textbook straight drive! {$strikerName} drives on the up past {$bowlerName} straight down the ground for four!",
+            'midwicket' => "Whipped off the pads! Sublime wristwork by {$strikerName}, finds the gap through deep mid-wicket for a boundary!",
+            'fine_leg' => "Glanced fine down to fine leg! {$strikerName} beats the diving fielder cleanly to the boundary!",
         ];
-        $shotLabel = $zoneLabels[$shot] ?? ($shot !== '' ? ucwords(str_replace('_', ' ', $shot)) : null);
 
-        $zonePhrases = [
-            'cover' => 'through extra cover',
-            'point' => 'past backward point',
-            'cut' => 'past point',
-            'third_man' => 'down towards third man',
-            'edge' => 'wide of slip towards third man',
-            'scoop' => 'over the wicketkeeper with a cheeky scoop',
-            'straight' => 'straight down the ground',
-            'long_off' => 'down towards long-off',
-            'long_on' => 'towards long-on',
-            'midwicket' => 'through deep mid-wicket',
-            'pull' => 'firmly towards mid-wicket',
-            'deep_square' => 'towards deep square leg',
-            'fine_leg' => 'down to fine leg',
-            'sweep' => 'swept towards fine leg',
+        $boundarySixByZone = [
+            'cover' => "Inside out over extra cover! {$strikerName} stands tall and lofts {$bowlerName} over the off-side ropes for SIX!",
+            'long_off' => "Lofted cleanly over long-off! {$strikerName} holds his shape beautifully and clears the boundary for SIX!",
+            'long_on' => "Slogged clean over long-on! Massive arc off {$bowlerName}, clears the boundary ropes comfortably for SIX!",
+            'straight' => "Straight as an arrow! {$strikerName} launches {$bowlerName} back over his head into the sightscreen for a huge SIX!",
+            'scoop' => "Audacious scoop right over the keeper's head! {$strikerName} uses the pace and sends it flying for SIX!",
+            'third_man' => "Upper-cut over third man! {$strikerName} rides the bounce and sends it sailing over the ropes behind square for SIX!",
+            'fine_leg' => "Smoked over fine leg! {$strikerName} gets down low and sweeps {$bowlerName} high into the leg-side stands for SIX!",
+            'deep_square' => "Hooked high over deep square leg! Pure power from {$strikerName} off {$bowlerName}, sails into the crowd for SIX!",
+            'midwicket' => "Dispatched with immense authority! {$strikerName} hammers {$bowlerName} high and deep over mid-wicket for SIX!",
+            'point' => "Carved over backward point! Tremendous bat speed by {$strikerName}, slices {$bowlerName} over the rope for SIX!",
         ];
-        $zonePhrase = $zonePhrases[$shot] ?? '';
 
-        // Automatic smart commentary generation
         $heading = "{$bowlerName} to {$strikerName}";
         $desc = '';
 
@@ -1906,167 +1988,79 @@ class MatchController extends Controller
             $howOutNorm = strtolower(trim((string) $howOut));
             $heading .= ', OUT!';
             if ($howOutNorm === 'bowled') {
-                $lines = [
-                    "Clean bowled! Stumps shattered as {$strikerName} plays all over a good length ball. Absolute timber!",
-                    "Bowled 'em! What a peach of a delivery, breaches the defence and knocks back middle stump!",
-                    "Knocked him over! Right through the gate, {$strikerName} has to walk back disappointed!"
-                ];
-                $desc = $lines[array_rand($lines)];
+                $desc = "Clean bowled! Stumps shattered as {$strikerName} plays all over a sharp delivery from {$bowlerName}. Timber!";
             } elseif ($howOutNorm === 'caught') {
-                if ($zonePhrase !== '') {
-                    $desc = "In the air {$zonePhrase}... and TAKEN! {$strikerName} tried to clear the fielder {$zonePhrase} but finds safe hands!";
-                } else {
-                    $lines = [
-                        "In the air... and TAKEN! Mistimed lofted stroke, the fielder under it makes no mistake!",
-                        "Edged and taken! Thick edge carried safely to the fielder, huge breakthrough for {$bowlerName}!",
-                        "Caught! Tried to clear the infield but didn't get enough elevation, safe hands in the outfield!"
-                    ];
-                    $desc = $lines[array_rand($lines)];
-                }
+                $desc = $shotLabel
+                    ? "In the air {$zonePhrase}... TAKEN! {$strikerName} hits it straight to the fielder at {$shotLabel} off {$bowlerName}!"
+                    : "In the air... and TAKEN! Mistimed stroke off {$bowlerName}, safe hands in the outfield send {$strikerName} back!";
             } elseif ($howOutNorm === 'lbw') {
-                $lines = [
-                    "Loud shout for LBW and the finger goes UP! Plumb in front of the middle stump!",
-                    "Trapped on the crease! Full and skidding through, beat the inside edge, umpire raises the finger!"
-                ];
-                $desc = $lines[array_rand($lines)];
+                $desc = "Loud appeal for LBW and the finger goes UP! {$bowlerName} traps {$strikerName} plumb in front of the stumps!";
             } elseif ($howOutNorm === 'run out') {
-                $lines = [
-                    "RUN OUT! Direct hit! Total hesitation between the batters and {$strikerName} is caught well short of the crease!",
-                    "Run out! Superb athletic pick-up and throw, bails removed in a flash! What a piece of fielding!"
-                ];
-                $desc = $lines[array_rand($lines)];
+                $desc = $shotLabel
+                    ? "RUN OUT! Pushed {$zonePhrase}, sharp pick-up and direct hit catches {$strikerName} short of the crease!"
+                    : "RUN OUT! Mix-up between the batters and a direct hit catches {$strikerName} well short of the crease!";
             } elseif ($howOutNorm === 'stumped') {
-                $desc = "Stumped! Danced down the wicket, beaten by the flight and turn, keeper whips the bails off in a flash!";
+                $desc = "Stumped! {$strikerName} dances down the track, beaten by {$bowlerName}, and the keeper whips the bails off in a flash!";
             } else {
-                $desc = "Wicket falls! Significant breakthrough as {$strikerName} departs ({$howOutNorm}).";
+                $desc = "Wicket falls! Huge breakthrough for {$bowlerName} as {$strikerName} departs ({$howOutNorm}).";
             }
-        } elseif ($runs === 6) {
-            $heading .= ', SIX!';
-            if (str_contains($shot, 'cover')) {
-                $desc = "Inside out over extra cover! {$strikerName} stood tall and lofted with immense style over the off-side ropes for SIX!";
-            } elseif (str_contains($shot, 'long_off')) {
-                $desc = "Lofted cleanly over long-off! Held its shape beautifully and sailed deep over the boundary for SIX!";
-            } elseif (str_contains($shot, 'long_on')) {
-                $desc = "Slogged clean over long-on! Massive arc, clears the boundary ropes comfortably for a 6!";
-            } elseif (str_contains($shot, 'straight')) {
-                $desc = "Straight as an arrow! Lofted cleanly right back over the bowler's head into the sightscreen for a massive six!";
-            } elseif (str_contains($shot, 'scoop')) {
-                $desc = "Audacious scoop right over the keeper's head! Uses the pace brilliantly and sends it flying for SIX!";
-            } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {
-                $desc = "Upper-cut / ramp over third man! Uses the pace and sends it sailing over the ropes behind square!";
-            } elseif (str_contains($shot, 'fine_leg') || str_contains($shot, 'sweep')) {
-                $desc = "Smoked over fine leg! Got down low and dispatched it high into the leg-side stands for a huge SIX!";
-            } elseif (str_contains($shot, 'deep_square') || str_contains($shot, 'hook')) {
-                $desc = "Hooked high over deep square leg! Pure power off the short ball, sails over the boundary!";
-            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'midwicket')) {
-                $desc = "Dispatched with immense authority! Short ball hammered high and deep over mid-wicket into the stands!";
-            } elseif (str_contains($shot, 'point') || str_contains($shot, 'cut')) {
-                $desc = "Carved over backward point! Tremendous bat speed, sliced high and clears the rope for half a dozen!";
+        } elseif ($action === 'no_ball') {
+            if ($batRuns >= 6) {
+                $heading .= ', NO BALL & SIX!';
+                $desc = "Overstepped by {$bowlerName}! " . ($boundarySixByZone[$shotZone] ?? "{$strikerName} smashes the No Ball for SIX! Free Hit coming up!");
+            } elseif ($batRuns === 4) {
+                $heading .= ', NO BALL & FOUR!';
+                $desc = "No Ball! {$strikerName} cashes in on the overstep" . ($zonePhrase !== '' ? " {$zonePhrase} to the fence" : '') . "! Free Hit next ball!";
+            } elseif ($batRuns > 0) {
+                $heading .= ", NO BALL (+{$batRuns})";
+                $desc = "Overstepped by {$bowlerName}! {$strikerName} picks up {$batRuns} run(s)" . ($zonePhrase !== '' ? " {$zonePhrase}" : '') . " plus the No Ball penalty. Free Hit coming up!";
             } else {
-                $lines = [
-                    "Massive hit! Got right under the delivery and launched it high into the night sky for a colossal maximum!",
-                    "Smoked into the stands! Sweet sound off the bat as {$strikerName} clears the boundary with ease!",
-                    "Dispatched! In the slot and punished handsomely over the ropes for a 6!"
-                ];
-                $desc = $lines[array_rand($lines)];
-            }
-        } elseif ($runs === 4) {
-            $heading .= ', FOUR!';
-            if (str_contains($shot, 'cover')) {
-                $desc = "Glorious cover drive! Leans into the drive with high elbow and creams it through extra cover to the fence!";
-            } elseif (str_contains($shot, 'long_off')) {
-                $desc = "Crisp lofted drive past mid-off! Races straight across the turf to the long-off boundary for four!";
-            } elseif (str_contains($shot, 'scoop')) {
-                $desc = "Cheeky scoop / ramp over the keeper! Finds the open space behind the stumps and races for four!";
-            } elseif (str_contains($shot, 'cut') || str_contains($shot, 'point')) {
-                $desc = "Square cut! Short and wide outside off, {$strikerName} pounces on it and slashes it past backward point!";
-            } elseif (str_contains($shot, 'third_man') || str_contains($shot, 'edge')) {
-                $desc = "Steered / edged safely past slip! Races away down to the third man fence for four!";
-            } elseif (str_contains($shot, 'long_on')) {
-                $desc = "Punched crisply past mid-on! Races away down the ground to the long-on boundary for four!";
-            } elseif (str_contains($shot, 'pull') || str_contains($shot, 'deep_square') || str_contains($shot, 'hook')) {
-                $desc = "Pulled away with disdain! Rocked onto the backfoot and hammered firmly towards square leg / mid-wicket for four!";
-            } elseif (str_contains($shot, 'straight') || str_contains($shot, 'drive')) {
-                $desc = "Pure textbook straight drive! Driven on the up past mid-on and mid-off, races to the boundary!";
-            } elseif (str_contains($shot, 'midwicket') || str_contains($shot, 'flick')) {
-                $desc = "Whipped off the pads! Sublime wristwork, finds the gap through mid-wicket for a boundary!";
-            } elseif (str_contains($shot, 'fine_leg') || str_contains($shot, 'sweep')) {
-                $desc = "Glanced / swept fine down to fine leg! Beats the diving fielder cleanly to the boundary!";
-            } else {
-                $lines = [
-                    "Crunched through the gap! Superb timing and placement, beating the diving fielders to the ropes!",
-                    "Cracking boundary! Found the gap to perfection and races across the outfield!",
-                    "Class written all over that stroke! Pierces the infield and races away for four!"
-                ];
-                $desc = $lines[array_rand($lines)];
+                $heading .= ', NO BALL';
+                $desc = "Overstepped the bowling crease! Umpire calls No Ball against {$bowlerName}, extra run awarded and Free Hit coming up!";
             }
         } elseif ($action === 'wide') {
-            $heading .= ', WIDE';
-            $desc = "Slipped down the leg side, well past the tramline. Umpire signals wide delivery, extra run.";
-        } elseif ($action === 'no_ball') {
-            $heading .= ', NO BALL';
-            $desc = "Overstepped the bowling crease! Umpire calls No Ball, extra run awarded and Free Hit coming up!";
-        } elseif ($action === 'bye') {
-            $heading .= ', Bye';
-            $desc = "Beats the bat and keeper fails to collect cleanly, batters steal a bye.";
-        } elseif ($action === 'leg_bye') {
-            $heading .= ', Leg Bye';
-            $desc = "Struck on the pad, deflected away on the on-side, batters hustle across for a leg bye.";
-        } elseif ($runs === 1) {
+            $heading .= $runs > 1 ? ", {$runs} WIDES" : ', WIDE';
+            $desc = $runs >= 5
+                ? "{$runs} Wides! {$bowlerName} strays way down the leg side, beats the keeper and races to the boundary!"
+                : ($runs > 1
+                    ? "{$runs} Wides! Loose delivery down the leg side from {$bowlerName}, batters sneak extra runs."
+                    : "Wide ball! {$bowlerName} strays outside the tramline, umpire signals an extra run.");
+        } elseif ($action === 'bye' || $action === 'leg_bye') {
+            $labelExtra = $action === 'bye' ? 'Bye' : 'Leg Bye';
+            $heading .= ", {$runs} " . ($runs === 1 ? $labelExtra : "{$labelExtra}s");
+            $origin = $action === 'bye'
+                ? "Beats the bat and keeper fails to collect cleanly"
+                : "Struck on the pad off {$bowlerName}";
+            $desc = $zonePhrase !== ''
+                ? "{$origin}, deflected {$zonePhrase} as batters take {$runs} {$labelExtra}(s)."
+                : "{$origin}, batters hustle across for {$runs} {$labelExtra}(s).";
+        } elseif ($effectiveRuns === 6) {
+            $heading .= ', SIX!';
+            $desc = $boundarySixByZone[$shotZone] ?? "Massive hit! {$strikerName} launches {$bowlerName} high into the stands for a colossal SIX!";
+        } elseif ($effectiveRuns === 4) {
+            $heading .= ', FOUR!';
+            $desc = $boundaryFourByZone[$shotZone] ?? "Cracking boundary! {$strikerName} pierces the infield off {$bowlerName} and it races to the fence for four!";
+        } elseif ($effectiveRuns === 1) {
             $heading .= ', 1 run';
-            if ($zonePhrase !== '') {
-                $desc = "Worked smartly {$zonePhrase} with soft hands to rotate the strike for 1 run.";
-            } else {
-                $lines = [
-                    "Worked into the gap on the leg side for a sensible single.",
-                    "Tapped softly into the off-side and scampered through for a brisk single.",
-                    "Pushed into the gap, easy single taken to rotate the strike."
-                ];
-                $desc = $lines[array_rand($lines)];
-            }
-        } elseif ($runs === 2) {
-            $heading .= ', 2 runs';
-            if ($zonePhrase !== '') {
-                $desc = "Placed nicely into the deep {$zonePhrase}! Quick running between the wickets turns one into two.";
-            } else {
-                $desc = "Driven into the deep pocket, excellent hustle between the wickets to turn one into two.";
-            }
-        } elseif ($runs === 3) {
-            $heading .= ', 3 runs';
-            if ($zonePhrase !== '') {
-                $desc = "Timed cleanly {$zonePhrase}! Outfield slows it down near the rope as batters push hard for three.";
-            } else {
-                $desc = "Superb running between the wickets! Placed nicely into the outfield, batters push hard for three.";
-            }
+            $desc = $zonePhrase !== ''
+                ? "{$strikerName} works {$bowlerName} smartly {$zonePhrase} with soft hands to rotate the strike for 1 run."
+                : "Worked into the gap by {$strikerName} off {$bowlerName} for a brisk single.";
+        } elseif ($effectiveRuns === 2 || $effectiveRuns === 3) {
+            $heading .= ", {$effectiveRuns} runs";
+            $desc = $zonePhrase !== ''
+                ? "Placed cleanly {$zonePhrase}! Great running between the wickets by {$strikerName} turns it into {$effectiveRuns} runs."
+                : "Driven into the deep off {$bowlerName}; sharp hustle between the wickets gets {$strikerName} {$effectiveRuns} runs.";
         } else {
-            // Dot ball (0 runs)
             $heading .= ', no run';
-            if ($zonePhrase !== '') {
-                $desc = "Struck cleanly {$zonePhrase}, but straight to the fielder — sharp stop, no run.";
-            } else {
-                $lines = [
-                    "Defended solidly off the front foot back towards the bowler.",
-                    "Beaten outside off! Pitched on a good length and zipped past the outside edge.",
-                    "Punched towards cover, fielder cuts it off cleanly, no run.",
-                    "Good length on middle, defended patiently into the pitch."
-                ];
-                $desc = $lines[array_rand($lines)];
-            }
+            $desc = $zonePhrase !== ''
+                ? "Struck cleanly {$zonePhrase} by {$strikerName}, but straight to the fielder — sharp stop, no run."
+                : "Solid defense from {$strikerName} against a tight delivery from {$bowlerName}, no run.";
         }
 
-        return [
-            'id' => (string) \Illuminate\Support\Str::uuid(),
-            'ball' => $deliveryBall,
-            'badge' => $badge,
-            'badge_type' => $badgeType,
-            'bowler' => $bowlerName,
-            'striker' => $strikerName,
+        return array_merge($baseItem, [
             'heading' => $heading,
             'text' => $desc,
-            'shot' => $shotLabel,
-            'team_score' => $teamScore,
-            'time' => now()->format('h:i A'),
-        ];
+        ]);
     }
 
     protected function cricHeroesResponse(CricketMatch $match, string $msg, array $extra = []): JsonResponse
@@ -2367,10 +2361,16 @@ class MatchController extends Controller
 
                 $postsCollection = $cachedPosts->map(function ($post) use ($matches) {
                     $item = clone $post;
-                    $matched = $matches->firstWhere('id', (string) $item->match_id);
-                    $item->match_name = $matched ? $matched['title'] : ($item->team_tag ? $item->team_tag . ' Match' : 'Live Cricket Match');
-                    $item->series_name = $matched ? $matched['series'] : 'Cricket Series';
-                    $item->match_status = $matched ? $matched['status'] : 'Live';
+                    if (str_starts_with((string) $item->match_id, 'article_')) {
+                        $item->match_name = 'CricApp Story • ' . ($item->team_tag ?: 'Cricket');
+                        $item->series_name = 'Editorial & Fan Buzz';
+                        $item->match_status = 'Story';
+                    } else {
+                        $matched = $matches->firstWhere('id', (string) $item->match_id);
+                        $item->match_name = $matched ? $matched['title'] : ($item->team_tag ? $item->team_tag . ' Match' : 'Live Cricket Match');
+                        $item->series_name = $matched ? $matched['series'] : 'Cricket Series';
+                        $item->match_status = $matched ? $matched['status'] : 'Live';
+                    }
                     return $item;
                 });
 
