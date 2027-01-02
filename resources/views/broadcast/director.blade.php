@@ -922,7 +922,7 @@
             </template>
           </div>
 
-          <input type="url" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="Or paste image URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
+          <input type="url" autocomplete="off" x-model="graphics.sponsorLogo.url" @input.debounce.400ms="updateGraphics()" @change="updateGraphics()" placeholder="Or paste image URL (https://...)" class="w-full px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-xs">
         </div>
 
         <!-- 1-Click Live TV Broadcast Graphics Overlays -->
@@ -964,7 +964,7 @@
               <span class="text-[11px] text-slate-300 font-bold">YouTube Stream Key / RTMP</span>
               <button type="button" @click="autoCreateRtmpBroadcast('youtube')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded bg-red-600 hover:bg-red-500 text-[10px] font-black text-white cursor-pointer">✨ Auto-Create</button>
             </div>
-            <input type="password" x-model="rtmpYoutubeKey" placeholder="YouTube Stream Key (xxxx-xxxx-xxxx-xxxx)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+            <input type="password" autocomplete="new-password" x-model="rtmpYoutubeKey" placeholder="YouTube Stream Key (xxxx-xxxx-xxxx-xxxx)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
           </div>
 
           <div>
@@ -972,7 +972,7 @@
               <span class="text-[11px] text-slate-300 font-bold">Facebook Stream Key / RTMPS</span>
               <button type="button" @click="autoCreateRtmpBroadcast('facebook')" :disabled="rtmpAutoCreating" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-[10px] font-black text-white cursor-pointer">✨ Auto-Create</button>
             </div>
-            <input type="password" x-model="rtmpFacebookKey" placeholder="Facebook Stream Key (FB-...)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
+            <input type="password" autocomplete="new-password" x-model="rtmpFacebookKey" placeholder="Facebook Stream Key (FB-...)" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
           </div>
 
           <div class="flex items-center gap-2 pt-1">
@@ -1185,8 +1185,8 @@
       </div>
     </div>
   </template>
-</div>
 @include('matches.partials.wagon-wheel-modal')
+</div>
 @include('broadcast.partials.how-to-broadcast-modal', ['defaultTab' => 'multi'])
 
 <script>

@@ -17,7 +17,7 @@ class BroadcastRoomController extends Controller
     private const CAMERA_STALE_SECONDS = 45;
     private const DIRECTOR_STALE_SECONDS = 30;
     private const VIEWER_STALE_SECONDS = 30;
-    public const BROADCAST_UI_VERSION = '20261228_3';
+    public const BROADCAST_UI_VERSION = '20270102_1';
 
     public static function directorToken(string $roomId): string
     {
