@@ -2453,10 +2453,19 @@
                     </div>
                 </template>
 
-                <template x-for="item in commentaryList" :key="item.id || (item.ball + '-' + item.time)">
+                <template x-for="item in [...commentaryList].sort((a, b) => {
+                    const ic = Number(b.inning || 1) - Number(a.inning || 1);
+                    if (ic !== 0) return ic;
+                    const aw = (() => { const m = String(a.ball || '0.0').match(/^(\d+)(?:\.(\d+))?/); return m ? (Number(m[1]) * 10 + Number(m[2] || 0)) : 0; })();
+                    const bw = (() => { const m = String(b.ball || '0.0').match(/^(\d+)(?:\.(\d+))?/); return m ? (Number(m[1]) * 10 + Number(m[2] || 0)) : 0; })();
+                    return bw - aw;
+                })" :key="item.id || (item.ball + '-' + item.time)">
                     <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 flex items-start gap-3 text-xs">
                         <div class="shrink-0 text-center w-12">
                             <span class="px-2 py-0.5 rounded-md bg-white dark:bg-black/40 border border-slate-200 dark:border-transparent font-mono font-bold text-xs text-slate-800 dark:text-slate-200 block" x-text="item.ball"></span>
+                            <span class="mt-0.5 inline-block px-1.5 py-0.2 rounded text-[9px] font-black"
+                                  :class="Number(item.inning || 1) === 2 ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300' : 'bg-blue-500/20 text-blue-600 dark:text-blue-300'"
+                                  x-text="Number(item.inning || 1) === 2 ? '2nd Inn' : '1st Inn'"></span>
                             <span class="text-[9px] text-slate-500 block mt-0.5 truncate" x-text="item.time"></span>
                         </div>
                         <div class="shrink-0 w-7 h-7 rounded-lg flex items-center justify-center font-mono font-black text-xs shadow-md"

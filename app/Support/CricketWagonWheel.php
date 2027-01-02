@@ -148,30 +148,50 @@ class CricketWagonWheel
             return $raw;
         }
 
+        // Match canonical label or short name directly (e.g. "Scoop / Behind", "Mid-Wicket")
+        foreach ($zones as $key => $meta) {
+            if (strtolower($meta['label']) === $raw || strtolower($meta['short']) === $raw) {
+                return $key;
+            }
+        }
+
+        $snake = preg_replace('/[\s\-\/]+/', '_', $raw);
+        $snake = trim((string) $snake, '_');
+        if (isset($zones[$snake])) {
+            return $snake;
+        }
+
         $aliases = [
             'cut' => 'point',
             'square_cut' => 'point',
             'backward_point' => 'point',
             'pull' => 'midwicket',
+            'pull_shot' => 'midwicket',
             'flick' => 'midwicket',
+            'mid_wicket' => 'midwicket',
+            'mid_wkt' => 'midwicket',
             'hook' => 'deep_square',
             'square_leg' => 'deep_square',
+            'sq_leg' => 'deep_square',
             'sweep' => 'fine_leg',
             'glance' => 'fine_leg',
             'edge' => 'third_man',
+            'edge_cut' => 'third_man',
             'upper_cut' => 'third_man',
             'slip' => 'third_man',
             'drive' => 'straight',
             'straight_drive' => 'straight',
             'cover_drive' => 'cover',
             'extra_cover' => 'cover',
+            'covers' => 'cover',
             'mid_off' => 'long_off',
             'mid_on' => 'long_on',
             'ramp' => 'scoop',
             'keeper' => 'scoop',
+            'scoop_behind' => 'scoop',
         ];
 
-        return $aliases[$raw] ?? null;
+        return $aliases[$snake] ?? ($aliases[$raw] ?? null);
     }
 
     public static function zoneMeta(?string $shot, string $battingHand = 'RHB'): ?array
@@ -228,5 +248,150 @@ class CricketWagonWheel
             }
         }
         return self::defaultDistanceForRuns($runs, $action);
+    }
+
+    /**
+     * Normalize & sort commentary balls newest-first (Inning DESC -> Over.Ball DESC).
+     */
+    public static function normalizeCommentary(array $commentary, ?int $activeInning = null): array
+    {
+        if (empty($commentary)) {
+            return [];
+        }
+
+        // First infer missing legacy `inning` values by scanning prepended order (newest -> oldest)
+        $inferredInning = $activeInning;
+        $prevBallWeight = null;
+        $withInning = [];
+
+        foreach (array_values($commentary) as $idx => $entry) {
+            if (!is_array($entry)) {
+                continue;
+            }
+            $ballStr = trim((string) ($entry['ball'] ?? '0.0'));
+            $ballWeight = self::ballWeight($ballStr);
+
+            if (isset($entry['inning']) && is_numeric($entry['inning'])) {
+                $inn = max(1, (int) $entry['inning']);
+                $inferredInning = $inn;
+            } else {
+                // When iterating newest-to-oldest during 2nd innings, a sharp upward jump in over/ball
+                // (e.g. 0.1 -> 5.6) marks the transition back to 1st innings.
+                if ($inferredInning === 2 && $prevBallWeight !== null && $ballWeight > ($prevBallWeight + 6)) {
+                    $inferredInning = 1;
+                }
+                $inn = $inferredInning ?: 1;
+            }
+
+            $entry['inning'] = $inn;
+            $entry['_orig_idx'] = $idx;
+            $entry['_ball_weight'] = $ballWeight;
+            $prevBallWeight = $ballWeight;
+            $withInning[] = $entry;
+        }
+
+        usort($withInning, function (array $a, array $b) {
+            $innCmp = ((int) $b['inning']) <=> ((int) $a['inning']);
+            if ($innCmp !== 0) {
+                return $innCmp;
+            }
+            $ballCmp = ((int) $b['_ball_weight']) <=> ((int) $a['_ball_weight']);
+            if ($ballCmp !== 0) {
+                return $ballCmp;
+            }
+            return ((int) $a['_orig_idx']) <=> ((int) $b['_orig_idx']);
+        });
+
+        return array_values(array_map(function (array $item) {
+            unset($item['_orig_idx'], $item['_ball_weight']);
+            return $item;
+        }, $withInning));
+    }
+
+    /**
+     * Backfill Wagon-Wheel items from commentary items containing a recorded shot/zone.
+     */
+    public static function backfillWagonWheel(array $wagonWheel, array $commentary, ?int $activeInning = 1): array
+    {
+        $byId = [];
+        $list = [];
+
+        foreach ($wagonWheel as $w) {
+            if (!is_array($w)) {
+                continue;
+            }
+            $zone = self::normalizeZone($w['shot_zone'] ?? ($w['shot'] ?? null));
+            if ($zone === null) {
+                continue;
+            }
+            $w['shot_zone'] = $zone;
+            $w['inning'] = max(1, (int) ($w['inning'] ?? $activeInning ?? 1));
+            $hand = strtoupper(trim((string) ($w['batting_hand'] ?? 'RHB'))) === 'LHB' ? 'LHB' : 'RHB';
+            $w['shot_angle'] = self::sanitizeAngle($w['shot_angle'] ?? null, $zone, $hand);
+            $w['shot_distance'] = self::sanitizeDistance($w['shot_distance'] ?? null, (int) ($w['runs'] ?? 0));
+            $key = (string) ($w['id'] ?? (($w['inning']) . '_' . ($w['ball'] ?? '') . '_' . count($list)));
+            if (!isset($byId[$key])) {
+                $byId[$key] = true;
+                $list[] = $w;
+            }
+        }
+
+        foreach (self::normalizeCommentary($commentary, $activeInning) as $c) {
+            $rawShot = $c['shot_zone'] ?? ($c['shot'] ?? null);
+            $zone = self::normalizeZone(is_string($rawShot) ? $rawShot : null);
+            if ($zone === null) {
+                continue;
+            }
+            $inn = max(1, (int) ($c['inning'] ?? $activeInning ?? 1));
+            $key = (string) ($c['id'] ?? ($inn . '_' . ($c['ball'] ?? '') . '_' . ($c['striker'] ?? '')));
+            if (isset($byId[$key])) {
+                continue;
+            }
+            $byId[$key] = true;
+
+            $badge = (string) ($c['badge'] ?? '0');
+            $badgeType = (string) ($c['badge_type'] ?? 'run');
+            $runs = (int) ($c['bat_runs'] ?? $c['runs'] ?? (is_numeric($badge) ? (int) $badge : 0));
+            $hand = strtoupper(trim((string) ($c['batting_hand'] ?? 'RHB'))) === 'LHB' ? 'LHB' : 'RHB';
+            $meta = self::zoneMeta($zone, $hand);
+
+            $list[] = [
+                'id' => $key,
+                'ball' => (string) ($c['ball'] ?? ''),
+                'inning' => $inn,
+                'striker_id' => $c['striker_id'] ?? null,
+                'striker' => (string) ($c['striker'] ?? self::extractBatterNameFromHeading((string) ($c['heading'] ?? ''))),
+                'bowler_id' => $c['bowler_id'] ?? null,
+                'bowler' => (string) ($c['bowler'] ?? ''),
+                'runs' => $runs,
+                'badge' => $badge,
+                'badge_type' => $badgeType,
+                'shot_zone' => $zone,
+                'shot' => (string) ($c['shot'] ?? ($meta['label'] ?? $zone)),
+                'shot_angle' => self::sanitizeAngle($c['shot_angle'] ?? null, $zone, $hand),
+                'shot_distance' => self::sanitizeDistance($c['shot_distance'] ?? null, $runs, $badgeType === 'wicket' ? 'wicket' : 'run'),
+                'batting_hand' => $hand,
+            ];
+        }
+
+        return array_values($list);
+    }
+
+    protected static function ballWeight(string $ball): int
+    {
+        if (preg_match('/^(\d+)(?:\.(\d+))?/', trim($ball), $m)) {
+            $ov = (int) $m[1];
+            $b = (int) ($m[2] ?? 0);
+            return ($ov * 10) + $b;
+        }
+        return 0;
+    }
+
+    protected static function extractBatterNameFromHeading(string $heading): string
+    {
+        if (preg_match('/\bto\s+([^,]+)(?:,|$)/i', $heading, $m)) {
+            return trim($m[1]);
+        }
+        return 'Batter';
     }
 }

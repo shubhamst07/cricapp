@@ -187,7 +187,7 @@
             <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
           </div>
           <div class="grid grid-cols-2 gap-2 mb-3">
-            <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+            <select x-model="scoreboard.activeInning" @change="handleInningChange()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
               <option value="1">1st Innings</option>
               <option value="2">2nd Innings</option>
             </select>
@@ -211,10 +211,10 @@
                 <input type="text" x-model="scoreboard.striker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
                 <span class="text-[11px] font-mono text-emerald-300 shrink-0" x-text="(scoreboard.striker.runs_scored || 0) + '(' + (scoreboard.striker.balls_faced || 0) + ')'"></span>
               </div>
-              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <template x-if="battingSquadPlayers().length > 0">
                 <select @change="pickPlayerFromSquad('striker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                   <option value="">↳ Pick Striker from Match Squad...</option>
-                  <template x-for="p in scoreboard.squad" :key="'ms1-' + p.id">
+                  <template x-for="p in battingSquadPlayers()" :key="'ms1-' + p.id">
                     <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
                   </template>
                 </select>
@@ -224,10 +224,10 @@
                 <input type="text" x-model="scoreboard.nonStriker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Non-striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
                 <span class="text-[11px] font-mono text-slate-300 shrink-0" x-text="(scoreboard.nonStriker.runs_scored || 0) + '(' + (scoreboard.nonStriker.balls_faced || 0) + ')'"></span>
               </div>
-              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <template x-if="battingSquadPlayers().length > 0">
                 <select @change="pickPlayerFromSquad('nonStriker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                   <option value="">↳ Pick Non-Striker from Match Squad...</option>
-                  <template x-for="p in scoreboard.squad" :key="'ms2-' + p.id">
+                  <template x-for="p in battingSquadPlayers()" :key="'ms2-' + p.id">
                     <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
                   </template>
                 </select>
@@ -237,10 +237,10 @@
                 <input type="text" x-model="scoreboard.bowler.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Bowler name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
                 <span class="text-[11px] font-mono text-rose-300 shrink-0" x-text="(scoreboard.bowler.overs_bowled || '0.0') + '-' + (scoreboard.bowler.runs_conceded || 0) + '-' + (scoreboard.bowler.wickets_taken || 0)"></span>
               </div>
-              <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+              <template x-if="bowlingSquadPlayers().length > 0">
                 <select @change="pickPlayerFromSquad('bowler', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                   <option value="">↳ Pick Bowler from Match Squad...</option>
-                  <template x-for="p in scoreboard.squad" :key="'mbw-' + p.id">
+                  <template x-for="p in bowlingSquadPlayers()" :key="'mbw-' + p.id">
                     <option :value="p.id" x-text="p.player_name + ' (' + p.overs_bowled + '-' + p.wickets_taken + ')'"></option>
                   </template>
                 </select>
@@ -789,7 +789,7 @@
           <input type="text" x-model="scoreboard.team2.overs" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-center" placeholder="Overs">
         </div>
         <div class="grid grid-cols-2 gap-2 mb-3">
-          <select x-model="scoreboard.activeInning" @change="updateScoreboard()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
+          <select x-model="scoreboard.activeInning" @change="handleInningChange()" class="px-3 py-2 rounded-xl bg-slate-800 border border-white/10 text-white text-sm">
             <option value="1">1st Innings</option>
             <option value="2">2nd Innings</option>
           </select>
@@ -813,10 +813,10 @@
               <input type="text" x-model="scoreboard.striker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
               <span class="text-[11px] font-mono text-emerald-300 shrink-0" x-text="(scoreboard.striker.runs_scored || 0) + '(' + (scoreboard.striker.balls_faced || 0) + ')'"></span>
             </div>
-            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+            <template x-if="battingSquadPlayers().length > 0">
               <select @change="pickPlayerFromSquad('striker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                 <option value="">↳ Pick Striker from Match Squad...</option>
-                <template x-for="p in scoreboard.squad" :key="'ds1-' + p.id">
+                <template x-for="p in battingSquadPlayers()" :key="'ds1-' + p.id">
                   <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
                 </template>
               </select>
@@ -826,10 +826,10 @@
               <input type="text" x-model="scoreboard.nonStriker.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Non-striker name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
               <span class="text-[11px] font-mono text-slate-300 shrink-0" x-text="(scoreboard.nonStriker.runs_scored || 0) + '(' + (scoreboard.nonStriker.balls_faced || 0) + ')'"></span>
             </div>
-            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+            <template x-if="battingSquadPlayers().length > 0">
               <select @change="pickPlayerFromSquad('nonStriker', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                 <option value="">↳ Pick Non-Striker from Match Squad...</option>
-                <template x-for="p in scoreboard.squad" :key="'ds2-' + p.id">
+                <template x-for="p in battingSquadPlayers()" :key="'ds2-' + p.id">
                   <option :value="p.id" x-text="p.player_name + ' (' + p.runs_scored + '/' + p.balls_faced + ')'"></option>
                 </template>
               </select>
@@ -839,10 +839,10 @@
               <input type="text" x-model="scoreboard.bowler.player_name" @input.debounce.350ms="updateScoreboard()" @change="updateScoreboard()" placeholder="Bowler name" class="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-white/10 text-white text-xs">
               <span class="text-[11px] font-mono text-rose-300 shrink-0" x-text="(scoreboard.bowler.overs_bowled || '0.0') + '-' + (scoreboard.bowler.runs_conceded || 0) + '-' + (scoreboard.bowler.wickets_taken || 0)"></span>
             </div>
-            <template x-if="scoreboard.squad && scoreboard.squad.length > 0">
+            <template x-if="bowlingSquadPlayers().length > 0">
               <select @change="pickPlayerFromSquad('bowler', $event.target.value); $event.target.value=''" class="w-full px-2 py-1 rounded-lg bg-slate-800/80 border border-white/10 text-[11px] text-slate-300">
                 <option value="">↳ Pick Bowler from Match Squad...</option>
-                <template x-for="p in scoreboard.squad" :key="'dbw-' + p.id">
+                <template x-for="p in bowlingSquadPlayers()" :key="'dbw-' + p.id">
                   <option :value="p.id" x-text="p.player_name + ' (' + p.overs_bowled + '-' + p.wickets_taken + ')'"></option>
                 </template>
               </select>
@@ -1682,20 +1682,91 @@ function directorControlRoom() {
       return { overs: `${whole}.${balls}`, completedOver, ballsAfter: balls };
     },
 
-    swapStrike() {
+    linkedMatchId() {
+      const m = String(this.roomId || '').match(/^match[-_](\d+)$/i);
+      return m ? m[1] : null;
+    },
+
+    battingSquadPlayers() {
+      const list = Array.isArray(this.scoreboard.squad) ? this.scoreboard.squad : [];
+      const activeInn = Number(this.scoreboard.activeInning || 1);
+      const tagged = list.filter(p => p && p.team_number != null);
+      if (tagged.length === 0) return list;
+      return tagged.filter(p => Number(p.team_number) === activeInn);
+    },
+
+    bowlingSquadPlayers() {
+      const list = Array.isArray(this.scoreboard.squad) ? this.scoreboard.squad : [];
+      const activeInn = Number(this.scoreboard.activeInning || 1);
+      const tagged = list.filter(p => p && p.team_number != null);
+      if (tagged.length === 0) return list;
+      return tagged.filter(p => Number(p.team_number) !== activeInn);
+    },
+
+    async postMatchBallAction(payload) {
+      const matchId = this.linkedMatchId();
+      if (!matchId) return null;
+      try {
+        const res = await fetch(`/matches/${matchId}/ball-by-ball`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+          },
+          credentials: 'same-origin',
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) return null;
+        return await res.json();
+      } catch (e) {
+        return null;
+      }
+    },
+
+    async handleInningChange() {
+      this.updateScoreboard();
+      const matchId = this.linkedMatchId();
+      if (!matchId) return;
+      const targetInn = Number(this.scoreboard.activeInning || 1);
+      const data = await this.postMatchBallAction({
+        action: 'switch_innings',
+        target_inning: targetInn
+      });
+      if (data && data.status === 'success') {
+        await this.syncScoreboardDb();
+        this.showToast(`🏏 Switched to ${targetInn === 2 ? '2nd' : '1st'} Innings`);
+      }
+    },
+
+    async swapStrike() {
       const tmp = { ...this.scoreboard.striker };
       this.scoreboard.striker = { ...this.scoreboard.nonStriker };
       this.scoreboard.nonStriker = tmp;
       this.updateScoreboard();
+      if (this.linkedMatchId()) {
+        await this.postMatchBallAction({ action: 'swap_strike' });
+      }
       this.showToast('⇄ Strike swapped');
     },
 
-    pickPlayerFromSquad(roleKey, playerId) {
+    async pickPlayerFromSquad(roleKey, playerId) {
       const idNum = parseInt(playerId, 10);
       const found = (this.scoreboard.squad || []).find(p => Number(p.id) === idNum);
       if (!found) return;
       this.scoreboard[roleKey] = { ...found };
       this.updateScoreboard();
+      if (this.linkedMatchId()) {
+        const payload = roleKey === 'bowler'
+          ? { action: 'select_bowler', bowler_id: idNum }
+          : (roleKey === 'striker'
+              ? { action: 'change_striker', striker_id: idNum }
+              : { action: 'change_non_striker', non_striker_id: idNum });
+        const res = await this.postMatchBallAction(payload);
+        if (res && res.status === 'success') {
+          await this.syncScoreboardDb();
+        }
+      }
       this.showToast(`Selected ${found.player_name}`);
     },
 
@@ -1815,9 +1886,24 @@ function directorControlRoom() {
     },
 
     async syncBallToMatchDb(opts) {
-      const m = String(this.roomId || '').match(/^match[-_](\d+)$/i);
-      if (!m || !this.scoreboard.striker?.id || !this.scoreboard.bowler?.id) return false;
-      const matchId = m[1];
+      const matchId = this.linkedMatchId();
+      if (!matchId) return false;
+
+      // Resolve striker/bowler IDs from squad by name if organizer typed/rotated without ID
+      if (!this.scoreboard.striker?.id && this.scoreboard.striker?.player_name) {
+        const sMatch = this.battingSquadPlayers().find(p => String(p.player_name).toLowerCase() === String(this.scoreboard.striker.player_name).trim().toLowerCase());
+        if (sMatch) this.scoreboard.striker = { ...sMatch };
+      }
+      if (!this.scoreboard.bowler?.id && this.scoreboard.bowler?.player_name) {
+        const bMatch = this.bowlingSquadPlayers().find(p => String(p.player_name).toLowerCase() === String(this.scoreboard.bowler.player_name).trim().toLowerCase());
+        if (bMatch) this.scoreboard.bowler = { ...bMatch };
+      }
+
+      if (!this.scoreboard.striker?.id || !this.scoreboard.bowler?.id) {
+        this.showToast('⚠️ Select Striker & Bowler from Squad dropdown to save to Match Scorecard!');
+        return false;
+      }
+
       let action = 'run';
       const payload = {
         runs: Number(opts.runs) || 0,
@@ -1830,24 +1916,11 @@ function directorControlRoom() {
       else if (opts.wide) { action = 'wide'; }
       else if (opts.noBall) { action = 'no_ball'; payload.bat_runs = Number(opts.batRuns || 0); }
 
-      try {
-        const res = await fetch(`/matches/${matchId}/ball-by-ball`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-          },
-          credentials: 'same-origin',
-          body: JSON.stringify(Object.assign({ action }, payload))
-        });
-        if (!res.ok) return false;
-        const data = await res.json();
-        if (data.status === 'success') {
-          await this.syncScoreboardDb();
-          return true;
-        }
-      } catch (e) {}
+      const data = await this.postMatchBallAction(Object.assign({ action }, payload));
+      if (data && data.status === 'success') {
+        await this.syncScoreboardDb();
+        return true;
+      }
       return false;
     },
 

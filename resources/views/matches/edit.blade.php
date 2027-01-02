@@ -299,7 +299,7 @@ function matchEditData() {
                     </div>
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Match Status</label>
-                        <select name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white">
+                        <select id="edit-match-status" name="status" class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-white">
                             <option value="live" {{ $match->status === 'live' ? 'selected' : '' }}>🔴 Live</option>
                             <option value="scheduled" {{ $match->status === 'scheduled' ? 'selected' : '' }}>⏳ Scheduled</option>
                             <option value="completed" {{ $match->status === 'completed' ? 'selected' : '' }}>🏆 Completed</option>
@@ -308,11 +308,19 @@ function matchEditData() {
                     </div>
                 </div>
 
+                @if($match->status === 'abandoned' || str_contains(strtolower((string) $match->match_result), 'dismiss'))
+                    <div class="p-3 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-500/40 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+                        <span>⚠️</span>
+                        <span>This match was marked <strong>{{ $match->match_result ?: 'Abandoned / Dismissed' }}</strong> because the earlier match date was older than 1 day. Setting the date to today automatically revives it to <strong>Live</strong> in Local Live.</span>
+                    </div>
+                @endif
+
                 <!-- Match Date & Venue -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1">Match Date</label>
-                        <input type="date" name="match_date" value="{{ old('match_date', $match->match_date->format('Y-m-d')) }}" required
+                        <input id="edit-match-date" type="date" name="match_date" value="{{ old('match_date', $match->match_date->format('Y-m-d')) }}" required
+                               onchange="const st = document.getElementById('edit-match-status'); if (st && st.value === 'abandoned' && this.value >= new Date().toISOString().slice(0, 10)) { st.value = 'live'; }"
                                class="w-full bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-red-500 focus:outline-none">
                     </div>
                     <div>

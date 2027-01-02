@@ -338,7 +338,14 @@
         this.wagonSecondsLeft = 5;
     },
     commentaryFilter: 'all',
+    commentaryInning: 'all',
     commentaryList: {{ json_encode($state['commentary'] ?? []) }},
+    openOpenersModal() {
+        this.selectStrikerId = this.liveStriker && this.liveStriker.id ? String(this.liveStriker.id) : '';
+        this.selectNonStrikerId = this.liveNonStriker && this.liveNonStriker.id ? String(this.liveNonStriker.id) : '';
+        this.selectBowlerId = this.liveBowler && this.liveBowler.id ? String(this.liveBowler.id) : '';
+        this.openersModalOpen = true;
+    },
 
     selectedShotLabel() {
         const labels = {
@@ -354,14 +361,27 @@
     },
 
     filteredCommentary() {
-        if (!this.commentaryList) return [];
-        if (this.commentaryFilter === 'boundaries') {
-            return this.commentaryList.filter(c => c.badge_type === 'four' || c.badge_type === 'six' || c.badge === '4' || c.badge === '6');
-        }
-        if (this.commentaryFilter === 'wickets') {
-            return this.commentaryList.filter(c => c.badge_type === 'wicket' || c.badge === 'W');
-        }
-        return this.commentaryList;
+        if (!Array.isArray(this.commentaryList)) return [];
+        const sorted = [...this.commentaryList].sort((a, b) => {
+            const innDiff = Number((b && b.inning) || 1) - Number((a && a.inning) || 1);
+            if (innDiff !== 0) return innDiff;
+            const weight = (entry) => {
+                const m = String((entry && entry.ball) || '0.0').match(/^(\d+)(?:\.(\d+))?/);
+                return m ? (Number(m[1]) * 10 + Number(m[2] || 0)) : 0;
+            };
+            return weight(b) - weight(a);
+        });
+        return sorted.filter(c => {
+            if (!c) return false;
+            if (this.commentaryInning !== 'all' && Number(c.inning || 1) !== Number(this.commentaryInning)) return false;
+            if (this.commentaryFilter === 'boundaries') {
+                return c.badge_type === 'four' || c.badge_type === 'six' || c.badge === '4' || c.badge === '6';
+            }
+            if (this.commentaryFilter === 'wickets') {
+                return c.badge_type === 'wicket' || c.badge === 'W';
+            }
+            return true;
+        });
     },
 
     // Voice-to-Score State
@@ -475,6 +495,12 @@
                 if (data.state && data.state.this_over) this.thisOverBalls = data.state.this_over;
                 if (data.state && data.state.commentary) this.commentaryList = data.state.commentary;
                 if (data.state && data.state.wagon_wheel) this.wagonWheelList = data.state.wagon_wheel;
+                if (data.active_inning || (data.state && data.state.batting_team_number)) {
+                    const innNum = Number(data.active_inning || data.state.batting_team_number || 1);
+                    this.scoreInning = innNum;
+                    this.scorecardInning = innNum;
+                    this.scoreBattingTeam = innNum === 2 ? '{{ $match->team2_name }}' : '{{ $match->team1_name }}';
+                }
                 this.selectedShot = '';
                 this.customCommentaryText = '';
                 this.showCustomCommentaryInput = false;
@@ -1166,7 +1192,7 @@
                     </div>
 
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" @click="openersModalOpen = true"
+                        <button type="button" @click="openOpenersModal()"
                                 class="min-h-11 px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/10 hover:bg-slate-200 dark:hover:bg-white/20 text-xs font-bold text-slate-800 dark:text-slate-200 transition flex items-center gap-1.5">
                             <span>🏏 Change Lineup / Openers</span>
                         </button>
@@ -1193,7 +1219,10 @@
                             <span class="px-2 py-0.5 rounded-md bg-emerald-600 text-white font-black uppercase text-[9px] flex items-center gap-1 shadow-sm">
                                 <span>🏏 ON STRIKE</span>
                             </span>
-                            <span class="text-emerald-600 dark:text-emerald-400 font-mono text-[10px] font-bold">STRIKER</span>
+                            <button type="button" @click="openOpenersModal()"
+                                    class="px-2 py-0.5 rounded bg-emerald-500/15 dark:bg-emerald-600/30 hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold transition">
+                                Change 🔄
+                            </button>
                         </div>
                         <button type="button" 
                              @click="liveStriker && openCareerModal(liveStriker.id)"
@@ -1214,15 +1243,21 @@
 
                     <!-- Non-Striker (Runner End) -->
                     <div class="p-4 rounded-2xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-white/10 shadow-sm dark:shadow-lg relative">
-                        <div class="flex items-center justify-between text-[11px] mb-1">
+                        <div class="flex items-center justify-between text-[11px] mb-1 gap-1">
                             <span class="px-2 py-0.5 rounded-md bg-slate-200 dark:bg-white/10 text-slate-700 dark:text-slate-300 font-bold uppercase text-[9px]">
                                 NON-STRIKER
                             </span>
-                            <!-- Swap Strike Button -->
-                            <button type="button" @click="recordBallAction('swap_strike')" 
-                                    class="px-2 py-0.5 rounded bg-blue-500/15 dark:bg-blue-600/30 hover:bg-blue-500/25 dark:hover:bg-blue-600/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold transition flex items-center gap-1">
-                                <span>🔄 Swap Strike</span>
-                            </button>
+                            <div class="flex items-center gap-1">
+                                <button type="button" @click="openOpenersModal()"
+                                        class="px-2 py-0.5 rounded bg-slate-200/80 dark:bg-white/10 hover:bg-slate-300 dark:hover:bg-white/20 text-slate-700 dark:text-slate-200 text-[10px] font-bold transition">
+                                    Change 🔄
+                                </button>
+                                <!-- Swap Strike Button -->
+                                <button type="button" @click="recordBallAction('swap_strike')" 
+                                        class="px-2 py-0.5 rounded bg-blue-500/15 dark:bg-blue-600/30 hover:bg-blue-500/25 dark:hover:bg-blue-600/50 text-blue-700 dark:text-blue-300 text-[10px] font-bold transition flex items-center gap-1">
+                                    <span>🔄 Swap</span>
+                                </button>
+                            </div>
                         </div>
                         <button type="button" 
                              @click="liveNonStriker && openCareerModal(liveNonStriker.id)"
@@ -1619,16 +1654,22 @@
                     <p class="text-slate-500 dark:text-slate-400 text-xs">Detailed individual batting & bowling cards with strike rates, maidens, and economy.</p>
                 </div>
 
-                <!-- Sleek Active Inning Indicator Badge -->
-                <div class="self-start sm:self-auto flex items-center gap-2">
-                    <span class="px-3.5 py-1.5 rounded-xl text-xs font-black border flex items-center gap-2 shadow-sm transition"
-                          :class="scorecardInning === 1 
-                              ? 'bg-blue-50 dark:bg-blue-600/20 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-500/40' 
-                              : 'bg-rose-50 dark:bg-rose-600/20 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-500/40'">
-                        <span class="w-2 h-2 rounded-full animate-pulse"
-                              :class="scorecardInning === 1 ? 'bg-blue-500 dark:bg-blue-400' : 'bg-rose-500 dark:bg-rose-400'"></span>
-                        <span x-text="scorecardInning === 1 ? '🏏 1st Innings: {{ $match->team1_name }}' : '🎯 2nd Innings: {{ $match->team2_name }}'"></span>
-                    </span>
+                <!-- Innings Switcher Buttons (1st Innings & 2nd Innings) -->
+                <div class="self-start sm:self-auto flex flex-wrap items-center gap-1.5 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/10">
+                    <button type="button" @click="scorecardInning = 1"
+                            :class="scorecardInning === 1
+                                ? 'bg-blue-600 text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-black transition flex items-center gap-1.5 cursor-pointer">
+                        <span>🏏 1st: {{ $match->team1_name }}</span>
+                    </button>
+                    <button type="button" @click="scorecardInning = 2"
+                            :class="scorecardInning === 2
+                                ? 'bg-rose-600 text-white shadow-sm'
+                                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                            class="px-3 py-1.5 rounded-lg text-xs font-black transition flex items-center gap-1.5 cursor-pointer">
+                        <span>🎯 2nd: {{ $match->team2_name }}</span>
+                    </button>
                 </div>
             </div>
 
@@ -2064,29 +2105,44 @@
         <div x-show="activeMainTab === 'commentary'" x-cloak class="space-y-6">
             <div class="bg-white dark:bg-[#131b2e] border border-slate-200 dark:border-white/10 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-2xl space-y-6">
                 <!-- Header with Filters -->
-                <div class="flex items-center justify-between gap-4 pb-4 border-b border-slate-200 dark:border-white/10">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-white/10">
                     <div class="flex items-center gap-2">
                         <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></span>
-                        <span class="text-xs font-black uppercase text-red-500 tracking-wider">LIVE COMMENTARY</span>
+                        <span class="text-xs font-black uppercase text-red-500 tracking-wider">LIVE COMMENTARY (LATEST FIRST)</span>
                     </div>
 
-                    <!-- Commentary Outcome Filter Buttons -->
-                    <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/10 self-start sm:self-auto text-xs font-bold">
-                        <button type="button" @click="commentaryFilter = 'all'"
-                                :class="commentaryFilter === 'all' ? 'bg-red-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                                class="px-3 py-1.5 rounded-lg transition">
-                            All Balls
-                        </button>
-                        <button type="button" @click="commentaryFilter = 'boundaries'"
-                                :class="commentaryFilter === 'boundaries' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                                class="px-3 py-1.5 rounded-lg transition">
-                            4s & 6s 💥
-                        </button>
-                        <button type="button" @click="commentaryFilter = 'wickets'"
-                                :class="commentaryFilter === 'wickets' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
-                                class="px-3 py-1.5 rounded-lg transition">
-                            Wickets ☝️
-                        </button>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <!-- Innings Filter -->
+                        <div class="flex items-center gap-1 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">
+                            <button type="button" @click="commentaryInning = 'all'"
+                                    :class="commentaryInning === 'all' ? 'bg-slate-900 dark:bg-white text-white dark:text-slate-900' : 'text-slate-600 dark:text-slate-400'"
+                                    class="px-2.5 py-1 rounded-lg transition">All Inn</button>
+                            <button type="button" @click="commentaryInning = '2'"
+                                    :class="commentaryInning === '2' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                    class="px-2.5 py-1 rounded-lg transition">2nd Inn</button>
+                            <button type="button" @click="commentaryInning = '1'"
+                                    :class="commentaryInning === '1' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-400'"
+                                    class="px-2.5 py-1 rounded-lg transition">1st Inn</button>
+                        </div>
+
+                        <!-- Commentary Outcome Filter Buttons -->
+                        <div class="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-black/40 rounded-xl border border-slate-200 dark:border-white/10 text-xs font-bold">
+                            <button type="button" @click="commentaryFilter = 'all'"
+                                    :class="commentaryFilter === 'all' ? 'bg-red-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                                    class="px-3 py-1 rounded-lg transition">
+                                All Balls
+                            </button>
+                            <button type="button" @click="commentaryFilter = 'boundaries'"
+                                    :class="commentaryFilter === 'boundaries' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                                    class="px-3 py-1 rounded-lg transition">
+                                4s & 6s 💥
+                            </button>
+                            <button type="button" @click="commentaryFilter = 'wickets'"
+                                    :class="commentaryFilter === 'wickets' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'"
+                                    class="px-3 py-1 rounded-lg transition">
+                                Wickets ☝️
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -2100,12 +2156,15 @@
                         </div>
                     </template>
 
-                    <template x-for="item in filteredCommentary()" :key="item.id || (item.ball + '-' + item.time)">
+                    <template x-for="item in filteredCommentary()" :key="item.id || ((item.inning || 1) + '-' + item.ball + '-' + item.time)">
                         <div class="p-4 sm:p-5 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10 transition flex items-start gap-3 sm:gap-4">
-                            <!-- Left: Over Badge & Time -->
-                            <div class="shrink-0 text-center w-12 sm:w-14">
+                            <!-- Left: Over Badge, Inning Tag & Time -->
+                            <div class="shrink-0 text-center w-14">
                                 <span class="px-2 py-1 rounded-lg bg-white dark:bg-black/50 border border-slate-200 dark:border-white/10 font-mono font-bold text-xs sm:text-sm text-slate-800 dark:text-slate-200 block" x-text="item.ball"></span>
-                                <span class="text-[9px] text-slate-500 mt-1 block truncate" x-text="item.time"></span>
+                                <span class="mt-1 inline-block px-1.5 py-0.5 rounded text-[9px] font-black uppercase"
+                                      :class="Number(item.inning || 1) === 2 ? 'bg-rose-500/20 text-rose-600 dark:text-rose-300' : 'bg-blue-500/20 text-blue-600 dark:text-blue-300'"
+                                      x-text="Number(item.inning || 1) === 2 ? '2nd Inn' : '1st Inn'"></span>
+                                <span class="text-[9px] text-slate-500 mt-0.5 block truncate" x-text="item.time"></span>
                             </div>
 
                             <!-- Outcome Chip Badge -->

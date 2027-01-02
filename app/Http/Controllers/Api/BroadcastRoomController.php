@@ -213,14 +213,14 @@ class BroadcastRoomController extends Controller
                 }
             }
             $base['thisOver'] = $thisOver;
-            $commentaryItems = array_values(array_slice(array_filter(
-                is_array($state['commentary'] ?? null) ? $state['commentary'] : [],
-                'is_array'
-            ), 0, 30));
+            $rawCommentary = is_array($state['commentary'] ?? null) ? $state['commentary'] : [];
+            $normalizedCommentary = \App\Support\CricketWagonWheel::normalizeCommentary($rawCommentary, $activeInn);
+            $commentaryItems = array_values(array_slice($normalizedCommentary, 0, 30));
             $base['commentary'] = $commentaryItems;
             $base['recentBalls'] = array_values(array_slice(array_map(function ($c) {
                 return [
                     'ball' => (string) ($c['ball'] ?? ''),
+                    'inning' => (int) ($c['inning'] ?? 1),
                     'badge' => (string) ($c['badge'] ?? ''),
                     'badge_type' => (string) ($c['badge_type'] ?? 'run'),
                     'striker' => (string) ($c['striker'] ?? ''),
@@ -230,29 +230,11 @@ class BroadcastRoomController extends Controller
                     'text' => (string) ($c['text'] ?? ''),
                 ];
             }, $commentaryItems), 0, 24));
-            $wagonItems = is_array($state['wagon_wheel'] ?? null) ? $state['wagon_wheel'] : [];
-            if (empty($wagonItems) && !empty($state['commentary']) && is_array($state['commentary'])) {
-                foreach ($state['commentary'] as $c) {
-                    if (!is_array($c) || empty($c['shot_zone'])) {
-                        continue;
-                    }
-                    $wagonItems[] = [
-                        'id' => (string) ($c['id'] ?? ''),
-                        'ball' => (string) ($c['ball'] ?? ''),
-                        'inning' => (int) ($c['inning'] ?? $activeInn),
-                        'striker_id' => $c['striker_id'] ?? null,
-                        'striker' => (string) ($c['striker'] ?? ''),
-                        'runs' => (int) ($c['bat_runs'] ?? $c['runs'] ?? 0),
-                        'badge' => (string) ($c['badge'] ?? '0'),
-                        'badge_type' => (string) ($c['badge_type'] ?? 'run'),
-                        'shot_zone' => (string) ($c['shot_zone'] ?? ''),
-                        'shot' => (string) ($c['shot'] ?? ''),
-                        'shot_angle' => $c['shot_angle'] ?? null,
-                        'shot_distance' => $c['shot_distance'] ?? null,
-                        'batting_hand' => (string) ($c['batting_hand'] ?? 'RHB'),
-                    ];
-                }
-            }
+            $wagonItems = \App\Support\CricketWagonWheel::backfillWagonWheel(
+                is_array($state['wagon_wheel'] ?? null) ? $state['wagon_wheel'] : [],
+                $normalizedCommentary,
+                $activeInn
+            );
             $base['wagonWheel'] = array_values(array_slice($wagonItems, 0, 250));
             $base['squad'] = $matchModel->players->map($formatPlayer)->filter()->values()->all();
             $base['totalOvers'] = (int) ($matchModel->total_overs ?? 20);

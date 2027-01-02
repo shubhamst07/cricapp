@@ -245,4 +245,214 @@ class LiveBroadcastWagonArticleFeedTest extends TestCase
         $this->actingAs($organizer)->get(route('broadcast.director', ['roomId' => 'match-' . $match->id]))->assertOk()->assertSee('YouTube / Facebook Live');
         $this->get(route('broadcast.live', ['roomId' => 'match-' . $match->id]))->assertOk()->assertSee('WAGON-WHEEL ANALYTICS');
     }
+
+    public function test_updating_dismissed_match_date_to_today_revives_it_to_local_live(): void
+    {
+        $organizer = User::factory()->create();
+        $match = CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'ACC Samath',
+            'team2_name' => 'Love brothers',
+            'match_date' => now()->subDays(4)->toDateString(),
+            'venue' => 'Green park stadium',
+            'total_overs' => 6,
+            'status' => 'live',
+        ]);
+
+        // Auto-dismissal moves old match to abandoned / Match Dismissed
+        $initial = collect(CricketMatch::getAllFormattedForLiveCenter())->firstWhere('local_id', $match->id);
+        $this->assertNotNull($initial);
+        $this->assertSame('completed', $initial['status']);
+        $this->assertSame('abandoned', $match->fresh()->status);
+
+        // Organizer updates date to today without touching abandoned dropdown
+        $this->actingAs($organizer)->put(route('matches.update', $match), [
+            'team1_name' => 'ACC Samath',
+            'team2_name' => 'Love brothers',
+            'match_date' => now()->toDateString(),
+            'status' => 'abandoned',
+        ])->assertRedirect(route('matches.index'));
+
+        $revived = $match->fresh();
+        $this->assertSame('live', $revived->status);
+        $this->assertNull($revived->match_result);
+
+        $liveItem = collect(CricketMatch::getAllFormattedForLiveCenter())->firstWhere('local_id', $match->id);
+        $this->assertSame('live', $liveItem['status']);
+        $this->assertNotSame('Match Dismissed', $liveItem['status_text']);
+
+        // Also guard direct stale 'Match Dismissed' when status is already 'live' within active window
+        $match->update(['status' => 'live', 'match_result' => 'Match Dismissed']);
+        CricketMatch::forgetLocalCenterCache((int) $match->id);
+        $guardedItem = collect(CricketMatch::getAllFormattedForLiveCenter())->firstWhere('local_id', $match->id);
+        $this->assertSame('live', $guardedItem['status']);
+        $this->assertNull($match->fresh()->match_result);
+    }
+
+    public function test_second_innings_batter_selection_and_newest_first_commentary_ordering(): void
+    {
+        $organizer = User::factory()->create();
+        $match = CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'ACC Samath',
+            'team2_name' => 'Love brothers',
+            'match_date' => now()->toDateString(),
+            'total_overs' => 6,
+            'status' => 'live',
+            'live_state' => [
+                'inning' => 1,
+                'batting_team_number' => 1,
+                'bowling_team_number' => 2,
+                'commentary' => [
+                    [
+                        'id' => 'inn1_56',
+                        'ball' => '5.6',
+                        'inning' => 1,
+                        'badge' => '2',
+                        'badge_type' => 'run',
+                        'heading' => 'ab to e, 2 runs',
+                        'text' => 'Old 1st innings delivery',
+                        'team_score' => '83/4',
+                        'time' => '09:51 AM',
+                    ],
+                ],
+            ],
+        ]);
+        Score::create([
+            'match_id' => $match->id,
+            'inning_number' => 1,
+            'batting_team' => 'ACC Samath',
+            'runs' => 83,
+            'wickets' => 4,
+            'overs' => '6.0',
+            'status' => 'completed',
+        ]);
+
+        $t1Bowler = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 1,
+            'team_name' => 'ACC Samath',
+            'player_name' => 'Bowler One',
+            'player_role' => 'Bowler',
+        ]);
+        $t2Open1 = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 2,
+            'team_name' => 'Love brothers',
+            'player_name' => 'Vinay',
+            'player_role' => 'Batsman',
+        ]);
+        $t2Open2 = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 2,
+            'team_name' => 'Love brothers',
+            'player_name' => 'Adi',
+            'player_role' => 'Batsman',
+        ]);
+        $t2Sub = MatchPlayer::create([
+            'match_id' => $match->id,
+            'team_number' => 2,
+            'team_name' => 'Love brothers',
+            'player_name' => 'Rohit',
+            'player_role' => 'Batsman',
+        ]);
+
+        // Switch to 2nd innings explicitly
+        $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'switch_innings',
+            'target_inning' => 2,
+        ])->assertOk()->assertJsonPath('active_inning', 2);
+
+        // Select individual Team 2 striker / non-striker / Team 1 bowler
+        $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'change_striker',
+            'striker_id' => $t2Sub->id,
+        ])->assertOk()->assertJsonPath('striker.id', $t2Sub->id);
+
+        $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'change_non_striker',
+            'non_striker_id' => $t2Open2->id,
+        ])->assertOk()->assertJsonPath('non_striker.id', $t2Open2->id);
+
+        $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'select_bowler',
+            'bowler_id' => $t1Bowler->id,
+        ])->assertOk()->assertJsonPath('bowler.id', $t1Bowler->id);
+
+        // Record 0.1 and 0.2 in 2nd innings
+        $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'run',
+            'runs' => 4,
+            'shot' => 'cover',
+        ])->assertOk();
+
+        $resp = $this->actingAs($organizer)->postJson(route('matches.ball-by-ball', $match), [
+            'action' => 'run',
+            'runs' => 6,
+            'shot' => 'long_on',
+        ])->assertOk()->json();
+
+        // Latest over/ball of 2nd innings must be first, followed by 0.1, then 1st innings 5.6
+        $comm = $resp['state']['commentary'] ?? [];
+        $this->assertGreaterThanOrEqual(3, count($comm));
+        $this->assertSame(2, (int) $comm[0]['inning']);
+        $this->assertSame('0.2', $comm[0]['ball']);
+        $this->assertSame('0.1', $comm[1]['ball']);
+        $this->assertSame(1, (int) $comm[2]['inning']);
+        $this->assertSame('5.6', $comm[2]['ball']);
+
+        $ww = $resp['state']['wagon_wheel'] ?? [];
+        $this->assertCount(2, $ww);
+        $this->assertSame(2, (int) $ww[0]['inning']);
+        $this->assertSame('Rohit', $ww[0]['striker']);
+    }
+
+    public function test_legacy_commentary_shots_backfill_wagon_wheel_on_show(): void
+    {
+        $organizer = User::factory()->create();
+        $match = CricketMatch::create([
+            'user_id' => $organizer->id,
+            'team1_name' => 'Alpha XI',
+            'team2_name' => 'Beta XI',
+            'match_date' => now()->toDateString(),
+            'total_overs' => 10,
+            'status' => 'live',
+            'live_state' => [
+                'inning' => 2,
+                'batting_team_number' => 2,
+                'bowling_team_number' => 1,
+                'wagon_wheel' => [],
+                'commentary' => [
+                    [
+                        'id' => 'legacy_2_1',
+                        'ball' => '0.2',
+                        'badge' => '4',
+                        'badge_type' => 'four',
+                        'shot' => 'Cover Drive',
+                        'heading' => 'Bowler to Rohit, FOUR!',
+                        'text' => 'Cracking cover drive',
+                    ],
+                    [
+                        'id' => 'legacy_1_1',
+                        'ball' => '4.6',
+                        'badge' => '6',
+                        'badge_type' => 'six',
+                        'shot' => 'Pull Shot',
+                        'heading' => 'Old to Viraj, SIX!',
+                        'text' => 'Pulled for six',
+                    ],
+                ],
+            ],
+        ]);
+
+        $this->actingAs($organizer)->get(route('matches.show', $match))->assertOk();
+
+        $freshState = $match->fresh()->live_state;
+        $this->assertCount(2, $freshState['wagon_wheel']);
+        $this->assertSame('cover', $freshState['wagon_wheel'][0]['shot_zone']);
+        $this->assertSame(2, $freshState['wagon_wheel'][0]['inning']);
+        $this->assertSame('Rohit', $freshState['wagon_wheel'][0]['striker']);
+        $this->assertSame('midwicket', $freshState['wagon_wheel'][1]['shot_zone']);
+        $this->assertSame(1, $freshState['wagon_wheel'][1]['inning']);
+    }
 }

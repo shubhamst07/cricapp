@@ -11,7 +11,7 @@
         },
         filteredShots() {
             return this.getShots().filter(s => {
-                if (this.wwInning !== 'all' && String(s.inning || 1) !== String(this.wwInning)) return false;
+                if (this.wwInning !== 'all' && Number(s.inning || 1) !== Number(this.wwInning)) return false;
                 if (this.wwBatter !== 'all' && String(s.striker || '') !== String(this.wwBatter)) return false;
                 const r = Number(s.runs || 0);
                 if (this.wwFilter === 'boundaries' && r !== 4 && r !== 6) return false;
@@ -21,7 +21,9 @@
         },
         batterOptions() {
             const set = new Set();
-            this.getShots().forEach(s => { if (s.striker) set.add(String(s.striker)); });
+            this.getShots()
+                .filter(s => this.wwInning === 'all' || Number(s.inning || 1) === Number(this.wwInning))
+                .forEach(s => { if (s.striker) set.add(String(s.striker)); });
             return Array.from(set);
         },
         shotCoords(s) {

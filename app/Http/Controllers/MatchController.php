@@ -428,6 +428,7 @@ class MatchController extends Controller
         ];
 
         $this->ensureActiveMatchStateValid($state, $match);
+        $this->enrichLiveStateDisplay($state, $match);
 
         if ($state !== $match->live_state) {
             $match->update(['live_state' => $state]);
@@ -466,6 +467,7 @@ class MatchController extends Controller
             'history' => [],
         ];
         $this->ensureActiveMatchStateValid($state, $match);
+        $this->enrichLiveStateDisplay($state, $match);
 
         $striker = ($state['striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['striker_id']) : null;
         $nonStriker = ($state['non_striker_id'] ?? null) ? \App\Models\MatchPlayer::find($state['non_striker_id']) : null;
@@ -758,6 +760,24 @@ class MatchController extends Controller
             unset($updateData['umpire_rating']);
         }
 
+        $wasDismissed = strtolower(trim((string) $match->status)) === 'abandoned'
+            || str_contains(strtolower((string) $match->match_result), 'dismiss');
+        $newDate = \Carbon\Carbon::parse($updateData['match_date'])->startOfDay();
+        $oldDate = $match->match_date ? \Carbon\Carbon::parse($match->match_date)->startOfDay() : null;
+        $today = \Carbon\Carbon::now()->startOfDay();
+        $dateChangedToActiveWindow = $oldDate && $newDate->toDateString() !== $oldDate->toDateString() && $newDate->gte($today);
+
+        // Revive auto-dismissed matches when organizer updates date to today/future or changes status back to live/scheduled
+        if ($wasDismissed && $dateChangedToActiveWindow && $updateData['status'] === 'abandoned') {
+            $updateData['status'] = 'live';
+        }
+        if (in_array($updateData['status'], ['live', 'scheduled'], true)) {
+            $incomingResult = strtolower(trim((string) ($updateData['match_result'] ?? $match->match_result ?? '')));
+            if (str_contains($incomingResult, 'dismiss')) {
+                $updateData['match_result'] = null;
+            }
+        }
+
         $match->update($updateData);
 
         if ($match->status === 'completed') {
@@ -874,10 +894,13 @@ class MatchController extends Controller
         if (!empty($validated['status'])) {
             $match->status = $validated['status'];
         }
-        if (!empty($validated['match_result'])) {
+        if (array_key_exists('match_result', $validated) && $validated['match_result'] !== null) {
             $match->match_result = $validated['match_result'];
+        } elseif ($match->status === 'live' && str_contains(strtolower((string) $match->match_result), 'dismiss')) {
+            $match->match_result = null;
         }
         $match->save();
+        CricketMatch::forgetLocalCenterCache((int) $match->id);
 
         if ($match->status === 'completed') {
             $match->syncOfficialsAndGroundStats();
@@ -1208,7 +1231,11 @@ class MatchController extends Controller
             $teamNum = $state['batting_team_number'] ?? 1;
             $state["batting_order_{$teamNum}"] = array_values(array_filter([$strikerId, $nonStrikerId]));
 
-            $match->update(['live_state' => $state, 'status' => 'live']);
+            $matchUpdate = ['live_state' => $state, 'status' => 'live'];
+            if (str_contains(strtolower((string) $match->match_result), 'dismiss')) {
+                $matchUpdate['match_result'] = null;
+            }
+            $match->update($matchUpdate);
 
             return $this->cricHeroesResponse($match, 'Openers & Opening Bowler ready! Game ON 🏏');
         }
@@ -1238,20 +1265,35 @@ class MatchController extends Controller
         // Action: Select / Change Batsmen (Striker / Non-Striker)
         if (in_array($action, ['select_batsmen', 'change_striker', 'change_non_striker'])) {
             $battingTeamNum = $state['batting_team_number'] ?? 1;
+            $orderKey = "batting_order_{$battingTeamNum}";
+            $battingOrder = $state[$orderKey] ?? [];
             if ($request->filled('striker_id')) {
                 $sId = (int) $request->input('striker_id');
                 $validStriker = $match->players()->where('team_number', $battingTeamNum)->find($sId);
                 if ($validStriker) {
+                    if (($state['non_striker_id'] ?? null) === $sId) {
+                        $state['non_striker_id'] = $state['striker_id'] ?? null;
+                    }
                     $state['striker_id'] = $sId;
+                    if (!in_array($sId, $battingOrder, true)) {
+                        $battingOrder[] = $sId;
+                    }
                 }
             }
             if ($request->filled('non_striker_id')) {
                 $nsId = (int) $request->input('non_striker_id');
                 $validNonStriker = $match->players()->where('team_number', $battingTeamNum)->find($nsId);
                 if ($validNonStriker) {
+                    if (($state['striker_id'] ?? null) === $nsId) {
+                        $state['striker_id'] = $state['non_striker_id'] ?? null;
+                    }
                     $state['non_striker_id'] = $nsId;
+                    if (!in_array($nsId, $battingOrder, true)) {
+                        $battingOrder[] = $nsId;
+                    }
                 }
             }
+            $state[$orderKey] = array_values(array_unique(array_filter($battingOrder)));
             if ($request->filled('bowler_id')) {
                 $bId = (int) $request->input('bowler_id');
                 $bowlingTeamNum = $battingTeamNum == 1 ? 2 : 1;
@@ -1308,33 +1350,43 @@ class MatchController extends Controller
             return $this->cricHeroesResponse($match, 'Nothing to undo.');
         }
 
-        // Action: Switch Innings (Move to 2nd Innings)
+        // Action: Switch Innings (Move to 2nd Innings or requested inning)
         if ($action === 'switch_innings') {
-            $currentInning = $state['batting_team_number'] ?? 1;
-            $newInning = $currentInning == 1 ? 2 : 1;
+            $currentInning = (int) ($state['batting_team_number'] ?? 1);
+            $requestedInning = $request->input('target_inning');
+            $newInning = in_array((int) $requestedInning, [1, 2], true)
+                ? (int) $requestedInning
+                : ($currentInning === 1 ? 2 : 1);
             $state['inning'] = $newInning;
             $state['batting_team_number'] = $newInning;
-            $state['bowling_team_number'] = $newInning == 1 ? 2 : 1;
+            $state['bowling_team_number'] = $newInning === 1 ? 2 : 1;
             $state['striker_id'] = null;
             $state['non_striker_id'] = null;
             $state['bowler_id'] = null;
             $state['this_over'] = [];
             $state['needs_new_bowler'] = false;
+            $state['all_out'] = false;
 
             $this->ensureActiveMatchStateValid($state, $match);
 
-            $match->update(['live_state' => $state]);
+            $matchUpdate = ['live_state' => $state];
+            if ($match->status === 'abandoned' || str_contains(strtolower((string) $match->match_result), 'dismiss')) {
+                $matchUpdate['status'] = 'live';
+                $matchUpdate['match_result'] = null;
+            }
+            $match->update($matchUpdate);
 
-            $battingTeamName = $newInning == 1 ? $match->team1_name : $match->team2_name;
-            $bowlingTeamName = $newInning == 1 ? $match->team2_name : $match->team1_name;
+            $battingTeamName = $newInning === 1 ? $match->team1_name : $match->team2_name;
 
-            // Ensure current inning score completed
-            $prevScore = $match->scores()->where('inning_number', $currentInning)->first();
-            if ($prevScore && $prevScore->status !== 'completed') {
-                $prevScore->update(['status' => 'completed']);
+            // Ensure previous inning score completed when advancing from 1 -> 2
+            if ($newInning === 2) {
+                $prevScore = $match->scores()->where('inning_number', 1)->first();
+                if ($prevScore && $prevScore->status !== 'completed') {
+                    $prevScore->update(['status' => 'completed']);
+                }
             }
 
-            // Ensure new inning score exists
+            // Ensure target inning score exists
             $newScore = $match->scores()->firstOrCreate(
                 ['match_id' => $match->id, 'inning_number' => $newInning],
                 [
@@ -1349,7 +1401,10 @@ class MatchController extends Controller
                 $newScore->update(['status' => 'live']);
             }
 
-            return $this->cricHeroesResponse($match, "Innings {$newInning} started! {$battingTeamName} batting 🏏");
+            return $this->cricHeroesResponse($match, "Innings {$newInning} started! {$battingTeamName} batting 🏏", [
+                'inning_switched' => true,
+                'active_inning' => $newInning,
+            ]);
         }
 
         // Match Overs & Completion checks
@@ -1593,6 +1648,7 @@ class MatchController extends Controller
 
         $commentaryList = $state['commentary'] ?? [];
         array_unshift($commentaryList, $commentaryItem);
+        $commentaryList = \App\Support\CricketWagonWheel::normalizeCommentary($commentaryList, (int) $battingTeamNumber);
         if (count($commentaryList) > 150) {
             $commentaryList = array_slice($commentaryList, 0, 150);
         }
@@ -2063,11 +2119,26 @@ class MatchController extends Controller
         ]);
     }
 
+    protected function enrichLiveStateDisplay(array &$state, CricketMatch $match): void
+    {
+        $activeInn = (int) ($state['batting_team_number'] ?? $state['inning'] ?? 1);
+        $commentary = is_array($state['commentary'] ?? null) ? $state['commentary'] : [];
+        if (!empty($commentary)) {
+            $state['commentary'] = \App\Support\CricketWagonWheel::normalizeCommentary($commentary, $activeInn);
+        }
+        $wagon = is_array($state['wagon_wheel'] ?? null) ? $state['wagon_wheel'] : [];
+        $backfilled = \App\Support\CricketWagonWheel::backfillWagonWheel($wagon, $state['commentary'] ?? [], $activeInn);
+        if (!empty($backfilled) || array_key_exists('wagon_wheel', $state)) {
+            $state['wagon_wheel'] = $backfilled;
+        }
+    }
+
     protected function cricHeroesResponse(CricketMatch $match, string $msg, array $extra = []): JsonResponse
     {
         CricketMatch::forgetLocalCenterCache((int) $match->id);
         $match->load(['scores', 'players.user']);
         $state = $match->live_state ?: [];
+        $this->enrichLiveStateDisplay($state, $match);
         $playersById = $match->players->keyBy('id');
         $striker = ($state['striker_id'] ?? null) ? $playersById->get((int) $state['striker_id']) : null;
         $nonStriker = ($state['non_striker_id'] ?? null) ? $playersById->get((int) $state['non_striker_id']) : null;

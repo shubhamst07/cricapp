@@ -449,7 +449,31 @@ class CricketMatch extends Model
 
         $rawStatus = strtolower(trim((string)$this->status));
         $rawResult = strtolower(trim((string)$this->match_result));
-        $isDismissed = $rawStatus === 'abandoned' || str_contains($rawResult, 'dismiss') || str_contains($rawStatus, 'dismiss');
+
+        $withinLiveWindow = true;
+        if ($this->match_date) {
+            $isTest = str_contains(strtolower($this->match_type ?? ''), 'test')
+                || str_contains(strtolower($this->tournament_name ?? ''), 'test');
+            $maxDays = $isTest ? 5 : 1;
+            $matchDateCarbon = \Carbon\Carbon::parse($this->match_date)->startOfDay();
+            $today = \Carbon\Carbon::now()->startOfDay();
+            $daysDiff = $matchDateCarbon->diffInDays($today, false);
+            $withinLiveWindow = $daysDiff <= $maxDays;
+        }
+
+        // If organizer revived the match to today/future (`status = live`), ignore stale 'Match Dismissed' text
+        $hasStaleDismissResult = str_contains($rawResult, 'dismiss');
+        if ($rawStatus === 'live' && $withinLiveWindow && $hasStaleDismissResult) {
+            $rawResult = '';
+            $this->match_result = null;
+            try {
+                $this->newQuery()->where('id', $this->id)->where('status', 'live')->update([
+                    'match_result' => null,
+                ]);
+            } catch (\Throwable $e) {}
+        }
+
+        $isDismissed = $rawStatus === 'abandoned' || str_contains($rawStatus, 'dismiss') || str_contains($rawResult, 'dismiss');
 
         // Extract live current batsmen and bowler if match has live state
         $currentBatsmen = [];
@@ -533,26 +557,16 @@ class CricketMatch extends Model
         // Local live match auto-dismissal:
         // Non-Test matches live for > 1 day -> Match Dismissed (moved to Recent/Completed)
         // Test matches live for > 5 days -> Match Dismissed (moved to Recent/Completed)
-        if ($status === 'live' && $this->match_date) {
-            $isTest = str_contains(strtolower($this->match_type ?? ''), 'test')
-                || str_contains(strtolower($this->tournament_name ?? ''), 'test');
-            $maxDays = $isTest ? 5 : 1;
-
-            $matchDateCarbon = \Carbon\Carbon::parse($this->match_date)->startOfDay();
-            $today = \Carbon\Carbon::now()->startOfDay();
-            $daysDiff = $matchDateCarbon->diffInDays($today, false);
-
-            if ($daysDiff > $maxDays) {
-                $status = 'completed';
-                $statusText = 'Match Dismissed';
-                $isDismissed = true;
-                try {
-                    $this->newQuery()->where('id', $this->id)->update([
-                        'status' => 'abandoned',
-                        'match_result' => 'Match Dismissed'
-                    ]);
-                } catch (\Throwable $e) {}
-            }
+        if ($status === 'live' && !$withinLiveWindow) {
+            $status = 'completed';
+            $statusText = 'Match Dismissed';
+            $isDismissed = true;
+            try {
+                $this->newQuery()->where('id', $this->id)->update([
+                    'status' => 'abandoned',
+                    'match_result' => 'Match Dismissed'
+                ]);
+            } catch (\Throwable $e) {}
         }
 
         $calcCode = function($name) {
